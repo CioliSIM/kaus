@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useLayoutEffect, useRef, createContext, useContext, Fragment } from "react"
 import { scrollPageToTop, glide } from "../pageTop"
 import { motion, AnimatePresence } from "framer-motion"
@@ -171,6 +172,21 @@ const CORRECT_LINES = [
   "Yes. You went at the question rather than at the arithmetic, and that is the order.",
   "Got it. You settled what one arrangement is, and the counting followed from that.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT = [
+  markItalian("Sì. Hai trovato la struttura prima di trovare il numero."),
+  markItalian("Prima la domanda sull'ordine, poi la formula. È l'unica parte difficile di questa materia."),
+  markItalian("Sei andato alla forma della cosa invece che alla sua grandezza. È questa la mossa."),
+  markItalian("Giusto. Hai dato un nome all'oggetto che stavi contando prima di prendere una formula."),
+  markItalian("La lente giusta. L'aritmetica qui non è mai stata il problema, scegliere la lente sì."),
+  markItalian("I problemi di conteggio crollano nel momento in cui compare lo schema. Questo è appena crollato."),
+  markItalian("Quella è andata alla struttura invece che all'aritmetica."),
+  markItalian("Sì. Non hai elencato niente, ed elencare è proprio quello che questo capitolo esiste per evitare."),
+  markItalian("Corretto. Hai deciso se due disposizioni fossero la stessa cosa, e tutto il resto è venuto da lì."),
+  markItalian("Giusto. Contare è facile una volta che sai esattamente che cosa conta come uno."),
+  markItalian("Sì. Sei andato alla domanda invece che all'aritmetica, ed è quello l'ordine."),
+  markItalian("Esatto. Hai stabilito che cos'è una disposizione, e il conteggio è venuto da lì."),
+]
 // Drawn at random on every wrong answer in the chapter, so none of these may
 // assume the question turned on order or on repetition: two of them do not.
 // What every counting question here has is a thing being counted and a risk
@@ -194,6 +210,19 @@ const MCQ_WRONG_LINES = [
   "No. Try it with three objects, where you can draw every arrangement and check by eye. Everybody does this, including the people who write the books.",
   "Close. Are repeats allowed. Those are two completely different worlds, and the question has already told you which one you are standing in.",
   "Not it. Do the choices stack up or stand as alternatives. One of those multiplies and the other adds, and that is most of combinatorics.",
+]
+// The same, in Italian.
+const MCQ_WRONG_LINES_IT = [
+  markItalian("Non quella. Di' la cosa che stai contando, per intero e ad alta voce. Quasi ogni errore di conteggio mai fatto è stato un errore su che cosa conta come uno."),
+  markItalian("Ci sei quasi, e qui quasi è interessante. Il conteggio fallisce esattamente in due modi: qualcosa contato due volte, o qualcosa contato che non c'è mai stato."),
+  markItalian("No. Una risposta sbagliata in questo capitolo è quasi sempre il metodo giusto puntato sull'oggetto sbagliato, ed è per questo che dare un nome all'oggetto viene prima."),
+  markItalian("Non è questa. Scrivi su carta come appare un singolo risultato, e conta quelli. Ogni formula qui è una scorciatoia esattamente per questo."),
+  markItalian("No. Controlla se il tuo conteggio fa una distinzione che la domanda non ha mai chiesto, o ne rifiuta una che ha chiesto."),
+  markItalian("No. Leggi che cosa si sta contando davvero. In questa materia non è quasi mai la cosa che sembra a prima vista."),
+  markItalian("Non quella. Qui l'ordine conta? Decidilo prima di tutto, perché cambia che cosa stai contando."),
+  markItalian("No. Provala con tre oggetti, dove puoi disegnare ogni disposizione e controllare a occhio. Lo fanno tutti, comprese le persone che scrivono i libri."),
+  markItalian("Ci sei quasi. Le ripetizioni sono ammesse? Sono due mondi completamente diversi, e la domanda ti ha già detto in quale stai."),
+  markItalian("Non è questa. Le scelte si accumulano o sono alternative? Una delle due moltiplica e l'altra somma, ed è quasi tutto il calcolo combinatorio."),
 ]
 
 // ── the challenge system ─────────────────────────────────────────────────────
@@ -524,7 +553,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -610,9 +639,9 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
           <motion.span aria-hidden="true"
             animate={{rotate:[0,-12,10,-6,0]}}
             transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
-            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
+            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>{tr(<>
           Give me a hint
-        </motion.button>
+        </>, <>Dammi un suggerimento</>)}</motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
           transition={{type:"spring",stiffness:300,damping:20}}>
@@ -631,8 +660,9 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
@@ -729,9 +759,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -786,6 +816,21 @@ const CHOOSER_CELLS = {
     ex:"3 scoops, 8 flavours", val:"C(10,7) = 120",
     why:<>Stars and bars: k scoops and n−1 dividers in one row of n+k−1 places, and you choose which places are dividers.</> },
 }
+// The same, in Italian.
+const CHOOSER_CELLS_IT = {
+  "order-once":  { f:"P(n,k) = n! / (n−k)!", col:"viol", corner:markItalian("in alto a sinistra"),
+    ex:markItalian("8 corridori, 3 medaglie"), val:"P(8,3) = 336",
+    why:<>Ogni posto toglie un corridore dal gruppo, quindi le fasi scendono: 8 × 7 × 6.</> },
+  "order-again": { f:"nᵏ", col:"warm", corner:markItalian("in alto a destra"),
+    ex:markItalian("un codice di 3 simboli, 8 simboli"), val:"8³ = 512",
+    why:<>Niente lascia il gruppo, quindi ognuno dei k posti ha ancora tutte le n scelte.</> },
+  "any-once":    { f:"C(n,k) = n! / (k! · (n−k)!)", col:"gold", corner:markItalian("in basso a sinistra"),
+    ex:markItalian("3 ingredienti su 8"), val:"C(8,3) = 56",
+    why:<>Conta quelle ordinate e dividi per k!, perché ogni scelta è stata contata una volta per ogni ordinamento.</> },
+  "any-again":   { f:"C(n+k−1, n−1)", col:"sage", corner:markItalian("in basso a destra"),
+    ex:markItalian("3 palline di gelato, 8 gusti"), val:"C(10,7) = 120",
+    why:<>Stelle e barre: k palline e n−1 separatori in una fila di n+k−1 posti, e scegli quali posti sono separatori.</> },
+}
 // A pick in the chooser. The unselected state carries its own hue as a tint
 // and a border, not white-on-grey: before anything is chosen the reader
 // should be able to see that these four buttons are two pairs, and a pair of
@@ -830,7 +875,7 @@ function FormulaChooser({dark}){
   const [ord,setOrd]=useState(null)      // "order" | "any"
   const [rep,setRep]=useState(null)      // "once"  | "again"
   const key = ord && rep ? `${ord}-${rep}` : null
-  const cell = key ? CHOOSER_CELLS[key] : null
+  const cell = key ? tr(CHOOSER_CELLS, CHOOSER_CELLS_IT)[key] : null
   const c = cell ? pal[cell.col] : pal.viol
   const Q = ({n,text,children}) => (
     <div>
@@ -852,26 +897,26 @@ function FormulaChooser({dark}){
     <div style={{background:FILL(pal.viol),padding:"0.7rem 1.1rem 0.8rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",
-        color:"rgba(255,255,255,0.9)",marginBottom:"0.3rem"}}>
+        color:"rgba(255,255,255,0.9)",marginBottom:"0.3rem"}}>{tr(<>
         which formula
-      </div>
+      </>, <>quale formula</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.28rem,4.4vw,1.44rem)",
-        fontWeight:800,color:"#fff",lineHeight:1.3}}>
+        fontWeight:800,color:"#fff",lineHeight:1.3}}>{tr(<>
         Two questions pick it for you.
-      </div>
+      </>, <>Due domande la scelgono per te.</>)}</div>
     </div>
     <div className="kaus-cardx" style={{padding:"1rem 1.1rem 1.1rem",display:"flex",flexDirection:"column",gap:"1rem"}}>
-      <Q n="1" text="Does swapping two picks change the outcome?">
+      <Q n="1" text={tr("Does swapping two picks change the outcome?", "Scambiare due scelte cambia il risultato?")}>
         <ChooserPick dark={dark} col="viol" active={ord==="order"} onClick={()=>setOrd("order")}
-          label="Yes" sub="order matters"/>
+          label={tr("Yes", "Sì")} sub={tr("order matters", "l'ordine conta")}/>
         <ChooserPick dark={dark} col="gold" active={ord==="any"} onClick={()=>setOrd("any")}
-          label="No" sub="order is irrelevant"/>
+          label="No" sub={tr("order is irrelevant", "l'ordine è irrilevante")}/>
       </Q>
-      <Q n="2" text="Can the same thing be picked twice?">
+      <Q n="2" text={tr("Can the same thing be picked twice?", "La stessa cosa si può scegliere due volte?")}>
         <ChooserPick dark={dark} col="sage" active={rep==="once"} onClick={()=>setRep("once")}
-          label="No" sub="each one once"/>
+          label="No" sub={tr("each one once", "ognuna una volta")}/>
         <ChooserPick dark={dark} col="warm" active={rep==="again"} onClick={()=>setRep("again")}
-          label="Yes" sub="repeats allowed"/>
+          label={tr("Yes", "Sì")} sub={tr("repeats allowed", "ripetizioni ammesse")}/>
       </Q>
       <AnimatePresence mode="wait">
         {cell
@@ -880,8 +925,8 @@ function FormulaChooser({dark}){
             {/* The two answers, carried over as chips, so the formula never
                 appears without the path that produced it. */}
             <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem",marginBottom:"0.6rem"}}>
-              {[[ord==="order"?"order matters":"order irrelevant", ord==="order"?pal.viol:pal.gold],
-                [rep==="once"?"each one once":"repeats allowed", rep==="once"?pal.sage:pal.warm]]
+              {[[ord==="order"?tr("order matters", "l'ordine conta"):tr("order irrelevant", "l'ordine è irrilevante"), ord==="order"?pal.viol:pal.gold],
+                [rep==="once"?tr("each one once", "ognuna una volta"):tr("repeats allowed", "ripetizioni ammesse"), rep==="once"?pal.sage:pal.warm]]
                 .map(([t,hue])=>(
                 <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   fontWeight:700,color:TXT(hue, dark),padding:"0.22rem 0.6rem",borderRadius:999,
@@ -906,9 +951,9 @@ function FormulaChooser({dark}){
                 <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.55,
                   marginBottom:"0.5rem"}}>{cell.why}</div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-                  color:TXT(c, dark),borderTop:`1px solid ${c}44`,paddingTop:"0.45rem"}}>
+                  color:TXT(c, dark),borderTop:`1px solid ${c}44`,paddingTop:"0.45rem"}}>{tr(<>
                   ↑ the {cell.corner} corner of the grid above
-                </div>
+                </>, <>↑ l'angolo {cell.corner} della griglia qui sopra</>)}</div>
               </div>
             </div>
           </motion.div>
@@ -918,13 +963,13 @@ function FormulaChooser({dark}){
               background:dark?`${pal.viol}10`:`${pal.viol}08`,
               fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
               lineHeight:1.5}}>
-            {ord||rep ? "One more answer and the formula is picked."
-              : "Answer the two questions and the formula picks itself."}
+            {ord||rep ? tr("One more answer and the formula is picked.", "Ancora una risposta e la formula è scelta.")
+              : tr("Answer the two questions and the formula picks itself.", "Rispondi alle due domande e la formula si sceglie da sola.")}
           </motion.div>}
       </AnimatePresence>
-      <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.5,textAlign:"center"}}>
+      <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.5,textAlign:"center"}}>{tr(<>
         For picking k things out of n there is no fifth formula hiding anywhere.
-      </div>
+      </>, <>Per scegliere k cose su n non c'è nessuna quinta formula nascosta da nessuna parte.</>)}</div>
     </div>
   </div>
 }
@@ -1002,7 +1047,7 @@ function MCQ(props){
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,wrongNote,wrongNotes,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,wrongNote,wrongNotes,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
   const col=accent||pal.viol
   const[sel,setSel]=useState(null)
@@ -1155,7 +1200,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             if(ok)return
             setSel(i)
             const right=i===newCorrect
-            setReaction(right?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(MCQ_WRONG_LINES,wrongMsgRef))
+            setReaction(right?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(MCQ_WRONG_LINES, MCQ_WRONG_LINES_IT),wrongMsgRef))
             if(right){playSound("correct");onAnswer(true)}else{playSound("wrong");onAnswer(false)}
           }}
           style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",fontSize:"1.3rem",
@@ -1186,7 +1231,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Right":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("Right", "Giusto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
       </div>
       {/* The working leads and the point closes. A wrong pick here is not
           final, because the card stays live and invites another go, so
@@ -1213,7 +1258,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
               width:5,background:"#A32D2D"}}/>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.13em",textTransform:"uppercase",
-              color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+              color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
             {/* Per-option diagnosis. `wrongNotes` is indexed in SOURCE order,
                 so the screen index has to go back through `shuffled` before it
                 can be used; a missing entry falls back to the single note. */}
@@ -1221,7 +1266,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
               {(wrongNotes && sel!==null && wrongNotes[shuffled[sel]]) || wrongNote}
             </div>
           </div>}
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>Card is still open. Go again.</div>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>{tr(<>Card is still open. Go again.</>, <>La scheda è ancora aperta. Riprova.</>)}</div>
         </div>}
     </motion.div>}
   </div>
@@ -1389,7 +1434,7 @@ function COMB_S0({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Watch the tiles down there. Every reshuffle is a different thing, and the subject starts there."},
+       text:tr("Watch the tiles down there. Every reshuffle is a different thing, and the subject starts there.", "Guarda le tessere laggiù. Ogni rimescolamento è una cosa diversa, e la materia comincia da lì.")},
     ]}/>
 
     {/* THIS SLIDE USED TO BE CUT IN TWO. A route is the right tool for a
@@ -1404,14 +1449,14 @@ function COMB_S0({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,letterSpacing:"0.2em",
-          textTransform:"uppercase",color:pal.violT}}>
+          textTransform:"uppercase",color:pal.violT}}>{tr(<>
           Combinatorics
-        </div>
+        </>, <>Calcolo combinatorio</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.25,marginBottom:"1.2rem",textAlign:"center"}}>
+        color:pal.ink,lineHeight:1.25,marginBottom:"1.2rem",textAlign:"center"}}>{tr(<>
         You make hundreds of choices a day and count none of them.<br/>
-        <span style={{color:pal.violT}}>Here is how to count the ways it could have gone instead.</span>
+        <span style={{color:pal.violT}}>Here is how to count the ways it could have gone instead.</span></>, <>Fai centinaia di scelte al giorno e non ne conti nessuna.<br/><span style={{color:pal.violT}}>Ecco come contare i modi in cui sarebbe potuta andare invece.</span></>)}
       </div>
     </motion.div>
 
@@ -1440,9 +1485,9 @@ function COMB_S0({next,dark}){
       </div>
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontStyle:"italic",
-        color:pal.ink,lineHeight:1.6}}>
+        color:pal.ink,lineHeight:1.6}}>{tr(<>
         Same four tiles. Swap any two, and it’s already a different arrangement.
-      </div>
+      </>, <>Le stesse quattro tessere. Scambiane due qualsiasi, ed è già una disposizione diversa.</>)}</div>
     </motion.div>
 
     {/* EVERYTHING THAT STOOD HERE WAS THE CHAPTER, DELIVERED BEFORE THE
@@ -1472,49 +1517,51 @@ function COMB_S0({next,dark}){
           table of three numbers now. The tile counts deliberately avoid 4:
           the question at the foot of this slide asks for the number of
           orders of four tiles, and printing 24 up here would answer it. */}
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>{tr(<>
         The whole subject is one honest question:{" "}
         <strong style={{color:pal.violT}}>how many different ways could this have come
         out?</strong> With four tiles you could answer it with a pen, by writing out every
         order and crossing off the repeats. Watch what happens to that plan.
-      </p>
+      </>, <>Tutta la materia è una sola domanda onesta: <strong style={{color:pal.violT}}>in quanti modi diversi sarebbe potuta andare?</strong> Con quattro tessere potresti rispondere con una penna, scrivendo ogni ordine e cancellando le ripetizioni. Guarda che cosa succede a quel piano.</>)}</p>
       <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",margin:"0 0 0.9rem"}}>
         {[
-          {n:"5 tiles",  orders:"120",           col:pal.sage, time:"a couple of minutes with a pen"},
-          {n:"10 tiles", orders:"3,628,800",     col:pal.sand, time:"six weeks, one a second, never sleeping"},
-          {n:"13 tiles", orders:"6,227,020,800", col:"#A32D2D", time:"about two hundred years"},
+          {n:"5 tiles",  orders:"120",           col:pal.sage, time:tr("a couple of minutes with a pen", "un paio di minuti con una penna")},
+          {n:"10 tiles", orders:"3,628,800",     col:pal.sand, time:tr("six weeks, one a second, never sleeping", "sei settimane, una al secondo, senza mai dormire")},
+          {n:"13 tiles", orders:"6,227,020,800", col:"#A32D2D", time:tr("about two hundred years", "circa duecento anni")},
         ].map(({n,orders,col,time},i)=>(
           <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:0.25+i*0.13}}
             style={{display:"grid",gridTemplateColumns:"auto 1fr",columnGap:"0.8rem",
               rowGap:"0.1rem",alignItems:"baseline",
               borderLeft:`4px solid ${col}`,paddingLeft:"0.85rem"}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               color:pal.ink2,whiteSpace:"nowrap"}}>{n}</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
               color:TXT(col, dark),overflowWrap:"anywhere"}}>{orders}</span>
             <span/>
             <span style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5}}>
               to write them all out: {time}
-            </span>
+            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              color:pal.ink2,whiteSpace:"nowrap"}}>{n}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+              color:TXT(col, dark),overflowWrap:"anywhere"}}>{orders}</span><span/><span style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5}}>per scriverle tutte: {time}</span></>)}
           </motion.div>
         ))}
       </div>
       <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
-        margin:"0 0 0.7rem"}}>
+        margin:"0 0 0.7rem"}}>{tr(<>
         The list stopped being an option somewhere around the sixth tile, and nobody warned you.
-      </p>
+      </>, <>La lista ha smesso di essere un'opzione verso la sesta tessera, e nessuno ti ha avvisato.</>)}</p>
       <ExBeats dark={dark} accent={pal.viol} beats={[
-        {k:"So listing is not a method", read:<>It is what you do while the numbers are still
-          tiny.</>},
-        {k:"What this chapter does instead", read:<>It gets the exact total <em>without</em> ever
+        {k:tr("So listing is not a method", "Quindi elencare non è un metodo"), read:<>{tr(<>It is what you do while the numbers are still
+          tiny.</>, <>È quello che fai finché i numeri sono ancora minuscoli.</>)}</>},
+        {k:tr("What this chapter does instead", "Che cosa fa invece questo capitolo"), read:<>{tr(<>It gets the exact total <em>without</em> ever
           writing the list, and it rests on one habit you already have: break the choice into
-          steps, see how many options each step leaves, and multiply.</>},
+          steps, see how many options each step leaves, and multiply.</>, <>Trova il totale esatto <em>senza</em> mai scrivere la lista, e si regge su un'abitudine che hai già: spezza la scelta in passi, guarda quante opzioni lascia ogni passo, e moltiplica.</>)}</>},
       ]}/>
       <div style={{height:"0.9rem"}}/>
-      <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:0}}>
+      <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:0}}>{tr(<>
         And the tiles are not a toy: four characters of a password, four cards in a hand, four
-        songs you are putting in order. <b style={{color:pal.sandT,fontWeight:800}}>The counting never cares what the things are, only how many choices there were.</b>
+        songs you are putting in order. <b style={{color:pal.sandT,fontWeight:800}}>The counting never cares what the things are, only how many choices there were.</b></>, <>E le tessere non sono un giocattolo: quattro caratteri di una password, quattro carte in una mano, quattro canzoni che stai mettendo in ordine. <b style={{color:pal.sandT,fontWeight:800}}>Il conteggio non si preoccupa mai di che cosa sono le cose, solo di quante scelte c'erano.</b></>)}
       </p>
     </motion.div>
 
@@ -1526,7 +1573,7 @@ function COMB_S0({next,dark}){
     {/* The question used to point at the board further up the page, which
         on a slide that scrolls is a question about something the reader
         cannot see while answering it. It carries its own four tiles now. */}
-    <MCQ dark={dark} topic="Before any of it has a name" accent={pal.viol} flavour="predict"
+    <MCQ dark={dark} topic={tr("Before any of it has a name", "Prima che niente di tutto questo abbia un nome")} accent={pal.viol} flavour="predict"
       given={<div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap"}}>
         {["♠","♥","♦","♣"].map(t=>(
           <span key={t} style={{width:"2.7rem",height:"2.7rem",borderRadius:12,
@@ -1535,36 +1582,36 @@ function COMB_S0({next,dark}){
             border:`2px solid ${pal.viol}`}}>{t}</span>
         ))}
       </div>}
-      coachTip="Stop trying to picture the orders. Every position is one choice, and the choices multiply."
-      q={<>Four different tiles are laid in a row, and all four are always used.
+      coachTip={tr("Stop trying to picture the orders. Every position is one choice, and the choices multiply.", "Smetti di cercare di immaginare gli ordini. Ogni posizione è una scelta, e le scelte si moltiplicano.")}
+      q={<>{tr(<>Four different tiles are laid in a row, and all four are always used.
         {" "}
-        How many different orders can that row be in?</>}
+        How many different orders can that row be in?</>, <>Quattro tessere diverse vengono messe in fila, e si usano sempre tutte e quattro. In quanti ordini diversi può stare quella fila?</>)}</>}
       options={["24","16","12","4"]}
       wrongNotes={[
         null,
-        "16 is 4 × 4. The row has four places to fill, not two, and the pool loses a tile at every one of them: 4 × 3 × 2 × 1.",
-        "12 is 4 × 3, which fills the first two places and stops. Two places are still empty and the two remaining tiles still have to go somewhere.",
-        "4 is how many ways there are to fill the FIRST place. The question is about the whole row, so that number is where the count starts rather than where it ends.",
+        tr("16 is 4 × 4. The row has four places to fill, not two, and the pool loses a tile at every one of them: 4 × 3 × 2 × 1.", "16 è 4 × 4. La fila ha quattro posti da riempire, non due, e il gruppo perde una tessera a ognuno: 4 × 3 × 2 × 1."),
+        tr("12 is 4 × 3, which fills the first two places and stops. Two places are still empty and the two remaining tiles still have to go somewhere.", "12 è 4 × 3, che riempie i primi due posti e si ferma. Due posti sono ancora vuoti e le due tessere rimaste devono pur andare da qualche parte."),
+        tr("4 is how many ways there are to fill the FIRST place. The question is about the whole row, so that number is where the count starts rather than where it ends.", "4 è in quanti modi si può riempire il PRIMO posto. La domanda riguarda tutta la fila, quindi quel numero è dove il conteggio comincia, non dove finisce."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.viol} formula="4 × 3 × 2 × 1 = 24"
-          caption={<>One factor per position, and each position has one fewer tile left to choose from.</>}/>
-        <ExNote dark={dark} accent={pal.viol} label="Where the four factors came from">
+          caption={<>{tr(<>One factor per position, and each position has one fewer tile left to choose from.</>, <>Un fattore per posizione, e ogni posizione ha una tessera in meno tra cui scegliere.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.viol} label={tr("Where the four factors came from", "Da dove vengono i quattro fattori")}>
           <ExBeats dark={dark} accent={pal.viol} beats={[
-            {k:"Count what is still free", read:<>The leftmost position is open to all{" "}
+            {k:tr("Count what is still free", "Conta quello che è ancora libero"), read:<>{tr(<>The leftmost position is open to all{" "}
               <strong>4</strong> tiles. Whichever one goes there is now spent, so the next
               position has <strong>3</strong>, then <strong>2</strong>, and the last position has
-              no choice left at all. Nothing was memorised to get that.</>},
-            {k:"And what the other answers count", read:<><strong>16</strong> is 4², which would
+              no choice left at all. Nothing was memorised to get that.</>, <>La posizione più a sinistra è aperta a tutte e <strong>4</strong> le tessere. Quella che ci va è ormai spesa, quindi la posizione successiva ne ha <strong>3</strong>, poi <strong>2</strong>, e l'ultima posizione non ha più nessuna scelta. Per arrivarci non si è memorizzato niente.</>)}</>},
+            {k:tr("And what the other answers count", "E che cosa contano le altre risposte"), read:<>{tr(<><strong>16</strong> is 4², which would
               let a tile be used twice. <strong>12</strong> is 4 × 3, which stops after two
-              positions. <strong>4</strong> counts the tiles rather than the orders.</>},
+              positions. <strong>4</strong> counts the tiles rather than the orders.</>, <><strong>16</strong> è 4², che permetterebbe di usare una tessera due volte. <strong>12</strong> è 4 × 3, che si ferma dopo due posizioni. <strong>4</strong> conta le tessere, non gli ordini.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>Four choices, then three, then two, then one. You never pictured the twenty-four orders: you counted what was still free at each step, and that is the move everything after this is built on.</>}
-      hint="Fill the four positions left to right, and at each one count how many tiles are still unused. The count drops by one every time you put a tile down."
-      wrongNote="Count position by position rather than trying to see the whole board at once: four tiles can go first, and whichever does is then gone for the second position."
+      takeaway={<>{tr(<>Four choices, then three, then two, then one. You never pictured the twenty-four orders: you counted what was still free at each step, and that is the move everything after this is built on.</>, <>Quattro scelte, poi tre, poi due, poi una. Non hai mai immaginato i ventiquattro ordini: hai contato quello che era ancora libero a ogni passo, ed è la mossa su cui è costruito tutto quello che viene dopo.</>)}</>}
+      hint={tr("Fill the four positions left to right, and at each one count how many tiles are still unused. The count drops by one every time you put a tile down.", "Riempi le quattro posizioni da sinistra a destra, e a ognuna conta quante tessere non sono ancora usate. Il conto scende di uno ogni volta che metti giù una tessera.")}
+      wrongNote={tr("Count position by position rather than trying to see the whole board at once: four tiles can go first, and whichever does is then gone for the second position.", "Conta posizione per posizione invece di cercare di vedere tutto il tavolo in una volta: quattro tessere possono andare per prime, e quella che ci va poi non c'è più per la seconda posizione.")}
       onAnswer={v=>{if(v)setAns(true)}}
       />
 
@@ -1579,7 +1626,7 @@ function COMB_S0({next,dark}){
       {/* The closing slogan is gone with the rest. A page that has just
           made the reader count four positions does not need to tell them
           that it makes readers count things. */}
-      <Next dark={dark} onClick={next} label="Stages multiply →"/>
+      <Next dark={dark} onClick={next} label={tr("Stages multiply →", "Le fasi si moltiplicano →")}/>
     </motion.div>}
     </div>
   </>
@@ -1624,9 +1671,9 @@ function COMB_S1({next,dark}){
       <div style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.1rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.12em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.12em"}}>{tr(<>
           The Multiplication Principle
-        </div>
+        </>, <>Il principio di moltiplicazione</>)}</div>
       </div>
 
       {/* The three counts ARE the slide, so they carry hero size, and
@@ -1634,16 +1681,16 @@ function COMB_S1({next,dark}){
           The structural point is one line and the stage direction a two
           word pill, rather than a five line bridge paragraph narrating
           the exercise. */}
-      <div className="kaus-nowrap-wide" style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,7.8vw,2.3rem)",fontWeight:800,letterSpacing:"-0.02em",
+      <div className={tr("kaus-nowrap-wide", "")} style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,7.8vw,2.3rem)",fontWeight:800,letterSpacing:"-0.02em",
         color:pal.ink,lineHeight:1.2,marginBottom:"0.55rem",textAlign:"center"}}>
-        <span style={{color:pal.warmT}}>4</span> shirts{" · "}
+        {tr(<><span style={{color:pal.warmT}}>4</span> shirts{" · "}
         <span style={{color:pal.sageT}}>3</span> pants{" · "}
         <span style={{color:pal.sandT}}>3</span> shoes
-      </div>
+      </>, <><span style={{whiteSpace:"nowrap"}}><span style={{color:pal.warmT}}>4</span> magliette ·</span> <span style={{whiteSpace:"nowrap"}}><span style={{color:pal.sageT}}>3</span> pantaloni ·</span> <span style={{whiteSpace:"nowrap"}}><span style={{color:pal.sandT}}>3</span> paia di scarpe</span></>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-        color:pal.violT,lineHeight:1.4,marginBottom:"0.7rem",textAlign:"center"}}>
+        color:pal.violT,lineHeight:1.4,marginBottom:"0.7rem",textAlign:"center"}}>{tr(<>
         So how many outfits is that? Not shirts. Outfits.
-      </div>
+      </>, <>Quindi quanti abbinamenti fanno? Non magliette. Abbinamenti.</>)}</div>
       {/* THE THREAD: one quiet line saying where the reader has just come from.
           Every chapter wears the same shape for it, so it reads as a hand-off
           rather than as the first sentence of the lesson. */}
@@ -1652,14 +1699,14 @@ function COMB_S1({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         On the last slide you filled four positions out of a pool that shrank by one each time.{" "}
-        <b style={{color:pal.sandT,fontWeight:800}}>Nothing shrinks here: picking a shirt does not use up a pair of shoes.</b>
+        <b style={{color:pal.sandT,fontWeight:800}}>Nothing shrinks here: picking a shirt does not use up a pair of shoes.</b></>, <>Nell'ultima slide hai riempito quattro posizioni da un gruppo che si riduceva di uno ogni volta. <b style={{color:pal.sandT,fontWeight:800}}>Qui non si riduce niente: scegliere una maglietta non consuma un paio di scarpe.</b></>)}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.75,marginBottom:"0.9rem"}}>
+        lineHeight:1.75,marginBottom:"0.9rem"}}>{tr(<>
         Every shirt pairs with every pair of pants, and every one of those with every pair of shoes.
-      </div>
+      </>, <>Ogni maglietta va con ogni paio di pantaloni, e ognuno di quelli con ogni paio di scarpe.</>)}</div>
 
       <div style={{textAlign:"center",marginBottom:"1rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
@@ -1668,9 +1715,9 @@ function COMB_S1({next,dark}){
           background:dark?`${pal.viol}22`:`${pal.viol}12`,border:`1.5px solid ${pal.viol}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>↓</motion.span>
+            style={{display:"inline-block"}}>↓</motion.span>{tr(<>
           Tap a shirt
-        </span>
+        </>, <>Tocca una maglietta</>)}</span>
       </div>
 
       {/* THERE USED TO BE THREE CARDS HERE READING "CHANGE", "WATCH" AND
@@ -1690,22 +1737,22 @@ function COMB_S1({next,dark}){
       {/* Header */}
       <div style={{background:dark?"linear-gradient(135deg,#1a0e30,#2a1848)":"linear-gradient(135deg,#3a1890,#6030c0)",
         padding:"0.7rem 1.2rem",display:"flex",flexWrap:"wrap",gap:"0.15rem 0.85rem",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.6)"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.6)"}}>{tr(<>
           outfit builder
-        </div>
+        </>, <>costruttore di abbinamenti</>)}</div>
         <motion.div key={partialCount} initial={{scale:1.3,opacity:0}} animate={{scale:1,opacity:1}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:"#fff",fontWeight:700,
             textShadow:chosen?"0 0 16px rgba(255,255,200,0.6)":"none"}}>
-          {chosen?"1 outfit selected":`${partialCount} possible`}
+          {chosen?tr("1 outfit selected", "1 abbinamento selezionato"):`${partialCount} possible`}
         </motion.div>
       </div>
 
       {/* Clothes picker */}
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0818":"#f8f4ff"}}>
         {[
-          {label:"Shirt",items:SHIRTS,sel:shirt,setSel:setShirt,choices:SHIRTS.length,tint:pal.warm},
-          {label:"Pants",items:PANTS,sel:pant,setSel:setPant,choices:PANTS.length,tint:pal.sage},
-          {label:"Shoes",items:SHOES,sel:shoe,setSel:setShoe,choices:SHOES.length,tint:pal.sand},
+          {label:tr("Shirt", "Maglietta"),items:SHIRTS,sel:shirt,setSel:setShirt,choices:SHIRTS.length,tint:pal.warm},
+          {label:tr("Pants", "Pantaloni"),items:PANTS,sel:pant,setSel:setPant,choices:PANTS.length,tint:pal.sage},
+          {label:tr("Shoes", "Scarpe"),items:SHOES,sel:shoe,setSel:setShoe,choices:SHOES.length,tint:pal.sand},
         ].map(({label,items,sel,setSel,choices,tint},gi)=>(
           <div key={label} style={{marginBottom:gi<2?"0.85rem":0}}>
             {/* Each row is tinted with the exact colour its count wears
@@ -1716,7 +1763,7 @@ function COMB_S1({next,dark}){
                 color:TXT(tint, dark),fontWeight:700}}>{label}</span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 color:TXT(sel!==null?tint:pal.ink2, dark),fontWeight:sel!==null?700:400}}>
-                {sel!==null?`1 of ${choices} chosen`:`${choices} choices`}
+                {sel!==null?tr(`1 of ${choices} chosen`, `1 su ${choices} scelto`):`${choices} choices`}
               </span>
             </div>
             <div style={{display:"flex",gap:"0.5rem"}}>
@@ -1739,7 +1786,7 @@ function COMB_S1({next,dark}){
                       one reports itself as pressed. */}
                   <motion.button whileHover={{scale:1.08,y:-2}} whileTap={{scale:0.95}}
                     onClick={()=>setSel(sel===i?null:i)}
-                    aria-label={`${label}, choice ${i+1} of ${choices}`}
+                    aria-label={tr(`${label}, choice ${i+1} of ${choices}`, `${label}, scelta ${i+1} di ${choices}`)}
                     aria-pressed={sel===i}
                     style={{width:44,height:44,borderRadius:12,border:"none",
                       background:col,cursor:"pointer",display:"block",
@@ -1749,7 +1796,7 @@ function COMB_S1({next,dark}){
               ))}
               {sel!==null&&<motion.button initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
                 onClick={()=>setSel(null)}
-                aria-label={`Clear the ${label.toLowerCase()} choice`}
+                aria-label={tr(`Clear the ${label.toLowerCase()} choice`, `Cancella la scelta ${label.toLowerCase()}`)}
                 style={{background:"none",border:`1px solid ${pal.viol}44`,borderRadius:6,
                   padding:"0 0.6rem",cursor:"pointer",fontFamily:"'DM Mono',monospace",
                   fontSize:"0.93rem",color:pal.ink2}}>×</motion.button>}
@@ -1767,9 +1814,9 @@ function COMB_S1({next,dark}){
         <div style={{display:"flex",alignItems:"baseline",gap:"0.45rem",justifyContent:"center",
           flexWrap:"wrap",fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800}}>
           {[
-            {n:shirt!==null?1:SHIRTS.length,col:pal.warm,label:"shirts"},
-            {n:pant!==null?1:PANTS.length,col:pal.sage,label:"pants"},
-            {n:shoe!==null?1:SHOES.length,col:pal.sand,label:"shoes"},
+            {n:shirt!==null?1:SHIRTS.length,col:pal.warm,label:tr("shirts", "magliette")},
+            {n:pant!==null?1:PANTS.length,col:pal.sage,label:tr("pants", "pantaloni")},
+            {n:shoe!==null?1:SHOES.length,col:pal.sand,label:tr("shoes", "scarpe")},
           ].map(({n,col,label},i)=>(
             <span key={label} style={{display:"flex",alignItems:"baseline",gap:"0.3rem"}}>
               {i>0&&<span style={{color:pal.ink2,fontWeight:400}}>×</span>}
@@ -1794,37 +1841,38 @@ function COMB_S1({next,dark}){
             shoes are plainly pinned to one. */}
         <div style={{textAlign:"center",marginTop:"0.45rem",fontFamily:"'Fraunces',serif",
           fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>
-          {chosen?"One specific path through the tree."
+          {chosen?tr("One specific path through the tree.", "Un percorso preciso lungo l'albero.")
             :(shirt!==null||pant!==null||shoe!==null)
-              ?`${partialCount} outfits still fit what you have locked in.`
-              :"Nothing ruled out yet. Lock a row and watch what it costs."}
+              ?tr(`${partialCount} outfits still fit what you have locked in.`, `${partialCount} abbinamenti vanno ancora bene con quello che hai bloccato.`)
+              :tr("Nothing ruled out yet. Lock a row and watch what it costs.", "Ancora niente escluso. Blocca una riga e guarda quanto costa.")}
         </div>
         {(shirt!==null||pant!==null||shoe!==null)&&
           <div style={{textAlign:"center",marginTop:"0.4rem"}}>
             <motion.button whileHover={{scale:1.05,borderColor:pal.viol,color:pal.violT}} whileTap={{scale:0.97}} onClick={reset}
               style={{background:"none",border:`1px solid ${pal.viol}44`,borderRadius:6,
                 padding:"0.25rem 0.75rem",cursor:"pointer",fontFamily:"'DM Mono',monospace",
-                fontSize:"0.93rem",color:pal.ink2}}>
+                fontSize:"0.93rem",color:pal.ink2}}>{tr(<>
               reset
-            </motion.button>
+            </>, <>azzera</>)}</motion.button>
           </div>}
       </div>
     </div>
 
-    <Upshot dark={dark} accent={pal.viol} label="what the lock does">
+    <Upshot dark={dark} accent={pal.viol} label={tr("what the lock does", "che cosa fa il blocco")}>{tr(<>
       Lock any row and its factor drops to 1 while the other two stay exactly
-      where they were. That is what it means for stages to{" "}
-      <Hi dark={dark} accent={pal.viol}>multiply</Hi>: pinning one of them
+      where they were. That is what it means for stages to{" "}</>, <>Blocca una riga qualsiasi e il suo fattore scende a 1 mentre gli altri due restano esattamente dov'erano. È questo che vuol dire per le fasi{" "}</>)}
+      <Hi dark={dark} accent={pal.viol}>{tr(<>multiply</>, <>moltiplicarsi</>)}</Hi>{tr(<>: pinning one of them
       divides the total, and changes nothing downstream.
-    </Upshot>
+    </>, <>: fissarne una divide il totale, e non cambia niente più avanti.</>)}</Upshot>
 
     {/* Key insight: tree metaphor, two columns. */}
     <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
       border:`1.5px solid ${pal.viol}30`}}>
       <div style={{background:dark?"rgba(96,48,192,0.14)":"rgba(96,48,192,0.11)",
         padding:"0.5rem 1rem",borderBottom:`1px solid ${pal.viol}20`}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.violT,letterSpacing:"0.08em",textTransform:"uppercase"}}>Why it works</span>
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+          color:pal.violT,letterSpacing:"0.08em",textTransform:"uppercase"}}>Why it works</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
+          color:pal.violT,letterSpacing:"0.08em",textTransform:"uppercase"}}>Perché funziona</span></>)}
       </div>
       {/* The tree used to sit in a narrow side column beside the prose,
           which left it about 230px wide: at that size the thirty-six leaves
@@ -1844,7 +1892,7 @@ function COMB_S1({next,dark}){
             branches, and a comb of thirty-six leaves the reader can count
             along the bottom. Nothing is implied by an ellipsis. */}
         <svg role="img" viewBox="0 0 288 136" style={{width:"100%",height:"auto",display:"block"}}
-          aria-label="A tree. One root splits into four branches for the shirts, each of those into three for the pants, making twelve, and each of those into three for the shoes, making thirty-six leaves along the bottom row.">
+          aria-label={tr("A tree. One root splits into four branches for the shirts, each of those into three for the pants, making twelve, and each of those into three for the shoes, making thirty-six leaves along the bottom row.", "Un albero. Una radice si divide in quattro rami per le magliette, ognuno di quelli in tre per i pantaloni, il che fa dodici, e ognuno di quelli in tre per le scarpe, il che fa trentasei foglie nella fila in basso.")}>
           {(() => {
             // The row counts sit in a gutter on the left, so the tree starts
             // clear of them: at x=30 the leftmost leaf landed on top of the 36.
@@ -1891,7 +1939,7 @@ function COMB_S1({next,dark}){
         {/* Every factor matches its picker row. Painting the 3 for shoes
             violet here while the live strip above paints it sand puts two
             colours on one quantity on a single slide. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Think of it as a <strong style={{color:pal.violT}}>decision tree</strong>.
           The first choice branches into 4. Each branch splits into 3 (pants).
           Each of those into 3 more (shoes).<br/>
@@ -1903,7 +1951,7 @@ function COMB_S1({next,dark}){
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700}}>3</span>
           {" = "}
           <strong style={{color:pal.violT,fontSize:"1.4rem"}}>36</strong>.
-        </div>
+        </>, <>Pensalo come un <strong style={{color:pal.violT}}>albero delle decisioni</strong>. La prima scelta si ramifica in 4. Ogni ramo si divide in 3 (pantaloni). Ognuno di quelli in altri 3 (scarpe).<br/>Foglie totali: <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:700}}>4</span> × <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,fontWeight:700}}>3</span> × <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700}}>3</span> = <strong style={{color:pal.violT,fontSize:"1.4rem"}}>36</strong>.</>)}</div>
       </div>
     </div>
 
@@ -1913,36 +1961,36 @@ function COMB_S1({next,dark}){
         appears on success asks for a rule the slide has not taught. */}
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.35,marginBottom:"0.7rem",textAlign:"center"}}>
+        lineHeight:1.35,marginBottom:"0.7rem",textAlign:"center"}}>{tr(<>
         One word decides <span style={{color:pal.violT}}>×</span> or{" "}
         <span style={{color:pal.sageT}}>+</span>.
-      </div>
+      </>, <>Una parola decide <span style={{color:pal.violT}}>×</span> o <span style={{color:pal.sageT}}>+</span>.</>)}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(240px, 100%), 1fr))",gap:"0.7rem"}}>
         <div style={{borderRadius:12,padding:"0.95rem 1.05rem",
           border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}16`:`${pal.viol}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
             “and” · stages
-          </div>
+          </>, <>“e” · fasi</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-            color:pal.violT,lineHeight:1.2,marginBottom:"0.3rem"}}>multiply</div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
+            color:pal.violT,lineHeight:1.2,marginBottom:"0.3rem"}}>{tr(<>multiply</>, <>moltiplica</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
             A shirt <i>and</i> pants <i>and</i> shoes. You take one from each, so the
             possibilities stack on top of each other.
-          </div>
+          </>, <>Una maglietta <i>e</i> dei pantaloni <i>e</i> delle scarpe. Ne prendi una di ogni tipo, quindi le possibilità si accumulano una sull'altra.</>)}</div>
         </div>
         <div style={{borderRadius:12,padding:"0.95rem 1.05rem",
           border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}16`:`${pal.sage}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>{tr(<>
             “or” · alternatives
-          </div>
+          </>, <>“o” · alternative</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-            color:pal.sageT,lineHeight:1.2,marginBottom:"0.3rem"}}>add</div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
+            color:pal.sageT,lineHeight:1.2,marginBottom:"0.3rem"}}>{tr(<>add</>, <>somma</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
             A shirt <i>or</i> a jacket, never both. The two sets do not overlap, so
             you are pooling them, not stacking them.
-          </div>
+          </>, <>Una maglietta <i>o</i> una giacca, mai tutte e due. I due insiemi non si sovrappongono, quindi li stai mettendo insieme, non impilando.</>)}</div>
         </div>
       </div>
 
@@ -1961,12 +2009,12 @@ function COMB_S1({next,dark}){
       <div style={{marginTop:"0.7rem",borderRadius:12,padding:"0.9rem 1.05rem",
         border:`2px dashed ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.45rem"}}>
+          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.45rem"}}>{tr(<>
           Where the product quietly fails
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.6rem"}}>
+        </>, <>Dove il prodotto fallisce in silenzio</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.6rem"}}>{tr(<>
           Say the white shoes clash with two of the shirts.
-        </div>
+        </>, <>Diciamo che le scarpe bianche stonano con due delle magliette.</>)}</div>
         {/* Two shirts, and the shoe row under them is not the same size.
             The crossed leaf is the whole argument. */}
         {/* THE TWO LABELS WERE 9.3px AND 10.4px ON A PHONE, which is the
@@ -1977,7 +2025,7 @@ function COMB_S1({next,dark}){
             by its own frame. */}
         <svg ref={treeRef} role="img" viewBox="0 0 230 96" style={{width:"100%",height:"auto",display:"block",
           marginBottom:"0.55rem"}}
-          aria-label="Two shirt branches. The left one splits into three shoes, the right one into only two, because one pair clashes.">
+          aria-label={tr("Two shirt branches. The left one splits into three shoes, the right one into only two, because one pair clashes.", "Due rami di magliette. Quello di sinistra si divide in tre paia di scarpe, quello di destra solo in due, perché un paio stona.")}>
           {(() => {
             const dim = dark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.26)"
             const ok = [[30, 3], [150, 2]]
@@ -1986,7 +2034,7 @@ function COMB_S1({next,dark}){
               out.push(<circle key={`p${gi}`} cx={cx + 20} cy={24} r={5.5} fill={pal.warm}/>)
               out.push(<text key={`l${gi}`} x={cx + 20} y={12} fontSize={figPx(12.2, treeK, 8.5)} textAnchor="middle"
                 fill={TXT(pal.warm, dark)} fontFamily="'DM Mono',monospace" fontWeight="700">
-                {gi === 0 ? "shirt A" : "shirt B"}</text>)
+                {gi === 0 ? tr("shirt A", "maglietta A") : tr("shirt B", "maglietta B")}</text>)
               for (let i = 0; i < 3; i++) {
                 const x = cx + i * 20, dead = (gi === 1 && i === 2)
                 out.push(<line key={`e${gi}${i}`} x1={cx + 20} y1={30} x2={x} y2={60}
@@ -2001,22 +2049,22 @@ function COMB_S1({next,dark}){
               }
               out.push(<text key={`c${gi}`} x={cx + 20} y={88} fontSize={figPx(12.2, treeK, 9.5)} textAnchor="middle"
                 fill={TXT(gi === 0 ? pal.sand : pal.warm, dark)}
-                fontFamily="'DM Mono',monospace" fontWeight="800">{k} shoes</text>)
+                fontFamily="'DM Mono',monospace" fontWeight="800">{tr(<>{k} shoes</>, <>{k} paia di scarpe</>)}</text>)
             })
             return out
           })()}
         </svg>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.7rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.7rem"}}>{tr(<>
           One branch carries 3, the other 2, so{" "}
           <b style={{color:pal.warmT,fontWeight:800}}>there is no single number to
           multiply by</b>.
-        </div>
+        </>, <>Un ramo porta 3, l'altro 2, quindi <b style={{color:pal.warmT,fontWeight:800}}>non c'è un solo numero per cui moltiplicare</b>.</>)}</div>
         <div style={{borderTop:`1px solid ${pal.warm}45`,paddingTop:"0.6rem",
           fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5}}>
+          color:pal.ink,lineHeight:1.5}}>{tr(<>
           The product needs the later count to be the same down every earlier branch.
           That is the hypothesis, and it is the first thing to check.
-        </div>
+        </>, <>Il prodotto vuole che il conteggio successivo sia lo stesso lungo ogni ramo precedente. È questa l'ipotesi, ed è la prima cosa da controllare.</>)}</div>
       </div>
     </div>
 
@@ -2036,14 +2084,14 @@ function COMB_S1({next,dark}){
       marginBottom:"0.7rem",background:dark?`${pal.viol}12`:`${pal.viol}0b`,
       border:`2px dashed ${pal.viol}88`}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>
+        color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>{tr(<>
         No outfit locked in yet.
-      </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+      </>, <>Nessun abbinamento ancora bloccato.</>)}</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         The wardrobe is back up this slide. Pick a shirt, a pair of pants and some shoes and
         watch the product fall to 1 × 1 × 1. The card under the builder says why the rows you
         have not touched never notice.
-      </div>
+      </>, <>Il guardaroba è di nuovo qui sopra in questa slide. Scegli una maglietta, un paio di pantaloni e delle scarpe e guarda il prodotto scendere a 1 × 1 × 1. La scheda sotto il costruttore dice perché le righe che non hai toccato non se ne accorgono mai.</>)}</div>
     </div>}
 
     {chosen&&<motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
@@ -2055,35 +2103,35 @@ function COMB_S1({next,dark}){
         Placed here it cannot ask for 36, which the builder and the tree
         between them print four times. It asks what the product does when
         the wardrobe changes, which neither of them shows. */}
-    <MCQ dark={dark} topic="Change the wardrobe" accent={pal.viol} flavour="prove"
-      coachTip="Two numbers moved, one up and one down, and both of them are factors."
-      q={<>A fifth shirt arrives and one pair of pants wears out, so the wardrobe is now{" "}
+    <MCQ dark={dark} topic={tr("Change the wardrobe", "Cambia il guardaroba")} accent={pal.viol} flavour="prove"
+      coachTip={tr("Two numbers moved, one up and one down, and both of them are factors.", "Si sono mossi due numeri, uno in su e uno in giù, e sono entrambi fattori.")}
+      q={<>{tr(<>A fifth shirt arrives and one pair of pants wears out, so the wardrobe is now{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>5</b> shirts,{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>2</b> pants and{" "}
         <b style={{color:pal.sandT,fontWeight:800}}>3</b> pairs of shoes.
         {" "}
-        More outfits than before, fewer, or the same?</>}
-      options={["Fewer: 30","The same: ten garments either way","More: 45","More, because five shirts beat four"]}
+        More outfits than before, fewer, or the same?</>, <>Arriva una quinta maglietta e un paio di pantaloni si consuma, quindi ora il guardaroba ha <b style={{color:pal.warmT,fontWeight:800}}>5</b> magliette, <b style={{color:pal.sageT,fontWeight:800}}>2</b> paia di pantaloni e <b style={{color:pal.sandT,fontWeight:800}}>3</b> paia di scarpe. Più abbinamenti di prima, meno, o gli stessi?</>)}</>}
+      options={[tr("Fewer: 30", "Meno: 30"),tr("The same: ten garments either way", "Gli stessi: dieci capi in entrambi i casi"),tr("More: 45", "Di più: 45"),tr("More, because five shirts beat four", "Di più, perché cinque magliette battono quattro")]}
       wrongNotes={[
         null,
-        "A sum would say that, and the count is a product. 4 × 3 × 3 is 36 and 5 × 2 × 3 is 30: the same ten garments, spread differently across the stages.",
-        "45 is 5 × 3 × 3, which still has three pairs of pants in it. The pair that wore out has to come out of the middle factor.",
-        "The extra shirt multiplies, and so does the lost pair of pants. One stage gained a quarter and another lost a third, and a third is the bigger move of the two.",
+        tr("A sum would say that, and the count is a product. 4 × 3 × 3 is 36 and 5 × 2 × 3 is 30: the same ten garments, spread differently across the stages.", "Lo direbbe una somma, e il conteggio è un prodotto. 4 × 3 × 3 fa 36 e 5 × 2 × 3 fa 30: gli stessi dieci capi, distribuiti diversamente tra le fasi."),
+        tr("45 is 5 × 3 × 3, which still has three pairs of pants in it. The pair that wore out has to come out of the middle factor.", "45 è 5 × 3 × 3, che contiene ancora tre paia di pantaloni. Il paio che si è consumato deve uscire dal fattore centrale."),
+        tr("The extra shirt multiplies, and so does the lost pair of pants. One stage gained a quarter and another lost a third, and a third is the bigger move of the two.", "La maglietta in più moltiplica, e così il paio di pantaloni perso. Una fase ha guadagnato un quarto e un'altra ha perso un terzo, e un terzo è il movimento più grande dei due."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.viol} formula="5 × 2 × 3 = 30, against 4 × 3 × 3 = 36"
-          caption={<>One shirt more and one pair of pants fewer, and six outfits have gone.</>}/>
-        <ExNote dark={dark} accent={pal.viol} label="Why 'the same' is the one to sit with">
+          caption={<>{tr(<>One shirt more and one pair of pants fewer, and six outfits have gone.</>, <>Una maglietta in più e un paio di pantaloni in meno, e sei abbinamenti se ne sono andati.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.viol} label={tr("Why 'the same' is the one to sit with", "Perché vale la pena fermarsi su ‘gli stessi’")}>{tr(<>
           Added up the wardrobe is unchanged: 5+2+3 and 4+3+3 are both ten garments on the same
           rail. But outfits are not garments. Pants were the stage you cut, so every shirt and
           every pair of shoes lost a partner with it. <strong>45</strong> is the other near miss:
           the fifth shirt counted, the lost pants forgotten.
-        </ExNote>
+        </>, <>Sommato, il guardaroba non è cambiato: 5+2+3 e 4+3+3 sono entrambi dieci capi sulla stessa stampella. Ma gli abbinamenti non sono capi. I pantaloni erano la fase che hai tagliato, quindi ogni maglietta e ogni paio di scarpe ha perso un compagno con lei. <strong>45</strong> è l'altro quasi colpo: la quinta maglietta contata, i pantaloni persi dimenticati.</>)}</ExNote>
       </>}
-      takeaway={<>The same ten garments make 36 outfits or 30, depending only on how they are spread across the stages. A sum cannot see that difference. That is why the count is a product and not a sum.</>}
-      hint="Work out the new product and put it beside 36. Then count the garments in each wardrobe, and notice that those two counts do not tell the same story."
-      wrongNote="Multiply the three new numbers out before deciding. The shirt stage goes from 4 to 5, the pants stage from 3 to 2, and the second of those is the bigger move."
+      takeaway={<>{tr(<>The same ten garments make 36 outfits or 30, depending only on how they are spread across the stages. A sum cannot see that difference. That is why the count is a product and not a sum.</>, <>Gli stessi dieci capi fanno 36 abbinamenti o 30, a seconda solo di come sono distribuiti tra le fasi. Una somma non vede quella differenza. Ecco perché il conteggio è un prodotto e non una somma.</>)}</>}
+      hint={tr("Work out the new product and put it beside 36. Then count the garments in each wardrobe, and notice that those two counts do not tell the same story.", "Calcola il nuovo prodotto e mettilo accanto a 36. Poi conta i capi in ciascun guardaroba, e nota che quei due conteggi non raccontano la stessa storia.")}
+      wrongNote={tr("Multiply the three new numbers out before deciding. The shirt stage goes from 4 to 5, the pants stage from 3 to 2, and the second of those is the bigger move.", "Moltiplica i tre numeri nuovi prima di decidere. La fase delle magliette va da 4 a 5, quella dei pantaloni da 3 a 2, e la seconda delle due è il movimento più grande.")}
       onAnswer={v=>{if(v)setAns(true)}}/>
     </motion.div>}
     {/* The three counts are the hero of the prompt, in the same colours
@@ -2105,18 +2153,18 @@ function COMB_S1({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           You now own the engine of everything that follows.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>Ora possiedi il motore di tutto quello che segue.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Every count ahead starts as a product over stages. What changes from one
           named formula to the next is only{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>what you afterwards refuse to
           tell apart</b>, and therefore what you divide by.
-        </div>
+        </>, <>Ogni conteggio che ti aspetta comincia come un prodotto sulle fasi. Quello che cambia da una formula con un nome alla successiva è solo <b style={{color:pal.sageT,fontWeight:800}}>che cosa ti rifiuti poi di distinguere</b>, e quindi per che cosa dividi.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="n₁×n₂×…×nₖ · and multiplies, or adds · same count down every branch · tree of possibilities"/>
-      <Next dark={dark} onClick={next} label="The same rule, out in the world →"/>
+      <LevelBadge dark={dark} label={tr("n₁×n₂×…×nₖ · and multiplies, or adds · same count down every branch · tree of possibilities", "n₁×n₂×…×nₖ · e moltiplica, o somma · stesso conteggio lungo ogni ramo · albero delle possibilità")}/>
+      <Next dark={dark} onClick={next} label={tr("The same rule, out in the world →", "La stessa regola, fuori nel mondo →")}/>
     </motion.div>}
   </>
 }
@@ -2148,25 +2196,25 @@ function CountingMap({dark}){
 
   const CELLS={
     "order-once":{
-      symbol:"P(n,k) = n! / (n−k)!", name:"Permutations", col:pal.viol,
-      divisor:"divide by 1",
-      how:"Take k of the n and put them in named places. Each place spends one, so the factors fall: n, then n−1, and so on for k of them. Nothing is blurred, so nothing is divided back out.",
-      eg:"8 runners, 3 medals: 8 × 7 × 6 = 336 podiums.",
-      hold:"the pool shrinks and the places have names",
+      symbol:"P(n,k) = n! / (n−k)!", name:tr("Permutations", "Disposizioni"), col:pal.viol,
+      divisor:tr("divide by 1", "dividi per 1"),
+      how:tr("Take k of the n and put them in named places. Each place spends one, so the factors fall: n, then n−1, and so on for k of them. Nothing is blurred, so nothing is divided back out.", "Prendi k degli n e mettili in posti con un nome. Ogni posto ne spende uno, quindi i fattori scendono: n, poi n−1, e così via per k di loro. Niente è confuso, quindi niente viene diviso via."),
+      eg:tr("8 runners, 3 medals: 8 × 7 × 6 = 336 podiums.", "8 corridori, 3 medaglie: 8 × 7 × 6 = 336 podi."),
+      hold:tr("the pool shrinks and the places have names", "il gruppo si riduce e i posti hanno un nome"),
     },
     "order-again":{
-      symbol:"nᵏ", name:"Permutations with repetition", col:pal.warm,
-      divisor:"divide by 1",
-      how:"k places again, but nothing is ever used up: every place still sees all n. The factors are all the same, so the product is n multiplied by itself k times.",
-      eg:"A 4 digit PIN: 10⁴ = 10,000.",
-      hold:"nothing is ever used up",
+      symbol:"nᵏ", name:tr("Permutations with repetition", "Disposizioni con ripetizione"), col:pal.warm,
+      divisor:tr("divide by 1", "dividi per 1"),
+      how:tr("k places again, but nothing is ever used up: every place still sees all n. The factors are all the same, so the product is n multiplied by itself k times.", "Di nuovo k posti, ma niente viene mai consumato: ogni posto vede ancora tutti gli n. I fattori sono tutti uguali, quindi il prodotto è n moltiplicato per se stesso k volte."),
+      eg:tr("A 4 digit PIN: 10⁴ = 10,000.", "Un PIN di 4 cifre: 10⁴ = 10.000."),
+      hold:tr("nothing is ever used up", "niente viene mai consumato"),
     },
     "any-once":{
-      symbol:"C(n,k) = n! / (k! · (n−k)!)", name:"Combinations", col:pal.gold,
-      divisor:"divide by k!",
-      how:"The same ordered count as the corner above, and then the order is handed back. The k you chose can be arranged among themselves in k! ways and all of those were one selection, so each selection was counted k! times.",
-      eg:"5 cards from 52: C(52,5) = 2,598,960 hands.",
-      hold:"count them ordered, then divide the order back out",
+      symbol:"C(n,k) = n! / (k! · (n−k)!)", name:tr("Combinations", "Combinazioni"), col:pal.gold,
+      divisor:tr("divide by k!", "dividi per k!"),
+      how:tr("The same ordered count as the corner above, and then the order is handed back. The k you chose can be arranged among themselves in k! ways and all of those were one selection, so each selection was counted k! times.", "Lo stesso conteggio ordinato dell'angolo qui sopra, e poi l'ordine viene restituito. I k che hai scelto si possono disporre tra loro in k! modi e tutti quelli erano una sola scelta, quindi ogni scelta è stata contata k! volte."),
+      eg:tr("5 cards from 52: C(52,5) = 2,598,960 hands.", "5 carte da 52: C(52,5) = 2.598.960 mani."),
+      hold:tr("count them ordered, then divide the order back out", "contale ordinate, poi dividi via l'ordine"),
     },
     // THIS CELL SAID "nothing left to divide", AND THAT CONTRADICTED
     // TWO OTHER PLACES IN THE CHAPTER: the three cases on the opening
@@ -2178,19 +2226,19 @@ function CountingMap({dark}){
     // carries the divisor like the other three and says underneath why
     // the short form works.
     "any-again":{
-      symbol:"C(n+k−1, n−1)", name:"Combinations with repetition", col:pal.sage,
-      divisor:"divide by k! · (n−1)!",
-      how:"Handing k identical things to n named categories is a row of k stars and n−1 fences. Arrange all n+k−1 symbols and you have counted every row many times over, because the stars are alike and so are the fences, which is why the two factorials come back out. Shorter: the row is settled the moment you say which places hold the fences, so just choose those.",
-      eg:"5 scoops from 3 flavours: C(7,2) = 21.",
-      hold:"k stars, n−1 fences, choose the fences",
+      symbol:"C(n+k−1, n−1)", name:tr("Combinations with repetition", "Combinazioni con ripetizione"), col:pal.sage,
+      divisor:tr("divide by k! · (n−1)!", "dividi per k! · (n−1)!"),
+      how:tr("Handing k identical things to n named categories is a row of k stars and n−1 fences. Arrange all n+k−1 symbols and you have counted every row many times over, because the stars are alike and so are the fences, which is why the two factorials come back out. Shorter: the row is settled the moment you say which places hold the fences, so just choose those.", "Dare k cose identiche a n categorie con un nome è una fila di k stelle e n−1 barre. Disponi tutti gli n+k−1 simboli e hai contato ogni fila molte volte, perché le stelle sono uguali tra loro e così le barre, ed è per questo che i due fattoriali escono di nuovo. Più breve: la fila è decisa nel momento in cui dici quali posti hanno le barre, quindi scegli solo quelli."),
+      eg:tr("5 scoops from 3 flavours: C(7,2) = 21.", "5 palline da 3 gusti: C(7,2) = 21."),
+      hold:tr("k stars, n−1 fences, choose the fences", "k stelle, n−1 barre, scegli le barre"),
     },
   }
   const EXTRAS=[
-    {key:"fact", symbol:"n!", name:"Factorial", col:pal.viol,
-     where:"the top-left corner with k pushed all the way up to n",
-     how:"Every object placed, every place named, nothing repeating and nothing left over. P(n,n) = n!/0! = n!, which is the same cell with k = n.",
-     eg:"8 books on a shelf: 8! = 40,320.",
-     hold:"a chain that empties the set"},
+    {key:"fact", symbol:"n!", name:tr("Factorial", "Fattoriale"), col:pal.viol,
+     where:tr("the top-left corner with k pushed all the way up to n", "l'angolo in alto a sinistra con k spinto fino a n"),
+     how:tr("Every object placed, every place named, nothing repeating and nothing left over. P(n,n) = n!/0! = n!, which is the same cell with k = n.", "Ogni oggetto messo, ogni posto con un nome, niente che si ripete e niente che avanza. P(n,n) = n!/0! = n!, che è la stessa casella con k = n."),
+     eg:tr("8 books on a shelf: 8! = 40,320.", "8 libri su uno scaffale: 8! = 40.320."),
+     hold:tr("a chain that empties the set", "una catena che svuota l'insieme")},
     // THE BINOMIAL THEOREM USED TO SIT HERE, with its formula, its
     // derivation and its 2ⁿ corollary, seven slides before the slide whose
     // hero line is "Expand (a+b)⁴ without multiplying it out four times",
@@ -2202,19 +2250,19 @@ function CountingMap({dark}){
     {/* The map. See CELLS above for why it is a map and not a list. */}
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-        color:pal.violT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+        color:pal.violT,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
         The four corners
-      </div>
+      </>, <>I quattro angoli</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.3,marginBottom:"0.45rem"}}>
+        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.3,marginBottom:"0.45rem"}}>{tr(<>
         The four of them differ in one place only.
-      </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.7rem"}}>
+      </>, <>I quattro differiscono in un solo punto.</>)}</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.7rem"}}>{tr(<>
         Every one of them is the same sentence: multiply the stages, then{" "}
         <strong style={{color:pal.violT}}>divide by whatever you refused to tell apart</strong>.
         What changes from corner to corner is only that divisor, and along the top row there is
         nothing to divide by at all. The two axes are the two things that decide it.
-      </div>
+      </>, <>Ognuno di loro è la stessa frase: moltiplica le fasi, poi <strong style={{color:pal.violT}}>dividi per quello che ti sei rifiutato di distinguere</strong>. Quello che cambia da un angolo all'altro è solo quel divisore, e lungo la riga in alto non c'è proprio niente per cui dividere. I due assi sono le due cose che lo decidono.</>)}</div>
 
       {/* The two questions as axes. Column heads first, then two rows,
           each row labelled on the left. At 430px the label column takes
@@ -2222,14 +2270,14 @@ function CountingMap({dark}){
       <div style={{display:"grid",gridTemplateColumns:"minmax(62px,0.62fr) 1fr 1fr",
         gap:"0.35rem",marginBottom:"0.55rem"}}>
         <div/>
-        {["cannot repeat","can repeat"].map(h=>(
+        {[tr("cannot repeat", "non può ripetersi"),tr("can repeat", "può ripetersi")].map(h=>(
           <div key={h} style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
             fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",
             color:pal.ink2,textAlign:"center",lineHeight:1.25,alignSelf:"end",
             paddingBottom:"0.15rem"}}>{h}</div>
         ))}
-        {[["order","order matters",["order-once","order-again"]],
-          ["any","order ignored",["any-once","any-again"]]].map(([rk,rlabel,keys])=>(
+        {[["order",tr("order matters", "l'ordine conta"),["order-once","order-again"]],
+          ["any",tr("order ignored", "l'ordine è ignorato"),["any-once","any-again"]]].map(([rk,rlabel,keys])=>(
           <Fragment key={rk}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
               letterSpacing:"0.06em",textTransform:"uppercase",color:pal.ink2,
@@ -2261,7 +2309,7 @@ function CountingMap({dark}){
                     written with a lowercase n. */}
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:700,
                   letterSpacing:"0.03em",color:pal.ink2,
-                  marginTop:"0.25rem",lineHeight:1.25}}>{on?c.divisor:"tap to open"}</div>
+                  marginTop:"0.25rem",lineHeight:1.25}}>{on?c.divisor:tr("tap to open", "tocca per aprire")}</div>
               </motion.button>
             })}
           </Fragment>
@@ -2298,20 +2346,23 @@ function CountingMap({dark}){
               {/* The phrase to walk away with. One per cell, deliberately
                   shorter than the explanation above it. */}
               <div style={{display:"flex",gap:"0.5rem",alignItems:"baseline"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
                   flexShrink:0}}>hold it by</span>
                 <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-                  color:pal.ink,lineHeight:1.45}}>{c.hold}</span>
+                  color:pal.ink,lineHeight:1.45}}>{c.hold}</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+                  flexShrink:0}}>tienila per</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
+                  color:pal.ink,lineHeight:1.45}}>{c.hold}</span></>)}
               </div>
             </div>
           </motion.div>
         })}
       </>
       {!Object.keys(CELLS).some(k=>openSymbol.has(k))&&<div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.55,
-        marginBottom:"0.55rem",textAlign:"center"}}>
+        marginBottom:"0.55rem",textAlign:"center"}}>{tr(<>
         Tap a corner to see what lives there. They stay open, so two can be read side by side.
-      </div>}
+      </>, <>Tocca un angolo per vedere che cosa ci vive. Restano aperti, quindi se ne possono leggere due uno accanto all'altro.</>)}</div>}
 
       {/* The two that are not cells, and the line saying what they are
           instead. A reader who meets n! and the binomial theorem in the
@@ -2324,7 +2375,7 @@ function CountingMap({dark}){
             border:`1.5px solid ${on?col:col+"35"}`}}>
             <motion.div layout onClick={()=>toggleSymbol(key)}
               role="button" tabIndex={0} aria-expanded={on}
-              aria-label={`${name}: open what it is for`}
+              aria-label={tr(`${name}: open what it is for`, `${name}: apri a che cosa serve`)}
               onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();toggleSymbol(key)}}}
               whileHover={{scale:1.006}} whileTap={{scale:0.995}}
               style={{cursor:"pointer",padding:"0.6rem 0.9rem 0.7rem",
@@ -2357,11 +2408,14 @@ function CountingMap({dark}){
                     padding:"0.35rem 0.6rem",display:"inline-block",
                     marginBottom:"0.45rem"}}>{eg}</div>
                   <div style={{display:"flex",gap:"0.5rem",alignItems:"baseline"}}>
-                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                    {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                       fontWeight:800,letterSpacing:"0.1em",textTransform:"uppercase",
                       color:pal.ink2,flexShrink:0}}>hold it by</span>
                     <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                      fontWeight:700,color:pal.ink,lineHeight:1.45}}>{hold}</span>
+                      fontWeight:700,color:pal.ink,lineHeight:1.45}}>{hold}</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                      fontWeight:800,letterSpacing:"0.1em",textTransform:"uppercase",
+                      color:pal.ink2,flexShrink:0}}>tienila per</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+                      fontWeight:700,color:pal.ink,lineHeight:1.45}}>{hold}</span></>)}
                   </div>
                 </div>
               </motion.div>}
@@ -2373,10 +2427,10 @@ function CountingMap({dark}){
             to one of them by asking the two questions out loud, which is
             the move they will have to make on their own in a problem. */}
         <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,
-          marginTop:"0.3rem"}}>
+          marginTop:"0.3rem"}}>{tr(<>
           And the same two questions, asked one at a time, with the corner they
           land on at the end.
-        </div>
+        </>, <>E le stesse due domande, fatte una alla volta, con l'angolo su cui cadono alla fine.</>)}</div>
         {/* The decision procedure, as a procedure. See FormulaChooser. */}
         <FormulaChooser dark={dark}/>
 
@@ -2391,12 +2445,12 @@ function COMB_S1B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Your password lives or dies by the rule you just met. Slots, and what each slot is allowed to hold."},
+       text:tr("Your password lives or dies by the rule you just met. Slots, and what each slot is allowed to hold.", "La tua password vive o muore per la regola che hai appena incontrato. Posti, e che cosa può contenere ogni posto.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>
+      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>{tr(<>
       The same rule, out in the world
-    </div>
+    </>, <>La stessa regola, fuori nel mondo</>)}</div>
     {/* Real-world aside: passwords. Four rungs show the explosion instead
         of asserting it: each added block of characters squares the count,
         and the bar (drawn on a log scale, so its length IS the exponent)
@@ -2417,22 +2471,22 @@ function COMB_S1B({next, dark}) {
       background:dark?"rgba(200,144,32,0.11)":"rgba(200,144,32,0.11)",
       border:`1.5px solid ${pal.gold}35`}}>
       <div style={{display:"flex",gap:"0.6rem",alignItems:"center",marginBottom:"0.7rem"}}>
-        <span style={{fontSize:"1.4rem"}}>🔐</span>
+        {tr(<><span style={{fontSize:"1.4rem"}}>🔐</span>
         <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink}}>
           A password is that same rule, with every stage the same size.
-        </span>
+        </span></>, <><span style={{fontSize:"1.4rem"}}>🔐</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink}}>Una password è quella stessa regola, con ogni fase della stessa grandezza.</span></>)}
       </div>
 
       {/* THE 94 IS AN ADDITION, AND IT WAS BURIED IN A CLAUSE. Where the
           number comes from is the interesting part of this card, and it was
           four counts read out mid-sentence. Shown as the sum it is, it costs
           one line and answers a question the reader was about to have. */}
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.55rem"}}>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.55rem"}}>{tr(<>
         A password is a row of slots, and every slot can hold any character a keyboard types.
-      </div>
+      </>, <>Una password è una fila di posti, e ogni posto può contenere qualunque carattere scriva una tastiera.</>)}</div>
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.4rem",
         marginBottom:"0.6rem"}}>
-        {[["26","small letters"],["26","capitals"],["10","digits"],["32","marks"]].map(([n,what],i)=>(
+        {[["26",tr("small letters", "lettere minuscole")],["26",tr("capitals", "maiuscole")],["10",tr("digits", "cifre")],["32",tr("marks", "simboli")]].map(([n,what],i)=>(
           <span key={what} style={{display:"inline-flex",alignItems:"center",gap:"0.4rem"}}>
             {i>0 && <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink2,padding:"0 0.1rem"}}>+</span>}
@@ -2451,23 +2505,24 @@ function COMB_S1B({next, dark}) {
         <b style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
           color:TXT(pal.gold, dark)}}>94</b>
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.6rem"}}>{tr(<>
         What goes in one slot takes nothing away from the next, so every slot still faces all
         94:{" "}
         <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
           color:TXT(pal.gold, dark)}}>94 × 94 × … × 94</span>, one factor per slot. That total
         is how many passwords exist, which is how many a guesser has to get through.
-      </div>
+      </>, <>Quello che va in un posto non toglie niente al successivo, quindi ogni posto ha ancora davanti tutti i 94: <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
+          color:TXT(pal.gold, dark)}}>94 × 94 × … × 94</span>, un fattore per posto. Quel totale è quante password esistono, cioè quante ne deve attraversare chi tira a indovinare.</>)}</div>
 
       {[
-        {len:4, exp:7.9,  cnt:<>≈ 7.8 × 10<sup>7</sup></>,  time:"cracked instantly"},
-        {len:8, exp:15.8, cnt:<>≈ 6.1 × 10<sup>15</sup></>, time:"about 1.7 hours"},
-        {len:12,exp:23.7, cnt:<>≈ 4.8 × 10<sup>23</sup></>, time:"about 15,000 years"},
+        {len:4, exp:7.9,  cnt:<>≈ 7.8 × 10<sup>7</sup></>,  time:tr("cracked instantly", "craccata all'istante")},
+        {len:8, exp:15.8, cnt:<>≈ 6.1 × 10<sup>15</sup></>, time:tr("about 1.7 hours", "circa 1,7 ore")},
+        {len:12,exp:23.7, cnt:<>≈ 4.8 × 10<sup>23</sup></>, time:tr("about 15,000 years", "circa 15.000 anni")},
         // Every other rung writes its exponent as a real <sup>. The unicode
         // superscript pair for 12 takes its two digits from different Unicode
         // blocks, which sets them at visibly different heights in most fonts,
         // so this rung carries the same typography as the three above it.
-        {len:16,exp:31.6, cnt:<>≈ 3.7 × 10<sup>31</sup></>, time:<>1.2 × 10<sup>12</sup> years</>},
+        {len:16,exp:31.6, cnt:<>≈ 3.7 × 10<sup>31</sup></>, time:<>{tr(<>1.2 × 10<sup>12</sup> years</>, <>1,2 × 10<sup>12</sup> anni</>)}</>},
       ].map(({len,exp,cnt,time},i)=>(
         <motion.div key={len} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
           transition={{delay:0.08*i,type:"spring",stiffness:280}}
@@ -2484,29 +2539,29 @@ function COMB_S1B({next, dark}) {
               color:pal.ink,minWidth:"6.2rem",textAlign:"right"}}>{cnt}</span>
           </div>
           <div style={{fontSize:"1.03rem",color:TXT(i===3?pal.viol:pal.ink2, dark),fontWeight:i===3?700:400,
-            paddingLeft:"3.8rem",lineHeight:1.45}}>
-            at a trillion guesses a second: {time}
+            paddingLeft:"3.8rem",lineHeight:1.45}}>{tr(<>
+            at a trillion guesses a second: {time}</>, <>a mille miliardi di tentativi al secondo: {time}</>)}
           </div>
         </motion.div>
       ))}
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.75,marginTop:"0.8rem",borderTop:`1px solid ${pal.gold}35`,paddingTop:"0.7rem"}}>
+        lineHeight:1.75,marginTop:"0.8rem",borderTop:`1px solid ${pal.gold}35`,paddingTop:"0.7rem"}}>{tr(<>
         Doubling the length did not double the work, it{" "}
         <strong style={{color:pal.violT}}>squared</strong> it. Eight more slots is
         eight more factors of 94, and 94<sup>16</sup> is 94<sup>8</sup> multiplied by
         itself. That last row is roughly 85 times the age of the universe.
-      </div>
+      </>, <>Raddoppiare la lunghezza non ha raddoppiato il lavoro, l'ha <strong style={{color:pal.violT}}>elevato al quadrato</strong>. Otto posti in più sono otto fattori 94 in più, e 94<sup>16</sup> è 94<sup>8</sup> moltiplicato per se stesso. Quell'ultima riga è circa 85 volte l'età dell'universo.</>)}</div>
       {/* The bars are the one thing on this panel that could be
           misread, because they are the only part not drawn to scale.
           At true scale the first three would be invisible. */}
-      <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,marginTop:"0.45rem"}}>
+      <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,marginTop:"0.45rem"}}>{tr(<>
         The bars measure how many digits each total has, not the total. Drawn
         honestly the first three would be too short to see at all, which is the
         point being made.
-      </div>
+      </>, <>Le barre misurano quante cifre ha ogni totale, non il totale. Disegnate onestamente le prime tre sarebbero troppo corte per vedersi, che è proprio il punto.</>)}</div>
     </div>
-    <Next dark={dark} onClick={next} label="The falling chain, named →"/>
+    <Next dark={dark} onClick={next} label={tr("The falling chain, named →", "La catena che scende, con un nome →")}/>
   </>
 }
 
@@ -2555,9 +2610,9 @@ function COMB_S2({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Factorials & Notation
-        </div>
+        </>, <>Fattoriali e notazione</>)}</div>
       </div>
       {/* "8!" is the object this slide is about, so it is the biggest
           thing on screen rather than a phrase inside a title line. The
@@ -2571,9 +2626,9 @@ function COMB_S2({next,dark}){
           <span style={{color:pal.violT}}>8!</span> = 40,320
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.ink,marginTop:"0.4rem",lineHeight:1.4}}>
+          color:pal.ink,marginTop:"0.4rem",lineHeight:1.4}}>{tr(<>
           Two characters hold every finish order of eight runners.
-        </div>
+        </>, <>Due caratteri contengono ogni ordine d'arrivo di otto corridori.</>)}</div>
       </div>
 
       {/* THE THREAD: this slide opens from what the last one left behind. */}
@@ -2582,17 +2637,17 @@ function COMB_S2({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Shirts, pants, shoes were three stages with three different counts. Line eight runners up instead and <b style={{color:pal.sandT,fontWeight:800}}>every stage draws on the same pool, one shorter each time.</b> That particular product shows up so relentlessly that it was given a character of its own.
-      </div>
+      </>, <>Magliette, pantaloni, scarpe erano tre fasi con tre conteggi diversi. Metti invece in fila otto corridori e <b style={{color:pal.sandT,fontWeight:800}}>ogni fase pesca dallo stesso gruppo, uno in meno ogni volta.</b> Quel prodotto particolare compare così di continuo che gli è stato dato un carattere tutto suo.</>)}</div>
 
 
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem",marginBottom:"0.9rem"}}>
         {[
-          {icon:"🏃", big:"8", sub:"runners at the blocks"},
-          {icon:"🏁", big:"40,320", sub:"possible finish orders"},
-          {icon:"✍️", big:"11 h", sub:"to write all 40,320 out, one a second"},
-          {icon:"🔤", big:"8!", sub:'read “eight factorial”'},
+          {icon:"🏃", big:"8", sub:tr("runners at the blocks", "corridori ai blocchi")},
+          {icon:"🏁", big:"40,320", sub:tr("possible finish orders", "ordini d'arrivo possibili")},
+          {icon:"✍️", big:"11 h", sub:tr("to write all 40,320 out, one a second", "per scriverli tutti e 40.320, uno al secondo")},
+          {icon:"🔤", big:"8!", sub:tr('read “eight factorial”', "si legge “otto fattoriale”")},
         ].map(({icon,big,sub},i)=>(
           <motion.div key={i} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
             transition={{delay:i*0.08,type:"spring",stiffness:280}}
@@ -2613,9 +2668,9 @@ function COMB_S2({next,dark}){
           background:dark?`${pal.viol}22`:`${pal.viol}12`,border:`1.5px solid ${pal.viol}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>↔</motion.span>
+            style={{display:"inline-block"}}>↔</motion.span>{tr(<>
           Add runners
-        </span>
+        </>, <>Aggiungi corridori</>)}</span>
       </div>
     </motion.div>
 
@@ -2638,9 +2693,9 @@ function COMB_S2({next,dark}){
         padding:"0.75rem 1.2rem",
         display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-          color:"rgba(255,255,255,0.72)"}}>
+          color:"rgba(255,255,255,0.72)"}}>{tr(<>
           ways to arrange {n} runners
-        </div>
+        </>, <>modi di disporre {n} corridori</>)}</div>
         <motion.div key={`${n}-result`}
           initial={{scale:1.4,opacity:0}} animate={{scale:1,opacity:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
@@ -2660,8 +2715,8 @@ function COMB_S2({next,dark}){
               question. The line names the pieces instead. */}
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.ink2,marginBottom:"0.45rem",letterSpacing:"0.04em"}}>
-            {n} runners, and every one of them has to finish somewhere.
-          </div>
+            {tr(<>{n} runners, and every one of them has to finish somewhere.
+          </>, <>{n} corridori, e ognuno deve arrivare da qualche parte.</>)}</div>
           <div style={{display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
             {Array.from({length:n},(_,i)=>{
               const RCOLS=["#c04030","#3060c0","#308050","#c08030",
@@ -2686,9 +2741,9 @@ function COMB_S2({next,dark}){
         {/* The multiplication chain: factors as coloured pills. */}
         <div style={{marginBottom:"0.85rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-            color:pal.ink2,marginBottom:"0.45rem",letterSpacing:"0.04em"}}>
+            color:pal.ink2,marginBottom:"0.45rem",letterSpacing:"0.04em"}}>{tr(<>
             choices shrink at each position:
-          </div>
+          </>, <>le scelte si riducono a ogni posizione:</>)}</div>
           <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:"0.25rem"}}>
             {steps.map((v,i)=>{
               // The ladder walks the spectrum so the pills read as a sequence,
@@ -2761,7 +2816,7 @@ function COMB_S2({next,dark}){
             color:pal.violT,flexShrink:0,width:24,textAlign:"center"}}>n</span>
           <div style={{flex:1,minWidth:0}}>
             <RangeSlider value={n} min={1} max={8} step={1}
-              ariaLabel="n, how many there are to choose from" valueText={`n = ${n}`}
+              ariaLabel={tr("n, how many there are to choose from", "n, quanti ce ne sono tra cui scegliere")} valueText={`n = ${n}`}
               onChange={v=>{setN(v);setSlid(true)}} color={pal.viol} dark={dark}/>
           </div>
         </div>
@@ -2773,7 +2828,7 @@ function COMB_S2({next,dark}){
             color:pal.ink2,marginBottom:"0.3rem"}}>
             <span>{n}! = {fval.toLocaleString("en-GB")}</span>
             <span style={{color:TXT(n>=7?pal.viol:pal.ink2, dark)}}>
-              {n<=2?"just getting started":n<=4?"growing fast":n<=6?"already enormous":"feel the explosion"}
+              {n<=2?tr("just getting started", "si comincia appena"):n<=4?tr("growing fast", "cresce in fretta"):n<=6?tr("already enormous", "già enorme"):tr("feel the explosion", "senti l'esplosione")}
             </span>
           </div>
           <div style={{height:10,borderRadius:6,
@@ -2813,20 +2868,20 @@ function COMB_S2({next,dark}){
             padding:"0.55rem 0.8rem",borderRadius:9,
             background:dark?"rgba(96,48,192,0.11)":"rgba(96,48,192,0.11)",
             borderLeft:`3px solid ${pal.viol}60`}}>
-          {n===1&&"One runner, one outcome. Where everything starts."}
-          {n===2&&"Alice then Bob, or Bob then Alice. Just 2 ways."}
-          {n===3&&"6 orderings. You could still list them in a minute."}
-          {n===4&&"24 orderings. Listing them already feels like work."}
-          {n===5&&"120 orderings: two full minutes at one a second."}
-          {n===6&&"720. Twelve minutes of writing, and it is only six runners."}
-          {n===7&&"5,040. Nearly an hour and a half. Nobody lists these, they calculate."}
-          {n===8&&"40,320. Eleven hours of writing, or two characters."}
+          {n===1&&tr("One runner, one outcome. Where everything starts.", "Un corridore, un risultato. Dove comincia tutto.")}
+          {n===2&&tr("Alice then Bob, or Bob then Alice. Just 2 ways.", "Alice poi Bob, o Bob poi Alice. Solo 2 modi.")}
+          {n===3&&tr("6 orderings. You could still list them in a minute.", "6 ordinamenti. Potresti ancora elencarli in un minuto.")}
+          {n===4&&tr("24 orderings. Listing them already feels like work.", "24 ordinamenti. Elencarli sembra già un lavoro.")}
+          {n===5&&tr("120 orderings: two full minutes at one a second.", "120 ordinamenti: due minuti interi a uno al secondo.")}
+          {n===6&&tr("720. Twelve minutes of writing, and it is only six runners.", "720. Dodici minuti di scrittura, e sono solo sei corridori.")}
+          {n===7&&tr("5,040. Nearly an hour and a half. Nobody lists these, they calculate.", "5.040. Quasi un'ora e mezza. Nessuno li elenca, si calcolano.")}
+          {n===8&&tr("40,320. Eleven hours of writing, or two characters.", "40.320. Undici ore di scrittura, o due caratteri.")}
         </motion.div>
 
       </div>
     </div>
 
-    <Upshot dark={dark} accent={pal.viol} label="why the chain falls away">
+    <Upshot dark={dark} accent={pal.viol} label={tr("why the chain falls away", "perché la catena scende")}>
       {/* "That falling chain is the whole of a factorial" closed this, and
           the card under it already explains the fall: "the factors step
           down because a thing already placed cannot be placed again". */}
@@ -2836,11 +2891,11 @@ function COMB_S2({next,dark}){
           already a cost; and "the product rule" is the name a different
           rule carries in Derivatives, so a reader who meets both ends up
           with one phrase pointing at two unrelated things. The chapter's
-          own name for it, every time. */}
+          own name for it, every time. */}{tr(<>
       Nothing new is happening here. It is the multiplication principle again, one stage per
-      place in the line, with each stage{" "}
-      <Hi dark={dark} accent={pal.viol}>one option shorter</Hi> than the one before it.
-    </Upshot>
+      place in the line, with each stage{" "}</>, <>Qui non succede niente di nuovo. È di nuovo il principio di moltiplicazione, una fase per ogni posto nella fila, con ogni fase{" "}</>)}
+      <Hi dark={dark} accent={pal.viol}>{tr(<>one option shorter</>, <>con un'opzione in meno</>)}</Hi>{tr(<> than the one before it.
+    </>, <> di quella prima.</>)}</Upshot>
 
 
     {/* Playground label. The definition is the hero line and its meaning
@@ -2854,24 +2909,24 @@ function COMB_S2({next,dark}){
         n! = n × (n−1) × … × 1
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.65,marginTop:"0.5rem",fontWeight:600}}>
+        lineHeight:1.65,marginTop:"0.5rem",fontWeight:600}}>{tr(<>
         The number of ways to arrange n distinct things in a line.
-      </div>
+      </>, <>Il numero di modi di disporre n cose distinte in fila.</>)}</div>
       {/* A student's notes need two things beyond what n! counts: why the
           factors step down, and what the symbol buys later. Without the
           second, the dictionary below looks like six unrelated formulas
           instead of one factorial used five ways. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.45rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.45rem"}}>{tr(<>
         The factors step down because a thing already placed{" "}
         <b style={{color:pal.violT,fontWeight:800}}>cannot be placed again</b>.
-      </div>
+      </>, <>I fattori scendono perché una cosa già messa <b style={{color:pal.violT,fontWeight:800}}>non si può mettere di nuovo</b>.</>)}</div>
       <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",
         borderTop:`1px solid ${pal.viol}33`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,textAlign:"left"}}>
-        <b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> whenever a
+        {tr(<><b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> whenever a
         problem says “in order”, “in a row”, “ranked” or “shuffled”. And it is
         rarely the final answer on its own: far more often a factorial is the thing you{" "}
         <i>divide by</i>, to cancel an order you never wanted counted in the first place.
-      </div>
+      </>, <><b style={{color:pal.violT,fontWeight:800}}>Usalo</b> ogni volta che un problema dice “in ordine”, “in fila”, “in classifica” o “mescolato”. E raramente è la risposta finale da solo: molto più spesso un fattoriale è la cosa per cui <i>dividi</i>, per cancellare un ordine che non volevi contare fin dall'inizio.</>)}</div>
     </div>
 
     {/* 0! = 1 is forced, not a convention, and the forcing argument is
@@ -2900,15 +2955,15 @@ function COMB_S2({next,dark}){
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.34rem,4.6vw,1.5rem)",
         fontWeight:800,color:pal.ink,lineHeight:1.32,marginBottom:"0.85rem"}}>
         {/* "0! = 1" is three symbols making one claim and it was breaking
-            across two lines mid-claim. */}
+            across two lines mid-claim. */}{tr(<>
         Nobody decided that <span className="kaus-nowrap" style={{color:pal.violT}}>0! = 1</span>. It was forced.
-      </div>
+      </>, <>Nessuno ha deciso che <span className="kaus-nowrap" style={{color:pal.violT}}>0! = 1</span>. È stato imposto.</>)}</div>
       <div style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:0,
         marginBottom:"0.9rem"}}>
         {[
-          {t:"n! = n × (n−1)!", why:"the rule"},
+          {t:"n! = n × (n−1)!", why:tr("the rule", "la regola")},
           {t:"1! = 1 × 0!",        why:<>at <Sym>n</Sym> = 1</>},
-          {t:"0! = 1",              why:"forced"},
+          {t:"0! = 1",              why:tr("forced", "imposto")},
         ].map(({t,why},i)=>(
           <div key={i}>
             {i>0&&<div aria-hidden="true" style={{display:"flex",justifyContent:"center",
@@ -2928,28 +2983,28 @@ function COMB_S2({next,dark}){
           </div>
         ))}
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.8rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.8rem"}}>{tr(<>
         The recurrence already held for every other n. At n = 1 it leaves 0! no room.
-      </div>
+      </>, <>La ricorrenza valeva già per ogni altro n. Con n = 1 non lascia a 0! nessuno spazio.</>)}</div>
       {/* The English reading, which is the sentence people actually
           remember, stands on its own instead of being the middle clause of
           a paragraph. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
         color:pal.ink,lineHeight:1.5,paddingLeft:"0.8rem",
-        borderLeft:`4px solid ${pal.viol}`,marginBottom:"0.9rem"}}>
+        borderLeft:`4px solid ${pal.viol}`,marginBottom:"0.9rem"}}>{tr(<>
         And it reads correctly in English: there is exactly{" "}
         <span style={{color:pal.violT,fontWeight:800}}>one</span> way to arrange nothing,
         namely do nothing.
-      </div>
+      </>, <>E si legge bene anche in italiano: c'è esattamente <span style={{color:pal.violT,fontWeight:800}}>un</span> modo di disporre il niente, cioè non fare niente.</>)}</div>
       {/* What it buys, as the two identities themselves rather than as a
           sentence describing them. */}
       {/* A full line, not a fragment finished by the pills under it. The
           two C pills went with it: C(n,k) has not been defined at this
           point in the chapter. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.6,marginBottom:"0.45rem"}}>
+        color:pal.ink,lineHeight:1.6,marginBottom:"0.45rem"}}>{tr(<>
         That one convention is what keeps the formulas from needing a special case:
-      </div>
+      </>, <>Quella sola convenzione è quello che evita alle formule di aver bisogno di un caso speciale:</>)}</div>
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem"}}>
         {["P(n,n) = n! / 0! = n!"].map(t=>(
           <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
@@ -2967,10 +3022,10 @@ function COMB_S2({next,dark}){
     {/* Nothing below the runners until the runners have been moved. The
         falling chain is the thing being named, and it is not visible until
         the slider has produced it at least once. */}
-    {!slid&&<StillToDo dark={dark} title="The runner count has not moved yet.">
+    {!slid&&<StillToDo dark={dark} title={tr("The runner count has not moved yet.", "Il numero di corridori non si è ancora mosso.")}>{tr(<>
       The dial is further up this slide. Push n past six and watch the chain gain a factor each
       time. The rest of the slide opens once it has moved.
-    </StillToDo>}
+    </>, <>La manopola è più su in questa slide. Porta n oltre sei e guarda la catena guadagnare un fattore ogni volta. Il resto della slide si apre appena si è mossa.</>)}</StillToDo>}
 
     {slid&&<motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
       transition={{duration:0.4,ease:"easeOut"}}>
@@ -2983,34 +3038,34 @@ function COMB_S2({next,dark}){
         question this module asks on the NEXT slide. */}
     {/* The tip names where the chain starts and where it stops. Not all
         four numbers can be reached from a 5: 720 cannot. */}
-    <MCQ dark={dark} topic="Reading the symbol" flavour="trap"
-      coachTip="Two of these are the 5-chain stopped at different points. The other two are not chains from 5 at all. Sort them into those two piles first."
+    <MCQ dark={dark} topic={tr("Reading the symbol", "Leggere il simbolo")} flavour="trap"
+      coachTip={tr("Two of these are the 5-chain stopped at different points. The other two are not chains from 5 at all. Sort them into those two piles first.", "Due di queste sono la catena del 5 fermata in punti diversi. Le altre due non sono affatto catene dal 5. Dividile prima in quei due mucchi.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
           color:pal.violT,lineHeight:1.2,marginBottom:"0.4rem",textAlign:"center"}}>5!</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           Which chain does this symbol stand for, and where does it{" "}
           <b style={{color:pal.violT}}>stop</b>?
-        </div>
+        </>, <>Quale catena rappresenta questo simbolo, e dove si <b style={{color:pal.violT}}>ferma</b>?</>)}</div>
       </>}
-      options={["120, from 5×4×3×2×1","25, from 5²","60, from 5×4×3","720, which is 6!"]}
+      options={[tr("120, from 5×4×3×2×1", "120, da 5×4×3×2×1"),tr("25, from 5²", "25, da 5²"),tr("60, from 5×4×3", "60, da 5×4×3"),tr("720, which is 6!", "720, cioè 6!")]}
       wrongNotes={[
         null,
-        "Squaring stops after two factors. A factorial runs the chain all the way down to 1, so there are five factors here and not two.",
-        "That chain stopped three steps in. A factorial does not stop while there is anything left to multiply by, so it carries on: × 2 × 1.",
-        "That is one factor too many. 6! is the chain that starts at 6, and this one starts at 5.",
+        tr("Squaring stops after two factors. A factorial runs the chain all the way down to 1, so there are five factors here and not two.", "Il quadrato si ferma dopo due fattori. Un fattoriale porta la catena fino a 1, quindi qui i fattori sono cinque e non due."),
+        tr("That chain stopped three steps in. A factorial does not stop while there is anything left to multiply by, so it carries on: × 2 × 1.", "Quella catena si è fermata dopo tre passi. Un fattoriale non si ferma finché c'è ancora qualcosa per cui moltiplicare, quindi continua: × 2 × 1."),
+        tr("That is one factor too many. 6! is the chain that starts at 6, and this one starts at 5.", "Quello è un fattore di troppo. 6! è la catena che comincia da 6, e questa comincia da 5."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.viol} items={[
-          {term:"5×4×3×2×1", read:<>runs to the end, emptying the set: <strong>120</strong>.</>, color:pal.sageT},
-          {term:"5×4×3", read:"stops after three, which is a different question: three medals from five runners."},
-          {term:"5²", read:"removes nothing, since the same five are reused every time."},
+          {term:"5×4×3×2×1", read:<>{tr(<>runs to the end, emptying the set: <strong>120</strong>.</>, <>arriva fino in fondo, svuotando l'insieme: <strong>120</strong>.</>)}</>, color:pal.sageT},
+          {term:"5×4×3", read:tr("stops after three, which is a different question: three medals from five runners.", "si ferma dopo tre, che è un'altra domanda: tre medaglie per cinque corridori.")},
+          {term:"5²", read:tr("removes nothing, since the same five are reused every time.", "non toglie niente, visto che gli stessi cinque vengono riusati ogni volta.")},
         ]}/>
       </>}
-      takeaway={<>A factorial is a chain that empties the set. If your chain still has options left over, you were counting something else.</>}
-      hint="Line the five up and fill one position at a time. At each position ask one thing: how many are still free to stand there? Stop at the position where that question has only one answer left."
-      wrongNote="The chain runs all the way down to 1, not just a few steps. Multiply 5 by 4 by 3 by 2 by 1 and see what you get."
+      takeaway={<>{tr(<>A factorial is a chain that empties the set. If your chain still has options left over, you were counting something else.</>, <>Un fattoriale è una catena che svuota l'insieme. Se alla tua catena restano ancora opzioni, stavi contando qualcos'altro.</>)}</>}
+      hint={tr("Line the five up and fill one position at a time. At each position ask one thing: how many are still free to stand there? Stop at the position where that question has only one answer left.", "Metti in fila i cinque e riempi una posizione alla volta. A ogni posizione chiediti una cosa: quanti sono ancora liberi di stare lì? Fermati alla posizione in cui quella domanda ha una sola risposta.")}
+      wrongNote={tr("The chain runs all the way down to 1, not just a few steps. Multiply 5 by 4 by 3 by 2 by 1 and see what you get.", "La catena arriva fino a 1, non solo per qualche passo. Moltiplica 5 per 4 per 3 per 2 per 1 e guarda che cosa ottieni.")}
       onAnswer={v=>{if(v)setAns(true)}}
     />
     </motion.div>}
@@ -3022,10 +3077,10 @@ function COMB_S2({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           n! outruns 2ⁿ, 10ⁿ and every other fixed base, permanently.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>n! supera 2ⁿ, 10ⁿ e qualunque altra base fissa, per sempre.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Pick any base you like, 2, 10, a million: past some n, n! is bigger and
           stays bigger, because each new step multiplies by n and the exponential
           only ever multiplies by its one fixed number. 20! already passes{" "}
@@ -3034,10 +3089,10 @@ function COMB_S2({next,dark}){
           <b style={{color:pal.sageT,fontWeight:800}}>no computer, ever, that can list
           the cases</b>. Counting the structure is not a shortcut, it is the only
           method there is.
-        </div>
+        </>, <>Scegli la base che vuoi, 2, 10, un milione: oltre un certo n, n! è più grande e resta più grande, perché ogni nuovo passo moltiplica per n e l'esponenziale moltiplica sempre e solo per il suo numero fisso. 20! supera già <strong>2 × 10<sup>18</sup></strong>, più dei secondi passati dal Big Bang, ed è per questo che <b style={{color:pal.sageT,fontWeight:800}}>non esiste e non esisterà mai un computer che possa elencare i casi</b>. Contare la struttura non è una scorciatoia, è l'unico metodo che c'è.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="n! = n×(n−1)×…×1 · 0! = 1 is forced, not chosen · n! is usually a divisor, not an answer"/>
-      <Next dark={dark} onClick={next} label="Eight runners, three medals →"/>
+      <LevelBadge dark={dark} label={tr("n! = n×(n−1)×…×1 · 0! = 1 is forced, not chosen · n! is usually a divisor, not an answer", "n! = n×(n−1)×…×1 · 0! = 1 è imposto, non scelto · n! di solito è un divisore, non una risposta")}/>
+      <Next dark={dark} onClick={next} label={tr("Eight runners, three medals →", "Otto corridori, tre medaglie →")}/>
     </motion.div>}
   </>
 }
@@ -3081,9 +3136,9 @@ function COMB_S3({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Permutations: P(n,k)
-        </div>
+        </>, <>Disposizioni: P(n,k)</>)}</div>
       </div>
 
       {/* The shrinking product is the object, so it is the hero. The
@@ -3091,9 +3146,9 @@ function COMB_S3({next,dark}){
           the arithmetic is the hero line, and the stage direction is the
           pill, in place of three paragraphs and a closing instruction. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.25,marginBottom:"0.7rem",textAlign:"center"}}>
+        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.25,marginBottom:"0.7rem",textAlign:"center"}}>{tr(<>
         8 runners, 3 medals.<br/>
-        <span style={{color:pal.violT}}>Ask the order question first.</span>
+        <span style={{color:pal.violT}}>Ask the order question first.</span></>, <>8 corridori, 3 medaglie.<br/><span style={{color:pal.violT}}>Fai prima la domanda sull'ordine.</span></>)}
       </div>
 
       {/* THE THREAD: this slide opens from what the last one left behind. */}
@@ -3102,8 +3157,8 @@ function COMB_S3({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        8! counted the whole finish, all the way down to who came eighth. Nobody hands out eight medals. <b style={{color:pal.sandT,fontWeight:800}}>Stop that falling product early and what is left is exactly the count you wanted.</b>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
+        8! counted the whole finish, all the way down to who came eighth. Nobody hands out eight medals. <b style={{color:pal.sandT,fontWeight:800}}>Stop that falling product early and what is left is exactly the count you wanted.</b></>, <>8! contava tutto l'arrivo, fino a chi è arrivato ottavo. Nessuno dà otto medaglie. <b style={{color:pal.sandT,fontWeight:800}}>Ferma prima quel prodotto che scende e quello che resta è esattamente il conteggio che volevi.</b></>)}
       </div>
 
 
@@ -3128,11 +3183,11 @@ function COMB_S3({next,dark}){
         ]))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.75,marginBottom:"0.8rem"}}>
+        lineHeight:1.75,marginBottom:"0.8rem"}}>{tr(<>
         Same two athletes. Two different afternoons. When position matters, every
         rearrangement is its own thing, and that is a{" "}
         <strong style={{color:pal.violT}}>permutation</strong>.
-      </div>
+      </>, <>Gli stessi due atleti. Due pomeriggi diversi. Quando la posizione conta, ogni riordinamento è una cosa a sé, e quella è una <strong style={{color:pal.violT}}>disposizione</strong>.</>)}</div>
 
       {/* The product used to be finished here, above the podium that
           exists to build it, and 336 then appeared four more times on the
@@ -3144,9 +3199,9 @@ function COMB_S3({next,dark}){
           8 × 7 × 6
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
-          marginTop:"0.35rem",lineHeight:1.6}}>
+          marginTop:"0.35rem",lineHeight:1.6}}>{tr(<>
           8 for gold, then 7 left for silver, then 6 for bronze.
-        </div>
+        </>, <>8 per l'oro, poi 7 rimasti per l'argento, poi 6 per il bronzo.</>)}</div>
       </div>
 
       <div style={{textAlign:"center",marginBottom:"1rem"}}>
@@ -3156,9 +3211,9 @@ function COMB_S3({next,dark}){
           background:dark?`${pal.viol}22`:`${pal.viol}12`,border:`1.5px solid ${pal.viol}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>↓</motion.span>
+            style={{display:"inline-block"}}>↓</motion.span>{tr(<>
           Fill the podium
-        </span>
+        </>, <>Riempi il podio</>)}</span>
       </div>
     </motion.div>
 
@@ -3183,11 +3238,11 @@ function COMB_S3({next,dark}){
       <div style={{background:dark?"linear-gradient(135deg,#1a0e30,#2a1848)":"linear-gradient(135deg,#3a1890,#6030c0)",
         padding:"0.7rem 1.2rem",display:"flex",flexWrap:"wrap",gap:"0.15rem 0.85rem",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-          color:"rgba(255,255,255,0.72)"}}>8 runners · 3 medals</div>
+          color:"rgba(255,255,255,0.72)"}}>{tr(<>8 runners · 3 medals</>, <>8 corridori · 3 medaglie</>)}</div>
         <motion.div key={`${placed}-${nextSlot}`} initial={{scale:1.25,opacity:0}} animate={{scale:1,opacity:1}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
-          {nextSlot===-1?"podium set ✓":
-           `${8-placed} left for ${["gold","silver","bronze"][nextSlot]}`}
+          {nextSlot===-1?tr("podium set ✓", "podio completo ✓"):
+           tr(`${8-placed} left for ${["gold","silver","bronze"][nextSlot]}`, `${8-placed} rimasti per ${["l'oro","l'argento","il bronzo"][nextSlot]}`)}
         </motion.div>
       </div>
 
@@ -3197,9 +3252,9 @@ function COMB_S3({next,dark}){
             runners. */}
         <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.5rem"}}>
           {[
-            {pos:0,label:"🥇 GOLD",  col:"#c8a020"},
-            {pos:1,label:"🥈 SILVER",col:"#909090"},
-            {pos:2,label:"🥉 BRONZE",col:"#a06030"},
+            {pos:0,label:tr("🥇 GOLD", "🥇 ORO"),  col:"#c8a020"},
+            {pos:1,label:tr("🥈 SILVER", "🥈 ARGENTO"),col:"#909090"},
+            {pos:2,label:tr("🥉 BRONZE", "🥉 BRONZO"),col:"#a06030"},
           ].map(({pos,label,col})=>{
             const filled=podium[pos]!==null
             const isNext=nextSlot===pos
@@ -3228,7 +3283,7 @@ function COMB_S3({next,dark}){
                   when it is empty. */}
               <motion.div layout
                 role={filled?"button":undefined} tabIndex={filled?0:undefined}
-                aria-label={filled?`Take the runner back off the ${label} slot`:undefined}
+                aria-label={filled?tr(`Take the runner back off the ${label} slot`, `Togli il corridore dal posto ${label}`):undefined}
                 onKeyDown={filled?(e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();removeFromPodium(pos)}}):undefined}
                 onClick={()=>filled&&removeFromPodium(pos)}
                 style={{height:68,borderRadius:12,
@@ -3246,7 +3301,7 @@ function COMB_S3({next,dark}){
                     {RUNNERS[podium[pos]].split(" ")[0]}
                   </div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                    color:pal.ink2,marginTop:"0.1rem"}}>tap to remove</div>
+                    color:pal.ink2,marginTop:"0.1rem"}}>{tr(<>tap to remove</>, <>tocca per togliere</>)}</div>
                 </>:<motion.div
                   animate={isNext?{scale:[1,1.12,1]}:{}}
                   transition={{duration:1.4,repeat:Infinity,ease:"easeInOut"}}
@@ -3256,7 +3311,7 @@ function COMB_S3({next,dark}){
                   // behind it take the off-state grey at full strength.
                   style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
                   color:isNext?TXT(col, dark):mutedText(dark),textAlign:"center",lineHeight:1.4}}>
-                  {isNext?"← pick":"waiting"}
+                  {isNext?tr("← pick", "← scegli"):tr("waiting", "in attesa")}
                 </motion.div>}
               </motion.div>
 
@@ -3276,8 +3331,8 @@ function COMB_S3({next,dark}){
                 </motion.div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   color:filled?mutedText(dark):TXT(col, dark),marginTop:"0.05rem"}}>
-                  {filled?"chosen":isNext?"choices":
-                   pos>nextSlot?"will shrink":"choices"}
+                  {filled?tr("chosen", "scelto"):isNext?tr("choices", "scelte"):
+                   pos>nextSlot?tr("will shrink", "si ridurrà"):tr("choices", "scelte")}
                 </div>
               </div>
 
@@ -3301,7 +3356,7 @@ function COMB_S3({next,dark}){
                     initial={{scale:0,opacity:0}} animate={{scale:1,opacity:1}}
                     whileHover={{scale:1.15}} whileTap={{scale:0.9}}
                     transition={{delay:i*0.03,type:"spring",stiffness:400}}
-                    aria-label={`Put ${RUNNERS[i]} on the podium`}
+                    aria-label={tr(`Put ${RUNNERS[i]} on the podium`, `Metti ${RUNNERS[i]} sul podio`)}
                     style={{width:44,height:44,margin:-10,padding:0,border:"none",
                       background:"none",cursor:"pointer",borderRadius:"50%",
                       display:"inline-flex",alignItems:"center",justifyContent:"center",
@@ -3356,7 +3411,7 @@ function COMB_S3({next,dark}){
         borderTop:`1px solid ${pal.viol}18`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.ink2,marginBottom:"0.42rem"}}>
-          {nextSlot===-1?"Podium set. Tap a slot to free it.":
+          {nextSlot===-1?tr("Podium set. Tap a slot to free it.", "Podio completo. Tocca un posto per liberarlo."):
            `Pick ${["gold 🥇","silver 🥈","bronze 🥉"][nextSlot]}`}
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
@@ -3396,18 +3451,18 @@ function COMB_S3({next,dark}){
           style={{marginTop:"0.45rem",background:"none",
             border:`1px solid ${pal.viol}33`,borderRadius:6,
             padding:"0.22rem 0.65rem",cursor:"pointer",
-            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>
+            fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>{tr(<>
           reset
-        </motion.button>}
+        </>, <>azzera</>)}</motion.button>}
       </div>
     </div>
 
-    <Upshot dark={dark} accent={pal.viol} label="why it reads 8 × 7 × 6">
+    <Upshot dark={dark} accent={pal.viol} label={tr("why it reads 8 × 7 × 6", "perché si legge 8 × 7 × 6")}>{tr(<>
       Place a name and it costs the next step exactly one choice, never two,
       because only that one runner leaves the pool. Which is why the product
-      reads{" "}<Hi dark={dark} accent={pal.viol}>8 × 7 × 6</Hi> and not
+      reads{" "}</>, <>Metti un nome e costa al passo successivo esattamente una scelta, mai due, perché lascia il gruppo solo quel corridore. Ed è per questo che il prodotto si legge{" "}</>)}<Hi dark={dark} accent={pal.viol}>8 × 7 × 6</Hi>{tr(<> and not
       8 × 8 × 8.
-    </Upshot>
+    </>, <> e non 8 × 8 × 8.</>)}</Upshot>
 
     {/* UNGATED. The definition of P(n,k), its anatomy, the 8!/5!
         verification and the two-jobs card used to wait until three runners
@@ -3430,10 +3485,10 @@ function COMB_S3({next,dark}){
           P(n,k) = n! / (n−k)!
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.45rem",textAlign:"left"}}>
-          <b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> when you take
+          {tr(<><b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> when you take
           k things out of n and the <i>positions</i> they land in are part of the
           answer: podiums, rankings, passwords with no repeats, seating a row.
-        </div>
+        </>, <><b style={{color:pal.violT,fontWeight:800}}>Usala</b> quando prendi k cose su n e le <i>posizioni</i> in cui finiscono fanno parte della risposta: podi, classifiche, password senza ripetizioni, far sedere una fila.</>)}</div>
       </div>
       {/* Visual fraction breakdown */}
       {/* Two rows, not one: the fraction, numerator over denominator, on
@@ -3456,7 +3511,7 @@ function COMB_S3({next,dark}){
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
               color:pal.violT,fontWeight:800,lineHeight:1.2}}>n!</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
-              color:pal.violT,fontStyle:"italic",lineHeight:1.35}}>all arrangements</div>
+              color:pal.violT,fontStyle:"italic",lineHeight:1.35}}>{tr(<>all arrangements</>, <>tutte le disposizioni</>)}</div>
           </div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
             color:pal.ink2,lineHeight:1.2}}>÷</div>
@@ -3465,7 +3520,7 @@ function COMB_S3({next,dark}){
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
               color:pal.warmT,fontWeight:800,lineHeight:1.2}}>(n−k)!</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
-              color:pal.warmT,fontStyle:"italic",lineHeight:1.35}}>unchosen runners</div>
+              color:pal.warmT,fontStyle:"italic",lineHeight:1.35}}>{tr(<>unchosen runners</>, <>corridori non scelti</>)}</div>
           </div>
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
@@ -3477,7 +3532,7 @@ function COMB_S3({next,dark}){
             n × (n−1) × … × (n−k+1)
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
-            color:pal.sageT,fontStyle:"italic",lineHeight:1.35}}>k shrinking choices</div>
+            color:pal.sageT,fontStyle:"italic",lineHeight:1.35}}>{tr(<>k shrinking choices</>, <>k scelte che si riducono</>)}</div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
           color:pal.ink,lineHeight:1.8}}>
@@ -3485,11 +3540,11 @@ function COMB_S3({next,dark}){
               "unchosen runners" and "k shrinking choices", so the first
               two sentences here were those labels read aloud. The line
               that was doing work is the one tying the quotient back to
-              the podium. */}
+              the podium. */}{tr(<>
           Dividing by <strong style={{color:pal.warmT}}>(n−k)!</strong> erases the orderings
           of the runners you never picked, and what is left is exactly the shrinking product
           the podium above counted out: <strong style={{color:pal.sageT}}>8 × 7 × 6</strong>.
-        </div>
+        </>, <>Dividere per <strong style={{color:pal.warmT}}>(n−k)!</strong> cancella gli ordinamenti dei corridori che non hai mai scelto, e quello che resta è esattamente il prodotto che scende contato dal podio qui sopra: <strong style={{color:pal.sageT}}>8 × 7 × 6</strong>.</>)}</div>
       </div>
       {/* Concrete verification */}
       <div style={{padding:"0.75rem 1.1rem",
@@ -3519,10 +3574,10 @@ function COMB_S3({next,dark}){
           {/* The paragraph above this card already says that n! counts
               every ordering and that dividing by (n−k)! erases the ones
               nobody sees. This card is the CHECK, so it keeps the one thing
-              only the numbers can say: which of them is the 120. */}
+              only the numbers can say: which of them is the 120. */}{tr(<>
           The <strong style={{color:pal.sageT}}>120</strong> is the five non-medallists
           rearranging among themselves, which no podium can tell apart.
-        </div>
+        </>, <>Il <strong style={{color:pal.sageT}}>120</strong> sono i cinque senza medaglia che si riordinano tra loro, cosa che nessun podio sa distinguere.</>)}</div>
       </div>
     </div>
 
@@ -3535,53 +3590,53 @@ function COMB_S3({next,dark}){
     <div className="kaus-cardx" style={{borderRadius:16,padding:"1.05rem 1.15rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.35,marginBottom:"0.8rem"}}>
+        lineHeight:1.35,marginBottom:"0.8rem"}}>{tr(<>
         One formula, <span style={{color:pal.sageT}}>two jobs</span>. Never use the wrong one.
-      </div>
+      </>, <>Una formula, <span style={{color:pal.sageT}}>due lavori</span>. Non usare mai quella sbagliata.</>)}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))",gap:"0.7rem"}}>
         <div style={{borderRadius:12,padding:"0.85rem 0.95rem",background:pal.card,
           border:`1.5px solid ${pal.viol}66`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.07em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+            letterSpacing:"0.07em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
             To actually compute
-          </div>
+          </>, <>Per calcolare davvero</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-            color:pal.violT,lineHeight:1.35,marginBottom:"0.3rem"}}>
-            n × (n−1) × … <span style={{color:pal.ink2}}>(k factors)</span>
+            color:pal.violT,lineHeight:1.35,marginBottom:"0.3rem"}}>{tr(<>
+            n × (n−1) × … <span style={{color:pal.ink2}}>(k factors)</span></>, <>n × (n−1) × … <span style={{color:pal.ink2}}>(k fattori)</span></>)}
           </div>
           {/* This card's body carries the idea of the card, so it sits at
               the 1.15rem body floor; under it, the one line that says
               what the symbol MEANS reads smaller than the label naming
               it. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
-            <strong style={{color:pal.warmT}}>Count off k factors and stop</strong>. P(8,3) is three factors. The
+            {tr(<><strong style={{color:pal.warmT}}>Count off k factors and stop</strong>. P(8,3) is three factors. The
             factorial form asks you to build 40,320 and then throw most of it away,
             and P(100,3) would overflow your calculator before the answer did.
-          </div>
+          </>, <><strong style={{color:pal.warmT}}>Conta k fattori e fermati</strong>. P(8,3) sono tre fattori. La forma con i fattoriali ti chiede di costruire 40.320 e poi buttarne via quasi tutto, e P(100,3) manderebbe in tilt la calcolatrice prima della risposta.</>)}</div>
         </div>
         <div style={{borderRadius:12,padding:"0.85rem 0.95rem",background:pal.card,
           border:`1.5px solid ${pal.sage}66`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.07em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
+            letterSpacing:"0.07em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>{tr(<>
             To reason and cancel
-          </div>
+          </>, <>Per ragionare e semplificare</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
             color:pal.sageT,lineHeight:1.35,marginBottom:"0.3rem"}}>
             n! / (n−k)!
           </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
             This is the form that talks to the rest of the chapter. It says out
             loud what you did: <strong style={{color:pal.sageT}}>arrange all n, then refuse to distinguish the
             orderings of the n−k losers</strong>. Everything in the rest of the chapter is
             another refusal of that kind.
-          </div>
+          </>, <>È la forma che parla al resto del capitolo. Dice ad alta voce che cosa hai fatto: <strong style={{color:pal.sageT}}>disponi tutti gli n, poi rifiutati di distinguere gli ordinamenti degli n−k perdenti</strong>. Tutto il resto del capitolo è un altro rifiuto di quel tipo.</>)}</div>
         </div>
       </div>
-      <div style={{marginTop:"0.75rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+      <div style={{marginTop:"0.75rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         Same number both ways. The point of the factorial form is not arithmetic,
         it is that it <b style={{color:pal.sageT,fontWeight:800}}>names the
         distinction you threw away</b>.
-      </div>
+      </>, <>Stesso numero in entrambi i modi. Il senso della forma con i fattoriali non è l'aritmetica, è che <b style={{color:pal.sageT,fontWeight:800}}>dà un nome alla distinzione che hai buttato via</b>.</>)}</div>
     </div>
 
     {/* The givens, the constraint and the asked-for thing are three
@@ -3599,66 +3654,66 @@ function COMB_S3({next,dark}){
         answerable with no mathematics at all: pick the only option that
         is not apologising. Every option list in this file follows the
         same rule. */}
-    <MCQ dark={dark} topic="Slots that are not alike" flavour="prove"
-      coachTip="The three spots have names. That one fact decides the whole thing."
+    <MCQ dark={dark} topic={tr("Slots that are not alike", "Posti che non sono uguali")} flavour="prove"
+      coachTip={tr("The three spots have names. That one fact decides the whole thing.", "I tre posti hanno un nome. Quel solo fatto decide tutto.")}
       q={<>
         <div className="kaus-nowrap-wide" style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1rem,4.4vw,2rem)",fontWeight:800,
-          color:pal.violT,lineHeight:1.2,marginBottom:"0.45rem",textAlign:"center"}}>
+          color:pal.violT,lineHeight:1.2,marginBottom:"0.45rem",textAlign:"center"}}>{tr(<>
           5 friends, 3 spots in the frame
-        </div>
+        </>, <>5 amici, 3 posti nell'inquadratura</>)}</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",justifyContent:"center",
           marginBottom:"0.55rem"}}>
-          {["left","centre","right"].map(t=>(
+          {[tr("left", "sinistra"),tr("centre", "centro"),tr("right", "destra")].map(t=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.28rem 0.7rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           Swapping two of them makes a <b style={{color:pal.violT}}>different photo</b>.
           So how many different photos is that?
-        </div>
+        </>, <>Scambiarne due fa una <b style={{color:pal.violT}}>foto diversa</b>. Quindi quante foto diverse sono?</>)}</div>
     </>}
       options={[
-        "60, from 5×4×3",
-        "20, from 5×4",
-        "125, from 5³",
-        "15, from 5×3",
+        tr("60, from 5×4×3", "60, da 5×4×3"),
+        tr("20, from 5×4", "20, da 5×4"),
+        tr("125, from 5³", "125, da 5³"),
+        tr("15, from 5×3", "15, da 5×3"),
       ]}
       wrongNotes={[
         null,
-        "Two factors for three slots. The right-hand spot is still empty and three friends are still free to take it.",
-        "5³ lets the same friend stand in two spots at once. Once someone is in the frame they are out of the pool, so the factors fall away: 5, then 4, then 3.",
-        "That multiplies the pool by the number of slots, which counts nothing in particular. The slots are stages, so each one contributes a factor of its own.",
+        tr("Two factors for three slots. The right-hand spot is still empty and three friends are still free to take it.", "Due fattori per tre posti. Il posto a destra è ancora vuoto e tre amici sono ancora liberi di prenderlo."),
+        tr("5³ lets the same friend stand in two spots at once. Once someone is in the frame they are out of the pool, so the factors fall away: 5, then 4, then 3.", "5³ lascia lo stesso amico in due posti insieme. Una volta che qualcuno è nell'inquadratura esce dal gruppo, quindi i fattori scendono: 5, poi 4, poi 3."),
+        tr("That multiplies the pool by the number of slots, which counts nothing in particular. The slots are stages, so each one contributes a factor of its own.", "Quello moltiplica il gruppo per il numero di posti, che non conta niente di particolare. I posti sono fasi, quindi ognuno contribuisce con un fattore tutto suo."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.viol} steps={[
-          <>The leftmost spot is open to all <strong>5</strong> friends.</>,
-          <>The centre has <strong>4</strong>, because one friend is already standing in the frame.</>,
-          <>The right has <strong>3</strong>, and the frame is full. Three positions that are not interchangeable, so this is P(5,3) = <strong>5 × 4 × 3 = 60</strong>.</>,
+          <>{tr(<>The leftmost spot is open to all <strong>5</strong> friends.</>, <>Il posto più a sinistra è aperto a tutti e <strong>5</strong> gli amici.</>)}</>,
+          <>{tr(<>The centre has <strong>4</strong>, because one friend is already standing in the frame.</>, <>Il centro ne ha <strong>4</strong>, perché un amico sta già nell'inquadratura.</>)}</>,
+          <>{tr(<>The right has <strong>3</strong>, and the frame is full. Three positions that are not interchangeable, so this is P(5,3) = <strong>5 × 4 × 3 = 60</strong>.</>, <>La destra ne ha <strong>3</strong>, e l'inquadratura è piena. Tre posizioni che non sono intercambiabili, quindi questo è P(5,3) = <strong>5 × 4 × 3 = 60</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.viol} label="Notice what you did not do">
+        <ExNote dark={dark} accent={pal.viol} label={tr("Notice what you did not do", "Nota che cosa non hai fatto")}>{tr(<>
           You never built <strong>5! = 120</strong> and divided by <strong>2! = 2</strong>, even though
           that lands on the same 60. Three slots, three factors, stop.
-        </ExNote>
+        </>, <>Non hai mai costruito <strong>5! = 120</strong> per poi dividere per <strong>2! = 2</strong>, anche se si arriva allo stesso 60. Tre posti, tre fattori, stop.</>)}</ExNote>
       </>}
-      takeaway={<>Once the slots have names, swapping two people makes a different thing. So the count is one factor per slot, losing one from the pool each time. Three slots, three factors.</>}
-      hint="Fill the spots left to right, and at each one count who is still standing free. Three spots, three factors, stop. The pull is to keep the chain running all the way down to 1, and that is a different question."
-      wrongNote="Left, centre and right are different places, so swapping two friends gives a different photo. Order counts, which means the count is 5 × 4 × 3 and nothing is divided back out of it."
+      takeaway={<>{tr(<>Once the slots have names, swapping two people makes a different thing. So the count is one factor per slot, losing one from the pool each time. Three slots, three factors.</>, <>Una volta che i posti hanno un nome, scambiare due persone fa una cosa diversa. Quindi il conteggio è un fattore per posto, perdendone uno dal gruppo ogni volta. Tre posti, tre fattori.</>)}</>}
+      hint={tr("Fill the spots left to right, and at each one count who is still standing free. Three spots, three factors, stop. The pull is to keep the chain running all the way down to 1, and that is a different question.", "Riempi i posti da sinistra a destra, e a ognuno conta chi è ancora libero. Tre posti, tre fattori, stop. La tentazione è far scendere la catena fino a 1, e quella è un'altra domanda.")}
+      wrongNote={tr("Left, centre and right are different places, so swapping two friends gives a different photo. Order counts, which means the count is 5 × 4 × 3 and nothing is divided back out of it.", "Sinistra, centro e destra sono posti diversi, quindi scambiare due amici dà una foto diversa. L'ordine conta, il che vuol dire che il conteggio è 5 × 4 × 3 e non si divide via niente.")}
       onAnswer={v=>{if(v)setAns(true)}}
     />
     </>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
         Order matters, so each slot narrows the next: 8, then 7, then 6.
         Their product <strong style={{color:pal.sageT}}>336</strong> is exactly how many
         distinct podiums exist, which is P(8,3) = 8! ÷ 5!.
-      </div>
-      <LevelBadge dark={dark} label="order matters → permutation · P(n,k)=n!/(n-k)! · shrinking product"/>
-      <Next dark={dark} onClick={next} label="Same three, any order →"/>
+      </>, <>L'ordine conta, quindi ogni posto restringe il successivo: 8, poi 7, poi 6. Il loro prodotto <strong style={{color:pal.sageT}}>336</strong> è esattamente quanti podi distinti esistono, cioè P(8,3) = 8! ÷ 5!.</>)}</div>
+      <LevelBadge dark={dark} label={tr("order matters → permutation · P(n,k)=n!/(n-k)! · shrinking product", "l'ordine conta → disposizione · P(n,k)=n!/(n-k)! · prodotto che scende")}/>
+      <Next dark={dark} onClick={next} label={tr("Same three, any order →", "Gli stessi tre, in qualunque ordine →")}/>
     </motion.div>}
     </>
   </>
@@ -3738,9 +3793,9 @@ function COMB_S4({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Combinations: C(n,k)
-        </div>
+        </>, <>Combinazioni: C(n,k)</>)}</div>
       </div>
 
       {/* The slide's hinge is that the same group written two ways is ONE
@@ -3749,9 +3804,9 @@ function COMB_S4({next,dark}){
           reveal below announces itself and needs no closing instruction
           to watch it. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.25,marginBottom:"0.7rem",textAlign:"center"}}>
+        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.25,marginBottom:"0.7rem",textAlign:"center"}}>{tr(<>
         Same three things, any order.<br/>
-        <span style={{color:pal.violT}}>Still one choice.</span>
+        <span style={{color:pal.violT}}>Still one choice.</span></>, <>Le stesse tre cose, in qualunque ordine.<br/><span style={{color:pal.violT}}>Sempre una scelta sola.</span></>)}
       </div>
 
       {/* THE THREAD: this slide opens from what the last one left behind. */}
@@ -3760,9 +3815,9 @@ function COMB_S4({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         The podium cared who came first, and 336 was the right answer there. Plenty of choices do not care at all: <b style={{color:pal.sandT,fontWeight:800}}>three toppings arrive on the pizza together.</b> Same three things, and suddenly 336 counts far too much.
-      </div>
+      </>, <>Al podio importava chi arrivava primo, e lì 336 era la risposta giusta. Molte scelte invece non se ne curano affatto: <b style={{color:pal.sandT,fontWeight:800}}>tre ingredienti arrivano sulla pizza insieme.</b> Le stesse tre cose, e all'improvviso 336 conta decisamente troppo.</>)}</div>
 
 
       <div style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",gap:"0.5rem",
@@ -3789,10 +3844,10 @@ function COMB_S4({next,dark}){
         ]))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.75,marginBottom:"1rem",textAlign:"center"}}>
+        lineHeight:1.75,marginBottom:"1rem",textAlign:"center"}}>{tr(<>
         Only the group matters, never the order, and that is a{" "}
         <strong style={{color:pal.violT}}>combination</strong>.
-      </div>
+      </>, <>Conta solo il gruppo, mai l'ordine, e quella è una <strong style={{color:pal.violT}}>combinazione</strong>.</>)}</div>
     </motion.div>
 
     {/* PLAYGROUND: 3 steps, appended one below another, never swapped
@@ -3805,8 +3860,8 @@ function COMB_S4({next,dark}){
         padding:"0.65rem 1.2rem",display:"flex",flexWrap:"wrap",gap:"0.15rem 0.85rem",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
           color:"rgba(255,255,255,0.72)"}}>
-          {!guessLocked?"make your guess":!revealStarted?"pick your team":
-           shown<6?"reveal every ordering":"all orderings revealed"}
+          {!guessLocked?tr("make your guess", "fai la tua ipotesi"):!revealStarted?tr("pick your team", "scegli la tua squadra"):
+           shown<6?tr("reveal every ordering", "mostra ogni ordinamento"):tr("all orderings revealed", "tutti gli ordinamenti mostrati")}
         </div>
         {/* NO TXT() ON A VIOLET FILL. TXT deepens a hue until it reads on
             white paper, and this sits on the header's violet gradient, so
@@ -3827,17 +3882,17 @@ function COMB_S4({next,dark}){
       <motion.div initial={{opacity:0}} animate={{opacity:1}}
         className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#0e0818":"#f8f4ff"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.8,marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.8,marginBottom:"0.5rem"}}>{tr(<>
           Pick <strong style={{color:pal.violT}}>3 of these 5</strong> for a relay team.
           Who runs which leg does not matter yet.
-        </div>
+        </>, <>Scegli <strong style={{color:pal.violT}}>3 di questi 5</strong> per una staffetta. Chi corre quale frazione per ora non importa.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.violT,lineHeight:1.4,marginBottom:"0.5rem"}}>
+          color:pal.violT,lineHeight:1.4,marginBottom:"0.5rem"}}>{tr(<>
           Naming a first, a second and a third leg gives 5 × 4 × 3 = 60 line-ups.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.9rem"}}>
+        </>, <>Nominare una prima, una seconda e una terza frazione dà 5 × 4 × 3 = 60 formazioni.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.9rem"}}>{tr(<>
           Those 60 are not 60 different teams: the same three runners turn up in
-          several of them. <b style={{color:pal.violT,fontWeight:800}}>In how many?</b>
+          several of them. <b style={{color:pal.violT,fontWeight:800}}>In how many?</b></>, <>Quelle 60 non sono 60 squadre diverse: gli stessi tre corridori compaiono in più di una. <b style={{color:pal.violT,fontWeight:800}}>In quante?</b></>)}
         </div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",marginBottom:"1rem"}}>
           {RUNNERS.map((name,i)=>(
@@ -3917,13 +3972,13 @@ function COMB_S4({next,dark}){
               width:5,background:"#A32D2D"}}/>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.13em",textTransform:"uppercase",
-              color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+              color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
             <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
               {Number(guess)===3
-                ? "Three is how many runners are in the team, not how many orders they can run in. Write the orders out: ABC, ACB, BAC, BCA, CAB, CBA."
+                ? tr("Three is how many runners are in the team, not how many orders they can run in. Write the orders out: ABC, ACB, BAC, BCA, CAB, CBA.", "Tre è quanti corridori ci sono nella squadra, non in quanti ordini possono correre. Scrivi gli ordini: ABC, ACB, BAC, BCA, CAB, CBA.")
                 : Number(guess)===9
-                ? "Nine is 3 × 3, which pairs each runner with each leg and lets the same runner take two legs at once. An ordering spends a runner per leg: 3 × 2 × 1."
-                : "Sixty is every line-up there is, which is where the question starts rather than where it ends. It asks how many of those sixty are the SAME three runners in a different order."}
+                ? tr("Nine is 3 × 3, which pairs each runner with each leg and lets the same runner take two legs at once. An ordering spends a runner per leg: 3 × 2 × 1.", "Nove è 3 × 3, che abbina ogni corridore a ogni frazione e lascia allo stesso corridore due frazioni insieme. Un ordinamento spende un corridore per frazione: 3 × 2 × 1.")
+                : tr("Sixty is every line-up there is, which is where the question starts rather than where it ends. It asks how many of those sixty are the SAME three runners in a different order.", "Sessanta sono tutte le formazioni che esistono, che è dove la domanda comincia, non dove finisce. Chiede quante di quelle sessanta sono gli STESSI tre corridori in un ordine diverso.")}
             </div>
           </div>
         )}
@@ -3937,16 +3992,20 @@ function COMB_S4({next,dark}){
         <div style={{display:"flex",alignItems:"baseline",justifyContent:"space-between",
           flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.85rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            color:pal.ink,lineHeight:1.75}}>
+            color:pal.ink,lineHeight:1.75}}>{tr(<>
             Now go and count them. Build one team: tap any three of the five.
-          </div>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+          </>, <>Ora vai a contarli. Costruisci una squadra: tocca tre qualsiasi dei cinque.</>)}</div>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.05em",whiteSpace:"nowrap",
             color:TXT(pickedTeam.length===3?"#fff":pal.viol, dark),
             background:pickedTeam.length===3?pal.violF:(dark?`${pal.violF}22`:`${pal.violF}12`),
             border:`1.5px solid ${pal.viol}`,borderRadius:999,padding:"0.22rem 0.75rem"}}>
             {pickedTeam.length} of 3 picked
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.05em",whiteSpace:"nowrap",
+            color:TXT(pickedTeam.length===3?"#fff":pal.viol, dark),
+            background:pickedTeam.length===3?pal.violF:(dark?`${pal.violF}22`:`${pal.violF}12`),
+            border:`1.5px solid ${pal.viol}`,borderRadius:999,padding:"0.22rem 0.75rem"}}>{pickedTeam.length} di 3 scelti</span></>)}
         </div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
           {RUNNERS.map((name,i)=>{
@@ -3978,15 +4037,15 @@ function COMB_S4({next,dark}){
         </div>
         {pickedTeam.length===3&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-            color:pal.ink,lineHeight:1.75,marginBottom:"0.65rem"}}>
-            Your team:{" "}
+            color:pal.ink,lineHeight:1.75,marginBottom:"0.65rem"}}>{tr(<>
+            Your team:{" "}</>, <>La tua squadra:{" "}</>)}
             {pickedTeam.map((idx,i)=>(
               <span key={idx}>
                 {i>0&&<span style={{color:pal.ink2}}>, </span>}
                 <strong style={{color:TXT(RCOLS[idx], dark)}}>{RUNNERS[idx]}</strong>
               </span>
             ))}.{" "}
-            {!revealStarted&&<>How many ways can you write these 3 names?</>}
+            {!revealStarted&&<>{tr(<>How many ways can you write these 3 names?</>, <>In quanti modi puoi scrivere questi 3 nomi?</>)}</>}
           </div>
           {!revealStarted
             ? <motion.button whileHover={{scale:1.03,y:-2}} whileTap={{scale:0.97}}
@@ -3994,12 +4053,12 @@ function COMB_S4({next,dark}){
                 style={{width:"100%",padding:"0.58rem",borderRadius:12,border:"none",
                   cursor:"pointer",background:pal.violF,color:"#fff",
                   fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-                  boxShadow:`0 4px 14px ${pal.viol}44`}}>
+                  boxShadow:`0 4px 14px ${pal.viol}44`}}>{tr(<>
                 show me all the orderings
-              </motion.button>
-            : <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sageT,fontWeight:700}}>
+              </>, <>mostrami tutti gli ordinamenti</>)}</motion.button>
+            : <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sageT,fontWeight:700}}>{tr(<>
                 team locked in ✓
-              </div>}
+              </>, <>squadra bloccata ✓</>)}</div>}
         </motion.div>}
       </motion.div>}
 
@@ -4007,9 +4066,9 @@ function COMB_S4({next,dark}){
       {revealStarted&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
         style={{padding:"0.9rem 1rem",borderTop:`1px solid ${pal.viol}20`,background:dark?"#0e0818":"#f8f4ff"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            color:pal.ink,lineHeight:1.6,marginBottom:"0.65rem"}}>
+            color:pal.ink,lineHeight:1.6,marginBottom:"0.65rem"}}>{tr(<>
             Every row below is <strong style={{color:pal.violT}}>the same group</strong>.
-          </div>
+          </>, <>Ogni riga qui sotto è <strong style={{color:pal.violT}}>lo stesso gruppo</strong>.</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.38rem",marginBottom:"0.8rem"}}>
             {SIX.map((perm,i)=>{
               const visible=i<shown
@@ -4045,9 +4104,9 @@ function COMB_S4({next,dark}){
                 style={{width:"100%",padding:"0.58rem",borderRadius:12,border:"none",
                   cursor:"pointer",background:pal.violF,color:"#fff",
                   fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-                  boxShadow:`0 4px 14px ${pal.viol}44`}}>
+                  boxShadow:`0 4px 14px ${pal.viol}44`}}>{tr(<>
                 reveal next ordering
-              </motion.button>
+              </>, <>mostra l'ordinamento successivo</>)}</motion.button>
             : <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
                 style={{padding:"0.8rem 1rem",borderRadius:12,
                   background:dark?"rgba(96,48,192,0.18)":"rgba(96,48,192,0.1)",
@@ -4057,9 +4116,9 @@ function COMB_S4({next,dark}){
                     quantities it comes from, instead of buried
                     mid-paragraph. */}
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-                  fontWeight:700,color:pal.violT,marginBottom:"0.5rem",textAlign:"center"}}>
+                  fontWeight:700,color:pal.violT,marginBottom:"0.5rem",textAlign:"center"}}>{tr(<>
                   6 orderings. One group.
-                </div>
+                </>, <>6 ordinamenti. Un gruppo.</>)}</div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
                   textAlign:"center",lineHeight:1.2,marginBottom:"0.5rem"}}>
                   <span style={{color:pal.warmT}}>60</span>
@@ -4069,15 +4128,15 @@ function COMB_S4({next,dark}){
                   <span style={{color:pal.violT}}>10</span>
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                  color:pal.ink,lineHeight:1.75}}>
+                  color:pal.ink,lineHeight:1.75}}>{tr(<>
                   Ordered, there would be 5 × 4 × 3 = <strong style={{color:pal.warmT}}>60</strong> ways
                   to name a first, a second and a third runner, and every team of 3
                   hides exactly <strong style={{color:pal.sandT}}>3! = 6</strong> of them.
                   So there are <strong style={{color:pal.violT}}>10</strong> distinct teams.
-                  {guess&&<span>{" "}
+                  </>, <>Con l'ordine, ci sarebbero 5 × 4 × 3 = <strong style={{color:pal.warmT}}>60</strong> modi di nominare un primo, un secondo e un terzo corridore, e ogni squadra di 3 ne nasconde esattamente <strong style={{color:pal.sandT}}>3! = 6</strong>. Quindi ci sono <strong style={{color:pal.violT}}>10</strong> squadre distinte.</>)}{guess&&<span>{" "}
                   {Number(guess)===6
-                    ? "You called the 6 before you saw it, which is the only part of this that had to be worked out."
-                    : `You called ${guess}. The six rows above are the ones that count, and dividing by that six is the whole of C(n,k).`}</span>}
+                    ? tr("You called the 6 before you saw it, which is the only part of this that had to be worked out.", "Hai detto 6 prima di vederlo, che è l'unica parte di tutto questo che andava ragionata.")
+                    : tr(`You called ${guess}. The six rows above are the ones that count, and dividing by that six is the whole of C(n,k).`, `Hai detto ${guess}. Le sei righe qui sopra sono quelle che contano, e dividere per quel sei è tutto C(n,k).`)}</span>}
                 </div>
                 {/* THE INSTINCT NOBODY NAMES. Shown six duplicate rows and
                     told to get rid of them, almost everybody's first thought
@@ -4092,13 +4151,13 @@ function COMB_S4({next,dark}){
                   borderTop:`1.5px dashed ${pal.viol}55`,
                   fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.72}}>
-                  <b style={{color:pal.violT}}>And if your hand went to subtract, that is the
+                  {tr(<><b style={{color:pal.violT}}>And if your hand went to subtract, that is the
                   right instinct in the wrong place.</b> Subtracting would be the move if the
                   duplicates were a separate pile sitting next to the real ones. They are not:
                   they are spread evenly through the sixty, six to a team, every team alike.
                   When the overcounting is the same size everywhere, you undo it by sharing
                   out, not by taking away, and that is all the division is.
-                </div>
+                </>, <><b style={{color:pal.violT}}>E se la tua mano è andata a sottrarre, è l'istinto giusto nel posto sbagliato.</b> Sottrarre sarebbe la mossa se i doppioni fossero un mucchio separato accanto a quelli veri. Non lo sono: sono sparsi in modo uniforme tra i sessanta, sei per squadra, ogni squadra uguale. Quando il conteggio in eccesso è della stessa grandezza dappertutto, lo disfi dividendo, non togliendo, ed è tutto quello che fa la divisione.</>)}</div>
               </motion.div>
           }
         </motion.div>}
@@ -4127,11 +4186,11 @@ function COMB_S4({next,dark}){
         <div className="kaus-nowrap-wide" style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,7.1vw,2.3rem)",letterSpacing:"-0.02em",
           color:pal.violT,fontWeight:800,lineHeight:1.2}}>C(n,k) = n! / (k! · (n−k)!)</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.45rem",textAlign:"left"}}>
-          <b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> when you pull
+          {tr(<><b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> when you pull
           k things out of n and the only thing that matters is{" "}
           <i>which ones</i>: committees, hands of cards, lottery tickets, subsets,
           which questions you answered on an exam.
-        </div>
+        </>, <><b style={{color:pal.violT,fontWeight:800}}>Usala</b> quando prendi k cose su n e l'unica cosa che conta è <i>quali</i>: commissioni, mani di carte, schedine del lotto, sottoinsiemi, a quali domande hai risposto in un compito.</>)}</div>
         {/* THE NOTATION THE REST OF THE WORLD USES FOR THIS OBJECT, AND THE
             CHAPTER NEVER SHOWS IT. Everything here is written C(n,k), which
             is clear and is not what the reader will meet anywhere else: a
@@ -4148,7 +4207,7 @@ function COMB_S4({next,dark}){
               paragraphs now, and the last sentence is gone: it pointed
               forward to a bracket raised to a power, which is the binomial
               slide further on, and an anticipation is the first thing to
-              cut when a right paragraph is too long. */}
+              cut when a right paragraph is too long. */}{tr(<>
           One thing before you meet this anywhere else. Outside this chapter it is almost
           never printed <b style={{fontFamily:"'DM Mono',monospace"}}>C(n,k)</b>:{" "}
           <b style={{color:pal.violT}}>it is stacked in a tall bracket, n over k with no line
@@ -4156,24 +4215,24 @@ function COMB_S4({next,dark}){
           costumes, and the tall one is not a fraction. Said out loud it is{" "}
           <b style={{color:pal.violT}}>n choose k</b>, which is the best name any of this has,
           because choosing is precisely what it counts.
-        </div>
+        </>, <>Una cosa prima di incontrarla altrove. Fuori da questo capitolo non è quasi mai stampata <b style={{fontFamily:"'DM Mono',monospace"}}>C(n,k)</b>: <b style={{color:pal.violT}}>è impilata in una parentesi alta, n sopra k senza una linea in mezzo</b>, e la tua calcolatrice ce l'ha su un tasto segnato nCr. Stesso numero, tre costumi, e quello alto non è una frazione. Letta ad alta voce è <b style={{color:pal.violT}}>n su k</b>, ed è il nome del coefficiente binomiale, che conta esattamente i modi di scegliere.</>)}</div>
         {/* Two blocks, both about how this symbol is written and said, with
             a gap between them that promised a change of subject that never
             came. One paragraph. */}
       </div>
       <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",borderBottom:`1px solid ${pal.viol}14`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.35,marginBottom:"0.35rem"}}>{tr(<>
           Each factorial underneath throws one kind of difference away.
-        </div>
+        </>, <>Ogni fattoriale al denominatore butta via un tipo di differenza.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-          <span style={{color:pal.violT,fontWeight:700}}>k!</span> in the denominator erases
+          {tr(<><span style={{color:pal.violT,fontWeight:700}}>k!</span> in the denominator erases
           the orderings of the group you keep, every way of writing the same three names.
           <span style={{color:TXT("#a05010", dark),fontWeight:700}}> (n−k)!</span> erases the
           arrangements of the runners you never picked.{" "}
           <strong style={{color:pal.violT}}>What survives is the count of distinct
           groups</strong>, which is the one thing the question asked for.
-        </div>
+        </>, <><span style={{color:pal.violT,fontWeight:700}}>k!</span> al denominatore cancella gli ordinamenti del gruppo che tieni, ogni modo di scrivere gli stessi tre nomi.<span style={{color:TXT("#a05010", dark),fontWeight:700}}> (n−k)!</span> cancella le disposizioni dei corridori che non hai mai scelto. <strong style={{color:pal.violT}}>Quello che sopravvive è il numero di gruppi distinti</strong>, che è l'unica cosa che chiedeva la domanda.</>)}</div>
         {/* The factorial form is unusable in practice: C(52,5) by
             factorials means building 52! first, which no calculator will
             do, while the shrinking product over k! is five
@@ -4184,9 +4243,9 @@ function COMB_S4({next,dark}){
         <div style={{marginTop:"0.8rem",borderRadius:12,padding:"0.85rem 0.95rem",
           border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.35,marginBottom:"0.4rem"}}>
+            color:pal.ink,lineHeight:1.35,marginBottom:"0.4rem"}}>{tr(<>
             Nobody computes it that way.
-          </div>
+          </>, <>Nessuno la calcola così.</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
             color:pal.sageT,lineHeight:1.5,marginBottom:"0.4rem",wordBreak:"break-word"}}>
             C(52,5) = (52×51×50×49×48) / 5!
@@ -4195,13 +4254,13 @@ function COMB_S4({next,dark}){
               the 1.15rem body floor; under it, the one line that says
               what the symbol MEANS reads smaller than the label naming
               it. */}
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
             Take <b style={{color:pal.sageT,fontWeight:800}}>k factors down from n</b>,
             divide by k!, done. Five factors gets you 2,598,960. The
             factorial form would have you build 52! first, which overflows every
             pocket calculator ever made while the answer itself fits in seven
             digits.
-          </div>
+          </>, <>Prendi <b style={{color:pal.sageT,fontWeight:800}}>k fattori scendendo da n</b>, dividi per k!, fatto. Cinque fattori ti danno 2.598.960. La forma con i fattoriali ti farebbe costruire prima 52!, che manda in tilt ogni calcolatrice tascabile mai fatta mentre la risposta sta in sette cifre.</>)}</div>
         </div>
       </div>
       {/* The substitution spells 3! out as 6, and the guess above asks for
@@ -4230,16 +4289,16 @@ function COMB_S4({next,dark}){
         border:`2px solid ${pal.gold}`,background:dark?`${pal.gold}12`:`${pal.gold}08`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,
-          marginBottom:"0.4rem"}}>one more, before the card</div>
+          marginBottom:"0.4rem"}}>{tr(<>one more, before the card</>, <>ancora una, prima della scheda</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.3rem"}}>
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.3rem"}}>{tr(<>
           Picking 3 of the 5 runners leaves 2 behind. So how many different{" "}
           <span style={{color:pal.goldT}}>groups of 2 left behind</span> are there?
-        </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.6rem"}}>
+        </>, <>Scegliere 3 dei 5 corridori ne lascia indietro 2. Quindi quanti <span style={{color:pal.goldT}}>gruppi di 2 lasciati indietro</span> diversi ci sono?</>)}</div>
+        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.6rem"}}>{tr(<>
           No formula needed. Think about what happens to the leftovers as you run through the
           groups of 3.
-        </div>
+        </>, <>Non serve nessuna formula. Pensa a che cosa succede agli avanzi mentre passi in rassegna i gruppi di 3.</>)}</div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[{v:10,l:"10"},{v:20,l:"20"},{v:5,l:"5"},{v:60,l:"60"}].map(({v,l})=>(
             <motion.button key={v} whileHover={{y:-2}} whileTap={{scale:0.96}}
@@ -4259,17 +4318,17 @@ function COMB_S4({next,dark}){
             :(leftPick===10?`${pal.sage}0b`:`${pal.gold}0b`),
           fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
         {leftPick===10
-          ? <>Ten, the same as the groups of 3, and it cannot be anything else: every group of 3
+          ? <>{tr(<>Ten, the same as the groups of 3, and it cannot be anything else: every group of 3
               leaves exactly one group of 2, and every group of 2 is left by exactly one group
-              of 3. That pairing is the identity below.</>
+              of 3. That pairing is the identity below.</>, <>Dieci, come i gruppi di 3, e non può essere altro: ogni gruppo di 3 lascia esattamente un gruppo di 2, e ogni gruppo di 2 è lasciato da esattamente un gruppo di 3. Quell'abbinamento è l'identità qui sotto.</>)}</>
           : leftPick===5
-          ? <>Five is the number of runners, not the number of pairs. Every group of 3 leaves
+          ? <>{tr(<>Five is the number of runners, not the number of pairs. Every group of 3 leaves
               exactly one pair behind, and there are ten groups of 3, so there are{" "}
               <b style={{color:pal.goldT}}>ten</b> pairs: the two counts are the same number by
-              that pairing, which is the identity below.</>
-          : <>Not quite. Each group of 3 leaves exactly one group of 2, and no two different
+              that pairing, which is the identity below.</>, <>Cinque è il numero di corridori, non di coppie. Ogni gruppo di 3 lascia indietro esattamente una coppia, e ci sono dieci gruppi di 3, quindi ci sono <b style={{color:pal.goldT}}>dieci</b> coppie: i due conteggi sono lo stesso numero per via di quell'abbinamento, che è l'identità qui sotto.</>)}</>
+          : <>{tr(<>Not quite. Each group of 3 leaves exactly one group of 2, and no two different
               groups of 3 leave the same pair, so the two counts match exactly:{" "}
-              <b style={{color:pal.goldT}}>ten</b> each. That pairing is the identity below.</>}
+              <b style={{color:pal.goldT}}>ten</b> each. That pairing is the identity below.</>, <>Non proprio. Ogni gruppo di 3 lascia esattamente un gruppo di 2, e nessun due gruppi di 3 diversi lasciano la stessa coppia, quindi i due conteggi coincidono esattamente: <b style={{color:pal.goldT}}>dieci</b> ciascuno. Quell'abbinamento è l'identità qui sotto.</>)}</>}
       </motion.div>
     )}
 
@@ -4284,18 +4343,18 @@ function COMB_S4({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           That is the spine, cashed in for the first time.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>È la spina dorsale, incassata per la prima volta.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Multiply the stages, then divide by the distinction you refuse to make.
-          P(5,3) = 60 becomes {guessLocked?"C(5,3) = 10":"C(5,3)"} the moment the{" "}
+          P(5,3) = 60 becomes </>, <>Moltiplica le fasi, poi dividi per la distinzione che ti rifiuti di fare. P(5,3) = 60 diventa </>)}{guessLocked?"C(5,3) = 10":"C(5,3)"}{tr(<> the moment the{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>orderings of one team</b> stop being
           told apart. Same pool, same product, a fraction of the count.
-        </div>
+        </>, <> nel momento in cui gli <b style={{color:pal.sageT,fontWeight:800}}>ordinamenti di una squadra</b> smettono di essere distinti. Stesso gruppo, stesso prodotto, una frazione del conteggio.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="C=P÷k! · divide out what you refuse to distinguish · take k factors, not n! · C(n,k)=C(n,n−k)"/>
-      <Next dark={dark} onClick={next} label="Picking is also leaving behind →"/>
+      <LevelBadge dark={dark} label={tr("C=P÷k! · divide out what you refuse to distinguish · take k factors, not n! · C(n,k)=C(n,n−k)", "C=P÷k! · dividi via quello che ti rifiuti di distinguere · prendi k fattori, non n! · C(n,k)=C(n,n−k)")}/>
+      <Next dark={dark} onClick={next} label={tr("Picking is also leaving behind →", "Scegliere è anche lasciare indietro →")}/>
     </motion.div>}
     </>
   </>
@@ -4316,12 +4375,12 @@ function COMB_S4B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Choosing who comes is the same as choosing who stays home. That one sentence halves your work for ever."},
+       text:tr("Choosing who comes is the same as choosing who stays home. That one sentence halves your work for ever.", "Scegliere chi viene è lo stesso che scegliere chi resta a casa. Quella sola frase ti dimezza il lavoro per sempre.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>
+      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>{tr(<>
       Picking is also leaving behind
-    </div>
+    </>, <>Scegliere è anche lasciare indietro</>)}</div>
     <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
       border:`1.5px solid ${pal.gold}50`}}>
       {/* An identity worth its own card is announced no smaller than the
@@ -4336,10 +4395,10 @@ function COMB_S4B({next, dark}) {
             that claim's picture, rather than restating the whole slide
             before reaching its own point. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.85,marginBottom:"0.65rem"}}>
+          color:pal.ink,lineHeight:1.85,marginBottom:"0.65rem"}}>{tr(<>
           Every group of 3 you pick leaves exactly one group of 2 behind.
           Choosing who is in is the same act as choosing who is out, so
-          C(5,3) and C(5,2) are the same number{guessLocked?", 10":""}.
+          C(5,3) and C(5,2) are the same number</>, <>Ogni gruppo di 3 che scegli lascia indietro esattamente un gruppo di 2. Scegliere chi entra è lo stesso gesto di scegliere chi resta fuori, quindi C(5,3) e C(5,2) sono lo stesso numero</>)}{guessLocked?", 10":""}.
         </div>
         <div style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",
           gap:"0.5rem",alignItems:"center"}}>
@@ -4347,7 +4406,7 @@ function COMB_S4B({next, dark}) {
             background:dark?"rgba(96,48,192,0.12)":"rgba(96,48,192,0.11)",
             border:`1px solid ${pal.viol}30`,textAlign:"center"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-              color:pal.violT,marginBottom:"0.25rem"}}>3 runners IN</div>
+              color:pal.violT,marginBottom:"0.25rem"}}>{tr(<>3 runners IN</>, <>3 corridori DENTRO</>)}</div>
             <div style={{display:"flex",gap:4,justifyContent:"center",marginBottom:"0.2rem"}}>
               {[0,1,2].map(i=><div key={i} style={{width:24,height:24,borderRadius:"50%",
                 background:whiteOn(RCOLS[i]),display:"flex",alignItems:"center",justifyContent:"center",
@@ -4362,7 +4421,7 @@ function COMB_S4B({next, dark}) {
             background:dark?"rgba(200,144,32,0.1)":"rgba(200,144,32,0.11)",
             border:`1px solid ${pal.gold}35`,textAlign:"center"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-              color:pal.goldT,marginBottom:"0.25rem"}}>2 runners OUT</div>
+              color:pal.goldT,marginBottom:"0.25rem"}}>{tr(<>2 runners OUT</>, <>2 corridori FUORI</>)}</div>
             <div style={{display:"flex",gap:4,justifyContent:"center",marginBottom:"0.2rem"}}>
               {[3,4].map((ri,j)=><div key={ri} style={{width:24,height:24,borderRadius:"50%",
                 background:whiteOn(RCOLS[ri]),display:"flex",alignItems:"center",justifyContent:"center",
@@ -4376,19 +4435,19 @@ function COMB_S4B({next, dark}) {
             concrete use that a school book almost never mentions. */}
         <div style={{marginTop:"0.8rem",borderLeft:`5px solid ${pal.gold}`,paddingLeft:"1rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>{tr(<>
             Use it to cut your own work in half.
-          </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          </>, <>Usala per dimezzarti il lavoro.</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             C(20,18) looks brutal. It is{" "}
             <b className="kaus-nowrap" style={{color:pal.goldT,fontWeight:800}}>C(20,2) = 190</b>, which is
             one multiplication. Whenever k is more than half of n, flip it and
             count the ones you leave out instead.
-          </div>
+          </>, <>C(20,18) sembra brutale. È <b className="kaus-nowrap" style={{color:pal.goldT,fontWeight:800}}>C(20,2) = 190</b>, che è una moltiplicazione. Ogni volta che k è più della metà di n, giralo e conta invece quelli che lasci fuori.</>)}</div>
         </div>
       </div>
     </div>
-    <Next dark={dark} onClick={next} label="When repeats are allowed →"/>
+    <Next dark={dark} onClick={next} label={tr("When repeats are allowed →", "Quando le ripetizioni sono ammesse →")}/>
   </>
 }
 
@@ -4472,10 +4531,10 @@ function COMB_S5({next,dark}){
   // multiplied 10×9×8×7 has to decide how much three small subtractions
   // compound. 5,040 / 10,000 = 50.4%, so the right one is index 2.
   const RATIOS=[
-    {label:"nearly all of them",  gloss:"about 9 in 10 survive"},
-    {label:"most of them",        gloss:"about 3 in 4 survive"},
-    {label:"about half",          gloss:"roughly 1 in 2 survives"},
-    {label:"almost none",         gloss:"about 1 in 10 survives"},
+    {label:tr("nearly all of them", "quasi tutte"),  gloss:tr("about 9 in 10 survive", "ne sopravvivono circa 9 su 10")},
+    {label:tr("most of them", "la maggior parte"),        gloss:tr("about 3 in 4 survive", "ne sopravvivono circa 3 su 4")},
+    {label:tr("about half", "circa la metà"),          gloss:tr("roughly 1 in 2 survives", "ne sopravvive circa 1 su 2")},
+    {label:tr("almost none", "quasi nessuna"),         gloss:tr("about 1 in 10 survives", "ne sopravvive circa 1 su 10")},
   ]
   // The four numbers worth telling apart on the first call: the right one,
   // the no-repeats product the second call is about, the count with a slot
@@ -4499,15 +4558,15 @@ function COMB_S5({next,dark}){
         before the question is put. */}
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Go slot by slot, and at each one ask what is still available. The arithmetic follows from that."},
+       text:tr("Go slot by slot, and at each one ask what is still available. The arithmetic follows from that.", "Vai posto per posto, e a ognuno chiediti che cosa è ancora disponibile. L'aritmetica viene da lì.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           The Repetition Rule
-        </div>
+        </>, <>La regola delle ripetizioni</>)}</div>
       </div>
       {/* The scene stays, and the two numbers are what the reader has to
           call. Two colour-keyed cards printing 10,000 and 5,040 at 2.1rem
@@ -4528,9 +4587,9 @@ function COMB_S5({next,dark}){
           the other. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.7rem,5.6vw,2.1rem)",
         fontWeight:800,letterSpacing:"-0.02em",color:pal.violT,lineHeight:1.22,
-        marginBottom:"0.55rem",textAlign:"center"}}>
+        marginBottom:"0.55rem",textAlign:"center"}}>{tr(<>
         Two counting problems hide in one sentence.
-      </div>
+      </>, <>In una frase si nascondono due problemi di conteggio.</>)}</div>
       {/* THE THREAD: one quiet line saying where the reader has just come from.
           Every chapter wears the same shape for it, so it reads as a hand-off
           rather than as the first sentence of the lesson. */}
@@ -4539,19 +4598,19 @@ function COMB_S5({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Everything so far has quietly assumed that using a thing uses it up: a medal spends a
-        runner, a topping spends a slot. <b style={{color:pal.sandT,fontWeight:800}}>One line in the rules can switch that off.</b>
+        runner, a topping spends a slot. <b style={{color:pal.sandT,fontWeight:800}}>One line in the rules can switch that off.</b></>, <>Tutto finora supponeva in silenzio che usare una cosa la consumasse: una medaglia spende un corridore, un ingrediente spende un posto. <b style={{color:pal.sandT,fontWeight:800}}>Una riga nelle regole può spegnere questa cosa.</b></>)}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginBottom:"0.85rem"}}>
         {/* The heading says "two counting problems hide in one sentence"
             and the hand-off above says one line in the rules switches it,
             so the second half of this sentence was the third telling before
-            the reader has seen a single digit. */}
+            the reader has seen a single digit. */}{tr(<>
         A 4 digit password, digits 0 to 9: the rules{" "}
         <b style={{color:pal.sandT,fontWeight:800}}>either let a digit come back or they do not</b>.
-      </div>
+      </>, <>Una password di 4 cifre, cifre da 0 a 9: le regole <b style={{color:pal.sandT,fontWeight:800}}>o lasciano tornare una cifra o non la lasciano tornare</b>.</>)}</div>
       {/* THE TWO SHAPES USED TO BE EXPLAINED HERE, BEFORE A SINGLE
           PASSWORD HAD BEEN BUILT. "The pool is whole again at every slot"
           and "every stage is one smaller than the stage before it" are
@@ -4562,10 +4621,10 @@ function COMB_S5({next,dark}){
           the foot of the slide, after both modes have been played, where
           they say what the reader has just watched happen. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.7,marginBottom:"0.9rem"}}>
+        lineHeight:1.7,marginBottom:"0.9rem"}}>{tr(<>
         Same digits, same length, same sentence in English. Call both totals
         before anything counts them for you.
-      </div>
+      </>, <>Stesse cifre, stessa lunghezza, stessa frase in italiano. Di' entrambi i totali prima che qualcosa li conti per te.</>)}</div>
     </motion.div>
 
     {/* ── THE CALL ─────────────────────────────────────────────────────────
@@ -4581,12 +4640,12 @@ function COMB_S5({next,dark}){
         padding:"0.7rem 1.1rem",display:"flex",justifyContent:"space-between",
         alignItems:"center",flexWrap:"wrap",gap:"0.4rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-          letterSpacing:"0.08em",textTransform:"uppercase",color:"#fff"}}>
+          letterSpacing:"0.08em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
           Call it first
-        </div>
+        </>, <>Dillo prima</>)}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           color:TXT(committed?"#9fe8c0":"rgba(255,255,255,0.72)", dark)}}>
-          {committed?"locked ✓":`${(guess.trim()!==""?1:0)+(ratioPick!==null?1:0)} of 2 answered`}
+          {committed?"locked ✓":tr(`${(guess.trim()!==""?1:0)+(ratioPick!==null?1:0)} of 2 answered`, `${(guess.trim()!==""?1:0)+(ratioPick!==null?1:0)} di 2 risposte`)}
         </div>
       </div>
 
@@ -4601,10 +4660,10 @@ function COMB_S5({next,dark}){
             look like a second voice; it is a line of the card now. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:500,
           color:pal.ink2,lineHeight:1.6,marginBottom:"1.1rem",paddingLeft:"0.75rem",
-          borderLeft:`3px solid ${pal.viol}55`}}>
+          borderLeft:`3px solid ${pal.viol}55`}}>{tr(<>
           Multiply the four numbers, do not add them. Every slot is a stage, and
           stages compound.
-        </div>
+        </>, <>Moltiplica i quattro numeri, non sommarli. Ogni posto è una fase, e le fasi si accumulano.</>)}</div>
 
         {/* Call 1: the size of the easy case. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
@@ -4619,16 +4678,16 @@ function COMB_S5({next,dark}){
             already hold rather than guessing at a new situation. It
             names the SHAPE of the product and never evaluates it. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.35rem"}}>{tr(<>
           1234 is fine and so is 7777. How many passwords is that?
-        </div>
+        </>, <>1234 va bene e anche 7777. Quante password sono?</>)}</div>
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
           marginBottom:"0.6rem",paddingLeft:"0.7rem",
-          borderLeft:`3px solid ${pal.viol}55`}}>
+          borderLeft:`3px solid ${pal.viol}55`}}>{tr(<>
           Four stages, and nothing a stage takes is withdrawn from the ones after
           it. So the four factors are identical, and the only question is what
           that one factor is.
-        </div>
+        </>, <>Quattro fasi, e niente di quello che prende una fase viene tolto a quelle dopo. Quindi i quattro fattori sono identici, e l'unica domanda è quale sia quel fattore.</>)}</div>
         {/* THIS WAS A TEXT BOX. A reader who types 10000 and a reader who
             types 1000 get the same silence, and the four numbers worth
             telling apart here are precisely the four mistakes: one slot
@@ -4671,19 +4730,19 @@ function COMB_S5({next,dark}){
           ② NOW BAN REPEATS
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.35rem"}}>{tr(<>
           7777 is out, all four digits must differ. How many of the ones you just
           counted survive that?
-        </div>
+        </>, <>7777 è fuori, tutte e quattro le cifre devono essere diverse. Quante di quelle che hai appena contato sopravvivono?</>)}</div>
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
           marginBottom:"0.65rem",paddingLeft:"0.7rem",
-          borderLeft:`3px solid ${pal.gold}66`}}>
+          borderLeft:`3px solid ${pal.gold}66`}}>{tr(<>
           Same four stages, but now each one spends a digit and hands the rest on.
           The factors step down one at a time. You are not being asked for the new
           product: you are being asked{" "}
           <strong style={{color:pal.goldT,fontWeight:800}}>how much of the old one is left</strong>{" "}
           once four factors step down instead of standing still.
-        </div>
+        </>, <>Stesse quattro fasi, ma ora ognuna spende una cifra e passa le altre avanti. I fattori scendono uno alla volta. Non ti si chiede il nuovo prodotto: ti si chiede <strong style={{color:pal.goldT,fontWeight:800}}>quanto resta di quello vecchio</strong> quando quattro fattori scendono invece di restare fermi.</>)}</div>
         {/* These four were outlines on the page background, one hue for all
             of them and nothing but a border until you pressed one, while
             every other option row in the chapter carries a letter and a hue
@@ -4726,12 +4785,12 @@ function COMB_S5({next,dark}){
         {!committed&&<div style={{marginTop:"0.9rem"}}>
           <HintButton dark={dark} accent={pal.viol}
             hint={[
-              <>The two counts differ in one thing only: whether a digit, once used, is still
-                available at the next slot.</>,
-              <>Ten digits, four slots. With repeats every slot still has all ten, so the count
+              <>{tr(<>The two counts differ in one thing only: whether a digit, once used, is still
+                available at the next slot.</>, <>I due conteggi differiscono per una sola cosa: se una cifra, una volta usata, è ancora disponibile al posto successivo.</>)}</>,
+              <>{tr(<>Ten digits, four slots. With repeats every slot still has all ten, so the count
                 is 10 × 10 × 10 × 10. With repeats banned each slot spends a digit for the ones
                 after it: 10 × 9 × 8 × 7. The second product is smaller, and the question is by
-                how much.</>,
+                how much.</>, <>Dieci cifre, quattro posti. Con le ripetizioni ogni posto ha ancora tutte e dieci, quindi il conteggio è 10 × 10 × 10 × 10. Con le ripetizioni vietate ogni posto spende una cifra per quelli dopo: 10 × 9 × 8 × 7. Il secondo prodotto è più piccolo, e la domanda è di quanto.</>)}</>,
             ]}/>
         </div>}
 
@@ -4746,7 +4805,7 @@ function COMB_S5({next,dark}){
             fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
             letterSpacing:"0.04em",
             boxShadow:canCommit?`0 4px 14px ${pal.viol}44`:"none"}}>
-          {canCommit?"Commit to both":"answer both to commit"}
+          {canCommit?tr("Commit to both", "Decidi entrambe"):tr("answer both to commit", "rispondi a entrambe per decidere")}
         </motion.button>}
       </div>
 
@@ -4759,9 +4818,9 @@ function COMB_S5({next,dark}){
           gap:"0.55rem",marginBottom:"0.8rem"}}>
           {[
             {col:pal.viol, chain:"10 × 10 × 10 × 10", tot:withRepeat,
-             cap:"every slot keeps all ten"},
+             cap:tr("every slot keeps all ten", "ogni posto tiene tutte e dieci")},
             {col:pal.gold, chain:"10 × 9 × 8 × 7", tot:withoutRepeat,
-             cap:"each pick takes one off the table"},
+             cap:tr("each pick takes one off the table", "ogni scelta ne toglie una dal tavolo")},
           ].map(({col,chain,tot,cap},i)=>(
             <motion.div key={chain} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
               transition={{delay:0.1+i*0.12}}
@@ -4786,12 +4845,14 @@ function COMB_S5({next,dark}){
               reader pressed was written. It printed the raw string, so a
               reader who had just chosen the button marked "10,000" was
               told back "You said 10000", which reads as a different
-              number badly typed. */}
+              number badly typed. */}{tr(<>
           You said <span style={{fontFamily:"'DM Mono',monospace",color:pal.violT,
             fontWeight:800}}>{Number.isFinite(Number(guess))?Number(guess).toLocaleString("en-GB"):guess}</span>, then{" "}
           <span style={{fontFamily:"'DM Mono',monospace",color:pal.goldT,
             fontWeight:800}}>{RATIOS[ratioPick].label}</span>.
-        </div>
+        </>, <>Hai detto <span style={{fontFamily:"'DM Mono',monospace",color:pal.violT,
+            fontWeight:800}}>{Number.isFinite(Number(guess))?Number(guess).toLocaleString("en-GB"):guess}</span>, poi <span style={{fontFamily:"'DM Mono',monospace",color:pal.goldT,
+            fontWeight:800}}>{RATIOS[ratioPick].label}</span>.</>)}</div>
         {/* The guess is read as a NUMBER, not as the raw string, so a
             learner who types 010 is not told they are wrong about 10. */}
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.55rem"}}>
@@ -4801,61 +4862,61 @@ function COMB_S5({next,dark}){
               above names each one, so the verdict can too, with the
               directional line kept underneath for a typed number. */}
           {Number(guess)===withRepeat
-            ? <>Exactly right on the first. Four slots, ten digits each, nothing ever removed:{" "}
-                <b style={{color:pal.violT,fontWeight:800}}>10⁴</b>.</>
+            ? <>{tr(<>Exactly right on the first. Four slots, ten digits each, nothing ever removed:{" "}
+                <b style={{color:pal.violT,fontWeight:800}}>10⁴</b>.</>, <>Esatto sulla prima. Quattro posti, dieci cifre ciascuno, niente mai tolto: <b style={{color:pal.violT,fontWeight:800}}>10⁴</b>.</>)}</>
             : Number(guess)===1000
-              ? <>1,000 is <b style={{color:pal.violT,fontWeight:800}}>10³</b>, which is three
+              ? <>{tr(<>1,000 is <b style={{color:pal.violT,fontWeight:800}}>10³</b>, which is three
                   slots. The lock has four dials, so there is one more factor of ten to put in:{" "}
-                  <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>
+                  <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>, <>1.000 è <b style={{color:pal.violT,fontWeight:800}}>10³</b>, cioè tre posti. Il lucchetto ha quattro rotelle, quindi c'è un altro fattore dieci da mettere: <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10.000</b>.</>)}</>
             : Number(guess)===6561
-              ? <>6,561 is <b style={{color:pal.violT,fontWeight:800}}>9⁴</b>, the count you get
+              ? <>{tr(<>6,561 is <b style={{color:pal.violT,fontWeight:800}}>9⁴</b>, the count you get
                   if each slot has to avoid one digit. Nothing is banned in this first call: every
                   slot still sees all ten, which is{" "}
-                  <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>
+                  <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>, <>6.561 è <b style={{color:pal.violT,fontWeight:800}}>9⁴</b>, il conteggio che ottieni se ogni posto deve evitare una cifra. In questa prima risposta non è vietato niente: ogni posto vede ancora tutte e dieci, cioè <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10.000</b>.</>)}</>
             : Number(guess)===40
-              ? <>40 is the four slots ADDED, ten and ten and ten and ten. Stages multiply
+              ? <>{tr(<>40 is the four slots ADDED, ten and ten and ten and ten. Stages multiply
                   instead: each of the ten first digits can be followed by any of ten, and twice
-                  more after that, so <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>
+                  more after that, so <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>, <>40 sono i quattro posti SOMMATI, dieci più dieci più dieci più dieci. Le fasi invece si moltiplicano: ognuna delle dieci prime cifre può essere seguita da una qualsiasi delle dieci, e altre due volte dopo, quindi <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10.000</b>.</>)}</>
             : Number(guess)>withRepeat
-              ? <>The first is high. Ten digits in each of four slots is{" "}
+              ? <>{tr(<>The first is high. Ten digits in each of four slots is{" "}
                   <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>, and nothing in
-                  the rules adds a fifth slot or an eleventh digit.</>
-              : <>The first is low. Every slot keeps all ten digits however the others went,
+                  the rules adds a fifth slot or an eleventh digit.</>, <>La prima è troppo alta. Dieci cifre in ciascuno dei quattro posti fa <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10.000</b>, e niente nelle regole aggiunge un quinto posto o un'undicesima cifra.</>)}</>
+              : <>{tr(<>The first is low. Every slot keeps all ten digits however the others went,
                   so the product never drops below{" "}
-                  <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>}
+                  <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10,000</b>.</>, <>La prima è troppo bassa. Ogni posto tiene tutte e dieci le cifre comunque siano andati gli altri, quindi il prodotto non scende mai sotto <b style={{color:pal.violT,fontWeight:800}}>10⁴ = 10.000</b>.</>)}</>}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           {ratioPick===RATIO_OK
-            ? <>And the second is the one most people miss:{" "}
+            ? <>{tr(<>And the second is the one most people miss:{" "}
                 <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b>, 50.4%, about
                 half gone. The first slot loses nothing, but each later one is short by whatever
-                the earlier ones took, so three small cuts multiply into a halving.</>
+                the earlier ones took, so three small cuts multiply into a halving.</>, <>E la seconda è quella che quasi tutti sbagliano: <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>, il 50,4%, circa metà sparita. Il primo posto non perde niente, ma ognuno dei successivi è corto di quanto hanno preso quelli prima, quindi tre piccoli tagli si moltiplicano in un dimezzamento.</>)}</>
             : ratioPick===0
-              ? <>Nearly all of them would mean the ban costs about one digit in ten, once.
+              ? <>{tr(<>Nearly all of them would mean the ban costs about one digit in ten, once.
                   It costs something at three of the four slots and the costs multiply:
                   9/10 × 8/10 × 7/10 is almost exactly a half, so{" "}
-                  <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b> survive.</>
+                  <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b> survive.</>, <>Quasi tutte vorrebbe dire che il divieto costa circa una cifra su dieci, una volta. Costa qualcosa in tre dei quattro posti e i costi si moltiplicano: 9/10 × 8/10 × 7/10 è quasi esattamente un mezzo, quindi ne sopravvivono <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>.</>)}</>
             : ratioPick===1
-              ? <>Most of them is the right instinct and not enough of it. Three in four would
+              ? <>{tr(<>Most of them is the right instinct and not enough of it. Three in four would
                   be a loss of a quarter, and the three cuts compound past that:
                   9/10 × 8/10 × 7/10 leaves{" "}
-                  <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b>, about a half.</>
+                  <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b>, about a half.</>, <>La maggior parte è l'istinto giusto e non abbastanza. Tre su quattro sarebbe una perdita di un quarto, e i tre tagli si accumulano oltre: 9/10 × 8/10 × 7/10 lascia <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>, circa la metà.</>)}</>
             : ratioPick<RATIO_OK
-              ? <>The second is too gentle. Each of those cuts looks tiny on its own: ten
+              ? <>{tr(<>The second is too gentle. Each of those cuts looks tiny on its own: ten
                   becomes nine, then eight, then seven, but they multiply rather than add, and
                   together they leave{" "}
                   <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b>. Half the
-                  space is gone.</>
-              : <>The second is too harsh. The first slot loses nothing at all and the worst-hit
+                  space is gone.</>, <>La seconda è troppo gentile. Ognuno di quei tagli sembra minuscolo da solo: dieci diventa nove, poi otto, poi sette, ma si moltiplicano invece di sommarsi, e insieme lasciano <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>. Metà dello spazio è sparito.</>)}</>
+              : <>{tr(<>The second is too harsh. The first slot loses nothing at all and the worst-hit
                   slot still keeps seven of its ten, so the ban is expensive but not ruinous:{" "}
                   <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b> survive,
-                  just over half.</>}
+                  just over half.</>, <>La seconda è troppo dura. Il primo posto non perde proprio niente e il posto più colpito tiene ancora sette delle sue dieci, quindi il divieto è costoso ma non rovinoso: ne sopravvivono <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>, poco più della metà.</>)}</>}
         </div>
         <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",borderTop:`1px solid ${pal.sage}44`,
-          fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Now build one and watch where the cuts land. Flip the rule, fill the four
           slots, and every pick you make reports what it left for the slots after it.
-        </div>
+        </>, <>Ora costruiscine una e guarda dove cadono i tagli. Gira la regola, riempi i quattro posti, e ogni scelta che fai riferisce che cosa ha lasciato ai posti dopo.</>)}</div>
       </motion.div>}
     </div>
 
@@ -4876,9 +4937,9 @@ function COMB_S5({next,dark}){
           option takes near-black text instead, and both captions clear
           5:1 against the fill they sit on, in either theme. */}
       {[
-        {val:true, label:"With repetition",    f:"nᵏ",     sub:"each element can be reused",
+        {val:true, label:tr("With repetition", "Con ripetizione"),    f:"nᵏ",     sub:tr("each element can be reused", "ogni elemento si può riusare"),
          col:pal.viol, fg:"#ffffff", fgSub:"rgba(255,255,255,0.80)"},
-        {val:false,label:"Without repetition", f:"P(n,k)", sub:"each element used at most once",
+        {val:false,label:tr("Without repetition", "Senza ripetizione"), f:"P(n,k)", sub:tr("each element used at most once", "ogni elemento usato al più una volta"),
          col:pal.gold, fg:"#1f1705", fgSub:"rgba(20,14,0,0.82)"},
       ].map(({val,label,f,sub,col,fg,fgSub})=>{
         const on=allowRepeat===val
@@ -4890,8 +4951,8 @@ function COMB_S5({next,dark}){
             // This single switch is the slide's whole subject, and flipping
             // it used to change the number in silence.
             coachSay(val?"exploring":"thinking", val
-              ? "Repetition allowed, so every slot is a fresh full choice and the pool never shrinks. That is why the count is a clean power."
-              : "No repetition, so each slot you fill takes an option away from the next one. The pool shrinks by one every time, and the product does too.")
+              ? tr("Repetition allowed, so every slot is a fresh full choice and the pool never shrinks. That is why the count is a clean power.", "Ripetizioni ammesse, quindi ogni posto è una scelta nuova e completa e il gruppo non si riduce mai. Ecco perché il conteggio è una potenza pulita.")
+              : tr("No repetition, so each slot you fill takes an option away from the next one. The pool shrinks by one every time, and the product does too.", "Nessuna ripetizione, quindi ogni posto che riempi toglie un'opzione al successivo. Il gruppo si riduce di uno ogni volta, e così il prodotto."))
           }}
           style={{padding:"0.6rem 0.8rem",borderRadius:12,textAlign:"left",cursor:"pointer",
             border:`2px solid ${on?col:col+"33"}`,
@@ -4925,7 +4986,7 @@ function COMB_S5({next,dark}){
         padding:"0.7rem 1.2rem",display:"flex",flexWrap:"wrap",gap:"0.15rem 0.85rem",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:"rgba(255,255,255,0.75)"}}>
-          {allowRepeat?"every slot keeps all ten":"a digit used is a digit gone"}
+          {allowRepeat?tr("every slot keeps all ten", "ogni posto tiene tutte e dieci"):tr("a digit used is a digit gone", "una cifra usata è una cifra persa")}
         </div>
         {/* The total waits for the call above, or for four filled slots.
             Printed at rest it was the answer to the question three tiles
@@ -4952,7 +5013,7 @@ function COMB_S5({next,dark}){
                   cannot correct. */}
               <motion.div layout
                 role={val!==null?"button":undefined} tabIndex={val!==null?0:undefined}
-                aria-label={val!==null?`Take the ${val} back out of slot ${pos+1}`:undefined}
+                aria-label={val!==null?tr(`Take the ${val} back out of slot ${pos+1}`, `Togli il ${val} dal posto ${pos+1}`):undefined}
                 onKeyDown={val!==null?(e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();removeDigit(pos)}}):undefined}
                 onClick={()=>val!==null&&removeDigit(pos)}
                 style={{width:"100%",height:60,borderRadius:12,
@@ -4971,7 +5032,7 @@ function COMB_S5({next,dark}){
                       transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
                       style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
                       color:pal.violT,opacity:0.4}}>
-                      {nextSlot===pos?"tap →":"_"}
+                      {nextSlot===pos?tr("tap →", "tocca →"):"_"}
                     </motion.span>}
               </motion.div>
               {/* AT REST THESE READ "10 left" FOUR TIMES, six pixels above a
@@ -4988,7 +5049,7 @@ function COMB_S5({next,dark}){
                 style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                   fontWeight:700,color:TXT(val!==null?pal.ink2:allowRepeat?pal.viol:pal.gold, dark),
                   textDecoration:val!==null?"line-through":"none"}}>
-                {val!==null?"chosen":filled===0?["1st","2nd","3rd","4th"][pos]:`${choices} left`}
+                {val!==null?tr("chosen", "scelta"):filled===0?tr(["1st","2nd","3rd","4th"][pos], ["1ª","2ª","3ª","4ª"][pos]):tr(`${choices} left`, `ne restano ${choices}`)}
               </motion.div>
             </div>
           })}
@@ -4998,15 +5059,15 @@ function COMB_S5({next,dark}){
         <div style={{marginBottom:"0.6rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             color:TXT(allowRepeat?pal.viol:pal.gold, dark),marginBottom:"0.4rem"}}>
-            {nextSlot===-1?"Password full. Tap a slot to free it.":
-             `Pick digit ${nextSlot+1} of 4`}
+            {nextSlot===-1?tr("Password full. Tap a slot to free it.", "Password completa. Tocca un posto per liberarlo."):
+             tr(`Pick digit ${nextSlot+1} of 4`, `Scegli la cifra ${nextSlot+1} di 4`)}
           </div>
           {/* TWO ROWS OF BARE DIGITS ON ONE SLIDE. These ten build the
               password; the four further down answer how many subsets
               {a, b, c} has, and 3, 6, 8 and 9 appear in both. Each row is
               named after the line printed above it, which is what tells
               them apart on screen. */}
-          <div role="group" aria-label={nextSlot===-1?"the password is full":`the digit for slot ${nextSlot+1} of 4`}
+          <div role="group" aria-label={nextSlot===-1?tr("the password is full", "la password è completa"):tr(`the digit for slot ${nextSlot+1} of 4`, `la cifra per il posto ${nextSlot+1} di 4`)}
             style={{display:"flex",gap:"0.3rem",flexWrap:"wrap"}}>
             {[0,1,2,3,4,5,6,7,8,9].map(v=>{
               const used=!allowRepeat&&usedDigits.has(v)
@@ -5071,9 +5132,9 @@ function COMB_S5({next,dark}){
         borderTop:`1px solid ${pal.viol}12`}}>
         <motion.button whileHover={{scale:1.05,color:pal.violT}} whileTap={{scale:0.95}}
           onClick={reset} style={{background:"none",border:"none",cursor:"pointer",
-          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>
+          fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>{tr(<>
           reset ×
-        </motion.button>
+        </>, <>azzera ×</>)}</motion.button>
       </div>}
     </div>
 
@@ -5090,15 +5151,15 @@ function COMB_S5({next,dark}){
           const to=!playedRepeat
           setAllowRepeat(to);reset()
           coachSay(to?"exploring":"thinking", to
-            ? "Now with repeats allowed. Watch the slot counts refuse to move."
-            : "Now with repeats banned. Watch every digit you place cost the next slot one option.")
+            ? tr("Now with repeats allowed. Watch the slot counts refuse to move.", "Ora con le ripetizioni ammesse. Guarda i conteggi dei posti rifiutarsi di muoversi.")
+            : tr("Now with repeats banned. Watch every digit you place cost the next slot one option.", "Ora con le ripetizioni vietate. Guarda ogni cifra che metti costare al posto successivo un'opzione."))
         }}
         className="kaus-cardx" style={{width:"100%",marginBottom:"0.9rem",padding:"0.85rem 1.1rem",borderRadius:12,
           border:"none",cursor:"pointer",textAlign:"left",
           background:playedRepeat?pal.goldF:pal.violF,
           boxShadow:`0 6px 20px ${playedRepeat?pal.gold:pal.viol}4d`,
           display:"flex",alignItems:"center",gap:"0.9rem"}}>
-        <span style={{flex:1,minWidth:0}}>
+        {tr(<><span style={{flex:1,minWidth:0}}>
           <span style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
             fontWeight:800,letterSpacing:"0.14em",textTransform:"uppercase",
             color:"rgba(255,255,255,0.9)",marginBottom:"0.2rem"}}>one of two done</span>
@@ -5108,7 +5169,12 @@ function COMB_S5({next,dark}){
               "Now allow repeats and build another one"}</span>
         </span>
         <span aria-hidden="true" style={{flexShrink:0,fontFamily:"'DM Mono',monospace",
-          fontSize:"1.5rem",fontWeight:700,color:"#fff"}}>→</span>
+          fontSize:"1.5rem",fontWeight:700,color:"#fff"}}>→</span></>, <><span style={{flex:1,minWidth:0}}><span style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",
+            fontWeight:800,letterSpacing:"0.14em",textTransform:"uppercase",
+            color:"rgba(255,255,255,0.9)",marginBottom:"0.2rem"}}>una delle due fatta</span><span style={{display:"block",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
+            fontWeight:700,color:"#fff",lineHeight:1.35}}>{playedRepeat?"Ora vieta le ripetizioni e costruiscine un'altra":
+              "Ora ammetti le ripetizioni e costruiscine un'altra"}</span></span><span aria-hidden="true" style={{flexShrink:0,fontFamily:"'DM Mono',monospace",
+          fontSize:"1.5rem",fontWeight:700,color:"#fff"}}>→</span></>)}
       </motion.button>}
 
     {/* GATED ON HAVING PLAYED BOTH MODES, not merely on having made the
@@ -5122,16 +5188,16 @@ function COMB_S5({next,dark}){
       <div style={{background:dark?"rgba(96,48,192,0.14)":"rgba(96,48,192,0.11)",
         padding:"0.7rem 1.1rem",borderBottom:`1px solid ${pal.viol}20`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35}}>
+          color:pal.ink,lineHeight:1.35}}>{tr(<>
           Does a used option go <span style={{color:pal.violT}}>back in the pool</span>?
-        </div>
+        </>, <>Un'opzione usata torna <span style={{color:pal.violT}}>nel gruppo</span>?</>)}</div>
         {/* The card's job is the move from this one password to any n and
             any k, so that is what it says, rather than printing the same
             pair of totals a third time on one slide. */}
         {/* At the body floor, like every other card body on this slide. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55,marginTop:"0.15rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.55,marginTop:"0.15rem"}}>{tr(<>
           Answer it and the formula is already chosen, whatever n and k happen to be.
-        </div>
+        </>, <>Rispondi e la formula è già scelta, qualunque siano n e k.</>)}</div>
       </div>
       {/* auto-fit stacks the two panels rather than crushing them. A hard
           1fr 1fr puts P(n,k) = n!/(n-k)! at 1.35rem into a column about
@@ -5140,11 +5206,11 @@ function COMB_S5({next,dark}){
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",
         gap:"0.6rem",padding:"0.85rem"}}>
         {[
-          {label:"With repetition",formula:"nᵏ",ex:"10⁴ = 10,000",
-           why:"Each slot is independent, so n full choices every time.",
+          {label:tr("With repetition", "Con ripetizione"),formula:"nᵏ",ex:"10⁴ = 10,000",
+           why:tr("Each slot is independent, so n full choices every time.", "Ogni posto è indipendente, quindi n scelte complete ogni volta."),
            col:pal.viol},
-          {label:"Without repetition",formula:"P(n,k) = n!/(n−k)!",ex:"P(10,4) = 5,040",
-           why:"Each pick removes one option, so choices shrink.",
+          {label:tr("Without repetition", "Senza ripetizione"),formula:"P(n,k) = n!/(n−k)!",ex:"P(10,4) = 5,040",
+           why:tr("Each pick removes one option, so choices shrink.", "Ogni scelta toglie un'opzione, quindi le scelte si riducono."),
            col:pal.gold},
         ].map(({label,formula,ex,why,col},i)=>(
           <div key={i} style={{padding:"0.8rem 0.9rem",borderRadius:12,
@@ -5191,12 +5257,12 @@ function COMB_S5({next,dark}){
         screens from where the idea was. The question now lives in
         practice, which is where a drill earns its keep. */}
     {!bothPlayed&&<StillToDo dark={dark}
-      title={playedRepeat||playedNoRepeat?"One of the two rules is still untried."
-             :"Neither rule has been tried yet."}>
+      title={playedRepeat||playedNoRepeat?tr("One of the two rules is still untried.", "Una delle due regole non è ancora stata provata.")
+             :tr("Neither rule has been tried yet.", "Nessuna delle due regole è ancora stata provata.")}>{tr(<>
       The keypad is back up this slide, with a switch over it. Build a password under each
       rule and watch what the second one costs you. The rest of the slide opens once both have
       been built.
-    </StillToDo>}
+    </>, <>Il tastierino è di nuovo più su in questa slide, con un interruttore sopra. Costruisci una password con ciascuna regola e guarda quanto ti costa la seconda. Il resto della slide si apre quando le hai costruite entrambe.</>)}</StillToDo>}
 
     {ok&&bothPlayed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* The two shapes, in the vocabulary of the multiplication
@@ -5205,14 +5271,16 @@ function COMB_S5({next,dark}){
       <div style={{display:"grid",gap:"0.5rem",marginBottom:"0.85rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))"}}>
         {[
-          {tag:"a digit may come back",hue:pal.viol,
-           line:<>The pool is whole again at every slot. Nothing you spend is
+          {tag:tr("a digit may come back", "una cifra può tornare"),hue:pal.viol,
+           line:<>{tr(<>The pool is whole again at every slot. Nothing you spend is
              gone, so all four stages are the <b style={{color:TXT(pal.viol, dark),
-             fontWeight:800}}>same size</b>.</>},
-          {tag:"a digit may not come back",hue:pal.gold,
-           line:<>Each slot spends one and the next slot draws from what is
+             fontWeight:800}}>same size</b>.</>, <>Il gruppo è di nuovo intero a ogni posto. Niente di quello che spendi è perso, quindi tutte e quattro le fasi sono della <b style={{color:TXT(pal.viol, dark),
+             fontWeight:800}}>stessa grandezza</b>.</>)}</>},
+          {tag:tr("a digit may not come back", "una cifra non può tornare"),hue:pal.gold,
+           line:<>{tr(<>Each slot spends one and the next slot draws from what is
              left, so every stage is <b style={{color:TXT(pal.gold, dark),
-             fontWeight:800}}>one smaller</b> than the stage before it.</>},
+             fontWeight:800}}>one smaller</b> than the stage before it.</>, <>Ogni posto ne spende una e il posto successivo pesca da quello che resta, quindi ogni fase è <b style={{color:TXT(pal.gold, dark),
+             fontWeight:800}}>più piccola di uno</b> di quella prima.</>)}</>},
         ].map(({tag,hue,line})=>(
           <div key={tag} style={{borderRadius:12,padding:"0.7rem 0.85rem",
             background:dark?`${hue}14`:`${hue}0a`,border:`1.5px solid ${hue}66`}}>
@@ -5227,19 +5295,19 @@ function COMB_S5({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           Ask “can it repeat?” before you write anything.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>Chiediti “può ripetersi?” prima di scrivere qualunque cosa.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Together with “does order matter?”, that is both questions from the
           reference grid, and the two of them{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>fully determine</b> which of the
           four formulas you need. Answer them first and there is nothing left to
           decide.
-        </div>
+        </>, <>Insieme a “l'ordine conta?”, sono entrambe le domande della griglia di riferimento, e loro due <b style={{color:pal.sageT,fontWeight:800}}>determinano del tutto</b> quale delle quattro formule ti serve. Rispondi prima a quelle e non resta niente da decidere.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="repeats allowed: nᵏ · repeats banned: P(n,k) · 2ⁿ subsets, in or out · ask can it repeat, first"/>
-      <Next dark={dark} onClick={next} label="In, or out →"/>
+      <LevelBadge dark={dark} label={tr("repeats allowed: nᵏ · repeats banned: P(n,k) · 2ⁿ subsets, in or out · ask can it repeat, first", "ripetizioni ammesse: nᵏ · ripetizioni vietate: P(n,k) · 2ⁿ sottoinsiemi, dentro o fuori · chiediti prima se può ripetersi")}/>
+      <Next dark={dark} onClick={next} label={tr("In, or out →", "Dentro, o fuori →")}/>
     </motion.div>}
   </>
 }
@@ -5268,7 +5336,7 @@ function COMB_S5B({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"Two options at every stage. You have just counted that; this is what it is called when the two options are in and out."},
+       text:tr("Two options at every stage. You have just counted that; this is what it is called when the two options are in and out.", "Due opzioni a ogni fase. L'hai appena contato; ecco come si chiama quando le due opzioni sono dentro e fuori.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
@@ -5280,15 +5348,15 @@ function COMB_S5B({next,dark}){
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.7rem,5.6vw,2.1rem)",
         fontWeight:800,letterSpacing:"-0.02em",color:pal.violT,lineHeight:1.22,
-        marginBottom:"0.55rem",textAlign:"center"}}>
+        marginBottom:"0.55rem",textAlign:"center"}}>{tr(<>
         Two options at every stage, and the stages are the things themselves.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"1.1rem"}}>
+      </>, <>Due opzioni a ogni fase, e le fasi sono le cose stesse.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"1.1rem"}}>{tr(<>
         You have just counted four slots with ten options each. Keep the shape and
         change the numbers: let the stages be the things in a set, and let the two
         options at each stage be <strong style={{color:pal.violT,fontWeight:800}}>in</strong>{" "}
         or <strong style={{color:pal.violT,fontWeight:800}}>out</strong>.
-      </div>
+      </>, <>Hai appena contato quattro posti con dieci opzioni ciascuno. Tieni la forma e cambia i numeri: le fasi siano le cose di un insieme, e le due opzioni a ogni fase siano <strong style={{color:pal.violT,fontWeight:800}}>dentro</strong> o <strong style={{color:pal.violT,fontWeight:800}}>fuori</strong>.</>)}</div>
     </motion.div>
     {/* TWO LETTERS COLLIDED AND THE ARGUMENT WAS ONE PARAGRAPH. The
         panel opened "set n = 2, and nᵏ starts counting subsets" and
@@ -5306,13 +5374,13 @@ function COMB_S5B({next,dark}){
     <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}0a`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
         the most reused count there is
-      </div>
+      </>, <>il conteggio più riusato che ci sia</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.35,marginBottom:"0.55rem"}}>
+        lineHeight:1.35,marginBottom:"0.55rem"}}>{tr(<>
         Every subset is a row of <span style={{color:pal.violT}}>yes or no</span>.
-      </div>
+      </>, <>Ogni sottoinsieme è una fila di <span style={{color:pal.violT}}>sì o no</span>.</>)}</div>
       {/* THE LAST IDEA ON THE SLIDE WAS THE ONLY ONE NOBODY WAS ASKED
           ABOUT. Two hundred words arrived after the final question: the
           yes-or-no reading of a subset, the eight rows written out, the 2ⁿ
@@ -5320,19 +5388,19 @@ function COMB_S5B({next,dark}){
           multiplication principle the reader has been running all slide, so
           they can call it, and the eight rows are far better as the check on
           their own answer than as an illustration of a sentence. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
         Take the three letters a, b, c. To name a subset you go along them once and
         answer{" "}
         <strong style={{color:pal.violT,fontWeight:800}}>one question per letter: in, or out</strong>.
         Three letters, three answers, two ways to answer each.
-      </div>
+      </>, <>Prendi le tre lettere a, b, c. Per nominare un sottoinsieme le percorri una volta e rispondi a <strong style={{color:pal.violT,fontWeight:800}}>una domanda per lettera: dentro, o fuori</strong>. Tre lettere, tre risposte, due modi di rispondere a ciascuna.</>)}</div>
       {subsetPick===null ? (
         <div style={{marginBottom:"0.7rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.5rem"}}>{tr(<>
             So how many subsets does {"{a, b, c}"} have? Count the empty one and the whole one.
-          </div>
-          <div role="group" aria-label="how many subsets {a, b, c} has"
+          </>, <>Quindi quanti sottoinsiemi ha {"{"}a, b, c{"}"}? Conta quello vuoto e quello intero.</>)}</div>
+          <div role="group" aria-label={tr("how many subsets {a, b, c} has", "quanti sottoinsiemi ha {a, b, c}")}
             style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
             {[6,8,9,3].map(v=>(
               <motion.button key={v} whileHover={{y:-2}} whileTap={{scale:0.96}}
@@ -5352,21 +5420,21 @@ function COMB_S5B({next,dark}){
             background:dark?(subsetPick===8?`${pal.sage}14`:`${pal.gold}14`)
               :(subsetPick===8?`${pal.sage}0b`:`${pal.gold}0b`)}}>
           {subsetPick===8
-            ? <>Eight, and it is the same product as every other count on this slide: three
+            ? <>{tr(<>Eight, and it is the same product as every other count on this slide: three
                 stages, two choices each, <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>. Here
-                are all eight, so you can check that none is missing and none is written twice.</>
+                are all eight, so you can check that none is missing and none is written twice.</>, <>Otto, ed è lo stesso prodotto di ogni altro conteggio di questa slide: tre fasi, due scelte ciascuna, <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>. Eccoli tutti e otto, così puoi controllare che non ne manchi nessuno e che nessuno sia scritto due volte.</>)}</>
             : subsetPick===6
-            ? <>Six is 3 × 2, which counts something else: ordered pairs of distinct letters.
+            ? <>{tr(<>Six is 3 × 2, which counts something else: ordered pairs of distinct letters.
                 Here each letter is one yes-or-no, so the stages are three and the choices two:{" "}
                 <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>. The two you are missing are the
-                empty subset and the whole set.</>
+                empty subset and the whole set.</>, <>Sei è 3 × 2, che conta un'altra cosa: coppie ordinate di lettere distinte. Qui ogni lettera è un sì o un no, quindi le fasi sono tre e le scelte due: <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>. I due che ti mancano sono il sottoinsieme vuoto e l'insieme intero.</>)}</>
             : subsetPick===9
-            ? <>Nine is 3², three choices at each of two stages, and that is the wrong shape:
+            ? <>{tr(<>Nine is 3², three choices at each of two stages, and that is the wrong shape:
                 the stages here are the three letters, and each one has two answers, so it is{" "}
-                <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>.</>
-            : <>Three counts the subsets with exactly one letter in them. Every row of yes and
+                <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>.</>, <>Nove è 3², tre scelte a ciascuna di due fasi, ed è la forma sbagliata: qui le fasi sono le tre lettere, e ognuna ha due risposte, quindi è <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>.</>)}</>
+            : <>{tr(<>Three counts the subsets with exactly one letter in them. Every row of yes and
                 no is a subset, including all-no and all-yes, so the count is{" "}
-                <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>.</>}
+                <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>.</>, <>Tre conta i sottoinsiemi con dentro esattamente una lettera. Ogni fila di sì e no è un sottoinsieme, compresi tutti no e tutti sì, quindi il conteggio è <b style={{color:pal.violT}}>2 × 2 × 2 = 8</b>.</>)}</>}
         </motion.div>
       )}
       {/* The eight, written out. A reader can check in ten seconds that
@@ -5391,15 +5459,15 @@ function COMB_S5B({next,dark}){
           color:pal.violT,letterSpacing:"-0.02em",lineHeight:1.15}}>
           2<sup>n</sup>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.3rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.3rem"}}>{tr(<>
           n elements, one yes-or-no each, so this many subsets
-        </div>
+        </>, <>n elementi, un sì o no ciascuno, quindi questi sottoinsiemi</>)}</div>
       </div>
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem"}}>
         {[
-          {t:"a pizza with 8 optional toppings",v:"2⁸ = 256 pizzas"},
-          {t:"which of 10 friends show up",v:"2¹⁰ = 1,024 guest lists"},
-          {t:"an n-bit number",v:"2ⁿ values"},
+          {t:tr("a pizza with 8 optional toppings", "una pizza con 8 ingredienti facoltativi"),v:"2⁸ = 256 pizzas"},
+          {t:tr("which of 10 friends show up", "quali di 10 amici si presentano"),v:tr("2¹⁰ = 1,024 guest lists", "2¹⁰ = 1.024 liste di invitati")},
+          {t:tr("an n-bit number", "un numero di n bit"),v:"2ⁿ values"},
         ].map(({t,v},i)=>(
           <div key={i} style={{flex:"1 1 200px",borderRadius:12,padding:"0.6rem 0.8rem",
             background:pal.card,border:`1.5px solid ${pal.viol}55`}}>
@@ -5412,14 +5480,14 @@ function COMB_S5B({next,dark}){
         ))}
       </div>
       <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",borderTop:`1px solid ${pal.viol}44`,
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         Hold on to this. Any time a list of counts adds up to{" "}
         <b style={{color:pal.violT,fontWeight:800}}>2ⁿ</b>, the thing being listed is
         the subsets of an n-set, sorted somehow. It is never a coincidence.
-      </div>
+      </>, <>Tienilo stretto. Ogni volta che una lista di conteggi somma a <b style={{color:pal.violT,fontWeight:800}}>2ⁿ</b>, la cosa elencata sono i sottoinsiemi di un insieme di n elementi, ordinati in qualche modo. Non è mai una coincidenza.</>)}</div>
     </div>
 
-    <Next dark={dark} onClick={next} label="Sharing identical things out →"/>
+    <Next dark={dark} onClick={next} label={tr("Sharing identical things out →", "Spartire cose identiche →")}/>
   </>
 }
 
@@ -5523,9 +5591,9 @@ function COMB_S6({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Stars and Bars
-        </div>
+        </>, <>Stelle e barre</>)}</div>
       </div>
       {/* FOUR QUESTIONS, IN THIS ORDER: what kind of problem is this,
           what is the trick, why is it allowed, and how do I actually do
@@ -5547,9 +5615,9 @@ function COMB_S6({next,dark}){
           conditions as chips rather than as a sentence. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,5.2vw,1.95rem)",
         fontWeight:800,letterSpacing:"-0.02em",color:pal.violT,lineHeight:1.24,
-        marginBottom:"0.45rem"}}>
+        marginBottom:"0.45rem"}}>{tr(<>
         How many ways can identical things be shared out among named boxes?
-      </div>
+      </>, <>In quanti modi si possono spartire cose identiche tra scatole con un nome?</>)}</div>
       {/* THE THREAD: one quiet line saying where the reader has just come from.
           Every chapter wears the same shape for it, so it reads as a hand-off
           rather than as the first sentence of the lesson. */}
@@ -5558,10 +5626,10 @@ function COMB_S6({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Repetition let you use the same thing twice. Here the things cannot even be told apart:
         five identical scoops, three named tubs.
-      </div>
+      </>, <>La ripetizione ti lasciava usare la stessa cosa due volte. Qui le cose non si possono nemmeno distinguere: cinque palline di gelato identiche, tre vaschette con un nome.</>)}</div>
       {/* THE RECOGNITION TEST WAS GIVEN TWICE ON ONE SLIDE.
           Here, as "you are looking at one when all three of these hold"
           over three chips reading things are alike / boxes have names /
@@ -5573,51 +5641,51 @@ function COMB_S6({next,dark}){
           met the situation and has nothing to apply a test to, so the
           chips were a checklist arriving before the thing it checks.
           One line is left: what the question actually is. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.55rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.55rem"}}>{tr(<>
         That is the only question stars and bars answers.
-      </div>
+      </>, <>È l'unica domanda a cui rispondono stelle e barre.</>)}</div>
       <div style={{display:"grid",gap:"0.4rem",marginBottom:"0.7rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(165px, 100%), 1fr))"}}>
         {[["🍨","5 scoops","3 flavours"],
-          ["💶","€10 of budget","4 departments"],
-          ["🍬","7 identical sweets","3 children"],
-          ["🔢","a total of 4","the variables x, y, z"]].map(([icon,a,b])=>(
+          ["💶",tr("€10 of budget", "10 € di budget"),"4 departments"],
+          ["🍬",tr("7 identical sweets", "7 caramelle identiche"),"3 children"],
+          ["🔢",tr("a total of 4", "un totale di 4"),tr("the variables x, y, z", "le variabili x, y, z")]].map(([icon,a,b])=>(
           <div key={a} style={{borderRadius:12,padding:"0.55rem 0.7rem",
             background:dark?`${pal.viol}14`:`${pal.viol}09`,
             border:`1.5px solid ${pal.viol}44`}}>
             <div style={{fontSize:"1.2rem",marginBottom:"0.1rem"}}>{icon}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               color:TXT(pal.viol, dark),lineHeight:1.35}}>{a}</div>
-            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>into {b}</div>
+            <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>{tr(<>into {b}</>, <>in {b}</>)}</div>
           </div>
         ))}
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65,marginBottom:"0.95rem"}}>
+      <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65,marginBottom:"0.95rem"}}>{tr(<>
         Four problems, one shape. Nothing so far counts them: one chocolate swapped
         for another is not a new order.
-      </div>
+      </>, <>Quattro problemi, una forma. Niente finora li conta: una pallina al cioccolato scambiata con un'altra non è un nuovo ordine.</>)}</div>
 
       {/* 2 · THE TRICK, shown on three instances rather than described. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:pal.violT,
-        marginBottom:"0.4rem"}}>
+        marginBottom:"0.4rem"}}>{tr(<>
         the trick · write the order as one row
-      </div>
+      </>, <>il trucco · scrivi l'ordine come una sola fila</>)}</div>
       {/* THE METHOD IS CALLED STARS AND BARS AND THIS SLIDE SAYS FENCE.
           A reader who meets the textbook name later, or who has met it
           already, needs to be told once that the bars are these, or the
           name and the lesson come apart. Once, in half a line. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.68,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.68,marginBottom:"0.6rem"}}>{tr(<>
         One <b style={{color:pal.violT,fontWeight:800}}>star</b> per scoop, one{" "}
         <b style={{color:pal.violT,fontWeight:800}}>fence</b> at each border between
         flavours. Three flavours have two borders, so every row has two fences. The
         textbooks call the fences bars, which is where the name comes from.
-      </div>
+      </>, <>Una <b style={{color:pal.violT,fontWeight:800}}>stella</b> per pallina, una <b style={{color:pal.violT,fontWeight:800}}>barra</b> a ogni confine tra gusti. Tre gusti hanno due confini, quindi ogni fila ha due barre. Da qui viene il nome del metodo.</>)}</div>
       <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.8rem",
         border:`2px solid ${pal.viol}55`}}>
-        {[[[2,1,2],"the ordinary case"],
-          [[0,2,3],"no chocolate · fence hard left"],
-          [[5,0,0],"all chocolate · two fences touching"]].map(([sp,note],i)=>(
+        {[[[2,1,2],tr("the ordinary case", "il caso normale")],
+          [[0,2,3],tr("no chocolate · fence hard left", "niente cioccolato · barra tutta a sinistra")],
+          [[5,0,0],tr("all chocolate · two fences touching", "tutto cioccolato · due barre attaccate")]].map(([sp,note],i)=>(
           <div key={i} style={{display:"flex",alignItems:"center",gap:"0.7rem",flexWrap:"wrap",
             padding:"0.6rem 0.85rem",
             background:i%2?(dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.75)")
@@ -5641,11 +5709,11 @@ function COMB_S6({next,dark}){
 
       {/* 3 · WHY IT IS ALLOWED, in one sentence. */}
       <div style={{borderLeft:`5px solid ${pal.viol}`,paddingLeft:"1.05rem",
-        marginBottom:"0.95rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        marginBottom:"0.95rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         Each order is one row and each row is one order, so the two piles are the{" "}
         <b style={{color:pal.violT,fontWeight:800}}>same size</b>. Count the rows
         instead: they are far easier.
-      </div>
+      </>, <>Ogni ordine è una fila e ogni fila è un ordine, quindi i due mucchi hanno la <b style={{color:pal.violT,fontWeight:800}}>stessa grandezza</b>. Conta invece le file: sono molto più facili.</>)}</div>
 
       {/* 4 · HOW TO DO IT. The part a reader carries into a problem that
           has nothing to do with ice cream. */}
@@ -5654,19 +5722,19 @@ function COMB_S6({next,dark}){
         <div style={{background:FILL(pal.viol),padding:"0.6rem 1rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",
-            color:"rgba(255,255,255,0.9)"}}>how to use it</div>
+            color:"rgba(255,255,255,0.9)"}}>{tr(<>how to use it</>, <>come si usa</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-            color:"#fff",lineHeight:1.3}}>Three steps, every time.</div>
+            color:"#fff",lineHeight:1.3}}>{tr(<>Three steps, every time.</>, <>Tre passi, ogni volta.</>)}</div>
         </div>
         <div style={{padding:"0.75rem 1rem 0.85rem",
           background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.86)"}}>
-          {[["Count the things. That many stars.",
-             <>5 scoops → <b style={{color:pal.violT}}>k = 5</b></>],
-            ["Count the boxes, take one off. That many fences.",
-             <>3 flavours → <b className="kaus-nowrap" style={{color:pal.violT}}>n − 1 = 2</b></>],
-            ["Choose which places in the row hold the fences.",
-             <>5 + 2 = <b style={{color:pal.violT}}>7</b> places, choose{" "}
-               <b style={{color:pal.violT}}>2</b></>]].map(([what,worked],i)=>(
+          {[[tr("Count the things. That many stars.", "Conta le cose. Altrettante stelle."),
+             <>{tr(<>5 scoops → <b style={{color:pal.violT}}>k = 5</b></>, <>5 palline → <b style={{color:pal.violT}}>k = 5</b></>)}</>],
+            [tr("Count the boxes, take one off. That many fences.", "Conta le scatole, togline una. Altrettante barre."),
+             <>{tr(<>3 flavours → <b className="kaus-nowrap" style={{color:pal.violT}}>n − 1 = 2</b></>, <>3 gusti → <b className="kaus-nowrap" style={{color:pal.violT}}>n − 1 = 2</b></>)}</>],
+            [tr("Choose which places in the row hold the fences.", "Scegli quali posti della fila hanno le barre."),
+             <>{tr(<>5 + 2 = <b style={{color:pal.violT}}>7</b> places, choose{" "}
+               <b style={{color:pal.violT}}>2</b></>, <>5 + 2 = <b style={{color:pal.violT}}>7</b> posti, scegline <b style={{color:pal.violT}}>2</b></>)}</>]].map(([what,worked],i)=>(
             <div key={i} style={{display:"flex",gap:"0.6rem",alignItems:"flex-start",
               marginBottom:i<2?"0.5rem":"0.6rem"}}>
               <span style={{flexShrink:0,width:25,height:25,borderRadius:"50%",
@@ -5686,9 +5754,9 @@ function COMB_S6({next,dark}){
             C(k + n − 1, n − 1)
           </div>
           <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.45,textAlign:"center",
-            marginTop:"0.15rem"}}>
+            marginTop:"0.15rem"}}>{tr(<>
             k things, n boxes
-          </div>
+          </>, <>k cose, n scatole</>)}</div>
         </div>
       </div>
 
@@ -5697,12 +5765,12 @@ function COMB_S6({next,dark}){
         background:dark?`${pal.gold}14`:`${pal.gold}0a`,border:`1.5px solid ${pal.gold}66`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(pal.gold, dark),
-          marginBottom:"0.25rem"}}>the empty box</div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+          marginBottom:"0.25rem"}}>{tr(<>the empty box</>, <>la scatola vuota</>)}</div>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
           A box that gets nothing is a fence with nothing on one side: two fences
           touching, or one hard against an end. Those rows are legal and already
           counted.
-        </div>
+        </>, <>Una scatola che non riceve niente è una barra con niente da una parte: due barre attaccate, o una appoggiata a un'estremità. Quelle file sono lecite e già contate.</>)}</div>
       </div>
     </motion.div>
 
@@ -5726,15 +5794,16 @@ function COMB_S6({next,dark}){
           {/* The header reports the STRUCTURE, which is the thing that
               never changes, instead of a score for a task nobody set. */}
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-            color:"rgba(255,255,255,0.78)"}}>
+            color:"rgba(255,255,255,0.78)"}}>{tr(<>
             fences standing in places
-          </div>
+          </>, <>barre che stanno in dei posti</>)}</div>
           <motion.div key={`${b1}-${b2}`} initial={{scale:1.2,opacity:0}} animate={{scale:1,opacity:1}}
             transition={{type:"spring",stiffness:420,damping:18}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
               color:"#fff",lineHeight:1.2}}>
-            {b1+1} and {b2+1} <span style={{fontSize:"1.03rem",fontWeight:400,
-              color:"rgba(255,255,255,0.78)"}}>of 7</span>
+            {tr(<>{b1+1} and {b2+1} <span style={{fontSize:"1.03rem",fontWeight:400,
+              color:"rgba(255,255,255,0.78)"}}>of 7</span></>, <>{b1+1} e {b2+1} <span style={{fontSize:"1.03rem",fontWeight:400,
+              color:"rgba(255,255,255,0.78)"}}>su 7</span></>)}
           </motion.div>
         </div>
         {/* FCOLS ARE PAPER COLOURS AND THIS IS A VIOLET FILL. The three
@@ -5759,10 +5828,10 @@ function COMB_S6({next,dark}){
               controls do, and then the row. The reader is not being set
               a task; they are being shown a thing that does not change.  */}
           <div style={{textAlign:"center",marginBottom:"0.7rem",
-            fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+            fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
             Slide the two fences anywhere you like. Watch what changes, and
             watch what does not.
-          </div>
+          </>, <>Fai scivolare le due barre dove vuoi. Guarda che cosa cambia, e che cosa no.</>)}</div>
           <div style={{display:"flex",gap:5,alignItems:"center",justifyContent:"center",
             marginBottom:"0.6rem"}}>
             {seq.map((type,i)=>(
@@ -5800,8 +5869,9 @@ function COMB_S6({next,dark}){
                 padding:"0.4rem 0.65rem",borderRadius:9,
                 background:dark?"rgba(96,48,192,0.12)":"rgba(96,48,192,0.11)",
                 border:`1px solid ${pal.viol}25`}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-                  color:pal.violT,fontWeight:700}}>fence {bi+1}</span>
+                {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                  color:pal.violT,fontWeight:700}}>fence {bi+1}</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
+                  color:pal.violT,fontWeight:700}}>barra {bi+1}</span></>)}
                 <div style={{display:"flex",gap:3,flex:1,justifyContent:"flex-end"}}>
                   {["←","→"].map((dir,di)=>(
                     <motion.button key={dir} whileHover={{scale:1.12,boxShadow:`0 3px 10px ${pal.viol}55`}} whileTap={{scale:0.9}}
@@ -5811,7 +5881,7 @@ function COMB_S6({next,dark}){
                       // arrow read out tells nobody anything, but nothing
                       // replaced it: a screen reader met four buttons with no
                       // name at all on the one playground this slide has.
-                      aria-label={`Move fence ${bi+1} ${di===0?"left":"right"}`}
+                      aria-label={tr(`Move fence ${bi+1} ${di===0?"left":"right"}`, `Sposta la barra ${bi+1} ${di===0?"left":"right"}`)}
                       // 28 by 28 is the smallest control in the application
                       // and it is a pair of arrows somebody has to press
                       // repeatedly to move a fence. The drawn square stays
@@ -5865,7 +5935,7 @@ function COMB_S6({next,dark}){
                 </motion.div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",
                   color:TXT(FCOLS[i], dark)}}>
-                  {scoops[i]===1?"scoop":"scoops"}
+                  {scoops[i]===1?tr("scoop", "pallina"):tr("scoops", "palline")}
                 </div>
                 <div style={{display:"flex",flexWrap:"wrap",gap:2,
                   justifyContent:"center",marginTop:"0.3rem"}}>
@@ -5892,13 +5962,13 @@ function COMB_S6({next,dark}){
           style={{marginBottom:"0.7rem",borderRadius:12,padding:"0.8rem 0.95rem",
             border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}18`:`${pal.viol}0c`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.3rem"}}>
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.3rem"}}>{tr(<>
             One of these changed while you dragged. The other did not.
-          </div>
+          </>, <>Uno di questi è cambiato mentre trascinavi. L'altro no.</>)}</div>
           <div style={{display:"grid",gap:"0.4rem",marginBottom:"0.5rem",
             gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))"}}>
-            {[["what changed","the split, 2+1+2 or 5+0+0 or anything else",pal.gold],
-              ["what did not","five stars, two fences, seven places",pal.viol]].map(([h,t,c])=>(
+            {[[tr("what changed", "che cosa è cambiato"),tr("the split, 2+1+2 or 5+0+0 or anything else", "la divisione, 2+1+2 o 5+0+0 o qualunque altra"),pal.gold],
+              [tr("what did not", "che cosa no"),tr("five stars, two fences, seven places", "cinque stelle, due barre, sette posti"),pal.viol]].map(([h,t,c])=>(
               <div key={h} style={{borderRadius:12,padding:"0.55rem 0.7rem",
                 background:dark?`${c}18`:`${c}0c`,border:`1.5px solid ${c}66`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
@@ -5908,43 +5978,43 @@ function COMB_S6({next,dark}){
               </div>
             ))}
           </div>
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.68}}>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.68}}>{tr(<>
             So an order is never a thing you build out of scoops. It is a choice of{" "}
             <b style={{color:pal.violT,fontWeight:800}}>which two of the seven places
             hold a fence</b>, and nothing else. Count those choices and you have
             counted the orders.
-          </div>
+          </>, <>Quindi un ordine non è mai una cosa che costruisci con le palline. È una scelta di <b style={{color:pal.violT,fontWeight:800}}>quali due dei sette posti hanno una barra</b>, e nient'altro. Conta quelle scelte e hai contato gli ordini.</>)}</div>
         </motion.div>}
 
         {askShown&&
-          <MCQ dark={dark} topic="Call the total" accent={pal.viol} flavour="predict"
-            coachTip="Stop thinking about scoops. Count what you have actually been moving, and count the places you can put it."
-            q={<>Nothing on this row ever moved except the two fences, and there are seven
+          <MCQ dark={dark} topic={tr("Call the total", "Di' il totale")} accent={pal.viol} flavour="predict"
+            coachTip={tr("Stop thinking about scoops. Count what you have actually been moving, and count the places you can put it.", "Smetti di pensare alle palline. Conta quello che hai davvero spostato, e conta i posti in cui puoi metterlo.")}
+            q={<>{tr(<>Nothing on this row ever moved except the two fences, and there are seven
               places for them to stand in.
               {" "}
-              How many different placements of the two fences are there in all?</>}
+              How many different placements of the two fences are there in all?</>, <>In questa fila non si è mai mosso niente tranne le due barre, e ci sono sette posti in cui possono stare. Quante sistemazioni diverse delle due barre ci sono in tutto?</>)}</>}
             options={["21","42","49","10"]}
             wrongNotes={[
               null,
-              "42 is 7 × 6, which places the fences one after the other and so counts every placement twice, once in each order. The two fences are identical.",
-              "7² allows both fences to stand in the same place. They need two different places out of the seven.",
-              "Far too few for a choice of two out of seven. Even placing them in order gives 7 × 6 = 42, and halving that for the identical pair still leaves 21.",
+              tr("42 is 7 × 6, which places the fences one after the other and so counts every placement twice, once in each order. The two fences are identical.", "42 è 7 × 6, che mette le barre una dopo l'altra e quindi conta ogni sistemazione due volte, una in ciascun ordine. Le due barre sono identiche."),
+              tr("7² allows both fences to stand in the same place. They need two different places out of the seven.", "7² lascia entrambe le barre nello stesso posto. Hanno bisogno di due posti diversi su sette."),
+              tr("Far too few for a choice of two out of seven. Even placing them in order gives 7 × 6 = 42, and halving that for the identical pair still leaves 21.", "Decisamente troppo poche per una scelta di due su sette. Anche metterle in ordine dà 7 × 6 = 42, e dimezzarlo per la coppia identica lascia comunque 21."),
             ]}
             correct={0}
             explanation={<>
               <ExFormula dark={dark} accent={pal.viol} formula="C(7,2) = (7 × 6) / 2 = 21"
-                caption={<>Two fences chosen out of seven places, and the two fences are interchangeable.</>}/>
-              <ExNote dark={dark} accent={pal.viol} label="Why the other three">
-                <strong>42</strong> is 7 × 6, which is the same count with the two fences treated
+                caption={<>{tr(<>Two fences chosen out of seven places, and the two fences are interchangeable.</>, <>Due barre scelte su sette posti, e le due barre sono intercambiabili.</>)}</>}/>
+              <ExNote dark={dark} accent={pal.viol} label={tr("Why the other three", "Perché le altre tre")}>
+                {tr(<><strong>42</strong> is 7 × 6, which is the same count with the two fences treated
                 as telling apart: swapping them gives the same scoop order, so it double counts.
                 <strong> 49</strong> is 7², which would let both fences stand in one place and
                 counts each pair twice on top of that. <strong>10</strong> counts the five scoops
                 instead of the seven places, and the scoops were never the thing moving.
-              </ExNote>
+              </>, <><strong>42</strong> è 7 × 6, che è lo stesso conteggio con le due barre trattate come distinguibili: scambiarle dà lo stesso ordine di palline, quindi conta due volte.<strong> 49</strong> è 7², che lascerebbe entrambe le barre in un posto e in più conta ogni coppia due volte. <strong>10</strong> conta le cinque palline invece dei sette posti, e le palline non erano mai la cosa che si muoveva.</>)}</ExNote>
             </>}
-            takeaway={<>Once you see that only the fences move, the ice cream has gone and what is left is choosing 2 places out of 7.</>}
-            hint="You have seven positions in a row and two identical markers to put into two of them. Does it matter which marker goes where?"
-            wrongNote="Count the places, not the scoops: there are seven places in the row and you are standing two fences in two of them. Then ask whether the two fences are telling apart."
+            takeaway={<>{tr(<>Once you see that only the fences move, the ice cream has gone and what is left is choosing 2 places out of 7.</>, <>Appena vedi che si muovono solo le barre, il gelato è sparito e quello che resta è scegliere 2 posti su 7.</>)}</>}
+            hint={tr("You have seven positions in a row and two identical markers to put into two of them. Does it matter which marker goes where?", "Hai sette posizioni in fila e due segnalini identici da mettere in due di esse. Importa quale segnalino va dove?")}
+            wrongNote={tr("Count the places, not the scoops: there are seven places in the row and you are standing two fences in two of them. Then ask whether the two fences are telling apart.", "Conta i posti, non le palline: nella fila ci sono sette posti e stai mettendo due barre in due di essi. Poi chiediti se le due barre sono distinguibili.")}
       onAnswer={v=>{if(v){setTargetNamed(true)}}}/>}
 
         {/* NOT BEFORE THE QUESTION IT ANSWERS. The label reads "why is
@@ -5960,21 +6030,21 @@ function COMB_S6({next,dark}){
             cursor:"pointer",
             fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             fontWeight:700,color:pal.violT}}>
-          {showInsight?"hide":"why is the answer C(7,2)?  →"}
+          {showInsight?"hide":tr("why is the answer C(7,2)?  →", "perché la risposta è C(7,2)?  →")}
         </motion.button>}
         <AnimatePresence>
           {showInsight&&<motion.div initial={{height:0,opacity:0}}
             animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}}
             style={{overflow:"hidden"}}>
             <div style={{padding:"0.75rem 0.9rem 0",fontFamily:"'Fraunces',serif",
-              fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
               You have 5 stars and 2 bars, so 7 symbols in a row.
               The stars are identical and the bars are identical,
               so you only need to choose <strong style={{color:pal.violT}}>which 2 of the 7 positions</strong> the bars occupy.
               That is exactly C(7,2) = 21.
               The general formula is <strong style={{color:pal.violT}}>C(n+k−1, n−1)</strong>,
               where n = flavours, the boxes, and k = scoops, the stars.
-              Here: C(3+5−1, 3−1) = C(7,2) = 21. ✓</div>
+              Here: C(3+5−1, 3−1) = C(7,2) = 21. ✓</>, <>Hai 5 stelle e 2 barre, quindi 7 simboli in fila. Le stelle sono identiche e le barre sono identiche, quindi devi solo scegliere <strong style={{color:pal.violT}}>quali 2 delle 7 posizioni</strong> occupano le barre. È esattamente C(7,2) = 21. La formula generale è <strong style={{color:pal.violT}}>C(n+k−1, n−1)</strong>, dove n = gusti, le scatole, e k = palline, le stelle. Qui: C(3+5−1, 3−1) = C(7,2) = 21. ✓</>)}</div>
           </motion.div>}
         </AnimatePresence>
       </div>
@@ -6014,9 +6084,9 @@ function COMB_S6({next,dark}){
         thing this slide taught, so the question says it out loud and
         asks for the count, which is the part actually being tested and
         the part the four options disagree about. */}
-    <MCQ dark={dark} topic="Turning an equation into a row" accent={pal.viol} flavour="work"
-      coachTip="Nothing here is being arranged. The only decision in the whole problem is which places in the row hold the bars."
-      q={<>An exam asks for the whole-number solutions of{" "}
+    <MCQ dark={dark} topic={tr("Turning an equation into a row", "Trasformare un'equazione in una fila")} accent={pal.viol} flavour="work"
+      coachTip={tr("Nothing here is being arranged. The only decision in the whole problem is which places in the row hold the bars.", "Qui non si sta disponendo niente. L'unica decisione in tutto il problema è quali posti della fila hanno le barre.")}
+      q={<>{tr(<>An exam asks for the whole-number solutions of{" "}
         <b style={{color:pal.violT,fontWeight:800}}>x + y + z = 4</b>, and zero is allowed
         for any of them.
         {" "}
@@ -6025,33 +6095,33 @@ function COMB_S6({next,dark}){
         <b style={{color:pal.violT,fontWeight:800}}>boxes</b> and the 4 is the{" "}
         <b style={{color:pal.violT,fontWeight:800}}>stars</b>.
         {" "}
-        How many solutions is that?</>}
+        How many solutions is that?</>, <>Un compito chiede le soluzioni intere di <b style={{color:pal.violT,fontWeight:800}}>x + y + z = 4</b>, e lo zero è ammesso per ciascuna. Una soluzione è un modo di dare 4 unità identiche a tre variabili con un nome, quindi x, y e z sono le <b style={{color:pal.violT,fontWeight:800}}>scatole</b> e il 4 sono le <b style={{color:pal.violT,fontWeight:800}}>stelle</b>. Quante soluzioni sono?</>)}</>}
       options={["15","35","6","81"]}
       wrongNotes={[
         null,
-        "35 is C(7,3), which is the count for a longer row or an extra bar. Here there are 4 stars and 2 bars, so the row is 6 long and 2 of those places are bars.",
-        "Too few by a long way: the solutions with a 4 in one place come to 3 on their own, and the ones shaped 3, 1, 0 come to 6 more. Count the row of 6 places instead.",
-        "3⁴ gives each of the four units a free choice of variable, which treats the units as different from one another. They are identical, so sending the first unit to x and the second to y is the same solution as the other way round.",
+        tr("35 is C(7,3), which is the count for a longer row or an extra bar. Here there are 4 stars and 2 bars, so the row is 6 long and 2 of those places are bars.", "35 è C(7,3), che è il conteggio per una fila più lunga o una barra in più. Qui ci sono 4 stelle e 2 barre, quindi la fila è lunga 6 e 2 di quei posti sono barre."),
+        tr("Too few by a long way: the solutions with a 4 in one place come to 3 on their own, and the ones shaped 3, 1, 0 come to 6 more. Count the row of 6 places instead.", "Troppo poche di molto: le soluzioni con un 4 in un posto sono già 3 da sole, e quelle della forma 3, 1, 0 ne fanno altre 6. Conta invece la fila di 6 posti."),
+        tr("3⁴ gives each of the four units a free choice of variable, which treats the units as different from one another. They are identical, so sending the first unit to x and the second to y is the same solution as the other way round.", "3⁴ dà a ciascuna delle quattro unità una libera scelta di variabile, il che tratta le unità come diverse tra loro. Sono identiche, quindi mandare la prima unità a x e la seconda a y è la stessa soluzione del contrario."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.viol} formula="C(4 + 3 − 1, 3 − 1) = C(6,2) = 15"
-          caption={<>Four stars, three boxes, so two fences: a row of six symbols, and you
-            choose which two of the six are bars.</>}/>
-        <ExNote dark={dark} accent={pal.viol} label="Where the other three come from">
-          <strong>35</strong> is C(7,3): three bars instead of two, which is the fence-post
+          caption={<>{tr(<>Four stars, three boxes, so two fences: a row of six symbols, and you
+            choose which two of the six are bars.</>, <>Quattro stelle, tre scatole, quindi due barre: una fila di sei simboli, e scegli quali due dei sei sono barre.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.viol} label={tr("Where the other three come from", "Da dove vengono le altre tre")}>
+          {tr(<><strong>35</strong> is C(7,3): three bars instead of two, which is the fence-post
           mistake, three boxes need two fences. <strong>6</strong> is C(4,2), which chooses two
           positions out of the stars alone and forgets that the bars take up room in the row
           too. <strong>81</strong> is 3⁴, which sends each star to a box independently and so
           counts the four stars as four different objects; they are identical, and that is the
           whole reason this is not a plain product.
-        </ExNote>
+        </>, <><strong>35</strong> è C(7,3): tre barre invece di due, che è l'errore dei pali del recinto, tre scatole vogliono due barre. <strong>6</strong> è C(4,2), che sceglie due posizioni solo tra le stelle e dimentica che anche le barre occupano posto nella fila. <strong>81</strong> è 3⁴, che manda ogni stella in una scatola in modo indipendente e quindi conta le quattro stelle come quattro oggetti diversi; sono identiche, ed è tutto il motivo per cui questo non è un semplice prodotto.</>)}</ExNote>
       </>}
-      takeaway={<>x + y + z = 4 is four identical units handed out to three named containers.
+      takeaway={<>{tr(<>x + y + z = 4 is four identical units handed out to three named containers.
         Once you can see the variables as the boxes and the total as the stars, there is nothing
-        left to solve: it is the row you already know how to count.</>}
-      hint="Count the stars, then count the fences: every star, plus one fence fewer than there are variables. Four stars and two bars sit in six places."
-      wrongNote="Count the symbols in the row before choosing anything: four stars plus two fences is six places, and three boxes need two fences, not three."
+        left to solve: it is the row you already know how to count.</>, <>x + y + z = 4 sono quattro unità identiche date a tre contenitori con un nome. Appena vedi le variabili come le scatole e il totale come le stelle, non resta niente da risolvere: è la fila che sai già contare.</>)}</>}
+      hint={tr("Count the stars, then count the fences: every star, plus one fence fewer than there are variables. Four stars and two bars sit in six places.", "Conta le stelle, poi conta le barre: ogni stella, più una barra in meno di quante sono le variabili. Quattro stelle e due barre stanno in sei posti.")}
+      wrongNote={tr("Count the symbols in the row before choosing anything: four stars plus two fences is six places, and three boxes need two fences, not three.", "Conta i simboli nella fila prima di scegliere qualunque cosa: quattro stelle più due barre fanno sei posti, e tre scatole vogliono due barre, non tre.")}
       onAnswer={v=>{if(v){setEqDone(true)}}}/>
     </>}
 
@@ -6062,30 +6132,30 @@ function COMB_S6({next,dark}){
     {/* The slide closed on a question. The slide had just drawn the scoop order and the equation as one picture, so the question only asked for that same translation a second time. The reading ends when the reading is finished, and Practice is where it is tested. */}
     {/* The way out of the slide waits for the question, which is the
         slide's one piece of work now that the route is gone. */}
-    {!(targetNamed&&eqDone)&&<StillToDo dark={dark} col={pal.gold} title="Neither fence has moved yet.">
+    {!(targetNamed&&eqDone)&&<StillToDo dark={dark} col={pal.gold} title={tr("Neither fence has moved yet.", "Nessuna delle due barre si è ancora mossa.")}>{tr(<>
       The row of stars and bars is back up this slide. Slide either one and watch which part of
       the row refuses to change however you push them. The rest of the slide opens once it has.
-    </StillToDo>}
+    </>, <>La fila di stelle e barre è di nuovo più su in questa slide. Fai scivolare l'una o l'altra e guarda quale parte della fila si rifiuta di cambiare per quanto le spingi. Il resto della slide si apre appena l'hai fatto.</>)}</StillToDo>}
 
     {targetNamed&&eqDone&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           A distribution turned into a choice.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>Una distribuzione trasformata in una scelta.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           None of this was new counting. You found an{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>encoding</b> that turns two
           different-looking problems into the same row of symbols. Finding the encoding is the
           skill. You already have every formula this needs.
-        </div>
+        </>, <>Niente di tutto questo era un conteggio nuovo. Hai trovato una <b style={{color:pal.sageT,fontWeight:800}}>codifica</b> che trasforma due problemi dall'aspetto diverso nella stessa fila di simboli. Trovare la codifica è l'abilità. Hai già ogni formula che serve.</>)}</div>
       </div>
       {/* THE FOUR CORNERS, NOW THAT ALL FOUR HAVE BEEN MET. */}
       <CountingMap dark={dark}/>
-      <LevelBadge dark={dark} label="C(n+k-1,n-1) · stars are identical, boxes are named · n-1 fences, not n · at least one each → C(k-1,n-1)"/>
-      <Next dark={dark} onClick={next} label="The formula the fences give →"/>
+      <LevelBadge dark={dark} label={tr("C(n+k-1,n-1) · stars are identical, boxes are named · n-1 fences, not n · at least one each → C(k-1,n-1)", "C(n+k-1,n-1) · le stelle sono identiche, le scatole hanno un nome · n-1 barre, non n · almeno una ciascuna → C(k-1,n-1)")}/>
+      <Next dark={dark} onClick={next} label={tr("The formula the fences give →", "La formula che danno le barre →")}/>
     </motion.div>}
   </>
 }
@@ -6097,12 +6167,12 @@ function COMB_S6C({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Once the fences are the only thing you get to choose, the count writes itself."},
+       text:tr("Once the fences are the only thing you get to choose, the count writes itself.", "Una volta che le barre sono l'unica cosa che puoi scegliere, il conteggio si scrive da solo.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
       The formula the fences give
-    </div>
+    </>, <>La formula che danno le barre</>)}</div>
     <div className="kaus-cardx" style={{borderRadius:12,padding:"0.9rem 1.1rem",marginBottom:"0.9rem",
       background:dark?"rgba(96,48,192,0.11)":"rgba(96,48,192,0.11)",
       border:`1.5px solid ${pal.viol}28`}}>
@@ -6115,18 +6185,18 @@ function COMB_S6C({next, dark}) {
           conditions have to hold before the formula may be used. */}
       <div style={{fontSize:"1.2rem",color:pal.ink,fontWeight:700,
         marginBottom:"0.6rem",textAlign:"center",lineHeight:1.5}}>
-        <b style={{color:pal.violT}}>Identical</b> things into{" "}
+        {tr(<><b style={{color:pal.violT}}>Identical</b> things into{" "}
         <b style={{color:pal.violT}}>named</b> boxes, and a box is allowed to be{" "}
         <b style={{color:pal.violT}}>empty</b>.
-      </div>
+      </>, <>Cose <b style={{color:pal.violT}}>identiche</b> in scatole <b style={{color:pal.violT}}>con un nome</b>, e una scatola può restare <b style={{color:pal.violT}}>vuota</b>.</>)}</div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.82}}>
         {/* The gloss directly above already says "identical things into
             named boxes, and a box is allowed to be empty", so this sentence
             opened by saying it a second time. It carries the part the gloss
-            cannot: why the count comes out as a choice. */}
+            cannot: why the count comes out as a choice. */}{tr(<>
         Every way of sharing them out is one row of k stars and n−1 fences,
         so <strong style={{color:pal.violT}}>the only thing you choose is where the fences go</strong>.
-      </div>
+      </>, <>Ogni modo di spartirle è una fila di k stelle e n−1 barre, quindi <strong style={{color:pal.violT}}>l'unica cosa che scegli è dove vanno le barre</strong>.</>)}</div>
       {/* A natural objection a textbook leaves unanswered, and answering
           it is what makes the formula memorable instead of memorised. Why
           n-1 and not n? Because the fences go BETWEEN the boxes, and n
@@ -6135,13 +6205,13 @@ function COMB_S6C({next, dark}) {
           bars" and then counting 7 positions is 5 symbols counted as 7. */}
       <div style={{marginTop:"0.7rem",borderLeft:`5px solid ${pal.gold}`,paddingLeft:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.2rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.2rem"}}>{tr(<>
           Why n−1 fences and not n?
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        </>, <>Perché n−1 barre e non n?</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Because a fence goes <b style={{color:pal.goldT,fontWeight:800}}>between two
           boxes</b>, not around one. Three boxes in a row need two fences.
-        </div>
+        </>, <>Perché una barra va <b style={{color:pal.goldT,fontWeight:800}}>tra due scatole</b>, non attorno a una. Tre scatole in fila vogliono due barre.</>)}</div>
       </div>
       {/* FOUR CHIPS USED TO SIT HERE under the heading "Where it shows
           up": 💰 budget allocation, 🔢 solutions of x₁+x₂+x₃ = k, 📐
@@ -6154,23 +6224,23 @@ function COMB_S6C({next, dark}) {
           but a shape to spot. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
         letterSpacing:"0.08em",textTransform:"uppercase",color:pal.violT,
-        marginTop:"0.9rem",marginBottom:"0.45rem"}}>
+        marginTop:"0.9rem",marginBottom:"0.45rem"}}>{tr(<>
         How to recognise one of these
-      </div>
+      </>, <>Come riconoscerne uno</>)}</div>
       {/* THE TEST AND ITS EXAMPLES WERE ONE BLOCK. The test is three
           conditions that all have to hold, so they are shown as three, and
           the examples go underneath where they can be checked against
           them. */}
-      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
         You are looking at stars and bars whenever all three of these hold.
-      </div>
+      </>, <>Hai davanti stelle e barre ogni volta che valgono tutte e tre queste cose.</>)}</div>
       <div style={{display:"grid",gap:"0.4rem",marginTop:"0.5rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(165px, 100%),1fr))"}}>
         {[
-          <>A <b style={{fontWeight:800}}>fixed total</b> is being shared out.</>,
-          <>It goes to <b style={{fontWeight:800}}>named slots</b>, and the things being shared
-            are interchangeable.</>,
-          <>A slot is allowed to come away with nothing.</>,
+          <>{tr(<>A <b style={{fontWeight:800}}>fixed total</b> is being shared out.</>, <>Si sta spartendo un <b style={{fontWeight:800}}>totale fisso</b>.</>)}</>,
+          <>{tr(<>It goes to <b style={{fontWeight:800}}>named slots</b>, and the things being shared
+            are interchangeable.</>, <>Va in <b style={{fontWeight:800}}>posti con un nome</b>, e le cose spartite sono intercambiabili.</>)}</>,
+          <>{tr(<>A slot is allowed to come away with nothing.</>, <>Un posto può restare senza niente.</>)}</>,
         ].map((t,i)=>(
           <div key={i} style={{minWidth:0,padding:"0.5rem 0.65rem",borderRadius:10,
             border:`1.5px solid ${pal.viol}45`,background:dark?`${pal.viol}12`:`${pal.viol}08`}}>
@@ -6182,13 +6252,13 @@ function COMB_S6C({next, dark}) {
         ))}
       </div>
       <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,
-        marginTop:"0.55rem"}}>
+        marginTop:"0.55rem"}}>{tr(<>
         Five million euros split between four departments in whole millions is this question. So
         is handing out eight identical sweets to three children. The words change every time; the
         stars and the fences do not.
-      </div>
+      </>, <>Cinque milioni di euro divisi tra quattro reparti in milioni interi è questa domanda. Lo è anche dare otto caramelle identiche a tre bambini. Le parole cambiano ogni volta; le stelle e le barre no.</>)}</div>
     </div>
-    <Next dark={dark} onClick={next} label="The same count, in algebra →"/>
+    <Next dark={dark} onClick={next} label={tr("The same count, in algebra →", "Lo stesso conteggio, in algebra →")}/>
   </>
 }
 
@@ -6198,12 +6268,12 @@ function COMB_S6B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"The same count turns up wearing an equation. Same fences underneath, different clothes."},
+       text:tr("The same count turns up wearing an equation. Same fences underneath, different clothes.", "Lo stesso conteggio compare con addosso un'equazione. Sotto le stesse barre, vestiti diversi.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
       The same count, in algebra
-    </div>
+    </>, <>Lo stesso conteggio, in algebra</>)}</div>
     {/* THE EQUATION CASE, TAUGHT AS A PROCEDURE RATHER THAN AS A
         RESEMBLANCE, AND NOT ON THE QUESTION'S OWN NUMBERS.
         The panel used to say that an equation is a scoop problem
@@ -6229,18 +6299,19 @@ function COMB_S6B({next, dark}) {
             the same font, with forty pixels between them. The card keeps the
             line that says what is actually coming. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.6vw,1.46rem)",
-          fontWeight:800,color:"#fff",lineHeight:1.3}}>
+          fontWeight:800,color:"#fff",lineHeight:1.3}}>{tr(<>
           Whole-number solutions of an equation.
-        </div>
+        </>, <>Soluzioni intere di un'equazione.</>)}</div>
       </div>
       <div style={{padding:"0.9rem 1.05rem 1rem",
         background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.86)"}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.7rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.7rem"}}>{tr(<>
           An exam will not mention scoops. It asks for the whole-number solutions
           of{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
             color:TXT(pal.viol, dark)}}>a + b + c + d = 5</span>, zero allowed.
-          {/* "Same question, other words" closed this, one block under
+          </>, <>Un compito non parlerà di palline di gelato. Chiede le soluzioni intere di <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
+            color:TXT(pal.viol, dark)}}>a + b + c + d = 5</span>, zero ammesso.</>)}{/* "Same question, other words" closed this, one block under
               "the words change every time; the stars and the fences do
               not". */}
         </div>
@@ -6255,15 +6326,15 @@ function COMB_S6B({next, dark}) {
           border:`1.5px solid ${pal.viol}55`}}>
           <div style={{display:"grid",gridTemplateColumns:"minmax(0,1.12fr) minmax(0,1fr)",
             gap:"0.6rem",padding:"0.4rem 0.75rem",background:FILL(pal.viol)}}>
-            {["algebra","the row"].map(t=>(
+            {["algebra",tr("the row", "la fila")].map(t=>(
               <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 fontWeight:800,letterSpacing:"0.07em",textTransform:"uppercase",
                 color:"rgba(255,255,255,0.92)"}}>{t}</span>
             ))}
           </div>
-          {[["a, b, c, d","the boxes · n = 4"],
-            ["5","the stars · k = 5"],
-            ["a may be 0","a box may get nothing"]].map(([a,b],i)=>(
+          {[["a, b, c, d",tr("the boxes · n = 4", "le scatole · n = 4")],
+            ["5",tr("the stars · k = 5", "le stelle · k = 5")],
+            [tr("a may be 0", "a può essere 0"),tr("a box may get nothing", "una scatola può non ricevere niente")]].map(([a,b],i)=>(
             <div key={a} style={{display:"grid",
               gridTemplateColumns:"minmax(0,1.12fr) minmax(0,1fr)",
               gap:"0.6rem",alignItems:"baseline",padding:"0.5rem 0.75rem",
@@ -6285,32 +6356,33 @@ function COMB_S6B({next, dark}) {
 
         {/* And then the recipe, run. Not described: run. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,
-          lineHeight:1.95,marginBottom:"0.6rem"}}>
+          lineHeight:1.95,marginBottom:"0.6rem"}}>{tr(<>
           5 stars, 4 boxes → 3 fences<br/>
           5 + 3 = 8 places, choose 3<br/>
-          <span style={{fontWeight:800,color:TXT(pal.viol, dark)}}>C(8,3) = 56 solutions</span>
+          <span style={{fontWeight:800,color:TXT(pal.viol, dark)}}>C(8,3) = 56 solutions</span></>, <>5 stelle, 4 scatole → 3 barre<br/>5 + 3 = 8 posti, scegline 3<br/><span style={{fontWeight:800,color:TXT(pal.viol, dark)}}>C(8,3) = 56 soluzioni</span></>)}
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.8rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.8rem"}}>{tr(<>
           One of the fifty-six is{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.ink}}>★★|★|★★|</span>:
           a = 2, b = 1, c = 2, d = 0.
-        </div>
+        </>, <>Una delle cinquantasei è <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.ink}}>★★|★|★★|</span>: a = 2, b = 1, c = 2, d = 0.</>)}</div>
 
         {/* The variant every real problem actually asks, and the trick
             that reduces it to the one just learned instead of being a
             fifth formula. */}
         <div style={{paddingTop:"0.75rem",borderTop:`1px solid ${pal.viol}44`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>{tr(<>
             And when every box must get at least one?
-          </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          </>, <>E quando ogni scatola deve ricevere almeno uno?</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Hand one to each box first. The{" "}
             <b style={{color:TXT(pal.viol, dark),fontWeight:800}}>k − n</b> left over are the
             problem you already know. Here: give out 4, one star remains,{" "}
             <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
               color:TXT(pal.viol, dark)}}>C(4,3) = 4</span>. No new formula.
-          </div>
+          </>, <>Dai prima uno a ogni scatola. I <b style={{color:TXT(pal.viol, dark),fontWeight:800}}>k − n</b> che avanzano sono il problema che conosci già. Qui: ne dai 4, resta una stella, <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,
+              color:TXT(pal.viol, dark)}}>C(4,3) = 4</span>. Nessuna formula nuova.</>)}</div>
           {/* THE HAND-OUT, DRAWN IN THE SAME ROW THE SLIDE HAS BEEN USING.
               "Hand one to each box first" is a move on the row of stars and
               fences: four of the five stars are spoken for before anything
@@ -6318,7 +6390,7 @@ function COMB_S6B({next, dark}) {
               problem. Spent stars go pale, the free one keeps its colour,
               and the fences stay where they always were. */}
           <svg viewBox="0 0 330 82" role="img"
-            aria-label="The row of five stars and three fences, with four of the stars faded because one has been handed to each box in advance. One star is left at full strength, and placing that one is all that is left to decide."
+            aria-label={tr("The row of five stars and three fences, with four of the stars faded because one has been handed to each box in advance. One star is left at full strength, and placing that one is all that is left to decide.", "La fila di cinque stelle e tre barre, con quattro stelle sbiadite perché una è stata data in anticipo a ogni scatola. Una stella resta piena, e sistemare quella è tutto quello che resta da decidere.")}
             style={{width:"100%",maxWidth:330,display:"block",margin:"0.6rem auto 0"}}>
             {["s","f","s","f","s","f","s","s"].map((kind,i)=>{
               const x = 18 + i*38
@@ -6339,14 +6411,14 @@ function COMB_S6B({next, dark}) {
                 18 lands it on the floor and the line, 29 characters,
                 still ends 8 units inside the box at either end. */}
             <text x={165} y={76} textAnchor="middle" fontSize={18} fontWeight={700}
-              fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+              fontFamily="'DM Mono',monospace" fill={pal.ink2}>{tr(<>
               four paid out, one still free
-            </text>
+            </>, <>quattro pagate, una ancora libera</>)}</text>
           </svg>
         </div>
       </div>
     </div>
-    <Next dark={dark} onClick={next} label="The same pile, counted twice →"/>
+    <Next dark={dark} onClick={next} label={tr("The same pile, counted twice →", "Lo stesso mucchio, contato due volte →")}/>
   </>
 }
 
@@ -6396,9 +6468,9 @@ function COMB_S7({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Double counting
-        </div>
+        </>, <>Doppio conteggio</>)}</div>
       </div>
       {/* THE FORMULA USED TO BE THE FIRST THING ON THE SLIDE, at 2.3rem,
           with three labelled cards under it: WHERE IT SITS, SAME AS P(n,k),
@@ -6416,9 +6488,9 @@ function COMB_S7({next,dark}){
           D = C × k! is left to the panel further down that actually argues
           for it. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.35,marginBottom:"0.8rem",textAlign:"center"}}>
+        color:pal.ink,lineHeight:1.35,marginBottom:"0.8rem",textAlign:"center"}}>{tr(<>
         The line-ups and the teams were the same pile, counted twice.
-      </div>
+      </>, <>Le formazioni e le squadre erano lo stesso mucchio, contato due volte.</>)}</div>
 
       {/* THREE PARAGRAPHS OF THE SAME SIZE STOOD HERE, 1503px of them, with
           nothing to look at until the sliders. Two of the three were doing
@@ -6428,33 +6500,33 @@ function COMB_S7({next,dark}){
           arrived at. The slide's own point is the six and where it comes
           from, so it starts there, and "the same pile counted twice" is the
           heading above and the argument below, which is twice already. */}
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.85rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.85rem"}}>{tr(<>
         The six you divided by on the relay page did not come from the five runners, and it did
         not come from the relay. It is <b style={{color:pal.sandT,fontWeight:800}}>3!, the number
         of ways to order the three you took</b>.
-      </p>
+      </>, <>Il sei per cui hai diviso nella pagina della staffetta non veniva dai cinque corridori, e non veniva dalla staffetta. È <b style={{color:pal.sandT,fontWeight:800}}>3!, il numero di modi di ordinare i tre che hai preso</b>.</>)}</p>
       <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.85rem"}}>
-        <b style={{color:pal.sandT,fontWeight:800}}>Which means it would be the same six whether you were picking from five runners or from five hundred.</b> The sliders below are there to let you refuse to believe that.
-      </p>
+        {tr(<><b style={{color:pal.sandT,fontWeight:800}}>Which means it would be the same six whether you were picking from five runners or from five hundred.</b> The sliders below are there to let you refuse to believe that.
+      </>, <><b style={{color:pal.sandT,fontWeight:800}}>Il che vuol dire che sarebbe lo stesso sei sia scegliendo tra cinque corridori sia tra cinquecento.</b> Gli slider qui sotto sono lì per lasciarti rifiutare di crederci.</>)}</p>
       <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
         fontWeight:800,color:pal.violT,lineHeight:1.5,margin:"0 0 0.9rem",
         overflowWrap:"anywhere"}}>
         P(n,k) = C(n,k) × k!
         <div style={{fontFamily:"'Inter',sans-serif",fontSize:"1.03rem",fontWeight:600,
-          color:pal.ink2,marginTop:"0.3rem"}}>ordered picks · unordered teams · orderings of each team</div>
+          color:pal.ink2,marginTop:"0.3rem"}}>{tr(<>ordered picks · unordered teams · orderings of each team</>, <>scelte ordinate · squadre non ordinate · ordinamenti di ogni squadra</>)}</div>
       </div>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>{tr(<>
         Nobody proved that line. It holds because <b style={{color:pal.sandT,fontWeight:800}}>both sides are counting the same pile</b>: on the
         left you fill the slots one at a time, on the right you choose the team first and then
         line it up. Two honest counts of one collection have no way of disagreeing, and that is
         the whole argument.
-      </p>
-      <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:"0 0 0.9rem"}}>
+      </>, <>Nessuno ha dimostrato quella riga. Vale perché <b style={{color:pal.sandT,fontWeight:800}}>entrambi i lati contano lo stesso mucchio</b>: a sinistra riempi i posti uno alla volta, a destra scegli prima la squadra e poi la metti in fila. Due conteggi onesti della stessa raccolta non hanno modo di non andare d'accordo, ed è tutto il ragionamento.</>)}</p>
+      <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:"0 0 0.9rem"}}>{tr(<>
         One aside on names, so a textbook cannot throw you: Italian books write{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>D(n,k)</span>, for{" "}
         <i>disposizioni</i>, where this chapter writes{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>P(n,k)</span>. Same object, same formula.
-      </p>
+      </>, <>Una nota sui nomi, così un libro non ti spiazza: i libri italiani scrivono spesso <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>D(n,k)</span>, per <i>disposizioni</i>, dove questo capitolo scrive <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>P(n,k)</span>. Stesso oggetto, stessa formula.</>)}</p>
     </motion.div>
 
     {/* Interactive explorer */}
@@ -6464,9 +6536,9 @@ function COMB_S7({next,dark}){
 
       <div style={{background:dark?"linear-gradient(135deg,#1a0e30,#2a1848)":"linear-gradient(135deg,#3a1890,#6030c0)",
         padding:"0.75rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.72)"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.72)"}}>{tr(<>
           P({n},{k}), ordered selections
-        </div>
+        </>, <>P({n},{k}), scelte ordinate</>)}</div>
         <motion.div key={`${n}-${k}`} initial={{scale:1.35,opacity:0}} animate={{scale:1,opacity:1}}
           transition={{type:"spring",stiffness:280,damping:20}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",color:"#fff",fontWeight:700,
@@ -6479,8 +6551,8 @@ function COMB_S7({next,dark}){
 
         {/* Sliders */}
         {[
-          {label:"n · total objects",val:n,set:v=>{setN(v);if(k>v)setK(v)},min:2,max:6,col:pal.warm},
-          {label:`k · how many to arrange (max ${n})`,val:k,set:setK,min:1,max:n,col:pal.sage},
+          {label:tr("n · total objects", "n · oggetti totali"),val:n,set:v=>{setN(v);if(k>v)setK(v)},min:2,max:6,col:pal.warm},
+          {label:tr(`k · how many to arrange (max ${n})`, `k · quanti disporre (max ${n})`),val:k,set:setK,min:1,max:n,col:pal.sage},
         ].map(({label,val,set,col,min,max})=>(
           <div key={label} style={{marginBottom:"0.55rem"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
@@ -6499,11 +6571,11 @@ function COMB_S7({next,dark}){
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(155px, 100%), 1fr))",
           gap:"0.45rem",marginBottom:"0.8rem"}}>
           {[
-            {label:"Ordered P(n,k)",formula:`n!/(n−k)!`,val:dispVal,col:pal.viol,
-             sub:"ordered, no repetition"},
-            {label:"Combinations C(n,k)",formula:`n!/(k!·(n−k)!)`,val:combVal,col:pal.sage,
-             sub:"unordered"},
-            {label:"k! orderings each",formula:`k! = ${fact(k)}`,val:fact(k),col:pal.warm,
+            {label:tr("Ordered P(n,k)", "Ordinate P(n,k)"),formula:`n!/(n−k)!`,val:dispVal,col:pal.viol,
+             sub:tr("ordered, no repetition", "ordinate, senza ripetizione")},
+            {label:tr("Combinations C(n,k)", "Combinazioni C(n,k)"),formula:`n!/(k!·(n−k)!)`,val:combVal,col:pal.sage,
+             sub:tr("unordered", "non ordinate")},
+            {label:tr("k! orderings each", "k! ordinamenti ciascuna"),formula:`k! = ${fact(k)}`,val:fact(k),col:pal.warm,
              sub:"D = C × k!"},
           ].map(({label,formula,val,col,sub})=>(
             <div key={label} style={{padding:"0.55rem 0.65rem",borderRadius:12,textAlign:"center",
@@ -6545,7 +6617,7 @@ function COMB_S7({next,dark}){
             style={{width:"100%",padding:"0.45rem",borderRadius:6,border:"none",
               cursor:"pointer",background:dark?"rgba(96,48,192,0.1)":"rgba(96,48,192,0.11)",
               fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.violT}}>
-            {showList?`hide all ${dispVal} arrangements`:`list all ${dispVal} arrangements →`}
+            {showList?tr(`hide all ${dispVal} arrangements`, `nascondi tutte le ${dispVal} disposizioni`):tr(`list all ${dispVal} arrangements →`, `elenca tutte le ${dispVal} disposizioni →`)}
           </motion.button>
           <AnimatePresence>
             {showList&&<motion.div initial={{height:0,opacity:0}}
@@ -6568,30 +6640,30 @@ function COMB_S7({next,dark}){
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink2,fontStyle:"italic",marginTop:"0.4rem"}}>
-                {allDisp.length} arrangements: <span style={{color:pal.sageT,fontWeight:700}}>{combVal} groups</span>
+                {tr(<>{allDisp.length} arrangements: <span style={{color:pal.sageT,fontWeight:700}}>{combVal} groups</span>
                 {" × "}<span style={{color:pal.warmT,fontWeight:700}}>{fact(k)} orderings</span> each
-              </div>
+              </>, <>{allDisp.length} disposizioni: <span style={{color:pal.sageT,fontWeight:700}}>{combVal} gruppi</span> × <span style={{color:pal.warmT,fontWeight:700}}>{fact(k)} ordinamenti</span> ciascuno</>)}</div>
             </motion.div>}
           </AnimatePresence>
         </div>}
       </div>
     </div>
 
-    <Upshot dark={dark} accent={pal.viol} label="why the ratio holds">
-      Move the <Hi dark={dark} accent={pal.viol}>n</Hi> slider and both numbers go anywhere you
+    <Upshot dark={dark} accent={pal.viol} label={tr("why the ratio holds", "perché il rapporto regge")}>{tr(<>
+      Move the </>, <>Muovi lo slider </>)}<Hi dark={dark} accent={pal.viol}>n</Hi>{tr(<> slider and both numbers go anywhere you
       like, while the ratio between them refuses to follow: it stays at k!, whatever the pool
       is. That is the claim. k! corrects for ordering the k you took, and the size of the
       pool has no say in it at all.
-    </Upshot>
+    </>, <> e i due numeri vanno dove vuoi, mentre il rapporto tra loro si rifiuta di seguirli: resta a k!, qualunque sia il gruppo. È questa l'affermazione. k! corregge per l'ordine dei k che hai preso, e la grandezza del gruppo non ha voce in capitolo.</>)}</Upshot>
 
     {/* With repetition variant */}
     <div className="kaus-cardx" style={{borderRadius:12,padding:"0.85rem 1.1rem",marginBottom:"0.9rem",
       background:dark?"rgba(96,48,192,0.11)":"rgba(96,48,192,0.11)",
       border:`1.5px solid ${pal.viol}28`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-        color:pal.violT,marginBottom:"0.35rem",letterSpacing:"0.06em",textTransform:"uppercase"}}>
+        color:pal.violT,marginBottom:"0.35rem",letterSpacing:"0.06em",textTransform:"uppercase"}}>{tr(<>
         Arrangements with repetition
-      </div>
+      </>, <>Disposizioni con ripetizione</>)}</div>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
         color:pal.violT,marginBottom:"0.5rem"}}>
         nᵏ
@@ -6602,11 +6674,11 @@ function COMB_S7({next,dark}){
           the last, and it arrived last and smallest. It is the closing line
           on its own rule now, and the naming is a quiet aside rather than a
           clause inside the argument. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.55rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.55rem"}}>{tr(<>
         Pick the same element as often as you like and nothing ever leaves the pool,
         so every one of the k slots still has all{" "}
         <b style={{color:pal.violT,fontWeight:800}}>n</b> choices.
-      </div>
+      </>, <>Scegli lo stesso elemento quante volte vuoi e niente lascia mai il gruppo, quindi ognuno dei k posti ha ancora tutte le <b style={{color:pal.violT,fontWeight:800}}>n</b> scelte.</>)}</div>
       {/* A BLOCK THAT SAYS OUT LOUD WHY IT IS FILLER. "It is here only so
           all four cases can be read against each other" was the slide
           admitting that this paragraph is not carrying the argument, and
@@ -6614,15 +6686,15 @@ function COMB_S7({next,dark}){
           this one now. What survives is the one thing a reader needs here:
           that this count and the one above it already have two names. */}
       <div className="kaus-prose" style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.55,
-        marginBottom:"0.6rem"}}>
+        marginBottom:"0.6rem"}}>{tr(<>
         The same count you met as permutations with repetition, wearing a second name.
-      </div>
+      </>, <>Lo stesso conteggio che hai incontrato come disposizioni con ripetizione, con un secondo nome.</>)}</div>
       <div style={{borderTop:`1px solid ${pal.viol}3d`,paddingTop:"0.6rem",
         fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5}}>
+        color:pal.ink,lineHeight:1.5}}>{tr(<>
         The only thing separating this from P(n,k) = n!/(n−k)! is whether a pick
         takes its option away.
-      </div>
+      </>, <>L'unica cosa che separa questo da P(n,k) = n!/(n−k)! è se una scelta toglie la sua opzione.</>)}</div>
     </div>
 
     {/* THIS CARD WAS GOLD ON A VIOLET SLIDE. Every slide in this chapter
@@ -6640,25 +6712,25 @@ function COMB_S7({next,dark}){
     <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.viol}`,background:dark?`${pal.viol}14`:`${pal.viol}09`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
         The method hiding behind that relation
-      </div>
+      </>, <>Il metodo nascosto dietro quella relazione</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.3,marginBottom:"0.65rem"}}>
+        lineHeight:1.3,marginBottom:"0.65rem"}}>{tr(<>
         Count one thing <span style={{color:pal.violT}}>two ways</span>, then set them equal.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+      </>, <>Conta una cosa <span style={{color:pal.violT}}>in due modi</span>, poi poni i due uguali.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>{tr(<>
         P(n,k) = C(n,k) × k! was never derived. Count the ordered selections directly, or group
         them into unordered teams and order each team. Same pile, two counts, so they agree.
         That technique has a name: <b style={{color:pal.violT,fontWeight:800}}>double counting</b>.
-      </div>
+      </>, <>P(n,k) = C(n,k) × k! non è mai stata ricavata. Conta direttamente le scelte ordinate, o raggruppale in squadre non ordinate e ordina ogni squadra. Stesso mucchio, due conteggi, quindi vanno d'accordo. Quella tecnica ha un nome: <b style={{color:pal.violT,fontWeight:800}}>doppio conteggio</b>.</>)}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
         {[
-          {h:"You have already used it",b:<>C(n,k) = C(n,n−k) was the same move: count the subsets by who is in, or by who is out.</>},
+          {h:tr("You have already used it", "L'hai già usato"),b:<>{tr(<>C(n,k) = C(n,n−k) was the same move: count the subsets by who is in, or by who is out.</>, <>C(n,k) = C(n,n−k) era la stessa mossa: conta i sottoinsiemi da chi è dentro, o da chi è fuori.</>)}</>},
           /* "count one set two different ways and set the two counts
              equal" is the heading of the block this card sits in, and the
              paragraph above it. Third telling, removed. */
-          {h:"You will use it again",b:<>Most identities involving C(n,k) are proved exactly this way.</>},
+          {h:tr("You will use it again", "Lo userai ancora"),b:<>{tr(<>Most identities involving C(n,k) are proved exactly this way.</>, <>La maggior parte delle identità con C(n,k) si dimostra esattamente così.</>)}</>},
         ].map(({h,b},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
             border:`1.5px solid ${pal.viol}66`}}>
@@ -6679,11 +6751,11 @@ function COMB_S7({next,dark}){
         numbers and their ratio are the whole observation, and they say
         nothing at all while they are sitting on the values they loaded
         with. */}
-    {!moved&&<StillToDo dark={dark} title="Neither slider has moved yet.">
+    {!moved&&<StillToDo dark={dark} title={tr("Neither slider has moved yet.", "Nessuno dei due slider si è ancora mosso.")}>{tr(<>
       The two of them are back up this slide. Move n and watch both counts take off while the
       ratio between them stays exactly where it was. Then move k and watch what that one does
       change.
-    </StillToDo>}
+    </>, <>Sono di nuovo entrambi più su in questa slide. Muovi n e guarda entrambi i conteggi decollare mentre il rapporto tra loro resta esattamente dov'era. Poi muovi k e guarda che cosa cambia quello.</>)}</StillToDo>}
 
     {moved&&<motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
       transition={{duration:0.4,ease:"easeOut"}}>
@@ -6693,46 +6765,48 @@ function COMB_S7({next,dark}){
         that pick the cell were stated on the repetition slide and
         restated on this one, and the lock is only there to find out
         whether they stuck. */}
-    <MCQ dark={dark} topic="Order plus no repeats" flavour="listen"
-      coachTip="Does order matter, and can a digit repeat? The pill has already answered one of those."
+    <MCQ dark={dark} topic={tr("Order plus no repeats", "Ordine e niente ripetizioni")} flavour="listen"
+      coachTip={tr("Does order matter, and can a digit repeat? The pill has already answered one of those.", "L'ordine conta, e una cifra può ripetersi? L'etichetta ha già risposto a una delle due.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>{tr(<>
           A lock with <span style={{color:pal.violT}}>4 dials</span>, each showing 0 to 9
-        </div>
+        </>, <>Un lucchetto con <span style={{color:pal.violT}}>4 rotelle</span>, ognuna da 0 a 9</>)}</div>
         <div style={{textAlign:"center",marginBottom:"0.5rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,
             letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:pal.violF,
-            padding:"0.3rem 0.85rem",borderRadius:999}}>no digit may repeat</span>
+            padding:"0.3rem 0.85rem",borderRadius:999}}>no digit may repeat</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,
+            letterSpacing:"0.05em",textTransform:"uppercase",color:"#fff",background:pal.violF,
+            padding:"0.3rem 0.85rem",borderRadius:999}}>nessuna cifra può ripetersi</span></>)}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           How many <b style={{color:pal.violT}}>codes</b> exist?
-        </div>
+        </>, <>Quanti <b style={{color:pal.violT}}>codici</b> esistono?</>)}</div>
       </>}
       options={[
-        "5,040, from P(10,4) = 10×9×8×7",
-        "10,000, from 10⁴",
-        "210, from C(10,4)",
-        "40, from 10×4",
+        tr("5,040, from P(10,4) = 10×9×8×7", "5.040, da P(10,4) = 10×9×8×7"),
+        tr("10,000, from 10⁴", "10.000, da 10⁴"),
+        tr("210, from C(10,4)", "210, da C(10,4)"),
+        tr("40, from 10×4", "40, da 10×4"),
       ]}
       wrongNotes={[
         null,
-        "That is the count WITH repeats allowed, and the question forbids them. Every dial you set takes its digit out of the pool: 10 × 9 × 8 × 7.",
-        "C(10,4) counts WHICH four digits turn up and not the order they turn up in. The dials sit in a row, so 1234 and 4321 are two different codes.",
-        "That multiplies the digits available by the number of dials. The dials are stages, so each one contributes a factor of its own rather than being counted once.",
+        tr("That is the count WITH repeats allowed, and the question forbids them. Every dial you set takes its digit out of the pool: 10 × 9 × 8 × 7.", "Quello è il conteggio CON le ripetizioni ammesse, e la domanda le vieta. Ogni rotella che imposti toglie la sua cifra dal gruppo: 10 × 9 × 8 × 7."),
+        tr("C(10,4) counts WHICH four digits turn up and not the order they turn up in. The dials sit in a row, so 1234 and 4321 are two different codes.", "C(10,4) conta QUALI quattro cifre compaiono e non l'ordine in cui compaiono. Le rotelle stanno in fila, quindi 1234 e 4321 sono due codici diversi."),
+        tr("That multiplies the digits available by the number of dials. The dials are stages, so each one contributes a factor of its own rather than being counted once.", "Quello moltiplica le cifre disponibili per il numero di rotelle. Le rotelle sono fasi, quindi ognuna contribuisce con un fattore suo invece di essere contata una volta."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.viol} items={[
-          {term:"Order?", read:"yes, it matters: 1234 and 4321 open different locks, so they are different codes."},
-          {term:"Repeats?", read:"no, by the rule: a digit used is a digit gone, so the pool shrinks at every dial."},
+          {term:tr("Order?", "Ordine?"), read:tr("yes, it matters: 1234 and 4321 open different locks, so they are different codes.", "sì, conta: 1234 e 4321 aprono lucchetti diversi, quindi sono codici diversi.")},
+          {term:tr("Repeats?", "Ripetizioni?"), read:tr("no, by the rule: a digit used is a digit gone, so the pool shrinks at every dial.", "no, per la regola: una cifra usata è una cifra persa, quindi il gruppo si riduce a ogni rotella.")},
         ]}/>
         <ExFormula dark={dark} accent={pal.viol} formula="P(10,4) = 10×9×8×7 = 5,040"
-          caption={<>Those two answers put you in the top-left cell of the grid. Two of the other options are the cells next door: <strong>10⁴</strong> if repeats were allowed, <strong>C(10,4)</strong> if the dials were an unordered bag. <strong>40</strong> is not a cell at all, it is 10 × 4, and no reading of the question produces it.</>}/>
+          caption={<>{tr(<>Those two answers put you in the top-left cell of the grid. Two of the other options are the cells next door: <strong>10⁴</strong> if repeats were allowed, <strong>C(10,4)</strong> if the dials were an unordered bag. <strong>40</strong> is not a cell at all, it is 10 × 4, and no reading of the question produces it.</>, <>Quelle due risposte ti mettono nella casella in alto a sinistra della griglia. Due delle altre opzioni sono le caselle accanto: <strong>10⁴</strong> se le ripetizioni fossero ammesse, <strong>C(10,4)</strong> se le rotelle fossero un sacchetto senza ordine. <strong>40</strong> non è proprio una casella, è 10 × 4, e nessuna lettura della domanda lo produce.</>)}</>}/>
       </>}
-      takeaway={<>Answer “does order matter” and “can it repeat” before you compute anything. Those two answers pick the cell, and the cell picks the formula.</>}
-      hint="Does 1234 open the same lock as 4321? And once a digit is set, is it still on the table at the next dial? Answer those two and the formula picks itself."
-      wrongNote="Order matters on a lock, and each dial used removes one digit from the pool. So 10 choices, then 9, then 8, then 7."
+      takeaway={<>{tr(<>Answer “does order matter” and “can it repeat” before you compute anything. Those two answers pick the cell, and the cell picks the formula.</>, <>Rispondi a “l'ordine conta” e “può ripetersi” prima di calcolare qualunque cosa. Quelle due risposte scelgono la casella, e la casella sceglie la formula.</>)}</>}
+      hint={tr("Does 1234 open the same lock as 4321? And once a digit is set, is it still on the table at the next dial? Answer those two and the formula picks itself.", "1234 apre lo stesso lucchetto di 4321? E una volta impostata una cifra, è ancora sul tavolo alla rotella successiva? Rispondi a queste due e la formula si sceglie da sola.")}
+      wrongNote={tr("Order matters on a lock, and each dial used removes one digit from the pool. So 10 choices, then 9, then 8, then 7.", "Su un lucchetto l'ordine conta, e ogni rotella usata toglie una cifra dal gruppo. Quindi 10 scelte, poi 9, poi 8, poi 7.")}
       onAnswer={v=>{if(v)setAns(true)}}
     />
     </motion.div>}
@@ -6741,18 +6815,18 @@ function COMB_S7({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           Four cells, and no fifth way to pick k things from n.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>Quattro caselle, e nessun quinto modo di scegliere k cose su n.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           P(n,k) = n!/(n−k)! = C(n,k) × k! for ordered picks with no repeats, and nᵏ
           when repeats are allowed. Every counting question you will meet is one of
           these four, or a problem you must first{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>re-encode</b> into one of them.
-        </div>
+        </>, <>P(n,k) = n!/(n−k)! = C(n,k) × k! per scelte ordinate senza ripetizioni, e nᵏ quando le ripetizioni sono ammesse. Ogni domanda di conteggio che incontrerai è una di queste quattro, o un problema che devi prima <b style={{color:pal.sageT,fontWeight:800}}>ricodificare</b> in una di loro.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="P=C×k! by double counting · the ratio is k! whatever n is · with repetition: nᵏ · two questions pick the cell"/>
-      <Next dark={dark} onClick={next} label="Two groups that overlap →"/>
+      <LevelBadge dark={dark} label={tr("P=C×k! by double counting · the ratio is k! whatever n is · with repetition: nᵏ · two questions pick the cell", "P=C×k! per doppio conteggio · il rapporto è k! qualunque sia n · con ripetizione: nᵏ · due domande scelgono la casella")}/>
+      <Next dark={dark} onClick={next} label={tr("Two groups that overlap →", "Due gruppi che si sovrappongono →")}/>
     </motion.div>}
   </>
 }
@@ -6823,7 +6897,7 @@ function COMB_S_IE({next,dark}){
     if(!String(val).trim())return
     setGuessLocked(true)
     const right=Number(val)===34
-    setPredictReaction(right?randomVariant(CORRECT_LINES,sharedCorrectMsgRef):randomVariant(MCQ_WRONG_LINES,sharedWrongMsgRef))
+    setPredictReaction(right?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),sharedCorrectMsgRef):randomVariant(tr(MCQ_WRONG_LINES, MCQ_WRONG_LINES_IT),sharedWrongMsgRef))
   }
   const guessNum=Number(guess)
 
@@ -6841,15 +6915,15 @@ function COMB_S_IE({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Inclusion-Exclusion
-        </div>
+        </>, <>Inclusione-esclusione</>)}</div>
       </div>
       <div style={{borderLeft:`5px solid ${pal.viol}`,paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.2,marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.2,marginBottom:"0.5rem"}}>{tr(<>
           Two overlapping groups.<br/>
-          <span style={{color:pal.violT}}>Add carelessly and you count people twice.</span>
+          <span style={{color:pal.violT}}>Add carelessly and you count people twice.</span></>, <>Due gruppi che si sovrappongono.<br/><span style={{color:pal.violT}}>Somma senza attenzione e conti delle persone due volte.</span></>)}
         </div>
         {/* The closing line is a pill, and the sentence that stays is the
             one that actually carries the idea, rather than a stage
@@ -6862,14 +6936,14 @@ function COMB_S_IE({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Every count so far has been one clean choice at a time, with nothing counted twice by
           accident. Real questions overlap.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        </>, <>Ogni conteggio finora era una scelta pulita alla volta, senza niente contato due volte per sbaglio. Le domande vere si sovrappongono.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           18 students like cats, 15 like dogs, and that is not 33 animal lovers: the ones who like
           both sit in each circle, so a plain sum counts them twice.
-        </div>
+        </>, <>A 18 studenti piacciono i gatti, a 15 i cani, e non fanno 33 amanti degli animali: quelli a cui piacciono entrambi stanno in tutti e due i cerchi, quindi una semplice somma li conta due volte.</>)}</div>
         <div style={{marginTop:"0.8rem"}}>
           <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
@@ -6877,9 +6951,9 @@ function COMB_S_IE({next,dark}){
             background:dark?`${pal.gold}22`:`${pal.gold}12`,border:`1.5px solid ${pal.gold}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>↔</motion.span>
+              style={{display:"inline-block"}}>↔</motion.span>{tr(<>
             Grow the overlap
-          </span>
+          </>, <>Allarga la sovrapposizione</>)}</span>
         </div>
       </div>
     </motion.div>
@@ -6891,9 +6965,9 @@ function COMB_S_IE({next,dark}){
 
       <div style={{background:dark?"linear-gradient(135deg,#1a0e30,#2a1848)":"linear-gradient(135deg,#3a1890,#6030c0)",
         padding:"0.7rem 1.2rem",display:"flex",flexWrap:"wrap",gap:"0.15rem 0.85rem",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.72)"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.72)"}}>{tr(<>
           |A ∪ B|, like at least one
-        </div>
+        </>, <>|A ∪ B|, piace almeno uno</>)}</div>
         <motion.div key={union} initial={{scale:1.3,opacity:0}} animate={{scale:1,opacity:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",color:"#fff",fontWeight:800}}>
@@ -6904,9 +6978,9 @@ function COMB_S_IE({next,dark}){
       <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"#0e0818":"#f8f4ff"}}>
 
         {[
-          {label:"|A| · like cats",val:sizeA,set:v=>{setSizeA(v);setOverlap(o=>Math.min(o,v,sizeB))},min:5,max:25,col:pal.warm},
-          {label:"|B| · like dogs",val:sizeB,set:v=>{setSizeB(v);setOverlap(o=>Math.min(o,sizeA,v))},min:5,max:25,col:pal.sage},
-          {label:`|A∩B| · like both (max ${maxOverlap})`,val:clampedOverlap,set:setOverlap,min:0,max:maxOverlap,col:pal.gold},
+          {label:tr("|A| · like cats", "|A| · piacciono i gatti"),val:sizeA,set:v=>{setSizeA(v);setOverlap(o=>Math.min(o,v,sizeB))},min:5,max:25,col:pal.warm},
+          {label:tr("|B| · like dogs", "|B| · piacciono i cani"),val:sizeB,set:v=>{setSizeB(v);setOverlap(o=>Math.min(o,sizeA,v))},min:5,max:25,col:pal.sage},
+          {label:tr(`|A∩B| · like both (max ${maxOverlap})`, `|A∩B| · piacciono entrambi (max ${maxOverlap})`),val:clampedOverlap,set:setOverlap,min:0,max:maxOverlap,col:pal.gold},
         ].map(({label,val,set,col,min,max})=>(
           <div key={label} style={{marginBottom:"0.6rem"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
@@ -6924,7 +6998,7 @@ function COMB_S_IE({next,dark}){
               which is never the two sizes added. Saying the overlap twice,
               once as its own size and once as what the sum double counts,
               is the whole argument in one sentence. */}
-          <svg ref={figRef} role="img" aria-label={`Two overlapping circles. The left holds ${sizeA}, the right holds ${sizeB}, and ${overlap} ${overlap===1?"is":"are"} in both. Adding the two would count ${overlap===1?"that one":`those ${overlap}`} twice, so the total is ${sizeA}+${sizeB}−${overlap}, which is ${sizeA+sizeB-overlap}.`}
+          <svg ref={figRef} role="img" aria-label={tr(`Two overlapping circles. The left holds ${sizeA}, the right holds ${sizeB}, and ${overlap} ${overlap===1?"is":"are"} in both. Adding the two would count ${overlap===1?"that one":`those ${overlap}`} twice, so the total is ${sizeA}+${sizeB}−${overlap}, which is ${sizeA+sizeB-overlap}.`, `Due cerchi che si sovrappongono. Quello di sinistra contiene ${sizeA}, quello di destra ${sizeB}, e ${overlap} ${overlap===1?"sta":"stanno"} in entrambi. Sommare i due conterebbe ${overlap===1?"quello":`quei ${overlap}`} due volte, quindi il totale è ${sizeA}+${sizeB}−${overlap}, cioè ${sizeA+sizeB-overlap}.`)}
             viewBox="0 0 300 205" width="100%" style={{maxWidth:340,display:"block"}}>
             <circle cx={cx1} cy={cy} r={rA} fill={pal.warm} fillOpacity={dark?0.3:0.22} stroke={pal.warm} strokeWidth="2"/>
             <circle cx={cx2} cy={cy} r={rB} fill={pal.sage} fillOpacity={dark?0.3:0.22} stroke={pal.sage} strokeWidth="2"/>
@@ -6951,9 +7025,9 @@ function COMB_S_IE({next,dark}){
               <line x1={(cx1+cx2)/2} y1={cy+14} x2={(cx1+cx2)/2} y2={capY-12}
                 stroke={pal.gold} strokeWidth={1} opacity="0.55"/>
               <text x={(cx1+cx2)/2} y={capY} textAnchor="middle"
-                fontFamily="'DM Mono',monospace" fontSize={figPx(11.8, figK, 14)} fontWeight="700" fill={TXT(pal.gold, dark)} opacity="0.95">
+                fontFamily="'DM Mono',monospace" fontSize={figPx(11.8, figK, 14)} fontWeight="700" fill={TXT(pal.gold, dark)} opacity="0.95">{tr(<>
                 counted twice
-              </text>
+              </>, <>contati due volte</>)}</text>
             </>})()}
           </svg>
         </div>
@@ -6964,14 +7038,14 @@ function COMB_S_IE({next,dark}){
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
           gap:"0.45rem",marginBottom:"0.7rem"}}>
           {[
-            {label:"Naive: |A|+|B|",val:naive,col:pal.ink2,sub:"before any fix"},
-            {label:"Counted twice",val:clampedOverlap,col:pal.gold,sub:"in both circles"},
+            {label:tr("Naive: |A|+|B|", "Ingenua: |A|+|B|"),val:naive,col:pal.ink2,sub:tr("before any fix", "prima di qualunque correzione")},
+            {label:tr("Counted twice", "Contati due volte"),val:clampedOverlap,col:pal.gold,sub:tr("in both circles", "in entrambi i cerchi")},
             // THE THIRD CHIP IS THE ANSWER, AND IT WAS THE ONE LEFT
             // STRANDED: two fit on the first row and this one sat alone in
             // the left half of the second with an empty half beside it. It
             // spans the row now, which is also the order the argument runs
             // in: two inputs above, the corrected count under them.
-            {label:"Actual |A∪B|",val:union,col:pal.viol,sub:"subtract once",wide:true},
+            {label:tr("Actual |A∪B|", "|A∪B| vero"),val:union,col:pal.viol,sub:tr("subtract once", "sottrai una volta"),wide:true},
           ].map(({label,val,col,sub,wide})=>(
             <div key={label} style={{padding:"0.55rem 0.5rem",borderRadius:12,textAlign:"center",
               gridColumn:wide?"1 / -1":"auto",
@@ -7008,15 +7082,15 @@ function COMB_S_IE({next,dark}){
           color:pal.goldT,letterSpacing:"0.08em",textTransform:"uppercase"}}>
           <motion.span initial={{scale:0,rotate:-20}} animate={{scale:1,rotate:0}}
             transition={{type:"spring",stiffness:380,damping:16}}
-            style={{fontSize:"1.2rem",display:"inline-block"}}>🎯</motion.span>
+            style={{fontSize:"1.2rem",display:"inline-block"}}>🎯</motion.span>{tr(<>
           Predict first
-        </span>
+        </>, <>Prima prevedi</>)}</span>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.1)":"rgba(255,255,255,0.6)"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginBottom:"0.7rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginBottom:"0.7rem"}}>{tr(<>
           40 moviegoers: 22 liked the action film, 19 liked the comedy, 7 liked both.
           How many liked <strong style={{color:pal.goldT}}>at least one</strong>?
-        </div>
+        </>, <>40 spettatori: a 22 è piaciuto il film d'azione, a 19 la commedia, a 7 entrambi. A quanti è piaciuto <strong style={{color:pal.goldT}}>almeno uno</strong>?</>)}</div>
         {/* THE LAST TYPE-A-NUMBER BOX IN THE CHAPTER. The four answers here
             are the four things a reader can do with 22, 19 and 7: get it
             right, add without subtracting, subtract twice, or count only the
@@ -7059,7 +7133,7 @@ function COMB_S_IE({next,dark}){
             background:guessNum===34?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(200,96,42,0.12)":"rgba(200,96,42,0.11)"),
             border:`1.5px solid ${guessNum===34?pal.sage:pal.warm}`}}>
           <div style={{marginBottom:"0.6rem"}}>
-            <Coach mood={guessNum===34?"correct":"wrong"} message={predictReaction||(guessNum===34?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood={guessNum===34?"correct":"wrong"} message={predictReaction||(guessNum===34?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>
           {/* Same explanation treatment as the shared question card: it
               shares MCQ_EXPLAIN_CSS, so every <strong> already written
@@ -7068,17 +7142,18 @@ function COMB_S_IE({next,dark}){
           <div className="mcq-explain">
             <style>{MCQ_EXPLAIN_CSS}</style>
             <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-              <span style={{fontSize:"1.12rem"}}>📐</span>
+              {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+                letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
             </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            22 + 19 − 7 = <strong style={{color:pal.goldT}}>34</strong> liked at least one.{" "}
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
+            22 + 19 − 7 = <strong style={{color:pal.goldT}}>34</strong> liked at least one.{" "}</>, <>22 + 19 − 7 = <strong style={{color:pal.goldT}}>34</strong> hanno apprezzato almeno uno.{" "}</>)}
             {guessNum===34
-              ? "Exactly right, the overlap habit is sticking."
+              ? tr("Exactly right, the overlap habit is sticking.", "Esatto, l'abitudine della sovrapposizione sta attecchendo.")
               : guessNum===41
-                ? "You added 22+19 without subtracting the 7 who’d be double-counted."
-                : "The fix is always the same: add, then subtract the overlap once."}
+                ? tr("You added 22+19 without subtracting the 7 who’d be double-counted.", "Hai sommato 22+19 senza sottrarre i 7 che verrebbero contati due volte.")
+                : tr("The fix is always the same: add, then subtract the overlap once.", "La correzione è sempre la stessa: somma, poi sottrai una volta la sovrapposizione.")}
           </div>
           </div>
         </motion.div>}
@@ -7098,29 +7173,29 @@ function COMB_S_IE({next,dark}){
             The bars also meant distance when they last appeared, in the
             Limits chapter, so they cannot be left to be guessed. */}
         <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.65}}>
+          color:pal.ink,lineHeight:1.65}}>{tr(<>
           Read it in words. The bars around a group mean <b style={{color:pal.violT}}>how many
           are in it</b>, ∪ is <b style={{color:pal.violT}}>in at least one of the two</b>, and
           ∩ is <b style={{color:pal.violT}}>in both</b>. So the line says: the size of
           “at least one” is the two sizes added, minus the size of “both”.
-        </div>
+        </>, <>Leggila a parole. Le sbarre attorno a un gruppo vogliono dire <b style={{color:pal.violT}}>quanti ce ne sono dentro</b>, ∪ è <b style={{color:pal.violT}}>in almeno uno dei due</b>, e ∩ è <b style={{color:pal.violT}}>in entrambi</b>. Quindi la riga dice: la grandezza di “almeno uno” sono le due grandezze sommate, meno la grandezza di “entrambi”.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",borderBottom:`1px solid ${pal.viol}14`}}>
         {/* The two phrases below are the recognition cue, what actually
             triggers this slide in a real problem. Stated and explained
             without one, a student can follow every word and still not
             know when this slide applies. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
           Add the two groups and everyone standing in both circles gets counted once for A and once
           again for B. Subtract the overlap once and each person is counted exactly once.
-        </div>
+        </>, <>Somma i due gruppi e chiunque stia in entrambi i cerchi viene contato una volta per A e un'altra per B. Sottrai una volta la sovrapposizione e ognuno viene contato esattamente una volta.</>)}</div>
         <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",borderTop:`1px solid ${pal.viol}22`,
           fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,textAlign:"left"}}>
-          <b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> the moment a
+          {tr(<><b style={{color:pal.violT,fontWeight:800}}>Reach for it</b> the moment a
           question says <i>at least one</i>, or joins two conditions with{" "}
           <i>or</i> when something can satisfy both. Those are the exact words that
           mean your categories are not disjoint, and a plain sum will be wrong.
-        </div>
+        </>, <><b style={{color:pal.violT,fontWeight:800}}>Usala</b> nel momento in cui una domanda dice <i>almeno uno</i>, o unisce due condizioni con <i>o</i> quando qualcosa può soddisfarle entrambe. Sono esattamente le parole che vogliono dire che le tue categorie non sono disgiunte, e una semplice somma sarà sbagliata.</>)}</div>
       </div>
       {/* The move an experienced counter makes first is the opposite of
           the correction above, and it is almost never taught alongside
@@ -7132,17 +7207,19 @@ function COMB_S_IE({next,dark}){
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",borderBottom:`1px solid ${pal.viol}14`,
         background:dark?`${pal.gold}12`:`${pal.gold}08`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>{tr(<>
           The move before the formula: count the{" "}
           <span style={{color:pal.goldT}}>opposite</span>.
-        </div>
+        </>, <>La mossa prima della formula: conta il <span style={{color:pal.goldT}}>contrario</span>.</>)}</div>
         <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.5rem",
           marginBottom:"0.55rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
             color:pal.goldT,padding:"0.4rem 0.8rem",borderRadius:12,background:pal.card,
             border:`1.5px solid ${pal.gold}`}}>
             at least one = everything − none
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
+            color:pal.goldT,padding:"0.4rem 0.8rem",borderRadius:12,background:pal.card,
+            border:`1.5px solid ${pal.gold}`}}>almeno uno = tutto − nessuno</span></>)}
         </div>
         {/* THE ONE MOVE ON THIS CARD IS A CHOICE, AND IT WAS MADE FOR THE
             READER. "At least one six in four rolls" has two routes, one of
@@ -7150,15 +7227,15 @@ function COMB_S_IE({next,dark}){
             and the card named the winner in the same sentence it named the
             problem. It is asked now: the reader picks a route, and the
             comparison is the answer to their pick. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.6rem"}}>{tr(<>
           Roll a die four times. You want <b style={{color:pal.goldT}}>at least one six</b>.
           Two routes are open, and only one of them is short.
-        </div>
+        </>, <>Lancia un dado quattro volte. Vuoi <b style={{color:pal.goldT}}>almeno un sei</b>. Le strade sono due, e solo una è breve.</>)}</div>
         {comp===null ? (
           <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
             {[
-              {k:"cases",t:"Count the ways a six can appear: on the first roll, or the second, or the third, or the fourth"},
-              {k:"none",t:"Count the rolls with no six at all, and subtract that from everything"},
+              {k:"cases",t:tr("Count the ways a six can appear: on the first roll, or the second, or the third, or the fourth", "Conta i modi in cui può comparire un sei: al primo lancio, o al secondo, o al terzo, o al quarto")},
+              {k:"none",t:tr("Count the rolls with no six at all, and subtract that from everything", "Conta i lanci senza nessun sei, e sottrai quelli da tutto")},
             ].map(({k,t})=>(
               <motion.button key={k} whileHover={{y:-2}} whileTap={{scale:0.97}}
                 onClick={()=>{setComp(k);playSound(k==="none"?"discover":"wrong")}}
@@ -7176,18 +7253,18 @@ function COMB_S_IE({next,dark}){
               background:dark?(comp==="none"?`${pal.sage}14`:`${pal.gold}14`)
                 :(comp==="none"?`${pal.sage}0b`:`${pal.gold}0b`)}}>
             {comp==="none"
-              ? <>That is the short one. “No six at all” is a single count, 5⁴ out of 6⁴, and
+              ? <>{tr(<>That is the short one. “No six at all” is a single count, 5⁴ out of 6⁴, and
                   everything else has at least one six. The other route splits into four cases
                   that overlap wherever two sixes land, so it needs the whole of
-                  inclusion-exclusion to avoid double counting.</>
-              : <>That route is legal and it is long: the four cases overlap wherever two sixes
+                  inclusion-exclusion to avoid double counting.</>, <>Quella è la breve. “Nessun sei” è un solo conteggio, 5⁴ su 6⁴, e tutto il resto ha almeno un sei. L'altra strada si divide in quattro casi che si sovrappongono ovunque escano due sei, quindi serve tutta l'inclusione-esclusione per non contare due volte.</>)}</>
+              : <>{tr(<>That route is legal and it is long: the four cases overlap wherever two sixes
                   land, so it needs every pair, every triple and the quadruple subtracted and
                   added back. The other route is one count, 5⁴ out of 6⁴ with no six at all, and
-                  everything else has at least one.</>}
+                  everything else has at least one.</>, <>Quella strada è lecita ed è lunga: i quattro casi si sovrappongono ovunque escano due sei, quindi servono ogni coppia, ogni terna e la quaterna sottratte e risommate. L'altra strada è un solo conteggio, 5⁴ su 6⁴ senza nessun sei, e tutto il resto ha almeno un sei.</>)}</>}
             <div style={{marginTop:"0.5rem"}}>
-              <strong style={{color:pal.violT,fontWeight:800}}>When the overlaps outnumber the
+              {tr(<><strong style={{color:pal.violT,fontWeight:800}}>When the overlaps outnumber the
               cases, flip to the complement and a long inclusion-exclusion becomes one
-              subtraction.</strong>
+              subtraction.</strong></>, <><strong style={{color:pal.violT,fontWeight:800}}>Quando le sovrapposizioni sono più dei casi, passa al complementare e una lunga inclusione-esclusione diventa una sottrazione.</strong></>)}
             </div>
           </motion.div>
         )}
@@ -7209,16 +7286,16 @@ function COMB_S_IE({next,dark}){
     {/* Flavour "trap": the formula is run backwards here, which is where
         the + and the − change places and where the mistake actually lives.
         Forwards, it is the move the sliders above have just performed. */}
-    <MCQ dark={dark} topic="The formula, backwards" flavour="trap"
-      coachTip="Do not reach for a new rule. This is the formula you already have, read backwards."
+    <MCQ dark={dark} topic={tr("The formula, backwards", "La formula, al contrario")} flavour="trap"
+      coachTip={tr("Do not reach for a new rule. This is the formula you already have, read backwards.", "Non cercare una regola nuova. È la formula che hai già, letta al contrario.")}
       q={<>
-        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.5,marginBottom:"0.5rem",textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.5,marginBottom:"0.5rem",textAlign:"center"}}>{tr(<>
           A class of 30 students
-        </div>
+        </>, <>Una classe di 30 studenti</>)}</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",justifyContent:"center",
           marginBottom:"0.6rem"}}>
-          {[{n:"18",t:"play soccer",c:pal.warm},{n:"15",t:"play basketball",c:pal.sage},
-            {n:"28",t:"play at least one",c:pal.gold}].map(({n,t,c})=>(
+          {[{n:"18",t:tr("play soccer", "giocano a calcio"),c:pal.warm},{n:"15",t:tr("play basketball", "giocano a basket"),c:pal.sage},
+            {n:"28",t:tr("play at least one", "giocano ad almeno uno"),c:pal.gold}].map(({n,t,c})=>(
             <span key={t} style={{display:"inline-flex",alignItems:"baseline",gap:"0.4rem",
               padding:"0.35rem 0.8rem",borderRadius:999,background:pal.card,
               border:`1.5px solid ${c}`}}>
@@ -7229,43 +7306,43 @@ function COMB_S_IE({next,dark}){
             </span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           How many play <b style={{color:pal.violT}}>both</b>?
-        </div>
+        </>, <>Quanti giocano a <b style={{color:pal.violT}}>entrambi</b>?</>)}</div>
       </>}
       options={[
-        "5, from 18+15−28",
-        "33, from 18+15",
-        "10, from 28−18",
-        "Cannot be worked out without being told the overlap",
+        tr("5, from 18+15−28", "5, da 18+15−28"),
+        tr("33, from 18+15", "33, da 18+15"),
+        tr("10, from 28−18", "10, da 28−18"),
+        tr("Cannot be worked out without being told the overlap", "Non si può ricavare senza sapere la sovrapposizione"),
       ]}
       wrongNotes={[
         null,
-        "Adding the two counts pays for everyone who plays both twice over. 33 is already more than the 28 who play at least one, which is the clue that something has been counted twice.",
-        "28 − 18 is the number who play basketball and NOT soccer, which is a different group. Take that away from the 15 basketball players and the overlap comes out.",
-        "The formula has four quantities in it and three of them are already on the screen. Being told three is the same as being told the fourth.",
+        tr("Adding the two counts pays for everyone who plays both twice over. 33 is already more than the 28 who play at least one, which is the clue that something has been counted twice.", "Sommare i due conteggi paga due volte chiunque giochi a entrambi. 33 è già più dei 28 che giocano ad almeno uno, che è l'indizio che qualcosa è stato contato due volte."),
+        tr("28 − 18 is the number who play basketball and NOT soccer, which is a different group. Take that away from the 15 basketball players and the overlap comes out.", "28 − 18 è il numero di chi gioca a basket e NON a calcio, che è un altro gruppo. Toglilo dai 15 giocatori di basket e viene fuori la sovrapposizione."),
+        tr("The formula has four quantities in it and three of them are already on the screen. Being told three is the same as being told the fourth.", "La formula ha dentro quattro quantità e tre sono già sullo schermo. Saperne tre è lo stesso che sapere la quarta."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.viol} steps={[
-          <>The one formula, with the unknown left in it: 28 = 18 + 15 − |both|.</>,
-          <>18 + 15 = <strong>33</strong>, so 28 = 33 − |both|, which puts |both| = 33 − 28 = <strong>5</strong>.</>,
-          <>The check is the forward direction you have been dragging: 18 + 15 − 5 = 28. ✓</>,
+          <>{tr(<>The one formula, with the unknown left in it: 28 = 18 + 15 − |both|.</>, <>L'unica formula, con dentro l'incognita: 28 = 18 + 15 − |entrambi|.</>)}</>,
+          <>{tr(<>18 + 15 = <strong>33</strong>, so 28 = 33 − |both|, which puts |both| = 33 − 28 = <strong>5</strong>.</>, <>18 + 15 = <strong>33</strong>, quindi 28 = 33 − |entrambi|, il che dà |entrambi| = 33 − 28 = <strong>5</strong>.</>)}</>,
+          <>{tr(<>The check is the forward direction you have been dragging: 18 + 15 − 5 = 28. ✓</>, <>La verifica è il verso in avanti che hai trascinato: 18 + 15 − 5 = 28. ✓</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.viol} label="What the gap actually is">
+        <ExNote dark={dark} accent={pal.viol} label={tr("What the gap actually is", "Che cos'è davvero lo scarto")}>
           <ExBeats dark={dark} accent={pal.viol} beats={[
-            {k:"Where the 5 comes from", read:<>33 is what you would get if nobody played both,
-              and 28 is what actually happens, so the gap between them IS the double count.</>},
-            {k:"So the overlap is never a gift", read:<>It is the difference between the naive sum
-              and the truth.</>},
-            {k:"And the 30 still pays once", read:<>It played no part again, though it hands you
-              one extra fact: <strong>30 − 28 = 2</strong> students play neither sport.</>},
+            {k:tr("Where the 5 comes from", "Da dove viene il 5"), read:<>{tr(<>33 is what you would get if nobody played both,
+              and 28 is what actually happens, so the gap between them IS the double count.</>, <>33 è quello che otterresti se nessuno giocasse a entrambi, e 28 è quello che succede davvero, quindi lo scarto tra loro È il doppio conteggio.</>)}</>},
+            {k:tr("So the overlap is never a gift", "Quindi la sovrapposizione non è mai un regalo"), read:<>{tr(<>It is the difference between the naive sum
+              and the truth.</>, <>È la differenza tra la somma ingenua e la verità.</>)}</>},
+            {k:tr("And the 30 still pays once", "E il 30 paga comunque una volta"), read:<>{tr(<>It played no part again, though it hands you
+              one extra fact: <strong>30 − 28 = 2</strong> students play neither sport.</>, <>Di nuovo non ha avuto nessun ruolo, anche se ti dà un fatto in più: <strong>30 − 28 = 2</strong> studenti non giocano a nessuno dei due sport.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>The formula has four quantities in it and any three of them give the fourth. Run it backwards and the overlap, which looks like something you must be told, turns out to be something you can derive.</>}
-      hint="Write |A∪B| = |A| + |B| − |A∩B| with numbers in three of the four slots, and the fourth is one subtraction away."
-      wrongNote="Write the formula out with the unknown still in it: 28 = 18 + 15 − (both). Everything but one number is now on the page, so work out what 18 + 15 comes to and compare it with 28."
+      takeaway={<>{tr(<>The formula has four quantities in it and any three of them give the fourth. Run it backwards and the overlap, which looks like something you must be told, turns out to be something you can derive.</>, <>La formula ha dentro quattro quantità e tre qualsiasi danno la quarta. Usala al contrario e la sovrapposizione, che sembra una cosa che ti deve essere detta, si rivela una cosa che puoi ricavare.</>)}</>}
+      hint={tr("Write |A∪B| = |A| + |B| − |A∩B| with numbers in three of the four slots, and the fourth is one subtraction away.", "Scrivi |A∪B| = |A| + |B| − |A∩B| con dei numeri in tre dei quattro posti, e il quarto è a una sottrazione di distanza.")}
+      wrongNote={tr("Write the formula out with the unknown still in it: 28 = 18 + 15 − (both). Everything but one number is now on the page, so work out what 18 + 15 comes to and compare it with 28.", "Scrivi la formula con dentro l'incognita: 28 = 18 + 15 − (entrambi). Ora sulla pagina c'è tutto tranne un numero, quindi calcola quanto fa 18 + 15 e confrontalo con 28.")}
       onAnswer={v=>{if(v)setAns(true)}}
       correctMsgRef={sharedCorrectMsgRef} wrongMsgRef={sharedWrongMsgRef}
     />
@@ -7275,16 +7352,16 @@ function COMB_S_IE({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           One rule, and it is the rule you have been using all module.
-        </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        </>, <>Una regola, ed è la regola che hai usato per tutto il modulo.</>)}</div>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Count everything, then{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>correct for what you counted more
           than once</b>. Combinations divided by k!. Stars and bars divided out the
           identical stars. Here you subtract the overlap. Different arithmetic, one
           discipline: every object must end up counted exactly once.
-        </div>
+        </>, <>Conta tutto, poi <b style={{color:pal.sageT,fontWeight:800}}>correggi quello che hai contato più di una volta</b>. Le combinazioni dividevano per k!. Stelle e barre dividevano via le stelle identiche. Qui sottrai la sovrapposizione. Aritmetica diversa, una sola disciplina: ogni oggetto deve finire contato esattamente una volta.</>)}</div>
       </div>
       {/* And now the three-set version, once the two-set one has been used
           to answer something. */}
@@ -7298,13 +7375,13 @@ function COMB_S_IE({next,dark}){
           |A∪B∪C| = |A|+|B|+|C| − |A∩B| − |A∩C| − |B∩C| + |A∩B∩C|
         </div>
         <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.7,marginTop:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.7,marginTop:"0.35rem"}}>{tr(<>
           Subtracting each pair removes the triple-overlap people three times over, so adding it
           back once makes the count exact again.
-        </div>
+        </>, <>Sottrarre ogni coppia toglie tre volte le persone della sovrapposizione tripla, quindi risommarla una volta rende di nuovo esatto il conteggio.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="|A∪B|=|A|+|B|-|A∩B| · at least one, or → overlap possible · at least one = all − none · 3 sets: +|A∩B∩C|"/>
-      <Next dark={dark} onClick={next} label="Expanding without multiplying →"/>
+      <LevelBadge dark={dark} label={tr("|A∪B|=|A|+|B|-|A∩B| · at least one, or → overlap possible · at least one = all − none · 3 sets: +|A∩B∩C|", "|A∪B|=|A|+|B|-|A∩B| · almeno uno, o → sovrapposizione possibile · almeno uno = tutto − nessuno · 3 insiemi: +|A∩B∩C|")}/>
+      <Next dark={dark} onClick={next} label={tr("Expanding without multiplying →", "Sviluppare senza moltiplicare →")}/>
     </motion.div>}
   </>
 }
@@ -7370,7 +7447,7 @@ function COMB_S8({next,dark}){
           times" and the line under the triangle says nobody has to multiply
           the brackets out. Pi said it a third time, first. He says the thing
           the slide spends two cards proving instead. */
-       text:"Every coefficient in that bracket is a count of something. Work out what it counts and you never learn a row by heart again."},
+       text:tr("Every coefficient in that bracket is a count of something. Work out what it counts and you never learn a row by heart again.", "Ogni coefficiente in quella parentesi è un conteggio di qualcosa. Capisci che cosa conta e non imparerai più a memoria una riga.")},
     ]}/>
     {/* ONE COLUMN. The triangle, the reason a cell is the two above it and
         the places the coefficients turn up are one subject, and the argument
@@ -7380,9 +7457,9 @@ function COMB_S8({next,dark}){
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.gold,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.goldT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.goldT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           Binomial Theorem
-        </div>
+        </>, <>Teorema del binomio</>)}</div>
       </div>
       {/* The theorem is the hero and each remaining beat is its own card,
           rather than a <strong> inside a five sentence paragraph that
@@ -7390,9 +7467,9 @@ function COMB_S8({next,dark}){
           bracket argument and a closing flourish. The bracket argument is
           kept word for word, since it is the proof. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.35,marginBottom:"0.6rem",textAlign:"center"}}>
+        color:pal.ink,lineHeight:1.35,marginBottom:"0.6rem",textAlign:"center"}}>{tr(<>
         Expand (a+b)⁴ without multiplying it out four times.
-      </div>
+      </>, <>Sviluppa (a+b)⁴ senza moltiplicarlo quattro volte.</>)}</div>
 
       {/* THE THREAD: this slide opens from what the last one left behind. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -7400,9 +7477,9 @@ function COMB_S8({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         You have been computing C(n,k) since the pizza toppings. Here is the last place anybody expects to meet it: <b style={{color:pal.sandT,fontWeight:800}}>inside a bracket raised to a power</b>.
-      </div>
+      </>, <>Calcoli C(n,k) dagli ingredienti della pizza. Ecco l'ultimo posto in cui qualcuno si aspetta di incontrarlo: <b style={{color:pal.sandT,fontWeight:800}}>dentro una parentesi elevata a una potenza</b>.</>)}</div>
 
       {/* The theorem is the slide, so it does not arrive in three ragged
           pieces: at a flat 2rem it needs 568px against 320 of card. */}
@@ -7421,20 +7498,20 @@ function COMB_S8({next,dark}){
         border:`1.5px dashed ${pal.gold}77`,
         background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.62)",
         fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.68}}>
-        <b style={{color:pal.goldT}}>Σₖ</b> is an instruction, not a quantity: write the thing
+        {tr(<><b style={{color:pal.goldT}}>Σₖ</b> is an instruction, not a quantity: write the thing
         after it once for every value of k, then add the lot. Here k runs 0, 1, 2 up to n, so for
         n = 4 the one line above unpacks into five terms, k = 0 giving a⁴ and k = 4 giving b⁴,
         which is exactly the row the expansion below prints.
-      </div>
+      </>, <><b style={{color:pal.goldT}}>Σₖ</b> è un'istruzione, non una quantità: scrivi la cosa che segue una volta per ogni valore di k, poi somma tutto. Qui k va 0, 1, 2 fino a n, quindi per n = 4 quella sola riga si apre in cinque termini, k = 0 che dà a⁴ e k = 4 che dà b⁴, che è esattamente la riga che stampa lo sviluppo qui sotto.</>)}</div>
 
       <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.9rem"}}>
         {[
-          {tag:"THE COEFFICIENTS ARE OLD FRIENDS", col:pal.viol,
-           body:<>Every coefficient here is C(n,k), the same count you have been
-             using for combinations all module.</>},
-          {tag:"AND THAT IS NO COINCIDENCE", col:pal.gold,
-           body:<>When you expand (a+b)(a+b)···(a+b), the coefficient of aⁿ⁻ᵏbᵏ counts
-             how many ways you can pick b from exactly k of the n brackets, which is C(n,k).</>},
+          {tag:tr("THE COEFFICIENTS ARE OLD FRIENDS", "I COEFFICIENTI SONO VECCHI AMICI"), col:pal.viol,
+           body:<>{tr(<>Every coefficient here is C(n,k), the same count you have been
+             using for combinations all module.</>, <>Ogni coefficiente qui è C(n,k), lo stesso conteggio che hai usato per le combinazioni in tutto il modulo.</>)}</>},
+          {tag:tr("AND THAT IS NO COINCIDENCE", "E NON È UNA COINCIDENZA"), col:pal.gold,
+           body:<>{tr(<>When you expand (a+b)(a+b)···(a+b), the coefficient of aⁿ⁻ᵏbᵏ counts
+             how many ways you can pick b from exactly k of the n brackets, which is C(n,k).</>, <>Quando sviluppi (a+b)(a+b)···(a+b), il coefficiente di aⁿ⁻ᵏbᵏ conta in quanti modi puoi prendere b esattamente da k delle n parentesi, cioè C(n,k).</>)}</>},
         ].map(({tag,col,body},i)=>(
           <motion.div key={tag} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:i*0.1,type:"spring",stiffness:280}}
@@ -7457,9 +7534,9 @@ function COMB_S8({next,dark}){
       <div className="kaus-cardx" style={{background:dark?"linear-gradient(135deg,#1a0e30,#2a1848)":"linear-gradient(135deg,#3a1890,#6030c0)",
         padding:"0.85rem 1.2rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:"rgba(255,255,255,0.72)",marginBottom:"0.45rem",letterSpacing:"0.04em"}}>
+          color:"rgba(255,255,255,0.72)",marginBottom:"0.45rem",letterSpacing:"0.04em"}}>{tr(<>
           choose n, the exponent
-        </div>
+        </>, <>scegli n, l'esponente</>)}</div>
         <div style={{display:"flex",gap:"0.4rem"}}>
           {[1,2,3,4,5,6].map(i=>(
             <motion.button key={i} whileHover={n!==i?{scale:1.06,background:"rgba(255,255,255,0.22)"}:{}} whileTap={{scale:0.88}}
@@ -7482,9 +7559,9 @@ function COMB_S8({next,dark}){
         {/* Expansion, big and readable. */}
         <div style={{marginBottom:"1.1rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-            color:pal.violT,marginBottom:"0.6rem",letterSpacing:"0.04em"}}>
+            color:pal.violT,marginBottom:"0.6rem",letterSpacing:"0.04em"}}>{tr(<>
             (a+b){"⁰¹²³⁴⁵⁶"[n]} expanded:
-          </div>
+          </>, <>(a+b){"⁰¹²³⁴⁵⁶"[n]} sviluppato:</>)}</div>
           <div style={{display:"flex",flexWrap:"wrap",alignItems:"baseline",
             gap:"0.2rem",rowGap:"0.5rem",padding:"0.75rem 0.9rem",
             borderRadius:12,
@@ -7525,9 +7602,9 @@ function COMB_S8({next,dark}){
         {/* Legend */}
         <div style={{display:"flex",gap:"1rem",marginBottom:"1rem",flexWrap:"wrap"}}>
           {[
-            {col:pal.viol, label:"coefficient C(n,k)"},
-            {col:pal.warm, label:"a, the first term"},
-            {col:pal.sage, label:"b, the second term"},
+            {col:pal.viol, label:tr("coefficient C(n,k)", "coefficiente C(n,k)")},
+            {col:pal.warm, label:tr("a, the first term", "a, il primo termine")},
+            {col:pal.sage, label:tr("b, the second term", "b, il secondo termine")},
           ].map(({col,label})=>(
             <div key={label} style={{display:"flex",alignItems:"center",gap:"0.4rem"}}>
               <div style={{width:12,height:12,borderRadius:"50%",background:col,flexShrink:0}}/>
@@ -7546,7 +7623,7 @@ function COMB_S8({next,dark}){
           border:`1.5px solid ${pal.viol}40`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
             color:pal.violT,fontWeight:700,marginBottom:"0.5rem",letterSpacing:"0.04em"}}>
-            {isRowComplete?`Row ${n} of Tartaglia’s triangle, complete`:`Row ${n}: tap the glowing cell`}
+            {isRowComplete?tr(`Row ${n} of Tartaglia’s triangle, complete`, `Riga ${n} del triangolo di Tartaglia, completa`):tr(`Row ${n}: tap the glowing cell`, `Riga ${n}: tocca la casella che brilla`)}
           </div>
 
           {/* The two rows used to run on different pitches, 34px cells with
@@ -7574,9 +7651,9 @@ function COMB_S8({next,dark}){
               })}
             </div>
             <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-              color:pal.ink2,marginBottom:"0.6rem",letterSpacing:"0.03em"}}>
+              color:pal.ink2,marginBottom:"0.6rem",letterSpacing:"0.03em"}}>{tr(<>
               ↑ row {n-1}: every new cell sums the two above it
-            </div>
+            </>, <>↑ riga {n-1}: ogni nuova casella somma le due sopra</>)}</div>
           </>}
 
           <div style={{display:"flex",gap:PASCAL_GAP,flexWrap:"nowrap",justifyContent:"center"}}>
@@ -7601,7 +7678,7 @@ function COMB_S8({next,dark}){
                   onClick={()=>{if(isNext)setBuildK(bk=>bk+1)}}
                   role={isNext?"button":undefined}
                   tabIndex={isNext?0:-1}
-                  aria-label={isNext?`Fill the next cell of row ${n}`:undefined}
+                  aria-label={isNext?tr(`Fill the next cell of row ${n}`, `Riempi la casella successiva della riga ${n}`):undefined}
                   onKeyDown={isNext?(e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setBuildK(bk=>bk+1)}}):undefined}
                   whileHover={isNext?{scale:1.08,y:-2}:{}} whileTap={isNext?{scale:0.94}:{}}
                   initial={{scale:0}} animate={{scale:1}}
@@ -7642,28 +7719,28 @@ function COMB_S8({next,dark}){
               nothing is learned. The two parents are already lit in gold
               directly above. */}
           {!isRowComplete&&n>0&&<div style={{textAlign:"center",marginTop:"0.6rem",
-            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.5}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.5}}>{tr(<>
             Add the two <b style={{color:pal.goldT,fontWeight:800}}>gold</b> cells above,
             then tap the glowing one to check.
-          </div>}
+          </>, <>Somma le due caselle <b style={{color:pal.goldT,fontWeight:800}}>dorate</b> sopra, poi tocca quella che brilla per controllare.</>)}</div>}
 
           {isRowComplete&&<div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.12rem",fontWeight:700,color:pal.violT,marginTop:"0.55rem"}}>
-            sum = {tartRow.reduce((s,v)=>s+v,0)} = 2{"⁰¹²³⁴⁵⁶"[n]||n}
-            {"  ·  "}every row sums to a power of 2
-          </div>}
+            fontSize:"1.12rem",fontWeight:700,color:pal.violT,marginTop:"0.55rem"}}>{tr(<>
+            sum = </>, <>somma = </>)}{tartRow.reduce((s,v)=>s+v,0)} = 2{"⁰¹²³⁴⁵⁶"[n]||n}
+            {tr(<>{"  ·  "}every row sums to a power of 2
+          </>, <>· ogni riga somma a una potenza di 2</>)}</div>}
         </div>
 
         {/* Insight */}
         <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.7rem",
           background:dark?"rgba(96,48,192,0.12)":"rgba(96,48,192,0.11)",
           border:`1.5px solid ${pal.viol}40`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
             Row n of the triangle, read left to right, is the list of{" "}
             <span style={{color:pal.violT,fontWeight:700}}>coefficients</span> for (a+b)ⁿ.
             Adding pairs of cells and counting brackets by hand are two ways of producing
             the same row, which is why nobody has to multiply the brackets out.
-          </div>
+          </>, <>La riga n del triangolo, letta da sinistra a destra, è la lista dei <span style={{color:pal.violT,fontWeight:700}}>coefficienti</span> di (a+b)ⁿ. Sommare coppie di caselle e contare a mano le parentesi sono due modi di produrre la stessa riga, ed è per questo che nessuno deve moltiplicare le parentesi.</>)}</div>
         </div>
 
 
@@ -7672,9 +7749,9 @@ function COMB_S8({next,dark}){
           background:dark?"rgba(200,144,32,0.1)":"rgba(200,144,32,0.11)",
           border:`1.5px solid ${pal.gold}40`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-            color:pal.goldT,fontWeight:700,marginBottom:"0.6rem",letterSpacing:"0.04em"}}>
+            color:pal.goldT,fontWeight:700,marginBottom:"0.6rem",letterSpacing:"0.04em"}}>{tr(<>
             plug in real numbers and verify the theorem
-          </div>
+          </>, <>metti dentro numeri veri e verifica il teorema</>)}</div>
           {[
             // a = b = 1 made "plug in real numbers" a line of 1s raised
             // to powers, and 16 = (1+1)⁴ checks nothing the eye can follow.
@@ -7727,14 +7804,14 @@ function COMB_S8({next,dark}){
             background:"none",cursor:"pointer",fontFamily:"'DM Mono',monospace",
             fontSize:"1.12rem",fontWeight:700,color:pal.violT,
             borderTop:`1px solid ${pal.viol}20`}}>
-          {showProof?"hide":"worked example: coefficient of a²b² in (a+b)⁴ →"}
+          {showProof?"hide":tr("worked example: coefficient of a²b² in (a+b)⁴ →", "esempio svolto: coefficiente di a²b² in (a+b)⁴ →")}
         </motion.button>
         <AnimatePresence>
           {showProof&&<motion.div initial={{height:0,opacity:0}}
             animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}}
             style={{overflow:"hidden"}}>
             <div style={{paddingTop:"0.8rem",fontFamily:"'Fraunces',serif",
-              fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+              fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
               (a+b)⁴ = (a+b)(a+b)(a+b)(a+b), four brackets.<br/>
               To get <span style={{color:pal.warmT,fontWeight:700}}>a²</span>
               <span style={{color:pal.sageT,fontWeight:700}}>b²</span>, pick{" "}
@@ -7742,7 +7819,7 @@ function COMB_S8({next,dark}){
               <strong style={{color:pal.violT}}>2</strong> of the 4 brackets.<br/>
               How many ways? <strong style={{color:pal.violT,fontSize:"1.3rem"}}>C(4,2) = 6</strong>.{" "}
               The builder is already on row 4. Confirm it there: the middle coefficient is 6. ✓
-            </div>
+            </>, <>(a+b)⁴ = (a+b)(a+b)(a+b)(a+b), quattro parentesi.<br/>Per ottenere <span style={{color:pal.warmT,fontWeight:700}}>a²</span><span style={{color:pal.sageT,fontWeight:700}}>b²</span>, prendi <span style={{color:pal.sageT,fontWeight:700}}>b</span> esattamente da <strong style={{color:pal.violT}}>2</strong> delle 4 parentesi.<br/>In quanti modi? <strong style={{color:pal.violT,fontSize:"1.3rem"}}>C(4,2) = 6</strong>. Il costruttore è già sulla riga 4. Verificalo lì: il coefficiente centrale è 6. ✓</>)}</div>
           </motion.div>}
         </AnimatePresence>
       </div>
@@ -7762,14 +7839,14 @@ function COMB_S8({next,dark}){
       marginBottom:"0.7rem",background:dark?`${pal.gold}12`:`${pal.gold}0b`,
       border:`2px dashed ${pal.gold}88`}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>
+        color:pal.ink,lineHeight:1.4,marginBottom:"0.25rem"}}>{tr(<>
         The row is still unfinished.
-      </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+      </>, <>La riga non è ancora finita.</>)}</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         The builder is further up this slide, with one cell glowing. Add the two gold cells
         over it, tap to check, and keep going to the end of the row. The question that closes
         the slide waits on a finished row.
-      </div>
+      </>, <>Il costruttore è più su in questa slide, con una casella che brilla. Somma le due caselle dorate sopra, tocca per controllare, e continua fino alla fine della riga. La domanda che chiude la slide aspetta una riga finita.</>)}</div>
     </div>}
 
     {/* UNGATED. The proof of the addition rule, and the section on where
@@ -7791,46 +7868,46 @@ function COMB_S8({next,dark}){
         row 5 is one tap away, so the honest version of this question is to name
         the coefficient first and only then scroll up and check. The explanation's
         cross-check against 1 5 10 10 5 1 is exactly that look. */}
-    <MCQ dark={dark} topic="Reading k off a term" flavour="predict"
-      coachTip="These exponents count brackets, not places in a row."
+    <MCQ dark={dark} topic={tr("Reading k off a term", "Leggere k da un termine")} flavour="predict"
+      coachTip={tr("These exponents count brackets, not places in a row.", "Questi esponenti contano parentesi, non posti in una fila.")}
       accent={pal.gold}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
           color:pal.ink,lineHeight:1.2,marginBottom:"0.45rem",textAlign:"center"}}>
-          <span style={{color:pal.warmT}}>a²</span><span style={{color:pal.sageT}}>b³</span>{" "}
+          {tr(<><span style={{color:pal.warmT}}>a²</span><span style={{color:pal.sageT}}>b³</span>{" "}
           <span style={{color:pal.ink2,fontSize:"1.4rem"}}>inside</span>{" "}
-          (a+b)<sup>5</sup>
+          (a+b)<sup>5</sup></>, <><span style={{color:pal.warmT}}>a²</span><span style={{color:pal.sageT}}>b³</span> <span style={{color:pal.ink2,fontSize:"1.4rem"}}>dentro</span> (a+b)<sup>5</sup></>)}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           What is its <b style={{color:pal.goldT}}>coefficient</b>?
-        </div>
+        </>, <>Qual è il suo <b style={{color:pal.goldT}}>coefficiente</b>?</>)}</div>
       </>}
       options={[
-        "10, from C(5,3)",
-        "5, from C(5,1)",
-        "6, from C(4,2)",
-        "1, from C(5,0)",
+        tr("10, from C(5,3)", "10, da C(5,3)"),
+        tr("5, from C(5,1)", "5, da C(5,1)"),
+        tr("6, from C(4,2)", "6, da C(4,2)"),
+        tr("1, from C(5,0)", "1, da C(5,0)"),
       ]}
       wrongNotes={[
         null,
-        "The 1 in there is not the exponent on b. b turns up three times, so the brackets that hand over a b are three of the five: C(5,3).",
-        "C(4,2) is the count for (a+b)⁴. The power here is 5, so there are five brackets to choose from and not four.",
-        "C(5,0) is the coefficient of the term with no b in it at all, which is a⁵. The term asked for carries three of them.",
+        tr("The 1 in there is not the exponent on b. b turns up three times, so the brackets that hand over a b are three of the five: C(5,3).", "L'1 lì dentro non è l'esponente di b. b compare tre volte, quindi le parentesi che danno una b sono tre delle cinque: C(5,3)."),
+        tr("C(4,2) is the count for (a+b)⁴. The power here is 5, so there are five brackets to choose from and not four.", "C(4,2) è il conteggio per (a+b)⁴. Qui la potenza è 5, quindi le parentesi tra cui scegliere sono cinque e non quattro."),
+        tr("C(5,0) is the coefficient of the term with no b in it at all, which is a⁵. The term asked for carries three of them.", "C(5,0) è il coefficiente del termine senza nessuna b, cioè a⁵. Il termine chiesto ne porta tre."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.gold} steps={[
-          <>Five brackets are multiplied out, and each one hands over either an a or a b, never both. A term with <strong>b³</strong> means exactly three of them handed over a b.</>,
-          <>So k = 3, and the coefficient is the number of ways to choose which three brackets those were: <strong>C(5,3) = 10</strong>.</>,
+          <>{tr(<>Five brackets are multiplied out, and each one hands over either an a or a b, never both. A term with <strong>b³</strong> means exactly three of them handed over a b.</>, <>Si moltiplicano cinque parentesi, e ognuna dà o una a o una b, mai entrambe. Un termine con <strong>b³</strong> vuol dire che esattamente tre di loro hanno dato una b.</>)}</>,
+          <>{tr(<>So k = 3, and the coefficient is the number of ways to choose which three brackets those were: <strong>C(5,3) = 10</strong>.</>, <>Quindi k = 3, e il coefficiente è il numero di modi di scegliere quali tre parentesi erano: <strong>C(5,3) = 10</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.gold} label="Cross-check it">
+        <ExNote dark={dark} accent={pal.gold} label={tr("Cross-check it", "Controlla incrociando")}>{tr(<>
           Row 5 of the triangle reads <strong>1 5 10 10 5 1</strong>. Counting from k = 0, the entry
           at k = 3 is that same 10.
-        </ExNote>
+        </>, <>La riga 5 del triangolo dice <strong>1 5 10 10 5 1</strong>. Contando da k = 0, la voce a k = 3 è lo stesso 10.</>)}</ExNote>
       </>}
-      takeaway={<>The exponent on b IS the k. Every coefficient in a binomial expansion is answering “which brackets gave me the b”, which is a plain combination and nothing more.</>}
-      hint="Five brackets, and each one hands over an a or a b, never both. For the term to come out as b³, how many of them handed over a b? That number is the k, and all that is left is choosing which brackets they were."
-      wrongNote="The exponent of b is 3, so you are choosing which 3 of the 5 brackets hand over a b. That count is C(5,3)."
+      takeaway={<>{tr(<>The exponent on b IS the k. Every coefficient in a binomial expansion is answering “which brackets gave me the b”, which is a plain combination and nothing more.</>, <>L'esponente di b È la k. Ogni coefficiente di uno sviluppo binomiale risponde a “quali parentesi mi hanno dato la b”, che è una semplice combinazione e niente di più.</>)}</>}
+      hint={tr("Five brackets, and each one hands over an a or a b, never both. For the term to come out as b³, how many of them handed over a b? That number is the k, and all that is left is choosing which brackets they were.", "Cinque parentesi, e ognuna dà una a o una b, mai entrambe. Perché il termine venga b³, quante di loro hanno dato una b? Quel numero è la k, e resta solo da scegliere quali parentesi erano.")}
+      wrongNote={tr("The exponent of b is 3, so you are choosing which 3 of the 5 brackets hand over a b. That count is C(5,3).", "L'esponente di b è 3, quindi stai scegliendo quali 3 delle 5 parentesi danno una b. Quel conteggio è C(5,3).")}
       onAnswer={v=>{if(v)setAns(true)}}
     />
     </motion.div>}
@@ -7843,24 +7920,24 @@ function COMB_S8({next,dark}){
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           Why every row adds to a power of 2, twice over.
-        </div>
+        </>, <>Perché ogni riga somma a una potenza di 2, in due modi.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.5rem"}}>
-          <b style={{color:pal.sageT,fontWeight:800}}>By algebra:</b> set a = b = 1 and
+          {tr(<><b style={{color:pal.sageT,fontWeight:800}}>By algebra:</b> set a = b = 1 and
           the theorem reads (1+1)ⁿ = 2ⁿ, with the left side being the row’s sum.
-        </div>
+        </>, <><b style={{color:pal.sageT,fontWeight:800}}>Con l'algebra:</b> poni a = b = 1 e il teorema dice (1+1)ⁿ = 2ⁿ, con il lato sinistro che è la somma della riga.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-          <b style={{color:pal.sageT,fontWeight:800}}>By counting:</b> row n lists
+          {tr(<><b style={{color:pal.sageT,fontWeight:800}}>By counting:</b> row n lists
           C(n,0), C(n,1), … C(n,n), which is every subset of an n-element set sorted
           by size. You already know there are{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.sageT}}>2ⁿ</span>{" "}
           of those, one per in-or-out answer. Sorting them by size cannot change how
           many there are, so the row must add to 2ⁿ. No manipulation required.
-        </div>
+        </>, <><b style={{color:pal.sageT,fontWeight:800}}>Contando:</b> la riga n elenca C(n,0), C(n,1), … C(n,n), cioè ogni sottoinsieme di un insieme di n elementi ordinato per grandezza. Sai già che ce ne sono <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.sageT}}>2ⁿ</span>, uno per ogni risposta dentro o fuori. Ordinarli per grandezza non può cambiare quanti sono, quindi la riga deve sommare a 2ⁿ. Nessuna manipolazione richiesta.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="(a+b)ⁿ=ΣC(n,k)aⁿ⁻ᵏbᵏ · the exponent on b is k · C(n,k)=C(n−1,k−1)+C(n−1,k) · row sum = 2ⁿ subsets"/>
-      <Next dark={dark} onClick={next} label="Why the triangle is a proof →"/>
+      <LevelBadge dark={dark} label={tr("(a+b)ⁿ=ΣC(n,k)aⁿ⁻ᵏbᵏ · the exponent on b is k · C(n,k)=C(n−1,k−1)+C(n−1,k) · row sum = 2ⁿ subsets", "(a+b)ⁿ=ΣC(n,k)aⁿ⁻ᵏbᵏ · l'esponente di b è k · C(n,k)=C(n−1,k−1)+C(n−1,k) · somma della riga = 2ⁿ sottoinsiemi")}/>
+      <Next dark={dark} onClick={next} label={tr("Why the triangle is a proof →", "Perché il triangolo è una dimostrazione →")}/>
     </motion.div>}
   </>
 }
@@ -7871,12 +7948,12 @@ function COMB_S8B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Point at one person and ask whether they are in or out. The whole triangle falls out of that single question."},
+       text:tr("Point at one person and ask whether they are in or out. The whole triangle falls out of that single question.", "Indica una persona e chiedi se è dentro o fuori. Tutto il triangolo viene fuori da quella sola domanda.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>
+      letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>{tr(<>
       Why the triangle is a proof
-    </div>
+    </>, <>Perché il triangolo è una dimostrazione</>)}</div>
     {/* Why a cell is the sum of the two above it, forced by one of
         the oldest arguments in the subject: pick any single element
         and split the groups by whether they contain it. Watching the
@@ -7886,30 +7963,30 @@ function COMB_S8B({next, dark}) {
     <div style={{padding:"0.95rem 1.05rem",borderRadius:12,marginBottom:"0.7rem",
       background:dark?`${pal.gold}14`:`${pal.gold}09`,border:`2px solid ${pal.gold}`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.3rem"}}>{tr(<>
         Why a cell is the sum of the two above it
-      </div>
+      </>, <>Perché una casella è la somma delle due sopra</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.35,marginBottom:"0.55rem"}}>
+        color:pal.ink,lineHeight:1.35,marginBottom:"0.55rem"}}>{tr(<>
         Point at one person and ask: are they in, or out?
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+      </>, <>Indica una persona e chiedi: è dentro, o fuori?</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
         Choosing k people from n. Pick one out and call her Ada. Every group either{" "}
         <b style={{color:pal.goldT,fontWeight:800}}>has Ada</b>, so the other k−1 come from
         n−1, or <b style={{color:pal.goldT,fontWeight:800}}>does not</b>, so all k come from
         n−1. Nothing is in both piles and nothing is missing.
-      </div>
+      </>, <>Scegliere k persone su n. Prendine una e chiamala Ada. Ogni gruppo o <b style={{color:pal.goldT,fontWeight:800}}>contiene Ada</b>, quindi gli altri k−1 vengono da n−1, o <b style={{color:pal.goldT,fontWeight:800}}>non la contiene</b>, quindi tutti i k vengono da n−1. Niente sta in entrambi i mucchi e non manca niente.</>)}</div>
       <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
         fontWeight:800,color:pal.goldT,lineHeight:1.5,wordBreak:"break-word",
         padding:"0.5rem 0.6rem",borderRadius:12,background:pal.card,
         border:`1.5px solid ${pal.gold}66`}}>
         C(n,k) = C(n−1, k−1) + C(n−1, k)
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.6rem"}}>{tr(<>
         That is exactly the triangle’s rule, and notice there was no algebra in
         it. <strong style={{color:pal.warmT}}>You counted one collection two ways and the identity fell out</strong>, the
         same move that gave you D = C × k!.
-      </div>
+      </>, <>È esattamente la regola del triangolo, e nota che non c'era nessuna algebra. <strong style={{color:pal.warmT}}>Hai contato una raccolta in due modi e l'identità è venuta fuori</strong>, la stessa mossa che ti ha dato D = C × k!.</>)}</div>
     </div>
 
 
@@ -7918,17 +7995,17 @@ function COMB_S8B({next, dark}) {
       background:dark?"rgba(200,144,32,0.11)":"rgba(200,144,32,0.11)",
       border:`1.5px solid ${pal.gold}30`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-        color:pal.goldT,marginBottom:"0.5rem",letterSpacing:"0.05em",textTransform:"uppercase"}}>
+        color:pal.goldT,marginBottom:"0.5rem",letterSpacing:"0.05em",textTransform:"uppercase"}}>{tr(<>
         Where it appears
-      </div>
+      </>, <>Dove compare</>)}</div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {[
-          {icon:"📊",text:<>Probability: for n independent trials that each succeed with the same probability p, P(X=k) = C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ. <b style={{color:pal.sandT,fontWeight:800}}>The binomial distribution IS the theorem applied to (p+(1−p))ⁿ = 1.</b></>},
+          {icon:"📊",text:<>{tr(<>Probability: for n independent trials that each succeed with the same probability p, P(X=k) = C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ. <b style={{color:pal.sandT,fontWeight:800}}>The binomial distribution IS the theorem applied to (p+(1−p))ⁿ = 1.</b></>, <>Probabilità: per n prove indipendenti che riescono ciascuna con la stessa probabilità p, P(X=k) = C(n,k)·pᵏ·(1−p)ⁿ⁻ᵏ. <b style={{color:pal.sandT,fontWeight:800}}>La distribuzione binomiale È il teorema applicato a (p+(1−p))ⁿ = 1.</b></>)}</>},
           /* The sentence next to this one sets every exponent as a real
              superscript, so a caret here read as a typo. There is no
              superscript alpha to use, which is what <sup> is for. */
-          {icon:"📐",text:<>Newton generalised this to non-integer exponents: for |x| &lt; 1, (1+x)<sup>α</sup> = Σ C(α,k)xᵏ, an infinite series now rather than n+1 terms, and that is where the Taylor expansion of √(1+x) comes from.</>},
-          {icon:"💻",text:<>Cryptography and error-correcting codes use finite-field versions of the binomial theorem. <b style={{color:pal.sandT,fontWeight:800}}>Every QR code you scan relies on it.</b></>},
+          {icon:"📐",text:<>{tr(<>Newton generalised this to non-integer exponents: for |x| &lt; 1, (1+x)<sup>α</sup> = Σ C(α,k)xᵏ, an infinite series now rather than n+1 terms, and that is where the Taylor expansion of √(1+x) comes from.</>, <>Newton l'ha generalizzato a esponenti non interi: per |x| {"<"} 1, (1+x)<sup>α</sup> = Σ C(α,k)xᵏ, ora una serie infinita invece di n+1 termini, ed è da lì che viene lo sviluppo di Taylor di √(1+x).</>)}</>},
+          {icon:"💻",text:<>{tr(<>Cryptography and error-correcting codes use finite-field versions of the binomial theorem. <b style={{color:pal.sandT,fontWeight:800}}>Every QR code you scan relies on it.</b></>, <>La crittografia e i codici a correzione d'errore usano versioni del teorema del binomio su campi finiti. <b style={{color:pal.sandT,fontWeight:800}}>Ogni codice QR che scansioni si appoggia su di esso.</b></>)}</>},
         ].map(({icon,text})=>(
           <div key={icon} style={{display:"flex",gap:"0.65rem",alignItems:"flex-start"}}>
             <span style={{fontSize:"1.12rem",flexShrink:0,marginTop:"0.1rem"}}>{icon}</span>
@@ -7938,7 +8015,7 @@ function COMB_S8B({next, dark}) {
         ))}
       </div>
     </div>
-    <Next dark={dark} onClick={next} label="Five counting wonders →"/>
+    <Next dark={dark} onClick={next} label={tr("Five counting wonders →", "Cinque meraviglie del conteggio →")}/>
   </>
 }
 
@@ -7995,52 +8072,52 @@ function COMB_S9({next,dark}){
     {
       key:"tartaglia",
       asks:false,
-      title:"Tartaglia’s Triangle",
-      subtitle:"binomial coefficients in an infinite grid",
+      title:tr("Tartaglia’s Triangle", "Triangolo di Tartaglia"),
+      subtitle:tr("binomial coefficients in an infinite grid", "coefficienti binomiali in una griglia infinita"),
       emoji:"🔺",
       col:pal.viol,
-      teaser:"Every number is the sum of the two above. Simple rule, half of mathematics hidden inside.",
+      teaser:tr("Every number is the sum of the two above. Simple rule, half of mathematics hidden inside.", "Ogni numero è la somma dei due sopra. Una regola semplice, metà della matematica nascosta dentro."),
     },
     {
       key:"catalan",
       asks:true,
-      title:"Catalan Numbers",
-      subtitle:"the hidden pattern in parentheses, paths and trees",
+      title:tr("Catalan Numbers", "Numeri di Catalan"),
+      subtitle:tr("the hidden pattern in parentheses, paths and trees", "lo schema nascosto in parentesi, percorsi e alberi"),
       emoji:"🌿",
       col:pal.sage,
-      teaser:"How many ways can you fully parenthesise 4 numbers? How many paths cross a grid without going above the diagonal? The same sequence answers both.",
+      teaser:tr("How many ways can you fully parenthesise 4 numbers? How many paths cross a grid without going above the diagonal? The same sequence answers both.", "In quanti modi puoi mettere completamente tra parentesi 4 numeri? Quanti percorsi attraversano una griglia senza salire sopra la diagonale? La stessa successione risponde a entrambe."),
     },
     {
       key:"birthday",
       asks:false,
-      title:"The Birthday Paradox",
-      subtitle:"why 23 people is enough for even odds",
+      title:tr("The Birthday Paradox", "Il paradosso del compleanno"),
+      subtitle:tr("why 23 people is enough for even odds", "perché 23 persone bastano per una probabilità pari"),
       emoji:"🎂",
       col:pal.gold,
-      teaser:"In a room of just 23 people, there’s already better than a 50% chance two share a birthday.",
+      teaser:tr("In a room of just 23 people, there’s already better than a 50% chance two share a birthday.", "In una stanza di appena 23 persone, c'è già più del 50% di probabilità che due compiano gli anni lo stesso giorno."),
     },
     {
       key:"derange",
       asks:true,
-      title:"Derangements",
-      subtitle:"how many permutations have no fixed point",
+      title:tr("Derangements", "Dismutazioni"),
+      subtitle:tr("how many permutations have no fixed point", "quante permutazioni non hanno punti fissi"),
       emoji:"🔄",
       col:pal.warm,
-      teaser:"Four letters, four envelopes. How many ways can you deliver them so every letter goes to the wrong address?",
+      teaser:tr("Four letters, four envelopes. How many ways can you deliver them so every letter goes to the wrong address?", "Quattro lettere, quattro buste. In quanti modi puoi consegnarle in modo che ogni lettera vada all'indirizzo sbagliato?"),
     },
     {
       key:"wonders",
       asks:false,
-      title:"Combinatorics in the Real World",
-      subtitle:"DNA, Sudoku and chess: three impossible numbers",
+      title:tr("Combinatorics in the Real World", "Il calcolo combinatorio nel mondo reale"),
+      subtitle:tr("DNA, Sudoku and chess: three impossible numbers", "DNA, Sudoku e scacchi: tre numeri impossibili"),
       emoji:"🌍",
       col:pal.sand,
       // The exponent is three billion, so it is set as one. Written
       // "4³ billion" it reads as 4³ = 64 and then a billion, off by roughly
       // a billion orders of magnitude, which deflates the one number the
       // card exists to show.
-      teaser:<>Your DNA is one sequence out of 4<sup style={{whiteSpace:"nowrap"}}>3 billion</sup>. A Sudoku grid is one of
-        6.67 × 10<sup>21</sup> valid solutions. Chess has more possible games than atoms in the universe.</>,
+      teaser:<>{tr(<>Your DNA is one sequence out of 4<sup style={{whiteSpace:"nowrap"}}>3 billion</sup>. A Sudoku grid is one of
+        6.67 × 10<sup>21</sup> valid solutions. Chess has more possible games than atoms in the universe.</>, <>Il tuo DNA è una sequenza su 4<sup style={{whiteSpace:"nowrap"}}>3 miliardi</sup>. Una griglia di Sudoku è una di 6,67 × 10<sup>21</sup> soluzioni valide. Gli scacchi hanno più partite possibili degli atomi nell'universo.</>)}</>,
     },
   ]
   // ONE IS ENOUGH. These five are curiosities: a reader who wants all of
@@ -8089,15 +8166,15 @@ function COMB_S9({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"All five of these are counting. Carefully, but only counting."},
+       text:tr("All five of these are counting. Carefully, but only counting.", "Tutte e cinque queste sono conteggio. Con attenzione, ma solo conteggio.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.gold,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-          color:pal.goldT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
+          color:pal.goldT,textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>
           The Wonders
-        </div>
+        </>, <>Le meraviglie</>)}</div>
       </div>
       <div style={{borderLeft:`5px solid ${pal.gold}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,letterSpacing:"-0.015em",
@@ -8105,21 +8182,21 @@ function COMB_S9({next,dark}){
         {/* "BONUS: YOU ALREADY UNDERSTAND THEM" tells the reader what they
             understand, which is not something a heading can know, and the
             line under it then said the same thing again. The heading makes
-            the claim about the five results instead. */}
+            the claim about the five results instead. */}{tr(<>
           Five results that look like magic.<br/>
-          <span style={{color:pal.goldT}}>Every one of them is a count.</span>
+          <span style={{color:pal.goldT}}>Every one of them is a count.</span></>, <>Cinque risultati che sembrano magia.<br/><span style={{color:pal.goldT}}>Ognuno di loro è un conteggio.</span></>)}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
           Open one and the trick stops being a trick: underneath each is something you have
           already spent this chapter doing.
-        </div>
+        </>, <>Aprine uno e il trucco smette di essere un trucco: sotto ciascuno c'è qualcosa che hai già passato questo capitolo a fare.</>)}</div>
         {/* NO COUNTER AND NO PROMISE. "3 of 5 opened" and "open all five
             and the last question arrives" between them made five
             optional curiosities look like a checklist with a reward at
             the end. Open the ones you want. */}
-        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.5rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.5rem"}}>{tr(<>
           Open whichever ones you want.
-        </div>
+        </>, <>Apri quelli che vuoi.</>)}</div>
       </div>
     </motion.div>
 
@@ -8129,7 +8206,7 @@ function COMB_S9({next,dark}){
         style={{marginBottom:"0.8rem",scrollMarginTop:86}}>
         <motion.div layout onClick={()=>openCardAt(key)}
           role="button" tabIndex={0} aria-expanded={openCard.has(key)}
-          aria-label={`${title}: open it`}
+          aria-label={tr(`${title}: open it`, `${title}: aprila`)}
           onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();openCardAt(key)}}}
           whileHover={{scale:1.008,borderColor:col}} whileTap={{scale:0.995}}
           /* A CLOSED CARD USED TO BE A HAIRLINE ON THE PAGE BACKGROUND, its
@@ -8191,7 +8268,7 @@ function COMB_S9({next,dark}){
             {!openCard.has(key)&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
               color:TXT(col, dark),marginTop:"0.5rem",paddingLeft:"0.8rem"}}>
-              {asks ? "tap for the answer ›" : "tap to see why ›"}
+              {asks ? tr("tap for the answer ›", "tocca per la risposta ›") : tr("tap to see why ›", "tocca per vedere perché ›")}
             </div>}
           </div>
 
@@ -8207,13 +8284,13 @@ function COMB_S9({next,dark}){
                 {key==="tartaglia"&&<>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                     color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>
-                    <strong style={{color:pal.sageT}}>Every cell is the sum of the two above it</strong>. That one rule generates, row by row,
+                    {tr(<><strong style={{color:pal.sageT}}>Every cell is the sum of the two above it</strong>. That one rule generates, row by row,
                     all binomial coefficients, the Fibonacci numbers hidden in the diagonals,
                     and a power of 2 in every row sum.
-                  </div>
+                  </>, <><strong style={{color:pal.sageT}}>Ogni casella è la somma delle due sopra</strong>. Quella sola regola genera, riga dopo riga, tutti i coefficienti binomiali, i numeri di Fibonacci nascosti nelle diagonali, e una potenza di 2 nella somma di ogni riga.</>)}</div>
                   {/* Row slider */}
                   <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.75rem"}}>
-                    <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.violT}}>row n=</span>
+                    {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.violT}}>row n=</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.violT}}>riga n=</span></>)}
                     {[0,1,2,3,4,5,6,7].map(i=>(
                       <motion.button key={i} whileHover={tartRow!==i?{scale:1.12,y:-1}:{}} whileTap={{scale:0.9}}
                         onClick={()=>setTartRow(i)}
@@ -8248,20 +8325,20 @@ function COMB_S9({next,dark}){
                     ))}
                   </div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
-                    color:pal.violT,fontWeight:800}}>
-                    Row {tartRow}: sum = {curRow.reduce((a,b)=>a+b,0)} = 2{sup(tartRow)} ✓
+                    color:pal.violT,fontWeight:800}}>{tr(<>
+                    Row {tartRow}: sum = </>, <>Riga {tartRow}: somma = </>)}{curRow.reduce((a,b)=>a+b,0)} = 2{sup(tartRow)} ✓
                   </div>
                 </>}
 
                               {/* CATALAN */}
                 {key==="catalan"&&<>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                    color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+                    color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
                     The Catalan numbers count an astonishing variety of things that seem unrelated:
                     valid bracket sequences, triangulations of a polygon, binary trees, grid paths that never cross the diagonal.
                     C_1=1, C_2=2, C_3=5, C_4=14, C_5=42. <strong style={{color:pal.warmT}}>One formula, C_n = C(2n,n)/(n+1),
                     with endlessly many interpretations</strong>.
-                  </div>
+                  </>, <>I numeri di Catalan contano una varietà sorprendente di cose che sembrano scollegate: sequenze di parentesi valide, triangolazioni di un poligono, alberi binari, percorsi su una griglia che non attraversano mai la diagonale. C_1=1, C_2=2, C_3=5, C_4=14, C_5=42. <strong style={{color:pal.warmT}}>Una formula, C_n = C(2n,n)/(n+1), con infinite interpretazioni</strong>.</>)}</div>
                   {/* THE DERIVATION WAS A PARAGRAPH OF ALGEBRA SET AS PROSE:
                       reflect the bad paths, write both counts with factorials
                       over the same (2n)!, move one factor across, read off the
@@ -8271,27 +8348,27 @@ function COMB_S9({next,dark}){
                       arithmetic is two lines of mathematics, so it is set as
                       one sentence and two lines of mathematics. */}
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                    color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+                    color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
                     The n+1 underneath is not a correction somebody bolted on. It is{" "}
                     <strong style={{color:pal.warmT}}>everything minus the bad ones</strong>,
                     again: count every path, then take off the ones that cross the diagonal.
-                  </div>
+                  </>, <>L'n+1 al denominatore non è una correzione attaccata da qualcuno. È di nuovo <strong style={{color:pal.warmT}}>tutto meno quelli cattivi</strong>: conta ogni percorso, poi togli quelli che attraversano la diagonale.</>)}</div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                     fontWeight:700,color:pal.ink,lineHeight:1.9,marginBottom:"0.6rem",
                     padding:"0.7rem 0.9rem",borderRadius:12,
                     borderLeft:`4px solid ${pal.warm}`,
                     background:dark?`${pal.warm}12`:`${pal.warm}08`,
                     overflowWrap:"anywhere"}}>
-                    <div>every path &nbsp;=&nbsp; C(2n, n)</div>
-                    <div>bad paths &nbsp;=&nbsp; C(2n, n+1)</div>
-                    <div style={{color:TXT(pal.warmT, dark)}}>difference &nbsp;=&nbsp; C(2n, n) / (n+1)</div>
+                    <div>{tr(<>every path &nbsp;=&nbsp; C(2n, n)</>, <>ogni percorso  =  C(2n, n)</>)}</div>
+                    <div>{tr(<>bad paths &nbsp;=&nbsp; C(2n, n+1)</>, <>percorsi cattivi  =  C(2n, n+1)</>)}</div>
+                    <div style={{color:TXT(pal.warmT, dark)}}>{tr(<>difference &nbsp;=&nbsp; C(2n, n) / (n+1)</>, <>differenza  =  C(2n, n) / (n+1)</>)}</div>
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                    color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+                    color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
                     Every bad path can be folded over at its first crossing into a path with one
                     more up-step than right, which is what makes the second count exact. The
                     division is what is left when you subtract it.
-                  </div>
+                  </>, <>Ogni percorso cattivo si può ripiegare al suo primo attraversamento in un percorso con un passo in su in più che a destra, ed è quello che rende esatto il secondo conteggio. La divisione è quello che resta quando lo sottrai.</>)}</div>
                   <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.75rem",flexWrap:"wrap"}}>
                     {[1,2,3,4,5,6].map(i=>(
                       <motion.button key={i} whileHover={catalanN!==i?{scale:1.1,y:-1}:{}} whileTap={{scale:0.9}}
@@ -8312,12 +8389,12 @@ function COMB_S9({next,dark}){
                       // every other line here says, so C₁ is a bracketing
                       // of two numbers. "The trivial one: (a)" is one
                       // number and breaks the pattern the sequence shows.
-                      "","1 way to bracket two numbers: (a·b)",
-                      "2 ways: (a·b)·c or a·(b·c)",
-                      "5 ways to parenthesise 4 numbers",
-                      "14 ways to parenthesise 5 numbers",
-                      "42 ways to parenthesise 6 numbers",
-                      "132 ways for seven numbers. You would not want to list them.",
+                      "",tr("1 way to bracket two numbers: (a·b)", "1 modo di mettere tra parentesi due numeri: (a·b)"),
+                      tr("2 ways: (a·b)·c or a·(b·c)", "2 modi: (a·b)·c oppure a·(b·c)"),
+                      tr("5 ways to parenthesise 4 numbers", "5 modi di mettere tra parentesi 4 numeri"),
+                      tr("14 ways to parenthesise 5 numbers", "14 modi di mettere tra parentesi 5 numeri"),
+                      tr("42 ways to parenthesise 6 numbers", "42 modi di mettere tra parentesi 6 numeri"),
+                      tr("132 ways for seven numbers. You would not want to list them.", "132 modi per sette numeri. Non vorresti elencarli."),
                     ]
                     return<div key={i}>
                       <div style={{padding:"0.55rem 0.75rem",borderRadius:9,marginBottom:"0.4rem",
@@ -8334,27 +8411,27 @@ function COMB_S9({next,dark}){
                     </div>
                   })}
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                    color:pal.sageT,fontWeight:700,marginTop:"0.55rem"}}>
+                    color:pal.sageT,fontWeight:700,marginTop:"0.55rem"}}>{tr(<>
                     C_n = C(2n,n)/(n+1), one formula found in triangles, trees and paths.
-                  </div>
+                  </>, <>C_n = C(2n,n)/(n+1), una formula che si trova in triangoli, alberi e percorsi.</>)}</div>
                 </>}
 
                 {/* WONDERS */}
                 {key==="wonders"&&<>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                    color:pal.ink,lineHeight:1.82,marginBottom:"0.8rem"}}>
+                    color:pal.ink,lineHeight:1.82,marginBottom:"0.8rem"}}>{tr(<>
                     Three numbers that defy intuition, each a direct consequence of the counting tools you now have.
-                  </div>
+                  </>, <>Tre numeri che sfidano l'intuizione, ognuno conseguenza diretta degli strumenti di conteggio che ora hai.</>)}</div>
                   <div style={{display:"flex",flexDirection:"column",gap:"0.55rem"}}>
                     {[
-                      {emoji:"🧬",label:"DNA",formula:<>4<sup>3,000,000,000</sup></>,
-                       text:<>Your genome is about 3 billion base pairs, each one of 4 bases. Every person who
+                      {emoji:"🧬",label:tr("DNA", "DNA"),formula:<>4<sup>3,000,000,000</sup></>,
+                       text:<>{tr(<>Your genome is about 3 billion base pairs, each one of 4 bases. Every person who
                          has ever lived is one unique sequence in a space of 4<sup style={{whiteSpace:"nowrap"}}>3 billion</sup> possibilities,
-                         a number with 1.8 billion digits.</>,col:pal.warm},
-                      {emoji:"🔢",label:"Sudoku",formula:"6.67 × 10²¹",
-                       text:"Valid 9×9 Sudoku solutions number 6,670,903,752,021,072,936,960. The rules collapse 9⁸¹ ≈ 10⁷⁷ random grids down to this, and combinatorics tells you the size of both spaces.",col:pal.sage},
-                      {emoji:"♟️",label:"Chess",formula:"10¹²⁰",
-                       text:"The Shannon number: estimated possible chess games. After White’s first move and Black’s first, there are already 400 positions. After 3 moves each: about 121 million games, though far fewer distinct positions, since different move orders arrive at the same board. No computer will ever play every game.",col:pal.viol},
+                         a number with 1.8 billion digits.</>, <>Il tuo genoma è fatto di circa 3 miliardi di coppie di basi, ognuna una di 4 basi. Ogni persona mai vissuta è una sequenza unica in uno spazio di 4<sup style={{whiteSpace:"nowrap"}}>3 miliardi</sup> possibilità, un numero con 1,8 miliardi di cifre.</>)}</>,col:pal.warm},
+                      {emoji:"🔢",label:tr("Sudoku", "Sudoku"),formula:"6.67 × 10²¹",
+                       text:tr("Valid 9×9 Sudoku solutions number 6,670,903,752,021,072,936,960. The rules collapse 9⁸¹ ≈ 10⁷⁷ random grids down to this, and combinatorics tells you the size of both spaces.", "Le soluzioni valide del Sudoku 9×9 sono 6.670.903.752.021.072.936.960. Le regole riducono 9⁸¹ ≈ 10⁷⁷ griglie casuali a queste, e il calcolo combinatorio ti dice la grandezza di entrambi gli spazi."),col:pal.sage},
+                      {emoji:"♟️",label:tr("Chess", "Scacchi"),formula:"10¹²⁰",
+                       text:tr("The Shannon number: estimated possible chess games. After White’s first move and Black’s first, there are already 400 positions. After 3 moves each: about 121 million games, though far fewer distinct positions, since different move orders arrive at the same board. No computer will ever play every game.", "Il numero di Shannon: le partite a scacchi possibili stimate. Dopo la prima mossa del Bianco e la prima del Nero, ci sono già 400 posizioni. Dopo 3 mosse ciascuno: circa 121 milioni di partite, anche se molte meno posizioni distinte, perché ordini di mosse diversi arrivano alla stessa scacchiera. Nessun computer giocherà mai ogni partita."),col:pal.viol},
                     ].map(({emoji,label,formula,text,col})=>(
                       <div key={label} style={{padding:"0.6rem 0.8rem",borderRadius:12,
                         background:dark?`${col}10`:`${col}07`,
@@ -8384,24 +8461,24 @@ function COMB_S9({next,dark}){
                       rise, and the 50% line is marked so the crossing at
                       23 is a visible event rather than a sentence. */}
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                    color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+                    color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
                     You are not checking one person against one fixed date, you are checking
                     every <em>pair</em> of people against each other, and the pairs grow far
                     faster than the people do. Count the ways everyone <em>differs</em>,
                     P(365, 23) over 365²³, which is 49.3%, and{" "}
                     <strong style={{color:pal.goldT}}>at least one match is everything minus
                     none</strong>: 50.7%.
-                  </div>
+                  </>, <>Non stai confrontando una persona con una data fissa, stai confrontando ogni <em>coppia</em> di persone tra loro, e le coppie crescono molto più in fretta delle persone. Conta i modi in cui sono tutti <em>diversi</em>, P(365, 23) su 365²³, che fa il 49,3%, e <strong style={{color:pal.goldT}}>almeno una coincidenza è tutto meno nessuna</strong>: 50,7%.</>)}</div>
                   {/* THE TWO CAVEATS WERE BURIED INSIDE THAT PARAGRAPH, which
                       ran to eight hundred characters and carried four separate
                       points. They are two short lines of their own now. */}
                   <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.7,
-                    marginBottom:"0.8rem"}}>
+                    marginBottom:"0.8rem"}}>{tr(<>
                     It is a probability only because the 365 days are being treated as equally
                     likely and the people as independent: no leap days, no twins. And 253/365,
                     the answer most people reach for, adds one probability per pair as though
                     two pairs could not match at once.
-                  </div>
+                  </>, <>È una probabilità solo perché i 365 giorni sono trattati come ugualmente probabili e le persone come indipendenti: niente anni bisestili, niente gemelli. E 253/365, la risposta che quasi tutti prendono, somma una probabilità per coppia come se due coppie non potessero coincidere insieme.</>)}</div>
                   {/* people slider */}
                   {/* The three labels around this control take the 1rem
                       floor. This one is a two-item space-between row with
@@ -8410,11 +8487,11 @@ function COMB_S9({next,dark}){
                       axis below it needed a real pass. */}
                   <div style={{marginBottom:"0.75rem"}}>
                     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                      fontWeight:700,color:pal.goldT,marginBottom:"0.3rem"}}>
+                      fontWeight:700,color:pal.goldT,marginBottom:"0.3rem"}}>{tr(<>
                       people in the room
-                    </div>
+                    </>, <>persone nella stanza</>)}</div>
                     <RangeSlider value={bDayPeople} min={2} max={60} step={1} onChange={setBDayPeople} color={pal.gold} dark={dark}
-                      ariaLabel="people in the room" valueText={`${bDayPeople} people`}/>
+                      ariaLabel={tr("people in the room", "persone nella stanza")} valueText={tr(`${bDayPeople} people`, `${bDayPeople} persone`)}/>
                   </div>
 
                   {/* The two quantities side by side, colour matched:
@@ -8434,9 +8511,9 @@ function COMB_S9({next,dark}){
                     gap:"0.55rem",marginBottom:"0.55rem"}}>
                     {[
                       {col:pal.viol, val:(bDayPeople*(bDayPeople-1)/2).toLocaleString("en-GB"),
-                       lbl:`C(${bDayPeople},2) pairs to check`},
+                       lbl:tr(`C(${bDayPeople},2) pairs to check`, `C(${bDayPeople},2) coppie da controllare`)},
                       {col:pal.gold, val:`${bdayPct}%`,
-                       lbl:"chance at least two share a birthday"},
+                       lbl:tr("chance at least two share a birthday", "probabilità che almeno due compiano gli anni lo stesso giorno")},
                     ].map(({col,val,lbl})=>(
                       <div key={lbl} style={{padding:"0.7rem 0.75rem",borderRadius:12,textAlign:"center",
                         background:dark?`${col}18`:`${col}0c`,border:`1.5px solid ${col}`}}>
@@ -8473,10 +8550,10 @@ function COMB_S9({next,dark}){
 
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                     color:pal.goldT,fontWeight:700}}>
-                    {bDayPeople<23?`At ${bDayPeople} people it is still under half.`
-                      :bDayPeople===23?"23 people, the classic tipping point, just past 50%."
-                      :bDayPeople<50?`Past 23 it climbs fast: already ${bdayPct}%.`
-                      :"At 50 people and beyond, a shared birthday is nearly certain."}
+                    {bDayPeople<23?tr(`At ${bDayPeople} people it is still under half.`, `Con ${bDayPeople} persone è ancora sotto la metà.`)
+                      :bDayPeople===23?tr("23 people, the classic tipping point, just past 50%.", "23 persone, il classico punto di svolta, appena oltre il 50%.")
+                      :bDayPeople<50?tr(`Past 23 it climbs fast: already ${bdayPct}%.`, `Oltre 23 sale in fretta: già il ${bdayPct}%.`)
+                      :tr("At 50 people and beyond, a shared birthday is nearly certain.", "Da 50 persone in su, un compleanno in comune è quasi certo.")}
                   </div>
                 </>}
 
@@ -8494,22 +8571,22 @@ function COMB_S9({next,dark}){
                       different slide in one breath. Definition first, on its
                       own; the notation note after it, where somebody who is
                       confused between the two symbols will look. */}
-                  <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+                  <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
                     A <em>derangement</em> of n objects is a permutation in which{" "}
                     <strong style={{color:pal.warmT}}>no element</strong> ends up in its
                     original position. Every letter in the wrong envelope, every guest handed
                     somebody else’s coat.
-                  </div>
+                  </>, <>Una <em>dismutazione</em> di n oggetti è una permutazione in cui <strong style={{color:pal.warmT}}>nessun elemento</strong> finisce nella sua posizione originale. Ogni lettera nella busta sbagliata, ogni ospite che riceve il cappotto di qualcun altro.</>)}</div>
                   <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.7rem",
                     padding:"0.7rem 0.9rem",borderRadius:12,
                     borderLeft:`4px solid ${pal.warm}`,
-                    background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
+                    background:dark?`${pal.warm}12`:`${pal.warm}08`}}>{tr(<>
                     Written <strong style={{color:pal.warmT}}>D<sub>n</sub></strong>, with the n
                     as a subscript and no second argument. That is what tells it apart from the{" "}
                     <strong>D(n, k)</strong> of the arrangements slide: that one picks k out of n
                     and orders them, while a derangement permutes the whole set, so there is
                     nothing for a second argument to count.
-                  </div>
+                  </>, <>Si scrive <strong style={{color:pal.warmT}}>D<sub>n</sub></strong>, con la n come indice e nessun secondo argomento. È questo che la distingue dalla <strong>D(n, k)</strong> della slide sulle disposizioni: quella sceglie k su n e li ordina, mentre una dismutazione permuta tutto l'insieme, quindi non c'è niente da contare per un secondo argomento.</>)}</div>
                   <div style={{textAlign:"center",padding:"0.7rem 0.8rem",borderRadius:12,
                     marginBottom:"0.7rem",background:dark?`${pal.warm}14`:`${pal.warm}09`,
                     border:`1.5px solid ${pal.warm}66`}}>
@@ -8520,17 +8597,17 @@ function COMB_S9({next,dark}){
                     {/* This line is the only place the derangement
                         formula is connected back to inclusion-exclusion,
                         so it sits at the body floor. */}
-                    <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.25rem"}}>
+                    <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.5,marginTop:"0.25rem"}}>{tr(<>
                       inclusion-exclusion again: strike out every permutation that fixes
                       something, then put back what you struck twice
-                    </div>
+                    </>, <>di nuovo inclusione-esclusione: cancella ogni permutazione che fissa qualcosa, poi rimetti quello che hai cancellato due volte</>)}</div>
                   </div>
                   <div style={{borderLeft:`5px solid ${pal.viol}`,paddingLeft:"1rem",marginBottom:"0.8rem"}}>
                     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-                      color:pal.ink,lineHeight:1.35,marginBottom:"0.2rem"}}>
+                      color:pal.ink,lineHeight:1.35,marginBottom:"0.2rem"}}>{tr(<>
                       The startling part: the fraction barely moves.
-                    </div>
-                    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+                    </>, <>La parte sorprendente: la frazione si muove appena.</>)}</div>
+                    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
                       D<sub>n</sub>/n! →{" "}
                       <b style={{color:pal.violT,fontWeight:800}}>1/e ≈ 36.8%</b>, and it is
                       already there by n = 5. Hand out a hundred coats at random or a
@@ -8538,7 +8615,7 @@ function COMB_S9({next,dark}){
                       number. That is why this shows up far outside puzzles: it is the
                       baseline for “how often does a random shuffle leave nothing in
                       place”.
-                    </div>
+                    </>, <>D<sub>n</sub>/n! → <b style={{color:pal.violT,fontWeight:800}}>1/e ≈ 36,8%</b>, e ci arriva già per n = 5. Distribuisci a caso cento cappotti o un milione, e la probabilità che nessuno riceva il proprio è lo stesso numero. È per questo che compare ben oltre gli indovinelli: è il riferimento per “quanto spesso un mescolamento casuale non lascia niente al suo posto”.</>)}</div>
                   </div>
                   {/* n selector */}
                   <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.75rem"}}>
@@ -8559,9 +8636,9 @@ function COMB_S9({next,dark}){
                   <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(145px, 100%), 1fr))",
                     gap:"0.5rem",marginBottom:"0.5rem"}}>
                     {[
-                      {label:"total permutations",val:`${derangeN}! = ${fn}`,col:pal.ink2},
+                      {label:tr("total permutations", "permutazioni totali"),val:`${derangeN}! = ${fn}`,col:pal.ink2},
                       {label:"derangements D"+"₂₃₄₅₆₇₈"[derangeN-2],val:String(dn),col:pal.warm},
-                      {label:"ratio D/n!",val:`${derangePct}%`,col:pal.viol},
+                      {label:tr("ratio D/n!", "rapporto D/n!"),val:`${derangePct}%`,col:pal.viol},
                     ].map(({label,val,col})=>(
                       <div key={label} style={{padding:"0.5rem 0.6rem",borderRadius:9,
                         background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.04)",
@@ -8576,11 +8653,11 @@ function COMB_S9({next,dark}){
                     ))}
                   </div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                    color:pal.violT,fontWeight:700}}>
+                    color:pal.violT,fontWeight:700}}>{tr(<>
                     1/e ≈ 36.79% is the limit as n → ∞, and already at n=8 you are at {Math.round(derangements(8)/factorial(8)*1000)/10}%.
-                  </div>
+                  </>, <>1/e ≈ 36,79% è il limite per n → ∞, e già con n=8 sei al {Math.round(derangements(8)/factorial(8)*1000)/10}%.</>)}</div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-                    lineHeight:1.8,marginTop:"0.7rem"}}>
+                    lineHeight:1.8,marginTop:"0.7rem"}}>{tr(<>
                     And e is not a coincidence here, it is inclusion-exclusion, run over the n
                     ways a letter can land in its own envelope. Subtract the
                     arrangements fixing letter 1, then letter 2, and so on; add back the ones you
@@ -8588,7 +8665,7 @@ function COMB_S9({next,dark}){
                     <strong style={{color:pal.violT}}>Dₙ/n! = 1 − 1/1! + 1/2! − 1/3! + … ± 1/n!</strong>,
                     and that alternating sum is the series for e<sup>x</sup> from Sequences
                     evaluated at x = −1. The envelopes never knew about e. The cancellation did.
-                  </div>
+                  </>, <>Ed e qui non è una coincidenza, è inclusione-esclusione, fatta sugli n modi in cui una lettera può finire nella propria busta. Sottrai le disposizioni che fissano la lettera 1, poi la lettera 2, e così via; risomma quelle che hai sottratto due volte; continua ad alternare. Quello che viene fuori è <strong style={{color:pal.violT}}>Dₙ/n! = 1 − 1/1! + 1/2! − 1/3! + … ± 1/n!</strong>, e quella somma a segni alterni è la serie di e<sup>x</sup> delle Successioni calcolata in x = −1. Le buste non hanno mai saputo niente di e. Lo sapeva la cancellazione.</>)}</div>
                 </>}
 
               </div>
@@ -8609,67 +8686,67 @@ function COMB_S9({next,dark}){
     <div className="kaus-cardx" style={{borderRadius:12,padding:"0.95rem 1.1rem",marginBottom:"0.2rem",
       border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.25rem"}}>
+        letterSpacing:"0.09em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.25rem"}}>{tr(<>
         One word you need for the question below
-      </div>
+      </>, <>Una parola che ti serve per la domanda qui sotto</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,color:pal.ink,
-        lineHeight:1.35,marginBottom:"0.3rem"}}>
+        lineHeight:1.35,marginBottom:"0.3rem"}}>{tr(<>
         A <span style={{color:pal.warmT}}>derangement</span> is a shuffle that moves
         absolutely everything.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+      </>, <>Una <span style={{color:pal.warmT}}>dismutazione</span> è un mescolamento che sposta assolutamente tutto.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         Not one item may land back where it started. With three items labelled 1, 2, 3
         in slots 1, 2, 3, the shuffle{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>[1, 3, 2]</span>{" "}
         does not count, because the 1 never moved.
-      </div>
+      </>, <>Nemmeno un oggetto può tornare dove era partito. Con tre oggetti etichettati 1, 2, 3 nei posti 1, 2, 3, il mescolamento <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>[1, 3, 2]</span> non vale, perché l'1 non si è mai mosso.</>)}</div>
     </div>
 
-    <MCQ dark={dark} topic="Shuffles that move everything" flavour="last"
+    <MCQ dark={dark} topic={tr("Shuffles that move everything", "Mescolamenti che spostano tutto")} flavour="last"
       accent={pal.warm}
-      coachTip="Everything moves at once. Not one at a time. That one word changes the whole count."
+      coachTip={tr("Everything moves at once. Not one at a time. That one word changes the whole count.", "Si muove tutto insieme. Non uno alla volta. Quella sola parola cambia tutto il conteggio.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.2,marginBottom:"0.4rem",textAlign:"center"}}>
+          color:pal.warmT,lineHeight:1.2,marginBottom:"0.4rem",textAlign:"center"}}>{tr(<>
           3 items, 3 slots
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>
+        </>, <>3 oggetti, 3 posti</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           Of the 6 possible shuffles, how many leave{" "}
           <b style={{color:pal.warmT}}>nothing</b> in its original slot?
-        </div>
+        </>, <>Dei 6 mescolamenti possibili, quanti non lasciano <b style={{color:pal.warmT}}>niente</b> nel suo posto originale?</>)}</div>
       </>}
       options={[
-        "2, from D₃ = 3!·(1 − 1 + 1/2! − 1/3!)",
-        "6, which is 3!, every shuffle there is",
-        "3, one shuffle per item",
-        "0, if nothing can avoid its own slot",
+        tr("2, from D₃ = 3!·(1 − 1 + 1/2! − 1/3!)", "2, da D₃ = 3!·(1 − 1 + 1/2! − 1/3!)"),
+        tr("6, which is 3!, every shuffle there is", "6, cioè 3!, tutti i mescolamenti che ci sono"),
+        tr("3, one shuffle per item", "3, un mescolamento per oggetto"),
+        tr("0, if nothing can avoid its own slot", "0, se niente può evitare il proprio posto"),
       ]}
       wrongNotes={[
         null,
-        "3! counts every shuffle there is, and four of those six leave at least one item at home. Leaving everything exactly where it was is one of them.",
-        "That counts one thing per item rather than one thing per arrangement. List the six shuffles and strike out every one with something still at home: two survive.",
-        "They can. Move each item one place along the cycle and nothing is where it started, and going round the other way works too. Those two are the answer.",
+        tr("3! counts every shuffle there is, and four of those six leave at least one item at home. Leaving everything exactly where it was is one of them.", "3! conta tutti i mescolamenti che ci sono, e quattro di quei sei lasciano almeno un oggetto a casa. Lasciare tutto esattamente dov'era è uno di loro."),
+        tr("That counts one thing per item rather than one thing per arrangement. List the six shuffles and strike out every one with something still at home: two survive.", "Quello conta una cosa per oggetto invece di una cosa per disposizione. Elenca i sei mescolamenti e cancella ognuno che ha ancora qualcosa a casa: ne sopravvivono due."),
+        tr("They can. Move each item one place along the cycle and nothing is where it started, and going round the other way works too. Those two are the answer.", "Possono. Sposta ogni oggetto di un posto lungo il ciclo e niente sta dove era partito, e funziona anche girando nell'altro verso. Quei due sono la risposta."),
       ]}
       correct={0}
       explanation={<>
         {/* At the body floor, inside the explanation. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.55,marginBottom:"0.5rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink2,lineHeight:1.55,marginBottom:"0.5rem"}}>{tr(<>
           All <strong>3! = 6</strong> shuffles written out, sorted by what stays put:
-        </div>
+        </>, <>Tutti i <strong>3! = 6</strong> mescolamenti scritti, ordinati per quello che resta fermo:</>)}</div>
         <ExFacts dark={dark} accent={pal.warm} items={[
-          {term:"123", read:"leaves all three in place, nothing moved at all."},
-          {term:"132 · 213 · 321", read:"each leave one behind, keeping exactly one item in its own slot."},
-          {term:"231 · 312", read:<>move everything, the only two that qualify, so the answer is <strong>2</strong>.</>, color:pal.sageT},
+          {term:"123", read:tr("leaves all three in place, nothing moved at all.", "lascia tutti e tre al loro posto, non si è mosso niente.")},
+          {term:"132 · 213 · 321", read:tr("each leave one behind, keeping exactly one item in its own slot.", "ognuno ne lascia indietro uno, tenendo esattamente un oggetto nel proprio posto.")},
+          {term:"231 · 312", read:<>{tr(<>move everything, the only two that qualify, so the answer is <strong>2</strong>.</>, <>spostano tutto, gli unici due che valgono, quindi la risposta è <strong>2</strong>.</>)}</>, color:pal.sageT},
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="The formula agrees">
+        <ExNote dark={dark} accent={pal.warm} label={tr("The formula agrees", "La formula è d'accordo")}>{tr(<>
           D₃ = 3!(1 − 1 + 1/2 − 1/6) = 6 × 1/3 = <strong>2</strong>. And <strong>2/6 = 33%</strong>, which
           is within four points of the 36.8% every larger n settles on. Three items. It has more or
           less finished converging before it has started.
-        </ExNote>
+        </>, <>D₃ = 3!(1 − 1 + 1/2 − 1/6) = 6 × 1/3 = <strong>2</strong>. E <strong>2/6 = 33%</strong>, che sta entro quattro punti dal 36,8% su cui si assesta ogni n più grande. Tre oggetti. Ha più o meno finito di convergere prima di cominciare.</>)}</ExNote>
       </>}
-      takeaway={<>When n is small, listing beats any formula, and it is the only way to be sure the formula you half-remember is the right one. Formulas are for when listing stops being possible.</>}
-      hint="Six shuffles. Write them out. That is the hint. Cross out any that leaves even one item where it started, and count what is still standing."
-      wrongNote="Write out all 6 shuffles of three items if you have to. Most of them leave at least one thing where it started, and only the two full rotations do not."
+      takeaway={<>{tr(<>When n is small, listing beats any formula, and it is the only way to be sure the formula you half-remember is the right one. Formulas are for when listing stops being possible.</>, <>Quando n è piccolo, elencare batte qualunque formula, ed è l'unico modo per essere sicuri che la formula che ricordi a metà sia quella giusta. Le formule sono per quando elencare smette di essere possibile.</>)}</>}
+      hint={tr("Six shuffles. Write them out. That is the hint. Cross out any that leaves even one item where it started, and count what is still standing.", "Sei mescolamenti. Scrivili. È questo il suggerimento. Cancella ognuno che lascia anche un solo oggetto dove era partito, e conta quello che resta in piedi.")}
+      wrongNote={tr("Write out all 6 shuffles of three items if you have to. Most of them leave at least one thing where it started, and only the two full rotations do not.", "Scrivi tutti e 6 i mescolamenti di tre oggetti se serve. Quasi tutti lasciano almeno una cosa dove era partita, e solo le due rotazioni complete no.")}
       onAnswer={v=>{if(v)setAns(true)}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -8680,29 +8757,29 @@ function COMB_S9({next,dark}){
         background:dark?"rgba(96,48,192,0.1)":"rgba(96,48,192,0.11)",
         border:`1.5px solid ${pal.sage}`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.4rem"}}>{tr(<>
           Eleven slides, and still one idea.
-        </div>
+        </>, <>Undici slide, e ancora un'idea sola.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
-          <strong style={{color:pal.warmT}}>Multiply the stages, then correct for the distinctions you refused to
+          {tr(<><strong style={{color:pal.warmT}}>Multiply the stages, then correct for the distinctions you refused to
           make</strong>. Combinations divided by k!. Stars and bars divided out identical
           stars. Inclusion-exclusion subtracted the overlap. Derangements subtracted
           the shuffles that fixed something, then added back what got subtracted
           twice.
-        </div>
+        </>, <><strong style={{color:pal.warmT}}>Moltiplica le fasi, poi correggi per le distinzioni che ti sei rifiutato di fare</strong>. Le combinazioni dividevano per k!. Stelle e barre dividevano via le stelle identiche. L'inclusione-esclusione sottraeva la sovrapposizione. Le dismutazioni sottraevano i mescolamenti che fissavano qualcosa, poi risommavano quello che era stato sottratto due volte.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           {/* It named three of the five cards and then called them
               five. Either all five or none of them, and naming them is
-              worth more than the number. */}
+              worth more than the number. */}{tr(<>
           Tartaglia, Catalan, the birthday paradox, derangements and the three
           impossible numbers are not five more formulas to hold. They are what
           happens when you point that{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>one discipline</b>, every object
           counted exactly once, at a harder question.
-        </div>
+        </>, <>Tartaglia, Catalan, il paradosso del compleanno, le dismutazioni e i tre numeri impossibili non sono altre cinque formule da tenere. Sono quello che succede quando punti quell'<b style={{color:pal.sageT,fontWeight:800}}>unica disciplina</b>, ogni oggetto contato esattamente una volta, su una domanda più difficile.</>)}</div>
       </div>
-      <LevelBadge dark={dark} label="Tartaglia · Catalan numbers · birthday paradox · derangements → 1/e · count each object exactly once"/>
-      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
+      <LevelBadge dark={dark} label={tr("Tartaglia · Catalan numbers · birthday paradox · derangements → 1/e · count each object exactly once", "Tartaglia · numeri di Catalan · paradosso del compleanno · dismutazioni → 1/e · conta ogni oggetto esattamente una volta")}/>
+      <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>
     </motion.div>}
     </>}
   </>
@@ -8818,17 +8895,17 @@ export default function CombinatoricsModule({sent,mode,darkMode,onComplete,onGoT
   const later=useTimers()
   useEffect(()=>{ if(view==="landing"||view==="practice")return; onSlideChange?.(slide, slides.length) }, [slide, view])
   const MSGS=[
-    "Every number in this chapter answers one question: how many ways could this have gone?",
-    "Independent choices multiply. They never, ever add.",
-    "Factorials grow so fast it is almost rude.",
-    "Swap two people in line and you have genuinely made something different.",
-    "Combinations are permutations that stopped caring who is first.",
-    "One line in the rules decides whether the pool refills, and that line decides everything.",
-    "Stars and bars is just handing out identical candy.",
-    "Pick who is in, then decide their order. No new ideas here.",
-    "Count the shared region twice and you have cheated yourself.",
-    "Every binomial expansion is Tartaglia’s triangle in an algebra costume.",
-    "A triangle full of secrets, a paradox that fools everyone, and letters in the wrong envelopes.",
+    tr("Every number in this chapter answers one question: how many ways could this have gone?", "Ogni numero di questo capitolo risponde a una domanda: in quanti modi sarebbe potuta andare?"),
+    tr("Independent choices multiply. They never, ever add.", "Le scelte indipendenti si moltiplicano. Mai, mai si sommano."),
+    tr("Factorials grow so fast it is almost rude.", "I fattoriali crescono così in fretta che è quasi maleducato."),
+    tr("Swap two people in line and you have genuinely made something different.", "Scambia due persone in fila e hai fatto davvero qualcosa di diverso."),
+    tr("Combinations are permutations that stopped caring who is first.", "Le combinazioni sono disposizioni che hanno smesso di curarsi di chi è primo."),
+    tr("One line in the rules decides whether the pool refills, and that line decides everything.", "Una riga nelle regole decide se il gruppo si riempie di nuovo, e quella riga decide tutto."),
+    tr("Stars and bars is just handing out identical candy.", "Stelle e barre è solo distribuire caramelle identiche."),
+    tr("Pick who is in, then decide their order. No new ideas here.", "Scegli chi c'è, poi decidi il loro ordine. Qui non ci sono idee nuove."),
+    tr("Count the shared region twice and you have cheated yourself.", "Conta due volte la zona in comune e hai imbrogliato te stesso."),
+    tr("Every binomial expansion is Tartaglia’s triangle in an algebra costume.", "Ogni sviluppo binomiale è il triangolo di Tartaglia vestito da algebra."),
+    tr("A triangle full of secrets, a paradox that fools everyone, and letters in the wrong envelopes.", "Un triangolo pieno di segreti, un paradosso che inganna tutti, e lettere nelle buste sbagliate."),
   ]
   // THE ARRIVAL LINE IS FOR THE SLIDE YOU ARRIVED ON. This said MSGS[0]
   // whatever slide the chapter opened at, so a reader sent straight to
@@ -8888,18 +8965,18 @@ export default function CombinatoricsModule({sent,mode,darkMode,onComplete,onGoT
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>The mathematics of counting the uncountable.</>}
-        blurb={<>Ten books on a shelf. Ten. At one arrangement a second you would be there six
+        title={<>{tr(<>The mathematics of counting the uncountable.</>, <>La matematica del contare l'incontabile.</>)}</>}
+        blurb={<>{tr(<>Ten books on a shelf. Ten. At one arrangement a second you would be there six
         weeks, and <strong style={{color:pal.warmT}}>nobody has to line them up to know that</strong>. That is the whole
-        trade in here: counting what could never be written out, and being exactly right about it.</>}/>
+        trade in here: counting what could never be written out, and being exactly right about it.</>, <>Dieci libri su uno scaffale. Dieci. A una disposizione al secondo ci staresti sei settimane, e <strong style={{color:pal.warmT}}>nessuno deve metterli in fila per saperlo</strong>. È tutto lo scambio che c'è qui dentro: contare quello che non si potrebbe mai scrivere, e avere esattamente ragione.</>)}</>}/>
 
 
 <ChapterDoors n={11} dark={darkMode} pal={pal}
         /* Out of order: Tartaglia and the binomial come last in here, not
            before inclusion-exclusion, and stars and bars sits in the middle
            rather than at the end. */
-        learnDesc={"The multiplication principle first, and then what is built on it: permutations, combinations, stars and bars, counting one pile twice, inclusion-exclusion and the binomial theorem."}
-        practiceDesc={"Take as long as you want; nothing here is counting seconds."}
+        learnDesc={tr("The multiplication principle first, and then what is built on it: permutations, combinations, stars and bars, counting one pile twice, inclusion-exclusion and the binomial theorem.", "Prima il principio di moltiplicazione, e poi quello che ci si costruisce sopra: disposizioni, combinazioni, stelle e barre, contare un mucchio due volte, inclusione-esclusione e il teorema del binomio.")}
+        practiceDesc={tr("Take as long as you want; nothing here is counting seconds.", "Prenditi tutto il tempo che vuoi; qui niente conta i secondi.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -8930,8 +9007,8 @@ export default function CombinatoricsModule({sent,mode,darkMode,onComplete,onGoT
             textTransform:"uppercase",cursor:"pointer",minHeight:40,
             display:"flex",alignItems:"center",gap:"0.4rem",
             boxShadow:`0 2px 8px ${pal.warm}14`}}>
-          <span aria-hidden="true">←</span> Previous
-        </motion.button>
+          {tr(<><span aria-hidden="true">←</span> Previous
+        </>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>
         {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per

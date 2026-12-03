@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, useId, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import Path from "../SlidePath"
@@ -128,6 +129,21 @@ const CORRECT_LINES=[
   "That one. You asked when rather than where, which is the switch this chapter is for.",
   "Got it, and the same curve run at a different speed is still the same curve. You kept those apart.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT=[
+  markItalian("Sì. Hai seguito il punto, non la scia che si lascia dietro."),
+  markItalian("È t che sta guidando, e l'hai beccato a farlo."),
+  markItalian("Hai letto il moto direttamente da un'equazione, che è proprio lo scopo di questo capitolo."),
+  markItalian("Hai tenuto x(t) e y(t) separati nella tua testa. Questa è l'abilità."),
+  markItalian("Sì, e io ci ho messo un tempo imbarazzante a smettere di fissare la curva invece."),
+  markItalian("È così. La curva è solo la scia. La cosa è il punto."),
+  markItalian("Giusto. Il parametro era la variabile che mancava e tu l'hai rimessa dentro."),
+  markItalian("Niente in quel grafico ti diceva t. L'hai ricavato lo stesso."),
+  markItalian("Corretto. Un orologio, due coordinate, e la forma esce dalla coppia."),
+  markItalian("Sì. Una curva che nessuna singola equazione in x e y poteva descrivere, descritta lo stesso."),
+  markItalian("Quella. Hai chiesto quando invece di dove, che è proprio il cambio per cui esiste questo capitolo."),
+  markItalian("Preso, e la stessa curva percorsa a un'altra velocità è sempre la stessa curva. Hai tenuto le due cose separate."),
+]
 // Encouraging, never-scolding wrong-answer lines, shared by every MCQ and
 // NumQ in this module so a wrong pick always gets a real if brief human
 // reaction instead of one repeated static line.
@@ -150,6 +166,19 @@ const WRONG_LINES=[
   "Not it. Put t = 0 in and see where the point starts. That alone rules out most of these.",
   "Close. A picture cannot tell you direction of travel on its own, so check whether that is what is being asked for.",
   "No. Two different parametrisations can draw exactly the same picture, so say which one you are being asked about.",
+]
+// The same, in Italian.
+const WRONG_LINES_IT=[
+  markItalian("No. Segui x e y uno alla volta mentre t avanza."),
+  markItalian("Non è questa. Stai leggendo la forma, o stai seguendo il punto? Sono domande diverse e ne viene fatta solo una."),
+  markItalian("Non questa. Se si vuole la forma, togli prima t. Se si vuole il moto, no."),
+  markItalian("Quasi. Immagina il punto che scivola mentre t sale, poi torna qui."),
+  markItalian("No. Fissa prima una coordinata e l'altra smette di discutere."),
+  markItalian("No. t è la manopola che giri, non un posto sulla curva. Ogni errore in questo capitolo è una delle due cose letta come l'altra."),
+  markItalian("Non quella. Guarda di nuovo dove sta davvero t dentro x(t) e y(t)."),
+  markItalian("Non è questa. Metti t = 0 e guarda da dove parte il punto. Questo da solo esclude quasi tutte."),
+  markItalian("Quasi. Un disegno da solo non ti dice il verso di percorrenza, quindi controlla se è quello che ti viene chiesto."),
+  markItalian("No. Due parametrizzazioni diverse possono disegnare esattamente la stessa figura, quindi di' su quale ti viene chiesto."),
 ]
 // Every question carries a `bridge` written for THAT question, rather than a
 // generic tease rolled at random from a shared pool. A line that fits any
@@ -486,8 +515,9 @@ function KeyIdea({dark,col,eyebrow,formula,means,use,size="clamp(1.75rem,7.2vw,2
           }
         `}</style>
         <div className="pm-reach" style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark)}}>reach for it</span>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark)}}>reach for it</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark)}}>quando ti serve</span></>)}
           <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.68}}>{use}</div>
         </div></>}
       </div>
@@ -642,7 +672,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -685,7 +715,7 @@ function HintButton({hint,dark,accent, onOpen}){
           <motion.span animate={{rotate:[0,-14,12,-8,0]}}
             transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
             style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-          <span>Need a hint?</span>
+          {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
         </motion.button>
       ):(
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -705,8 +735,9 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             {/* The hint payload gets as much attention as the button that
                 opens it, and all three treatments work on hints that are
@@ -811,8 +842,18 @@ const CHALLENGE_FLAVOURS={
   prove:   {icon:"🧾",  label:"Prove it",                rule:"double"},
   last:    {icon:"🏁",  label:"Last one on this",        rule:"solid"},
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT={
+  work:    {icon:"🛠",  label:markItalian("Mettilo all'opera"),          rule:"solid"},
+  quick:   {icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted"},
+  trap:    {icon:"🪤",  label:markItalian("Occhio alla trappola"),           rule:"dashed"},
+  predict: {icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"},
+  listen:  {icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted"},
+  prove:   {icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double"},
+  last:    {icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"},
+}
 function ChallengeBanner({dark,col,topic,flavour="work"}){
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return<>
           {/* A FILLED BAR, NOT A LABEL AND A HAIRLINE.
           This sits at the moment the slide stops explaining and starts
@@ -894,9 +935,10 @@ function ExplainPanel({dark,children}){
   return<div className="mcq-explain" style={{marginTop:"0.9rem"}}>
     <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.12rem"}}>📐</span>
+      {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
     </div>
     <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
   </div>
@@ -930,9 +972,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -1093,14 +1135,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,
+function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,coachTip,
   flavour,bridge,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const col=accent||pal.sand
@@ -1130,7 +1172,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     <ChallengeBanner dark={dark} col={col} topic={topic} flavour={flavour}/>
     <QuestionCard dark={dark} col={col} answered={sel!==null} coachTip={coachTip}>{q}</QuestionCard>
     {hint&&<HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/>}
-    <PickRail dark={dark} label={sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}/>
+    <PickRail dark={dark} label={sel===null?tr(`Pick one of ${options.length}`, `Scegli una delle ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}/>
     {/* A grid, not a column: four short options become two rows instead of
         four screens of scrolling, and a long option still claims a full row
         on its own. Every letter carries its own hue, deliberately never the
@@ -1158,7 +1200,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             :{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok&&!tried.has(i)?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
           whileTap={!ok&&!tried.has(i)?{scale:0.975}:{}}
-          onClick={()=>{if(ok||tried.has(i))return;setSel(i);if(i===newCorrect){playSound("correct");setReaction(randomVariant(CORRECT_LINES,correctMsgRef));onAnswer(true)}else{playSound("wrong");setTried(prev=>new Set(prev).add(i));setReaction(randomVariant(WRONG_LINES,wrongMsgRef));onAnswer(false)}}}
+          onClick={()=>{if(ok||tried.has(i))return;setSel(i);if(i===newCorrect){playSound("correct");setReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef));onAnswer(true)}else{playSound("wrong");setTried(prev=>new Set(prev).add(i));setReaction(randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),wrongMsgRef));onAnswer(false)}}}
           style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",
             fontSize:"1.3rem",cursor:(ok||tried.has(i))?"default":"pointer",background:bg,color:TXT(txt, dark),fontWeight:fw,
             display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",fontFamily:"inherit",
@@ -1182,7 +1224,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That’s it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("That’s it.", "È quella."):tr("Not that one.", "Non quella."))} size={36} showBubble={true} autoSpeak dark={dark}/>
         {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
           back through the order before it can index a source-ordered list. */}
       {!ok && <WrongNote dark={dark}>
@@ -1203,7 +1245,7 @@ function NumQ(props){
   return <NumQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",accent,coachTip,
+function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic=tr("Put it to work", "Mettila al lavoro"),accent,coachTip,
   flavour,bridge,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
   const col=accent||pal.sand
@@ -1216,24 +1258,24 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
   const wrongMsgRef=sharedWrongRef||localWrongRef
   // Same as MCQ: the read sits inside the card and is silent, so nothing
   // holds it back for the length of the bridge.
-  function react(ok2){setReaction(ok2?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(WRONG_LINES,wrongMsgRef))}
+  function react(ok2){setReaction(ok2?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),wrongMsgRef))}
   async function check(){if(!val.trim()||res!==null)return;try{const ok2=checkNumeric(val,answer);setRes(ok2);react(ok2);onAnswer?.(ok2)}catch{setRes(false);react(false)}}
   return<Arena dark={dark} col={col}>
     <ChallengeBanner dark={dark} col={col} topic={topic} flavour={flavour}/>
     <QuestionCard dark={dark} col={col} answered={res!==null} coachTip={coachTip}>{q}</QuestionCard>
     {hint&&<HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/>}
-    <PickRail dark={dark} label={res===null?"Type your answer":res?"Solved":"Try again"}/>
+    <PickRail dark={dark} label={res===null?tr("Type your answer", "Scrivi la tua risposta"):res?tr("Solved", "Risolta"):tr("Try again", "Riprova")}/>
     <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
       transition={{delay:0.08,type:"spring",stiffness:290,damping:22}}
       style={{display:"flex",gap:"0.6rem"}}>
-      <input value={val} aria-label="Type your answer" onChange={e=>{setVal(e.target.value);if(res===false)setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}  placeholder="Type your answer"
+      <input value={val} aria-label={tr("Type your answer", "Scrivi la tua risposta")} onChange={e=>{setVal(e.target.value);if(res===false)setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}  placeholder={tr("Type your answer", "Scrivi la tua risposta")}
         className="kaus-cardx" style={{flex:"1 1 230px",minWidth:0,padding:"0.85rem 1.1rem",borderRadius:12,
           border:`2px solid ${res===true?pal.sage:res===false?"#A32D2D":`${col}55`}`,
           background:dark?"rgba(255,255,255,0.03)":"#fff",color:pal.ink,fontSize:"1.3rem",
           fontFamily:"'DM Mono',monospace",fontWeight:700,outline:"none"}}/>
       <motion.button whileHover={{y:-3,scale:1.03,boxShadow:`0 10px 24px ${col}3d`}} whileTap={{scale:0.975}} onClick={check}
         className="kaus-cardx" style={{background:whiteOn(col),border:"none",borderRadius:12,padding:"0.85rem 1.5rem",color:"#fff",
-          fontSize:"1.12rem",fontWeight:800,cursor:"pointer",fontFamily:"'DM Mono',monospace"}}>Check</motion.button>
+          fontSize:"1.12rem",fontWeight:800,cursor:"pointer",fontFamily:"'DM Mono',monospace"}}>{tr(<>Check</>, <>Verifica</>)}</motion.button>
     </motion.div>
     <AnimatePresence>
       {res!==null&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}
@@ -1242,7 +1284,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
           border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
           boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That’s it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={res?"correct":"wrong"} message={reaction||(res?tr("That’s it.", "È quella."):tr("Not that one.", "Non quella."))} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         <Takeaway dark={dark}>{takeaway}</Takeaway>
         <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
@@ -1291,7 +1333,7 @@ function OpRow({col,label,before,after,done,enabled,onClick,doneNote,dark}){
         <AnimatePresence mode="wait">
           <motion.div key={done?"after":"before"} initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}}
             transition={{duration:0.22}}
-            className={(()=>{const t=String(done?after:before);return /^locked:/.test(t)||t.length>22?undefined:"kaus-nowrap-wide"})()}
+            className={(()=>{const t=String(done?after:before);return /^(locked|bloccato):/.test(t)||t.length>22?undefined:"kaus-nowrap-wide"})()}
             style={{minWidth:0,flex:"1 1 100%",fontFamily:"'DM Mono',monospace",
               fontSize:"clamp(0.95rem, 4.2vw, 1.35rem)",fontWeight:800,
               color:done?TXT(col, dark):off?quietText(dark):TXT(pal.ink2, dark),lineHeight:1.35}}>
@@ -1312,7 +1354,7 @@ function OpRow({col,label,before,after,done,enabled,onClick,doneNote,dark}){
           background:enabled?whiteOn(col):dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.08)",
           color:TXT(enabled?"#fff":pal.ink2, dark),fontFamily:"'DM Mono',monospace",
           fontSize:"1.03rem",fontWeight:700,flexShrink:0}}>
-        {enabled?"Do it →":"locked"}
+        {enabled?tr("Do it →", "Fallo →"):tr("locked", "bloccato")}
       </motion.button>}
       {done&&<span style={{fontSize:"1.3rem",color:TXT(col, dark),flexShrink:0}}>✓</span>}
     </div>
@@ -1348,6 +1390,14 @@ const PAR_FRAMES=[
   {label:"CUE t",sub:"clock"},
   {label:"ROLLING",sub:"0→2π"},
   {label:"TEST",sub:"4 takes"},
+]
+// The same, in Italian.
+const PAR_FRAMES_IT=[
+  {label:markItalian("FERMO"),sub:"y = x²"},
+  {label:markItalian("CIAK 2"),sub:markItalian("circonferenza")},
+  {label:markItalian("ENTRA t"),sub:markItalian("orologio")},
+  {label:markItalian("MOTORE"),sub:"0→2π"},
+  {label:markItalian("PROVA"),sub:markItalian("4 ciak")},
 ]
 function ParSprockets({dark}){
   const dot=i=><span key={i} style={{width:5,height:5,borderRadius:"50%",
@@ -1450,7 +1500,7 @@ function Par_S1({next,dark}){
   // separately they disagreed through the whole edge band, where the badge
   // said "one y" and the label said the line missed the circle entirely.
   const scanState=absX<0.995?"two":absX<=1.005?"edge":"none"
-  const scanVerdict=scanState==="two"?"two y here ✗":scanState==="edge"?"edge: one y":"no y here"
+  const scanVerdict=scanState==="two"?tr("two y here ✗", "due y qui ✗"):scanState==="edge"?tr("edge: one y", "bordo: una y"):tr("no y here", "nessuna y qui")
 
   // Parabola
   // In SVG a bigger y sits LOWER on screen, so the apex has to come from
@@ -1513,7 +1563,7 @@ function Par_S1({next,dark}){
 
   return <>
     <CoachTakeover {...pi.takeoverProps}/>
-  <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"Every function you’ve drawn so far is a still photo; this one is a whole reel."}]}/>
+  <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:tr("Every function you’ve drawn so far is a still photo; this one is a whole reel.", "Ogni funzione che hai disegnato finora è una foto ferma; questa è un'intera pellicola.")}]}/>
 
   {/* ── Filmstrip header: topic + a persistent 5-frame reel tracking progress ── */}
   <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} style={{marginBottom:"0.9rem"}}>
@@ -1523,20 +1573,20 @@ function Par_S1({next,dark}){
           decoration that had been left behind rather than a signal, and a
           title bar is the one place in this project where a character that
           means nothing is most expensive. */}
-      <SlideEyebrow dark={dark} color={pal.warm} size="0.91rem" track="0.15em" gap="0">Parametric Equations</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm} size="0.91rem" track="0.15em" gap="0">{tr(<>Parametric Equations</>, <>Equazioni parametriche</>)}</SlideEyebrow>
       {/* The frame counter is meant to be the quietest thing on the slide,
           and ink2 at 0.7 of itself read 3.94:1. mutedText is the project's
           own answer for quiet-but-readable, at full strength. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:mutedText(dark),
         whiteSpace:"nowrap",flexShrink:0,marginLeft:"0.6rem"}}>
-        FRAME {step+1} / {PAR_FRAMES.length}
+        FRAME {step+1} / {tr(PAR_FRAMES, PAR_FRAMES_IT).length}
       </div>
     </div>
     <div style={{borderRadius:12,padding:"0.5rem 0.6rem 0.35rem",
       background:dark?"#0c0a08":"#f4efe6",border:`1px solid ${pal.bdr}`}}>
       <ParSprockets dark={dark}/>
       <div className="kaus-strip" style={{display:"flex",gap:"0.3rem"}}>
-        {PAR_FRAMES.map((f,i)=>{
+        {tr(PAR_FRAMES, PAR_FRAMES_IT).map((f,i)=>{
           const active=i===step, done=i<step
           // flex:1 with no min-width let each cell refuse to go below its
           // longest word, so the five together pushed the page 35px wide on a
@@ -1576,21 +1626,21 @@ function Par_S1({next,dark}){
     {/* Headline */}
     <div style={{marginBottom:"1.1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>{tr(<>
         Every function you’ve ever written describes a{" "}
         <em style={{color:pal.ink2}}>shape</em>.
         Parametric equations describe a{" "}
         <strong style={{color:pal.warmT}}>journey</strong>.
-      </div>
+      </>, <>Ogni funzione che hai mai scritto descrive una <em style={{color:pal.ink2}}>forma</em>. Le equazioni parametriche descrivono un <strong style={{color:pal.warmT}}>viaggio</strong>.</>)}</div>
       {/* A lead line and two cards, one idea each: the rule y = x² fixes, and
           the moving things that follow time instead. One paragraph here would
           carry four beats at once. */}
       <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {[
           {col:pal.ink2,tag:"y = x²",
-           text:"Fixes a rule: one horizontal position, exactly one height. Perfect for a curve that just sits there and never goes anywhere."},
-          {col:pal.warm,tag:"a planet, a robot arm, a loop",
-           text:<>These follow <strong style={{color:pal.warmT}}>time</strong>, not a static rule. Where they are at each moment is the point, and that is what parametric equations record, one frame at a time.</>},
+           text:tr("Fixes a rule: one horizontal position, exactly one height. Perfect for a curve that just sits there and never goes anywhere.", "Fissa una regola: una posizione orizzontale, esattamente un'altezza. Perfetta per una curva che sta lì e non va da nessuna parte.")},
+          {col:pal.warm,tag:tr("a planet, a robot arm, a loop", "un pianeta, un braccio robotico, un anello"),
+           text:<>{tr(<>These follow <strong style={{color:pal.warmT}}>time</strong>, not a static rule. Where they are at each moment is the point, and that is what parametric equations record, one frame at a time.</>, <>Questi seguono il <strong style={{color:pal.warmT}}>tempo</strong>, non una regola fissa. Dove si trovano in ogni momento è il punto, ed è quello che registrano le equazioni parametriche, un fotogramma alla volta.</>)}</>},
         ].map(({col,tag,text},i)=>(
           <div key={i} style={{borderLeft:`4px solid ${col}`,paddingLeft:"0.95rem",
             padding:"0.55rem 0.9rem 0.55rem 0.95rem",borderRadius:"0 10px 10px 0",
@@ -1610,7 +1660,7 @@ function Par_S1({next,dark}){
       style={{...card(pal.warm),marginBottom:"0.9rem"}}>
       <div style={{background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
         padding:"0.7rem 1.1rem",borderBottom:`1px solid ${pal.warm}25`}}>
-        {slate(pal.warm,"The shift")}
+        {slate(pal.warm,tr("The shift", "Il cambio"))}
       </div>
       <div style={{padding:"0.75rem 1.1rem",
         background:dark?"rgba(0,0,0,0.1)":"rgba(255,255,255,0.95)"}}>
@@ -1632,8 +1682,8 @@ function Par_S1({next,dark}){
         `}</style>
         {[
           {old:"y = f(x)",  nw:"x(t) = f(t)   y(t) = g(t)", col:pal.warm},
-          {old:"one equation → one curve", nw:"two equations, one parameter t", col:pal.sage},
-          {old:"position depends on position", nw:"position depends on time (or angle, or…)", col:"#7050d0"},
+          {old:tr("one equation → one curve", "un'equazione → una curva"), nw:tr("two equations, one parameter t", "due equazioni, un parametro t"), col:pal.sage},
+          {old:tr("position depends on position", "la posizione dipende dalla posizione"), nw:tr("position depends on time (or angle, or…)", "la posizione dipende dal tempo (o da un angolo, o…)"), col:"#7050d0"},
         ].map(({old,nw,col},i)=>(
           <div key={i} className="pm-swap" style={{
             paddingBottom:i<2?"0.55rem":"0",
@@ -1676,9 +1726,9 @@ function Par_S1({next,dark}){
         onClick={()=>goStep(1)}
         style={{width:"100%",padding:"0.88rem",background:pal.warmF,border:"none",
           borderRadius:12,color:"#fff",fontFamily:"'Fraunces',serif",
-          fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
+          fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>{tr(<>
         Frame 2: the retake →
-      </motion.button>
+      </>, <>Fotogramma 2: il secondo ciak →</>)}</motion.button>
     )}
   </motion.div>
 
@@ -1687,8 +1737,8 @@ function Par_S1({next,dark}){
     initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
     style={{marginBottom:"1rem"}}>
 
-    {slate(pal.warm,"Two takes, one scanning line")}
-    <DoPill dark={dark} col="#c03030">Drag the line across the circle</DoPill>
+    {slate(pal.warm,tr("Two takes, one scanning line", "Due ciak, una linea che scorre"))}
+    <DoPill dark={dark} col="#c03030">{tr(<>Drag the line across the circle</>, <>Trascina la linea attraverso la circonferenza</>)}</DoPill>
 
     {/* Two SVGs side by side, framed like two takes on a contact sheet.
         1fr 1fr NEVER COLLAPSES, and on a phone that gave each take 151px.
@@ -1718,15 +1768,15 @@ function Par_S1({next,dark}){
               frame says one x gives one y. What the drawing adds is the
               shape that makes that true, and it is the half of the pair the
               card opposite is being compared against. */}
-          <svg role="img" aria-label="A bowl-shaped curve on a plain frame, falling to a lowest point and rising again. Any upright line drawn across it would touch it in one place only."
+          <svg role="img" aria-label={tr("A bowl-shaped curve on a plain frame, falling to a lowest point and rising again. Any upright line drawn across it would touch it in one place only.", "Una curva a forma di scodella su un riquadro semplice, che scende fino a un punto più basso e risale. Qualunque linea verticale tracciata attraverso la toccherebbe in un punto solo.")}
             viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             <line x1={cx} y1={8} x2={cx} y2={H-8} stroke={dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)"} strokeWidth={1}/>
             <line x1={8} y1={H-22} x2={W-8} y2={H-22} stroke={dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)"} strokeWidth={1}/>
             <polyline points={parPts} fill="none" stroke={pal.sage} strokeWidth={3} opacity={0.9}/>
             <text x={cx} y={H-5} fontSize={12} fontFamily="DM Mono"
-              fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight={700} opacity={0.8}>
+              fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight={700} opacity={0.8}>{tr(<>
               one x → one y · always
-            </text>
+            </>, <>una x → una y · sempre</>)}</text>
           </svg>
         </div>
       </div>
@@ -1746,10 +1796,10 @@ function Par_S1({next,dark}){
           onPointerDown={scanDown} onPointerMove={scanMove}
           onPointerUp={scanUp} onPointerCancel={scanUp}
           role="slider" tabIndex={0}
-          aria-label="Where the upright scanning line sits across the circle"
+          aria-label={tr("Where the upright scanning line sits across the circle", "Dove sta la linea verticale che scorre attraverso la circonferenza")}
           aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={Math.round(scanX*100)}
-          aria-valuetext={scanState==="two"?"cutting the circle in two places":scanState==="edge"?"grazing the rim at one point":"past the edge of the circle, meeting it nowhere"}
+          aria-valuetext={scanState==="two"?tr("cutting the circle in two places", "che taglia la circonferenza in due punti"):scanState==="edge"?tr("grazing the rim at one point", "che sfiora il bordo in un punto"):tr("past the edge of the circle, meeting it nowhere", "oltre il bordo della circonferenza, senza incontrarla da nessuna parte")}
           onKeyDown={e=>{
             const d=e.key==="ArrowLeft"?-0.04:e.key==="ArrowRight"?0.04:0
             if(!d)return
@@ -1761,7 +1811,7 @@ function Par_S1({next,dark}){
               else: a vertical scan line that keeps meeting the circle in
               two places at once, with both heights printed as it goes. One
               x, two y values, which is exactly what a function may not do. */}
-          <svg role="img" aria-label={`A circle on a numbered frame, with an upright dashed line sweeping across it. ${scanState==="two"?`Right now the line is cutting the circle in two places at once, one above the other, and both heights are printed beside it: ${say(Number(yCartTop))} and ${say(Number(yCartBot))}.`:scanState==="edge"?"Right now the line is grazing the rim, where it meets the circle at exactly one point.":"Right now the line is out past the edge of the circle and meets it nowhere."}`}
+          <svg role="img" aria-label={tr(`A circle on a numbered frame, with an upright dashed line sweeping across it. ${scanState==="two"?`Right now the line is cutting the circle in two places at once, one above the other, and both heights are printed beside it: ${say(Number(yCartTop))} and ${say(Number(yCartBot))}.`:scanState==="edge"?"Right now the line is grazing the rim, where it meets the circle at exactly one point.":"Right now the line is out past the edge of the circle and meets it nowhere."}`, `Una circonferenza su un riquadro numerato, con una linea verticale tratteggiata che la attraversa. ${scanState==="two"?`In questo momento la linea taglia la circonferenza in due punti insieme, uno sopra l'altro, ed entrambe le altezze sono stampate accanto: ${say(Number(yCartTop))} e ${say(Number(yCartBot))}.`:scanState==="edge"?"In questo momento la linea sfiora il bordo, dove incontra la circonferenza in esattamente un punto.":"In questo momento la linea è oltre il bordo della circonferenza e non la incontra da nessuna parte."}`)}
             viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             <Axes ox={cx} oy={cy} W={W} H={H} sx={R} sy={R} dark={dark} part="lines"/>
             <circle cx={cx} cy={cy} r={R} fill="none" stroke="#c03030" strokeWidth={2.5} opacity={0.7}/>
@@ -1812,12 +1862,12 @@ function Par_S1({next,dark}){
 
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
       color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem",
-      paddingLeft:"0.5rem",borderLeft:`3px solid rgba(192,48,48,0.4)`}}>
+      paddingLeft:"0.5rem",borderLeft:`3px solid rgba(192,48,48,0.4)`}}>{tr(<>
       Inside the circle the scan line finds <strong style={{color:TXT("#c03030", dark)}}>two</strong> heights,
       on the rim exactly one, outside it none at all. A function is allowed at most one everywhere,
       and take 2 breaks that across its whole middle. Circles, spirals and orbits all
       need something y = f(x) hasn’t got:
-      <strong style={{color:pal.warmT}}> a third variable.</strong>
+      <strong style={{color:pal.warmT}}> a third variable.</strong></>, <>Dentro la circonferenza la linea trova <strong style={{color:TXT("#c03030", dark)}}>due</strong> altezze, sul bordo esattamente una, fuori nessuna. Una funzione può averne al massimo una ovunque, e il ciak 2 rompe questa regola per tutta la sua parte centrale. Circonferenze, spirali e orbite hanno bisogno di qualcosa che y = f(x) non ha:<strong style={{color:pal.warmT}}> una terza variabile.</strong></>)}
     </div>
 
     {/* Three things y=f(x) can’t do: a 3-frame storyboard, not a card row */}
@@ -1828,11 +1878,11 @@ function Par_S1({next,dark}){
           for precisely the reason the circle just failed it, only with four
           heights instead of two. The orbit stays because its reason is a
           different one: its position answers to when, not to where. */}
-      {slate(pal.ink2,"And one that fails for another reason entirely")}
+      {slate(pal.ink2,tr("And one that fails for another reason entirely", "E una che fallisce per un motivo del tutto diverso"))}
       <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
         {[
           {col:pal.sage,sym:"⟳",
-           text:"An orbit: a planet’s position depends on when it is, not just where x is."},
+           text:tr("An orbit: a planet’s position depends on when it is, not just where x is.", "Un'orbita: la posizione di un pianeta dipende da quando è, non solo da dove sta x.")},
         ].map(({col,sym,text},i)=>(
           <div key={i} style={{display:"flex",gap:"0.65rem",alignItems:"flex-start",
             padding:"0.55rem 0.85rem",borderRadius:12,
@@ -1853,9 +1903,9 @@ function Par_S1({next,dark}){
       onClick={()=>{setScanning(false);goStep(2)}}
       style={{width:"100%",padding:"0.85rem",background:"#7050d0",border:"none",
         borderRadius:12,color:"#fff",fontFamily:"'Fraunces',serif",
-        fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
+        fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>{tr(<>
       Frame 3: t enters →
-    </motion.button>
+    </>, <>Fotogramma 3: entra t →</>)}</motion.button>
   </motion.div>}
 
   {/* ── FRAME 3: t, the clock that drives every frame ───────────────────────── */}
@@ -1863,7 +1913,7 @@ function Par_S1({next,dark}){
     initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
     style={{marginBottom:"1rem"}}>
 
-    {slate("#7050d0","t enters, off to the side")}
+    {slate("#7050d0",tr("t enters, off to the side", "Entra t, di lato"))}
 
     <div style={{...card("#7050d0"),marginBottom:"0.8rem"}}>
       <div style={{background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.11)",
@@ -1873,26 +1923,26 @@ function Par_S1({next,dark}){
             four-beat paragraph. */}
         <div style={{textAlign:"center",marginBottom:"0.6rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-            color:pal.ink,lineHeight:1.15,letterSpacing:"-0.02em"}}>
+            color:pal.ink,lineHeight:1.15,letterSpacing:"-0.02em"}}>{tr(<>
             x and y answer to <span style={{color:TXT("#7050d0", dark)}}>t</span>, and to nothing else.
-          </div>
+          </>, <>x e y rispondono a <span style={{color:TXT("#7050d0", dark)}}>t</span>, e a nient'altro.</>)}</div>
         </div>
         {/* THE WORD THE CHAPTER IS NAMED AFTER WAS NEVER DEFINED. “t is the
             hidden clock” is a metaphor, and the chip below simply labels t
             “parameter”, so a reader finishes the slide with an image and no
             meaning, and slide 8 then insists t is often not time at all. */}
         <div style={{marginBottom:"0.6rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.72}}>
+          color:pal.ink,lineHeight:1.72}}>{tr(<>
           A <b style={{color:pal.warmT}}>parameter</b> is a single number you are free to turn,
           like one dial, and both coordinates answer to it. That is all the word means, and it is
           why the chapter is called parametric: the curve is described by what the dial does,
           not by a relation between x and y.
-        </div>
+        </>, <>Un <b style={{color:pal.warmT}}>parametro</b> è un solo numero che sei libero di girare, come una manopola, e a cui rispondono entrambe le coordinate. Non vuol dire altro, ed è per questo che il capitolo si chiama parametrico: la curva è descritta da che cosa fa la manopola, non da una relazione tra x e y.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
           {[
-            {n:"①",text:<>t is fully independent: a clock behind every frame, an angle, a counter. It doesn’t care about x or y, it just <em>runs</em>.</>},
-            {n:"②",text:"As it runs it tells x where to go and y where to go, at the same time and separately."},
-            {n:"③",text:<><strong style={{color:TXT("#7050d0", dark)}}>One value of t gives exactly one point (x, y)</strong>. One frame, one position, no ambiguity.</>},
+            {n:"①",text:<>{tr(<>t is fully independent: a clock behind every frame, an angle, a counter. It doesn’t care about x or y, it just <em>runs</em>.</>, <>t è del tutto indipendente: un orologio dietro ogni fotogramma, un angolo, un contatore. Non gli importa di x o di y, semplicemente <em>scorre</em>.</>)}</>},
+            {n:"②",text:tr("As it runs it tells x where to go and y where to go, at the same time and separately.", "Mentre scorre dice a x dove andare e a y dove andare, nello stesso momento e separatamente.")},
+            {n:"③",text:<>{tr(<><strong style={{color:TXT("#7050d0", dark)}}>One value of t gives exactly one point (x, y)</strong>. One frame, one position, no ambiguity.</>, <><strong style={{color:TXT("#7050d0", dark)}}>Un valore di t dà esattamente un punto (x, y)</strong>. Un fotogramma, una posizione, nessuna ambiguità.</>)}</>},
           ].map(({n,text},i)=>(
             <div key={i} style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -1913,19 +1963,19 @@ function Par_S1({next,dark}){
             border:`2px solid ${pal.warm}`,textAlign:"center",minWidth:64}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.warmT,marginBottom:"0.1rem",
-              textTransform:"uppercase",letterSpacing:"0.1em"}}>parameter</div>
+              textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>parameter</>, <>parametro</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
               color:pal.warmT,fontWeight:700,lineHeight:1}}>t</div>
           </div>
           <div style={{textAlign:"center"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-              color:TXT("#7050d0", dark),fontWeight:700,marginBottom:"0.1rem"}}>drives</div>
+              color:TXT("#7050d0", dark),fontWeight:700,marginBottom:"0.1rem"}}>{tr(<>drives</>, <>guida</>)}</div>
             <div style={{fontSize:"1.5rem",color:TXT("#7050d0", dark),lineHeight:1}}>→</div>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
             {[
-              {col:pal.warm, label:"x(t)", desc:"horizontal position"},
-              {col:"#7050d0",label:"y(t)", desc:"vertical position"},
+              {col:pal.warm, label:"x(t)", desc:tr("horizontal position", "posizione orizzontale")},
+              {col:"#7050d0",label:"y(t)", desc:tr("vertical position", "posizione verticale")},
             ].map(({col,label,desc})=>(
               <div key={label} style={{display:"flex",gap:"0.65rem",alignItems:"center",
                 padding:"0.38rem 0.9rem",borderRadius:9,
@@ -1947,9 +1997,9 @@ function Par_S1({next,dark}){
       onClick={()=>goStep(3)}
       style={{width:"100%",padding:"0.85rem",background:pal.sageF,border:"none",
         borderRadius:12,color:"#fff",fontFamily:"'Fraunces',serif",
-        fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
+        fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>{tr(<>
       Frame 4: roll the take t couldn’t cut →
-    </motion.button>
+    </>, <>Fotogramma 4: gira il ciak che t non poteva tagliare →</>)}</motion.button>
   </motion.div>}
 
   {/* ── FRAME 4: t rolling, frame by frame, around the circle ───────────────── */}
@@ -1957,7 +2007,7 @@ function Par_S1({next,dark}){
     initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
     style={{marginBottom:"1rem"}}>
 
-    {slate(pal.sage,"Rolling: t draws what take 2 couldn’t")}
+    {slate(pal.sage,tr("Rolling: t draws what take 2 couldn’t", "Si gira: t disegna quello che il ciak 2 non poteva"))}
 
     <div style={{...card(pal.sage),marginBottom:"0.8rem"}}>
       <div style={{background:dark
@@ -1967,21 +2017,21 @@ function Par_S1({next,dark}){
         display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            color:"rgba(255,255,255,0.55)",marginBottom:"0.1rem"}}>
+            color:"rgba(255,255,255,0.55)",marginBottom:"0.1rem"}}>{tr(<>
             the same circle as x²+y²=1, without breaking
-          </div>
+          </>, <>la stessa circonferenza di x²+y²=1, senza rompersi</>)}</div>
           {/* This is the first parametrisation the module writes down and the
               answer to the take that had to be cut, so it is at hero size
               rather than header-strip size. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
-            color:"#fff",fontWeight:800,lineHeight:1.25,letterSpacing:"-0.01em"}}>
+            color:"#fff",fontWeight:800,lineHeight:1.25,letterSpacing:"-0.01em"}}>{tr(<>
             x(t) = cos(t) &nbsp;&nbsp; y(t) = sin(t)
-          </div>
+          </>, <>x(t) = cos(t)    y(t) = sin(t)</>)}</div>
         </div>
         <div style={{textAlign:"center",padding:"0.28rem 0.65rem",
           borderRadius:6,background:"rgba(255,255,255,0.1)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            color:"rgba(255,255,255,0.55)",marginBottom:"0.05rem"}}>frame t</div>
+            color:"rgba(255,255,255,0.55)",marginBottom:"0.05rem"}}>{tr(<>frame t</>, <>fotogramma t</>)}</div>
           <motion.div key={circT.toFixed(1)} initial={{scale:1.18}} animate={{scale:1}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
               color:"#fff",fontWeight:800}}>{circT.toFixed(2)}</motion.div>
@@ -1993,7 +2043,7 @@ function Par_S1({next,dark}){
             how much of the circle has actually been drawn, which is the
             answer to the question the slide is asking, whether a circle
             can be traced by one moving parameter. */}
-        <svg role="img" aria-label={`A circle on a numbered frame, drawn faintly as a whole, with the stretch traced so far picked out solid. At t equals ${circT.toFixed(2)} the pen has covered ${Math.round(Math.min(1,circT/(Math.PI*2))*100)} per cent of the way round, starting from the right-hand side and going anticlockwise.`}
+        <svg role="img" aria-label={tr(`A circle on a numbered frame, drawn faintly as a whole, with the stretch traced so far picked out solid. At t equals ${circT.toFixed(2)} the pen has covered ${Math.round(Math.min(1,circT/(Math.PI*2))*100)} per cent of the way round, starting from the right-hand side and going anticlockwise.`, `Una circonferenza su un riquadro numerato, disegnata tenue per intero, con il tratto percorso finora evidenziato pieno. Con t uguale a ${circT.toFixed(2)} la penna ha coperto il ${Math.round(Math.min(1,circT/(Math.PI*2))*100)} per cento del giro, partendo dal lato destro e andando in senso antiorario.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <Axes ox={cx} oy={cy} W={W} H={H} sx={R} sy={R} dark={dark} part="lines"/>
           <polyline points={circlePts} fill="none" stroke={pal.sage} strokeWidth={1.5} opacity={0.13}/>
@@ -2039,9 +2089,9 @@ function Par_S1({next,dark}){
           {circDone&&<>
             <polyline points={circlePts} fill="none" stroke={pal.sage} strokeWidth={3.5} opacity={0.92}/>
             <text x={cx} y={H-7} fontSize={12} fontFamily="DM Mono"
-              fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight={700}>
+              fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight={700}>{tr(<>
               ✓ t: 0 → 2π · full circle · no splitting
-            </text>
+            </>, <>✓ t: 0 → 2π · circonferenza intera · nessuna spaccatura</>)}</text>
           </>}
           {/* The numbers go on last: an SVG has no z-index, so drawn
               where the axes are they end up under the curve. */}
@@ -2052,8 +2102,8 @@ function Par_S1({next,dark}){
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",
         borderTop:`1px solid ${pal.sage}22`}}>
         {[
-          {col:pal.warm,label:"x = cos(t)",val:circT>0?cxVal:"·"},
-          {col:"#7050d0",label:"y = sin(t)",val:circT>0?cyVal:"·"},
+          {col:pal.warm,label:tr("x = cos(t)", "x = cos(t)"),val:circT>0?cxVal:"·"},
+          {col:"#7050d0",label:tr("y = sin(t)", "y = sin(t)"),val:circT>0?cyVal:"·"},
         ].map(({col,label,val})=>(
           <div key={label} style={{padding:"0.48rem 0.9rem",textAlign:"center",
             background:dark?`${col}10`:`${col}07`,
@@ -2082,21 +2132,21 @@ function Par_S1({next,dark}){
               background:circPlaying?"rgba(128,128,128,0.18)":pal.sageF,
               color:TXT(circPlaying?pal.ink2:"#fff", dark),
               fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,flexShrink:0}}>
-            {circPlaying?"…":circDone?"↺ replay reel":"▶ roll film"}
+            {circPlaying?"…":circDone?tr("↺ replay reel", "↺ rivedi la pellicola"):tr("▶ roll film", "▶ motore, azione")}
           </motion.button>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink2,lineHeight:1.5}}>
-            {!circPlaying&&!circDone&&"Any frame, any order."}
+            {!circPlaying&&!circDone&&tr("Any frame, any order.", "Qualunque fotogramma, in qualunque ordine.")}
             {circPlaying&&neg(`t=${circT.toFixed(2)} → (${cxVal}, ${cyVal})`)}
-            {circDone&&"One t, one point. Every time."}
+            {circDone&&tr("One t, one point. Every time.", "Un t, un punto. Ogni volta.")}
           </div>
         </div>
         <TScrub dark={dark} value={circT} min={0} max={Math.PI*2} step={0.01} accent={pal.sage} pulse
-          ariaLabel="the parameter t" valueText={`t = ${circT.toFixed(2)}`}
+          ariaLabel={tr("the parameter t", "il parametro t")} valueText={`t = ${circT.toFixed(2)}`}
           onDragStart={()=>{setCircPlaying(false)}}
           onChange={v=>{setCircT(v);setCircDone(v>=Math.PI*2-0.005)}}/>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"0.3rem"}}>
-          <DoPill dark={dark} col={pal.sage}>Drag t</DoPill>
+          <DoPill dark={dark} col={pal.sage}>{tr(<>Drag t</>, <>Trascina t</>)}</DoPill>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sageT,
             background:dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.1)",padding:"0.2rem 0.7rem",borderRadius:6}}>t = {circT.toFixed(2)}</span>
         </div>
@@ -2108,9 +2158,9 @@ function Par_S1({next,dark}){
       onClick={()=>goStep(4)}
       style={{width:"100%",padding:"0.85rem",background:pal.sandF,border:"none",
         borderRadius:12,color:"#fff",fontFamily:"'Fraunces',serif",
-        fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
+        fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>{tr(<>
       Frame 5: the one test that decides it →
-    </motion.button>
+    </>, <>Fotogramma 5: l'unica prova che decide →</>)}</motion.button>
   </motion.div>}
 
   {/* ── FRAME 5: the test the four frames above have earned ──────────────── */}
@@ -2124,25 +2174,25 @@ function Par_S1({next,dark}){
     initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}
     style={{marginBottom:"1rem"}}>
 
-    {slate(pal.sand,"The test: three shapes and one journey")}
+    {slate(pal.sand,tr("The test: three shapes and one journey", "La prova: tre forme e un viaggio"))}
 
     {/* The prompt states the ONE test the five frames above establish,
         whether a third variable drives both coordinates, as its own
         emphasised line, so the question names the criterion it is actually
         testing instead of leaving the options to carry all the weight. */}
     <MCQ dark={dark}
-      topic="Spotting the third variable"
+      topic={tr("Spotting the third variable", "Riconoscere la terza variabile")}
       /* trap: one distractor draws the identical circle to the winner and is
          still not parametric, which is the whole point. */
       flavour="trap"
-      coachTip="Two completely different plans can draw the same curve. Read what each line does with its letters, not what it would look like."
+      coachTip={tr("Two completely different plans can draw the same curve. Read what each line does with its letters, not what it would look like.", "Due piani del tutto diversi possono disegnare la stessa curva. Leggi che cosa fa ogni riga con le sue lettere, non come apparirebbe.")}
       q={<>
-        <div style={{fontSize:"1.4rem",fontWeight:600,color:pal.ink,lineHeight:1.55,marginBottom:"0.45rem"}}>
+        <div style={{fontSize:"1.4rem",fontWeight:600,color:pal.ink,lineHeight:1.55,marginBottom:"0.45rem"}}>{tr(<>
           One of these is a journey. Three are shapes.
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.6}}>
+        </>, <>Una di queste è un viaggio. Tre sono forme.</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.6}}>{tr(<>
           Which one has a <b style={{color:pal.warmT}}>third variable driving both coordinates</b>?
-        </div>
+        </>, <>Quale ha una <b style={{color:pal.warmT}}>terza variabile che guida entrambe le coordinate</b>?</>)}</div>
       </>}
       /* Option balance: every option describes its own form, the correct one
          included. An annotation restating the criterion the prompt asks for
@@ -2150,52 +2200,52 @@ function Par_S1({next,dark}){
          reader still has to notice that the letter doing the driving is a
          third one. */
       options={[
-        "x = t², y = t⁴ : two equations",
-        "y = x⁴ : height as a function of position",
-        "x² − y = 0 : shape defined implicitly",
-        "y = √x : a function with a restricted domain",
+        tr("x = t², y = t⁴ : two equations", "x = t², y = t⁴ : due equazioni"),
+        tr("y = x⁴ : height as a function of position", "y = x⁴ : altezza in funzione della posizione"),
+        tr("x² − y = 0 : shape defined implicitly", "x² − y = 0 : forma definita in modo implicito"),
+        tr("y = √x : a function with a restricted domain", "y = √x : una funzione con un dominio ristretto"),
       ]}
       wrongNotes={[
         null,
-        "Height read off position: one variable driving another, with no third one anywhere. That is a shape, not a journey.",
-        "Implicit means the two coordinates are tied straight to each other, and nothing outside the pair is doing the driving.",
-        "A restricted domain limits which x are allowed, and it is still a rule from x to y. No clock is involved.",
+        tr("Height read off position: one variable driving another, with no third one anywhere. That is a shape, not a journey.", "Altezza letta dalla posizione: una variabile che ne guida un'altra, senza una terza da nessuna parte. È una forma, non un viaggio."),
+        tr("Implicit means the two coordinates are tied straight to each other, and nothing outside the pair is doing the driving.", "Implicita vuol dire che le due coordinate sono legate direttamente l'una all'altra, e niente fuori dalla coppia sta guidando."),
+        tr("A restricted domain limits which x are allowed, and it is still a rule from x to y. No clock is involved.", "Un dominio ristretto limita quali x sono ammesse, ed è comunque una regola da x a y. Non c'è nessun orologio coinvolto."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.sand} items={[
-          { term:"x = t², y = t⁴", read:"brings in a third letter, and t is neither x nor y, yet it tells both of them where to go. That is the only thing being tested." },
-          { term:"The other three", read:"tie x and y to each other, with no letter left over to play the clock." },
+          { term:"x = t², y = t⁴", read:tr("brings in a third letter, and t is neither x nor y, yet it tells both of them where to go. That is the only thing being tested.", "introduce una terza lettera, e t non è né x né y, eppure dice a entrambe dove andare. È l'unica cosa che si sta mettendo alla prova.") },
+          { term:tr("The other three", "Le altre tre"), read:tr("tie x and y to each other, with no letter left over to play the clock.", "legano x e y tra loro, senza nessuna lettera avanzata a fare da orologio.") },
         ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Why the picture cannot decide it">
+        <ExNote dark={dark} accent={pal.sand} label={tr("Why the picture cannot decide it", "Perché il disegno non può deciderlo")}>
           <ExBeats dark={dark} accent={pal.sand} beats={[
-            {k:"Same picture, different plan", read:<>The winner draws <strong>y = x²</strong>,
+            {k:tr("Same picture, different plan", "Stesso disegno, piano diverso"), read:<>{tr(<>The winner draws <strong>y = x²</strong>,
               since y = t⁴ = (t²)² = x², which is the very curve the first frame used as its
-              example of something NOT parametric.</>},
-            {k:"So the test is the form", read:<>It is the form of the equations that decides,
-              never the drawing they end up making.</>},
-            {k:"And a domain comes with it", read:<>It also draws only the right-hand half,
+              example of something NOT parametric.</>, <>La vincente disegna <strong>y = x²</strong>, dato che y = t⁴ = (t²)² = x², che è proprio la curva che il primo fotogramma usava come esempio di qualcosa che NON è parametrico.</>)}</>},
+            {k:tr("So the test is the form", "Quindi la prova è la forma scritta"), read:<>{tr(<>It is the form of the equations that decides,
+              never the drawing they end up making.</>, <>È la forma delle equazioni a decidere, mai il disegno che finiscono per fare.</>)}</>},
+            {k:tr("And a domain comes with it", "E con lei arriva un dominio"), read:<>{tr(<>It also draws only the right-hand half,
               because t² is never negative: a parametrisation carries a domain as well as a
-              shape.</>},
+              shape.</>, <>Disegna anche solo la metà destra, perché t² non è mai negativo: una parametrizzazione porta con sé un dominio oltre a una forma.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>Parametric is not a kind of curve, it is a way of writing one. Anything you can draw without lifting the pen can be written this way, and some curves can be written no other way. One that comes in separate pieces, like a hyperbola, needs its parameter’s domain broken into one piece per branch.</>}
-      hint="Count the letters. Three of these get by on two. One needs a third, and the third one is the driver."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Look for the one where x and y are each given their own equation, both driven by a third letter. In the other three, x and y are tied to each other with no third letter anywhere to act as the clock.")}}}
+      takeaway={<>{tr(<>Parametric is not a kind of curve, it is a way of writing one. Anything you can draw without lifting the pen can be written this way, and some curves can be written no other way. One that comes in separate pieces, like a hyperbola, needs its parameter’s domain broken into one piece per branch.</>, <>Parametrica non è un tipo di curva, è un modo di scriverne una. Tutto quello che puoi disegnare senza staccare la penna si può scrivere così, e alcune curve non si possono scrivere in nessun altro modo. Una che viene in pezzi separati, come un'iperbole, ha bisogno che il dominio del suo parametro sia spezzato in un pezzo per ramo.</>)}</>}
+      hint={tr("Count the letters. Three of these get by on two. One needs a third, and the third one is the driver.", "Conta le lettere. Tre di queste se la cavano con due. Una ne vuole una terza, e la terza è quella che guida.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Look for the one where x and y are each given their own equation, both driven by a third letter. In the other three, x and y are tied to each other with no third letter anywhere to act as the clock.", "Cerca quella in cui x e y hanno ciascuna la propria equazione, entrambe guidate da una terza lettera. Nelle altre tre, x e y sono legate tra loro senza nessuna terza lettera a fare da orologio."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.88rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,
         fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
-        <strong style={{color:pal.warmT}}>A parametric equation is a journey, not a shape.</strong>{" "}
+        {tr(<><strong style={{color:pal.warmT}}>A parametric equation is a journey, not a shape.</strong>{" "}
         t is the clock, x(t) and y(t) say where you are at each tick, and the curve
         is the trail left behind.
-      </div>
+      </>, <><strong style={{color:pal.warmT}}>Un'equazione parametrica è un viaggio, non una forma.</strong> t è l'orologio, x(t) e y(t) dicono dove sei a ogni scatto, e la curva è la scia che resta dietro.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="t = parameter · x(t) y(t) · motion not shape · any curve"/>
-      <Next dark={dark} onClick={next} label="t, the hidden clock →"/>
+      <LevelBadge dark={dark} label={tr("t = parameter · x(t) y(t) · motion not shape · any curve", "t = parametro · x(t) y(t) · moto, non forma · qualunque curva")}/>
+      <Next dark={dark} onClick={next} label={tr("t, the hidden clock →", "t, l'orologio nascosto →")}/>
     </motion.div>}
   </motion.div>}
 
@@ -2264,14 +2314,14 @@ function Par_S2({next,dark}){
   const yDotGx=RX+tFrac*RW, yDotGy=(RH/2+4+RH+10)-Math.sin(t)*amp
 
   return <>
-    <SlideIntro dark={dark} beats={[{mood:"exploring",eyebrow:"Coach Pi",text:"Watch t drive x and y at the same moment. That is the trick, and there is no second one."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"exploring",eyebrow:"Coach Pi",text:tr("Watch t drive x and y at the same moment. That is the trick, and there is no second one.", "Guarda t guidare x e y nello stesso momento. È questo il trucco, e non ce n'è un secondo.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">The Parameter t</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">{tr(<>The Parameter t</>, <>Il parametro t</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           t is the hidden clock.<br/>
-          <span style={{color:TXT(pal.sage, dark)}}>x and y are its projections.</span>
+          <span style={{color:TXT(pal.sage, dark)}}>x and y are its projections.</span></>, <>t è l'orologio nascosto.<br/><span style={{color:TXT(pal.sage, dark)}}>x e y sono le sue proiezioni.</span></>)}
         </div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
@@ -2281,15 +2331,15 @@ function Par_S2({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A still against a reel: you have the distinction. Now meet the thing that turns the
           reel, one number driving both coordinates at once.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        </>, <>Una foto contro una pellicola: la distinzione ce l'hai. Ora conosci la cosa che fa girare la pellicola, un numero solo che guida entrambe le coordinate insieme.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           One point goes round a circle. Its <strong style={{color:pal.warmT}}>x</strong> swings
           as a cosine, its <strong style={{color:TXT("#7050d0", dark)}}>y</strong> swings as a sine, and
           both answer to the same t: the angle of rotation.
-        </div>
+        </>, <>Un punto gira su una circonferenza. La sua <strong style={{color:pal.warmT}}>x</strong> oscilla come un coseno, la sua <strong style={{color:TXT("#7050d0", dark)}}>y</strong> oscilla come un seno, ed entrambe rispondono allo stesso t: l'angolo di rotazione.</>)}</div>
       </div>
     </motion.div>
 
@@ -2302,8 +2352,8 @@ function Par_S2({next,dark}){
       <div style={{display:"flex",justifyContent:"center",flexWrap:"wrap",
         gap:"0.3rem 1.4rem",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
         fontWeight:700,color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em"}}>
-        <span>x = cos(<span style={{color:pal.sageT,fontWeight:800}}>{t.toFixed(2)}</span>)</span>
-        <span>y = sin(<span style={{color:pal.sageT,fontWeight:800}}>{t.toFixed(2)}</span>)</span>
+        {tr(<><span>x = cos(<span style={{color:pal.sageT,fontWeight:800}}>{t.toFixed(2)}</span>)</span>
+        <span>y = sin(<span style={{color:pal.sageT,fontWeight:800}}>{t.toFixed(2)}</span>)</span></>, <><span>x = cos(<span style={{color:pal.sageT,fontWeight:800}}>{t.toFixed(2)}</span>)</span><span>y = sin(<span style={{color:pal.sageT,fontWeight:800}}>{t.toFixed(2)}</span>)</span></>)}
       </div>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
         color:pal.ink2,marginTop:"0.35rem"}}>
@@ -2324,7 +2374,7 @@ function Par_S2({next,dark}){
         padding:"0.8rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            color:"rgba(255,255,255,0.72)",marginBottom:"0.2rem"}}>unit circle</div>
+            color:"rgba(255,255,255,0.72)",marginBottom:"0.2rem"}}>{tr(<>unit circle</>, <>circonferenza unitaria</>)}</div>
           {/* The equations are this card's subject and t is the value the
               reader watches, so neither is set smaller than the chrome around
               them. */}
@@ -2335,8 +2385,8 @@ function Par_S2({next,dark}){
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
             color:"#fff",fontWeight:700,display:"flex",flexWrap:"wrap",
             columnGap:"0.9rem",rowGap:"0.1rem"}}>
-            <span style={{whiteSpace:"nowrap"}}>x = cos(t)</span>
-            <span style={{whiteSpace:"nowrap"}}>y = sin(t)</span>
+            {tr(<><span style={{whiteSpace:"nowrap"}}>x = cos(t)</span>
+            <span style={{whiteSpace:"nowrap"}}>y = sin(t)</span></>, <><span style={{whiteSpace:"nowrap"}}>x = cos(t)</span><span style={{whiteSpace:"nowrap"}}>y = sin(t)</span></>)}
           </div>
         </div>
         <div style={{textAlign:"right"}}>
@@ -2353,7 +2403,7 @@ function Par_S2({next,dark}){
             the graphs at the right, at the one reading of t they share. Said
             as three separate pictures it would be the same information and
             none of the idea. */}
-        <svg ref={figRef} role="img" aria-label={`A point travelling round a circle of radius 1, drawn at the left beside the two curves its coordinates trace at the right. At the clock reading t equals ${t.toFixed(2)}, the point stands at x equals ${say(x)} and y equals ${say(y)}: a dashed line drops from it to the horizontal axis and another runs across to the vertical one, each ending on a marker that carries its number. At the right, the cosine curve of x against t and the sine curve of y against t each carry a dot and a vertical cursor at that same reading of t, so the two numbers at the left are the two heights at the right.`}
+        <svg ref={figRef} role="img" aria-label={tr(`A point travelling round a circle of radius 1, drawn at the left beside the two curves its coordinates trace at the right. At the clock reading t equals ${t.toFixed(2)}, the point stands at x equals ${say(x)} and y equals ${say(y)}: a dashed line drops from it to the horizontal axis and another runs across to the vertical one, each ending on a marker that carries its number. At the right, the cosine curve of x against t and the sine curve of y against t each carry a dot and a vertical cursor at that same reading of t, so the two numbers at the left are the two heights at the right.`, `Un punto che percorre una circonferenza di raggio 1, disegnata a sinistra accanto alle due curve che le sue coordinate tracciano a destra. Con l'orologio che segna t uguale a ${t.toFixed(2)}, il punto sta in x uguale a ${say(x)} e y uguale a ${say(y)}: una linea tratteggiata scende da lui all'asse orizzontale e un'altra va di lato a quello verticale, ognuna che finisce su un segnalino con il suo numero. A destra, la curva del coseno di x rispetto a t e quella del seno di y rispetto a t portano ciascuna un punto e un cursore verticale a quella stessa lettura di t, quindi i due numeri a sinistra sono le due altezze a destra.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* ── Circle (left) ── */}
           {/* Axes bounded at the divider, so the frame stays inside the
@@ -2407,7 +2457,7 @@ function Par_S2({next,dark}){
               which passes under it at the start and end of every lap, clears
               the glyph bottoms with its outline. */}
           <text x={RX} y={12} fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono"
-            fill={TXT(pal.warm, dark)} fontWeight={700}>x(t) = cos(t)</text>
+            fill={TXT(pal.warm, dark)} fontWeight={700}>{tr(<>x(t) = cos(t)</>, <>x(t) = cos(t)</>)}</text>
           <line x1={RX} y1={RH/2+4} x2={RX+RW} y2={RH/2+4}
             stroke="rgba(128,128,128,0.18)" strokeWidth={1}/>
           <polyline points={xPts} fill="none" stroke={pal.warm} strokeWidth={2} opacity={0.8}/>
@@ -2421,7 +2471,7 @@ function Par_S2({next,dark}){
 
           {/* ── y(t) graph ── */}
           <text x={RX} y={RH+18} fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono"
-            fill="#7050d0" fontWeight={700}>y(t) = sin(t)</text>
+            fill="#7050d0" fontWeight={700}>{tr(<>y(t) = sin(t)</>, <>y(t) = sin(t)</>)}</text>
           <line x1={RX} y1={RH/2+4+RH+10} x2={RX+RW} y2={RH/2+4+RH+10}
             stroke="rgba(128,128,128,0.18)" strokeWidth={1}/>
           <polyline points={yPts} fill="none" stroke="#7050d0" strokeWidth={2} opacity={0.8}/>
@@ -2444,9 +2494,9 @@ function Par_S2({next,dark}){
             -0.97) beside x = 0.235 and y = -0.972, which is the same two
             numbers disagreeing with themselves in the same strip. */}
         {[
-          {col:pal.sage,  label:"point",val:`(${neg(x.toFixed(2))}, ${neg(y.toFixed(2))})`},
-          {col:pal.warm,  label:"x = cos(t)",val:neg(x.toFixed(2))},
-          {col:"#7050d0", label:"y = sin(t)",val:neg(y.toFixed(2))},
+          {col:pal.sage,  label:tr("point", "punto"),val:`(${neg(x.toFixed(2))}, ${neg(y.toFixed(2))})`},
+          {col:pal.warm,  label:tr("x = cos(t)", "x = cos(t)"),val:neg(x.toFixed(2))},
+          {col:"#7050d0", label:tr("y = sin(t)", "y = sin(t)"),val:neg(y.toFixed(2))},
         ].map(({col,label,val})=>(
           <div key={label} style={{textAlign:"center",padding:"0.35rem 0.4rem",
             borderRadius:6,background:dark?`${col}15`:`${col}0a`,
@@ -2482,15 +2532,15 @@ function Par_S2({next,dark}){
               fontSize:"0.93rem",fontWeight:700}}>
             {playing?"⏸ pause":"▶ play"}
           </motion.button>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>{tr(<>
             Two waves, a quarter turn apart, tracing one circle.
-          </div>
+          </>, <>Due onde, sfasate di un quarto di giro, che tracciano una circonferenza.</>)}</div>
         </div>
         <TScrub dark={dark} value={t} min={0} max={Math.PI*2} step={0.01} accent={pal.sage} pulse
-          ariaLabel="the parameter t" valueText={`t = ${t.toFixed(2)}`}
+          ariaLabel={tr("the parameter t", "il parametro t")} valueText={`t = ${t.toFixed(2)}`}
           onDragStart={()=>setPlaying(false)} onChange={setT}/>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"0.5rem"}}>
-          <DoPill dark={dark} col={pal.sage}>Drag t</DoPill>
+          <DoPill dark={dark} col={pal.sage}>{tr(<>Drag t</>, <>Trascina t</>)}</DoPill>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sageT,
             background:dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.1)",padding:"0.2rem 0.7rem",borderRadius:6}}>t = {t.toFixed(2)}</span>
         </div>
@@ -2502,77 +2552,77 @@ function Par_S2({next,dark}){
     {/* This slide's load-bearing result leads, with what it MEANS and when to
         reach for it, because the question below and the one on the
         famous-curves slide both lean on it. */}
-    <KeyIdea dark={dark} col={pal.sage} eyebrow="The pair that makes a circle"
-      formula={<>x = cos(t)&nbsp;&nbsp;&nbsp;y = sin(t)</>}
-      means={<>Two ordinary waves, each perfectly harmless on its own, become a
+    <KeyIdea dark={dark} col={pal.sage} eyebrow={tr("The pair that makes a circle", "La coppia che fa una circonferenza")}
+      formula={<>{tr(<>x = cos(t)&nbsp;&nbsp;&nbsp;y = sin(t)</>, <>x = cos(t)   y = sin(t)</>)}</>}
+      means={<>{tr(<>Two ordinary waves, each perfectly harmless on its own, become a
         <b style={{color:pal.sageT}}> closed loop</b> the moment one drives the horizontal and the
         other drives the vertical. The quarter-turn gap between them is the whole reason
         the point never doubles back: when <b style={{color:pal.warmT}}>x</b> is standing still
-        at its extreme, <b style={{color:TXT("#7050d0", dark)}}>y</b> is moving fastest, and the other way round.</>}
-      use={<>Any time something goes round:{" "}
+        at its extreme, <b style={{color:TXT("#7050d0", dark)}}>y</b> is moving fastest, and the other way round.</>, <>Due onde ordinarie, ciascuna del tutto innocua da sola, diventano un<b style={{color:pal.sageT}}> anello chiuso</b> nel momento in cui una guida l'orizzontale e l'altra il verticale. Lo sfasamento di un quarto di giro tra loro è l'intera ragione per cui il punto non torna mai indietro: quando <b style={{color:pal.warmT}}>x</b> è ferma al suo estremo, <b style={{color:TXT("#7050d0", dark)}}>y</b> si muove più veloce, e viceversa.</>)}</>}
+      use={<>{tr(<>Any time something goes round:{" "}
         <b style={{color:pal.warmT}}>a wheel, an angle, a phase, an oscillation with two
         perpendicular components</b>. Scale them differently and you get an ellipse, speed one of
         them up and you get a Lissajous figure. Everything in that family is built from this
-        one pair and nothing else.</>}/>
+        one pair and nothing else.</>, <>Ogni volta che qualcosa gira: <b style={{color:pal.warmT}}>una ruota, un angolo, una fase, un'oscillazione con due componenti perpendicolari</b>. Scalale in modo diverso e ottieni un'ellisse, accelerane una e ottieni una figura di Lissajous. Tutto in quella famiglia è costruito con questa sola coppia e nient'altro.</>)}</>}/>
 
     {/* The sentence above is the only part of the pair the four cards never
         exercise, since all four drive t round a full turn. This takes the turn
         away. */}
     <MCQ dark={dark}
-      topic="How far the curve goes"
+      topic={tr("How far the curve goes", "Fin dove arriva la curva")}
       accent={pal.sage}
       flavour="predict"
-      coachTip="Nothing about the pair changed. Only the stretch of t you are allowed to use did."
+      coachTip={tr("Nothing about the pair changed. Only the stretch of t you are allowed to use did.", "Nella coppia non è cambiato niente. È cambiato solo il tratto di t che puoi usare.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.sageT,lineHeight:1.2,marginBottom:"0.5rem"}}>x = cos(t)&nbsp;&nbsp;&nbsp;y = sin(t)</div>
+          color:pal.sageT,lineHeight:1.2,marginBottom:"0.5rem"}}>{tr(<>x = cos(t)&nbsp;&nbsp;&nbsp;y = sin(t)</>, <>x = cos(t)   y = sin(t)</>)}</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["t from 0 to π only"].map(s=>(
+          {[tr("t from 0 to π only", "t solo da 0 a π")].map(s=>(
             <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What does the point actually <b style={{color:pal.sageT}}>draw</b>?
-        </div>
+        </>, <>Che cosa <b style={{color:pal.sageT}}>disegna</b> davvero il punto?</>)}</div>
       </>}
       options={[
-        "The top half of the circle, from the right round to the left",
-        "The whole circle, drawn at half the usual speed",
-        "The right half of the circle, from the bottom up to the top",
-        "Nothing, because a circle needs t to reach 2π to be defined",
+        tr("The top half of the circle, from the right round to the left", "La metà superiore della circonferenza, da destra fino a sinistra"),
+        tr("The whole circle, drawn at half the usual speed", "L'intera circonferenza, disegnata a metà della velocità solita"),
+        tr("The right half of the circle, from the bottom up to the top", "La metà destra della circonferenza, dal basso fino in alto"),
+        tr("Nothing, because a circle needs t to reach 2π to be defined", "Niente, perché una circonferenza ha bisogno che t arrivi a 2π per essere definita"),
       ]}
       wrongNotes={[
         null,
-        "Half the stretch of t is half the journey, not the same journey slowed down. Speed is set by what multiplies t inside the sine, and nothing here multiplies it.",
-        "At t = 0 the point stands at (1, 0) and at t = π/2 it is at (0, 1), which is the top. It sweeps across the top, not up the right.",
-        "The pair is defined at every t it is handed. Stopping early draws less of the circle, not none of it.",
+        tr("Half the stretch of t is half the journey, not the same journey slowed down. Speed is set by what multiplies t inside the sine, and nothing here multiplies it.", "Metà del tratto di t è metà del viaggio, non lo stesso viaggio rallentato. La velocità la decide quello che moltiplica t dentro il seno, e qui niente lo moltiplica."),
+        tr("At t = 0 the point stands at (1, 0) and at t = π/2 it is at (0, 1), which is the top. It sweeps across the top, not up the right.", "Con t = 0 il punto sta in (1, 0) e con t = π/2 è in (0, 1), che è in cima. Passa sopra, non su per il lato destro."),
+        tr("The pair is defined at every t it is handed. Stopping early draws less of the circle, not none of it.", "La coppia è definita per ogni t che le viene dato. Fermarsi prima disegna meno circonferenza, non niente."),
       ]}
       correct={0}
-      explanation={<>
+      explanation={<>{tr(<>
         At t = 0 the point is at (1, 0), at t = π/2 it is at (0, 1), at t = π it is at (−1, 0).
         y = sin t is never negative on this run, so the point never drops below the axis.
-        <ExFacts dark={dark} accent={pal.sage} items={[
-          { term:"the pair", read:"unchanged, so the trail still lies on the same circle." },
-          { term:"the domain", read:"halved, so only half the trail ever gets drawn." },
+        </>, <>Con t = 0 il punto è in (1, 0), con t = π/2 è in (0, 1), con t = π è in (−1, 0). y = sin t non è mai negativo in questo tratto, quindi il punto non scende mai sotto l'asse.</>)}<ExFacts dark={dark} accent={pal.sage} items={[
+          { term:tr("the pair", "la coppia"), read:tr("unchanged, so the trail still lies on the same circle.", "invariata, quindi la scia sta ancora sulla stessa circonferenza.") },
+          { term:tr("the domain", "il dominio"), read:tr("halved, so only half the trail ever gets drawn.", "dimezzato, quindi viene disegnata solo metà della scia.") },
         ]}/>
       </>}
-      takeaway={<>A parametric curve is the pair and the domain together. Change the stretch of t and you change the curve, even though every equation on the page stayed the same.</>}
-      hint="Put in t = 0, then π/2, then π, and watch the sign of y. It is never negative, so the point never drops below the horizontal axis."
+      takeaway={<>{tr(<>A parametric curve is the pair and the domain together. Change the stretch of t and you change the curve, even though every equation on the page stayed the same.</>, <>Una curva parametrica è la coppia e il dominio insieme. Cambia il tratto di t e cambi la curva, anche se ogni equazione sulla pagina è rimasta la stessa.</>)}</>}
+      hint={tr("Put in t = 0, then π/2, then π, and watch the sign of y. It is never negative, so the point never drops below the horizontal axis.", "Metti t = 0, poi π/2, poi π, e guarda il segno di y. Non è mai negativo, quindi il punto non scende mai sotto l'asse orizzontale.")}
       onAnswer={v=>{if(v){setAns(true)}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>One t in, one point out, always.</b> That is what makes the
+        {tr(<><b style={{color:pal.sageT}}>One t in, one point out, always.</b> That is what makes the
         pair a real description of a curve even when no y = f(x) exists. Run the clock fast,
         backwards or from elsewhere and you get the same trail from a different pair.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>Entra un t, esce un punto, sempre.</b> È questo che rende la coppia una vera descrizione di una curva anche quando non esiste nessuna y = f(x). Fai andare l'orologio veloce, all'indietro o da un altro punto e ottieni la stessa scia da una coppia diversa.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="x=f(t) y=g(t) · t as angle · one t → one point · many parametrisations, one curve"/>
-      <Next dark={dark} onClick={next} label="One curve, four journeys →"/>
+      <LevelBadge dark={dark} label={tr("x=f(t) y=g(t) · t as angle · one t → one point · many parametrisations, one curve", "x=f(t) y=g(t) · t come angolo · un t → un punto · tante parametrizzazioni, una curva")}/>
+      <Next dark={dark} onClick={next} label={tr("One curve, four journeys →", "Una curva, quattro viaggi →")}/>
     </motion.div>}
   </>
 }
@@ -2588,12 +2638,12 @@ function Par_S2B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"One circle, four different drives. The path tells you nothing about the driver."},
+       text:tr("One circle, four different drives. The path tells you nothing about the driver.", "Una circonferenza, quattro guide diverse. Il percorso non ti dice niente di chi guida.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>{tr(<>
       One curve, four journeys
-    </div>
+    </>, <>Una curva, quattro viaggi</>)}</div>
 
     {/* The reframing that stops parametric form from looking like a second
         spelling of the same curve: the curve is what you see, the
@@ -2602,9 +2652,9 @@ function Par_S2B({next, dark}) {
         the pair above, so no new claim is smuggled in. */}
     <div style={{marginBottom:"1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.35,marginBottom:"0.65rem"}}>
+        color:pal.ink,lineHeight:1.35,marginBottom:"0.65rem"}}>{tr(<>
         The same circle, driven four different ways.
-      </div>
+      </>, <>La stessa circonferenza, guidata in quattro modi diversi.</>)}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem"}}>
         {/* EACH CARD DESCRIBED A JOURNEY ROUND A CIRCLE AND DREW NOTHING.
             Where the dot starts and which way it goes are the only things
@@ -2614,20 +2664,20 @@ function Par_S2B({next, dark}) {
             round twice. The words no longer have to carry the picture, so
             they say the reason instead. */}
         {[
-          {col:pal.sage, eq:"x=cos t, y=sin t",  start:"right", cw:false, laps:1,
-           note:<>The original. One lap over <b style={{color:pal.sageT,whiteSpace:"nowrap"}}>t: 0 → 2π</b>.</>},
-          {col:pal.warm, eq:"x=cos 2t, y=sin 2t",start:"right", cw:false, laps:2,
-           note:<>Same trail, <b style={{color:pal.warmT}}>twice the speed</b>: a lap is done by t = π, and by 2π it has been round twice.</>},
-          {col:"#7050d0",eq:"x=cos t, y=−sin t", start:"right", cw:true,  laps:1,
-           note:<>Same trail, <b style={{color:TXT("#7050d0", dark)}}>clockwise</b>. The sign on y reverses the direction of travel.</>},
-          {col:"#c04000",eq:"x=sin t, y=cos t",  start:"top",   cw:true,  laps:1,
-           note:<>Same trail, <b style={{color:TXT("#c04000", dark)}}>started somewhere else</b>: swapping sine and cosine starts it at the top and turns it clockwise. Check it at t = π/2.</>},
+          {col:pal.sage, eq:tr("x=cos t, y=sin t", "x=cos t, y=sin t"),  start:"right", cw:false, laps:1,
+           note:<>{tr(<>The original. One lap over <b style={{color:pal.sageT,whiteSpace:"nowrap"}}>t: 0 → 2π</b>.</>, <>L'originale. Un giro con <b style={{color:pal.sageT,whiteSpace:"nowrap"}}>t: 0 → 2π</b>.</>)}</>},
+          {col:pal.warm, eq:tr("x=cos 2t, y=sin 2t", "x=cos 2t, y=sin 2t"),start:"right", cw:false, laps:2,
+           note:<>{tr(<>Same trail, <b style={{color:pal.warmT}}>twice the speed</b>: a lap is done by t = π, and by 2π it has been round twice.</>, <>Stessa scia, <b style={{color:pal.warmT}}>velocità doppia</b>: un giro è finito per t = π, e a 2π ne ha fatti due.</>)}</>},
+          {col:"#7050d0",eq:tr("x=cos t, y=−sin t", "x=cos t, y=−sin t"), start:"right", cw:true,  laps:1,
+           note:<>{tr(<>Same trail, <b style={{color:TXT("#7050d0", dark)}}>clockwise</b>. The sign on y reverses the direction of travel.</>, <>Stessa scia, in <b style={{color:TXT("#7050d0", dark)}}>senso orario</b>. Il segno su y inverte il verso di percorrenza.</>)}</>},
+          {col:"#c04000",eq:tr("x=sin t, y=cos t", "x=sin t, y=cos t"),  start:"top",   cw:true,  laps:1,
+           note:<>{tr(<>Same trail, <b style={{color:TXT("#c04000", dark)}}>started somewhere else</b>: swapping sine and cosine starts it at the top and turns it clockwise. Check it at t = π/2.</>, <>Stessa scia, <b style={{color:TXT("#c04000", dark)}}>partita da un'altra parte</b>: scambiare seno e coseno la fa partire dall'alto e la fa girare in senso orario. Verificalo con t = π/2.</>)}</>},
         ].map(({col,eq,note,start,cw,laps})=>(
           <div key={eq} style={{borderRadius:12,padding:"0.7rem 0.85rem",
             border:`1.5px solid ${col}55`,background:dark?`${col}0d`:`${col}07`}}>
             <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.3rem"}}>
               <svg viewBox="0 0 54 54" role="img" aria-hidden="false"
-                aria-label={`a circle travelled ${cw?"clockwise":"anticlockwise"}, starting at the ${start}${laps>1?", twice round":""}`}
+                aria-label={tr(`a circle travelled ${cw?"clockwise":"anticlockwise"}, starting at the ${start}${laps>1?", twice round":""}`, `una circonferenza percorsa in senso ${cw?"orario":"antiorario"}, partendo ${start==="top"?"dall'alto":"da destra"}${laps>1?", due volte":""}`)}
                 style={{width:48,height:48,flexShrink:0}}>
                 <circle cx="27" cy="27" r="18" fill="none" stroke={col}
                   strokeWidth={laps>1?4:2.4} opacity={laps>1?0.9:1}/>
@@ -2659,11 +2709,11 @@ function Par_S2B({next, dark}) {
       </div>
       <div style={{marginTop:"0.65rem",borderLeft:`5px solid ${pal.sage}`,borderRadius:"0 12px 12px 0",
         padding:"0.7rem 1rem",background:dark?`${pal.sage}14`:`${pal.sage}09`,
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         Four different journeys, one identical trail. A parametric pair therefore carries
         <b style={{color:pal.sageT}}> more information than the curve it draws</b>: speed, direction
         and starting point live in the equations and nowhere in the picture.
-      </div>
+      </>, <>Quattro viaggi diversi, una scia identica. Una coppia parametrica porta quindi<b style={{color:pal.sageT}}> più informazione della curva che disegna</b>: velocità, verso e punto di partenza vivono nelle equazioni e da nessuna parte nel disegno.</>)}</div>
     </div>
 
     {/* A THREE-ROW TABLE NAMING x = f(t), y = g(t) AND THE DOMAIN STOOD HERE.
@@ -2676,13 +2726,13 @@ function Par_S2B({next, dark}) {
       fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
       {/* "A third thing" lands one line under a sentence that has just
           listed three (speed, direction and starting point), so it reads as
-          a miscount. It is one more thing, whichever way the reader counted. */}
+          a miscount. It is one more thing, whichever way the reader counted. */}{tr(<>
       There is one more thing in the pair, and it is the easiest to miss:{" "}
       <b style={{color:pal.sageT}}>how far t is allowed to run</b>. Every card above gave it a
       full turn. Take half the turn away and you get half the curve, with not one letter on the
       page changed.
-    </div>
-    <Next dark={dark} onClick={next} label="Make t disappear →"/>
+    </>, <>C'è un'altra cosa nella coppia, ed è la più facile da perdere: <b style={{color:pal.sageT}}>fin dove può arrivare t</b>. Ogni scheda qui sopra gli ha dato un giro intero. Togli metà del giro e ottieni metà della curva, senza cambiare una sola lettera sulla pagina.</>)}</div>
+    <Next dark={dark} onClick={next} label={tr("Make t disappear →", "Fai sparire t →")}/>
   </>
 }
 
@@ -2709,18 +2759,18 @@ function Par_S3({next,dark}){
     boxShadow:dark?`0 4px 24px ${col}18`:`0 4px 18px ${col}10`})
 
   return <>
-    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:"t got you here, and now it does not have to stay in the answer."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:tr("t got you here, and now it does not have to stay in the answer.", "t ti ha portato fin qui, e ora non deve per forza restare nella risposta.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"} size="1.07rem" track="0.09em">Eliminating the Parameter</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"} size="1.07rem" track="0.09em">{tr(<>Eliminating the Parameter</>, <>Eliminare il parametro</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Make t disappear, with your own hands.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        </>, <>Fai sparire t, con le tue mani.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           You have x = cos(t) and y = sin(t). You want one equation in x and y alone,
           with no t anywhere. Here is the tool that costs you nothing:
-        </div>
+        </>, <>Hai x = cos(t) e y = sin(t). Vuoi un'equazione solo in x e y, senza t da nessuna parte. Ecco lo strumento che non ti costa niente:</>)}</div>
       </div>
     </motion.div>
 
@@ -2732,11 +2782,11 @@ function Par_S3({next,dark}){
       transition={{type:"spring",stiffness:300,damping:20,delay:0.12}}
       style={{textAlign:"center",marginBottom:"1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        color:pal.warmT,lineHeight:1.2,letterSpacing:"-0.02em"}}>
+        color:pal.warmT,lineHeight:1.2,letterSpacing:"-0.02em"}}>{tr(<>
         cos²(t) + sin²(t) = 1
-      </div>
+      </>, <>cos²(t) + sin²(t) = 1</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
-        marginTop:"0.3rem",marginBottom:"0.7rem"}}>true for every single t</div>
+        marginTop:"0.3rem",marginBottom:"0.7rem"}}>{tr(<>true for every single t</>, <>vero per ogni singolo t</>)}</div>
       {/* The hero names the identity; this says WHY it is the tool of choice
           here, which is the one sentence that turns it from a fact into a
           method. */}
@@ -2744,17 +2794,17 @@ function Par_S3({next,dark}){
           a before and an after, and the reader has to feel the first one
           fail before the second one means anything. */}
       <div style={{maxWidth:520,margin:"0 auto 0.5rem",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.72,textAlign:"left"}}>
+        color:pal.ink,lineHeight:1.72,textAlign:"left"}}>{tr(<>
         You could try to undo one equation instead, but t = arccos(x) only ever hands back
         angles in [0, π], so you would <b style={{color:pal.sandT,fontWeight:800}}>recover the top half of the circle and silently lose the bottom</b>.
-      </div>
+      </>, <>Potresti provare invece a invertire un'equazione, ma t = arccos(x) restituisce solo angoli in [0, π], quindi <b style={{color:pal.sandT,fontWeight:800}}>recupereresti la metà superiore della circonferenza e perderesti in silenzio quella inferiore</b>.</>)}</div>
       <div style={{maxWidth:520,margin:"0 auto 0.75rem",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.72,textAlign:"left"}}>
+        color:pal.ink,lineHeight:1.72,textAlign:"left"}}>{tr(<>
         An identity has no such preference: it holds for{" "}
         <b style={{color:pal.warmT}}>every</b> t at once, which is exactly what lets you
         throw t away. Whatever value it had, the identity was already true of it.
-      </div>
-      <DoPill dark={dark} col={"#7050d0"} icon="↓" center>Tap in order</DoPill>
+      </>, <>Un'identità non ha preferenze del genere: vale per <b style={{color:pal.warmT}}>ogni</b> t insieme, ed è esattamente questo che ti permette di buttare via t. Qualunque valore avesse, l'identità era già vera per lui.</>)}</div>
+      <DoPill dark={dark} col={"#7050d0"} icon="↓" center>{tr(<>Tap in order</>, <>Tocca in ordine</>)}</DoPill>
     </motion.div>
 
     {/* Goal diagram: the framing, not the derivation */}
@@ -2764,7 +2814,7 @@ function Par_S3({next,dark}){
           the right, one equation with no t in it. Said in words it is a
           programme; drawn, it is a before and an after with a gap between
           them that the four steps below close. */}
-      <svg ref={figRef} role="img" aria-label="A diagram in two halves. On the left, a circle drawn on axes under the heading you have, with the two equations x = cos t and y = sin t. An arrow points across to the right half, headed you want, holding one equation, f of x and y = 0, and the note: no t."
+      <svg ref={figRef} role="img" aria-label={tr("A diagram in two halves. On the left, a circle drawn on axes under the heading you have, with the two equations x = cos t and y = sin t. An arrow points across to the right half, headed you want, holding one equation, f of x and y = 0, and the note: no t.", "Un diagramma in due metà. A sinistra, una circonferenza disegnata sugli assi sotto il titolo hai, con le due equazioni x = cos t e y = sin t. Una freccia punta verso la metà destra, intitolata vuoi, che contiene un'equazione, f di x e y = 0, e la nota: niente t.")}
         viewBox="0 0 300 180" width="100%" style={{display:"block",
         background:dark?"#0e0c08":"#faf8f4"}}>
         {/* Axes */}
@@ -2805,7 +2855,7 @@ function Par_S3({next,dark}){
                 them. */}
             <text {...figHalo(dark?"#0e0c08":"#faf8f4")}
               x={(100+px)/2} y={106} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
-              fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>x=cos(t)</text>
+              fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>{tr(<>x=cos(t)</>, <>x=cos(t)</>)}</text>
             {/* The y label names the vertical run from the centre up to
                 the purple marker, and written across the frame it is 62px
                 of horizontal type hanging off a 48px vertical segment: the
@@ -2817,7 +2867,7 @@ function Par_S3({next,dark}){
             <text {...figHalo(dark?"#0e0c08":"#faf8f4")}
               x={94} y={(90+py)/2-3} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
               fill="#7050d0" textAnchor="middle" fontWeight={700}
-              transform={`rotate(-90,94,${((90+py)/2-3).toFixed(1)})`}>y=sin(t)</text>
+              transform={`rotate(-90,94,${((90+py)/2-3).toFixed(1)})`}>{tr(<>y=sin(t)</>, <>y=sin(t)</>)}</text>
             <circle cx={px} cy={py} r={9} fill={pal.warm} opacity={0.12}/>
             <circle cx={px} cy={py} r={7} fill={pal.warm}
               stroke={dark?"#0e0c08":"#faf8f4"} strokeWidth={2.5}/>
@@ -2831,18 +2881,18 @@ function Par_S3({next,dark}){
         {/* Right panel: the goal, updated as the student completes it */}
         <text x={248} y={38} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
           fill={axisLabel(dark)}
-          textAnchor="middle">you have</text>
+          textAnchor="middle">{tr(<>you have</>, <>hai</>)}</text>
         <text x={248} y={60} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
-          fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>x = cos(t)</text>
+          fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>{tr(<>x = cos(t)</>, <>x = cos(t)</>)}</text>
         <text x={248} y={78} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
-          fill="#7050d0" textAnchor="middle" fontWeight={700}>y = sin(t)</text>
+          fill="#7050d0" textAnchor="middle" fontWeight={700}>{tr(<>y = sin(t)</>, <>y = sin(t)</>)}</text>
 
         <line x1={210} y1={94} x2={286} y2={94}
           stroke={dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.08)"} strokeWidth={1}/>
 
         <text x={248} y={114} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
           fill={axisLabel(dark)}
-          textAnchor="middle">you want</text>
+          textAnchor="middle">{tr(<>you want</>, <>vuoi</>)}</text>
         {/* Unsolved is a state, not a fade: quietText is the colour the
             project already uses for "not yet", and it says so at full
             strength instead of stacking an alpha on a grey. */}
@@ -2850,36 +2900,36 @@ function Par_S3({next,dark}){
           fill={simplified?TXT(pal.sage, dark):quietText(dark)}
           textAnchor="middle" fontWeight={700}>{simplified?"x² + y² = 1":"f(x, y) = 0"}</text>
         <text x={248} y={154} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono"
-          fill={TXT(pal.sage, dark)} textAnchor="middle" opacity={0.7}>{simplified?"✓ solved, no t":"no t"}</text>
+          fill={TXT(pal.sage, dark)} textAnchor="middle" opacity={0.7}>{simplified?tr("✓ solved, no t", "✓ risolto, niente t"):tr("no t", "niente t")}</text>
       </svg>
     </div>
 
     {/* ── Interactive builder: the student performs each step ─── */}
     <div style={{marginBottom:"0.3rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-        color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.55rem"}}>
+        color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.55rem"}}>{tr(<>
         Build the elimination
-      </div>
-      <OpRow dark={dark} col={pal.warm} label="1 · square x" before="x = cos(t)"
-        after="x² = cos²(t)" done={sqX} enabled={!sqX} onClick={doSquareX}/>
-      <OpRow dark={dark} col="#7050d0" label="2 · square y" before="y = sin(t)"
-        after="y² = sin²(t)" done={sqY} enabled={!sqY} onClick={doSquareY}/>
-      <OpRow dark={dark} col={pal.sage} label="3 · add both"
-        before={bothSquared?"x² = cos²(t)   +   y² = sin²(t)":"locked: square both first"}
-        after="x² + y² = cos²(t) + sin²(t)" done={added} enabled={bothSquared&&!added} onClick={doAdd}/>
-      <OpRow dark={dark} col="#c04000" label="4 · apply the identity"
-        before={added?"cos²(t) + sin²(t) = 1, always":"locked: add them first"}
+      </>, <>Costruisci l'eliminazione</>)}</div>
+      <OpRow dark={dark} col={pal.warm} label={tr("1 · square x", "1 · eleva x al quadrato")} before={tr("x = cos(t)", "x = cos(t)")}
+        after={tr("x² = cos²(t)", "x² = cos²(t)")} done={sqX} enabled={!sqX} onClick={doSquareX}/>
+      <OpRow dark={dark} col="#7050d0" label={tr("2 · square y", "2 · eleva y al quadrato")} before={tr("y = sin(t)", "y = sin(t)")}
+        after={tr("y² = sin²(t)", "y² = sin²(t)")} done={sqY} enabled={!sqY} onClick={doSquareY}/>
+      <OpRow dark={dark} col={pal.sage} label={tr("3 · add both", "3 · sommale")}
+        before={bothSquared?tr("x² = cos²(t)   +   y² = sin²(t)", "x² = cos²(t)   +   y² = sin²(t)"):tr("locked: square both first", "bloccato: prima elevale al quadrato")}
+        after={tr("x² + y² = cos²(t) + sin²(t)", "x² + y² = cos²(t) + sin²(t)")} done={added} enabled={bothSquared&&!added} onClick={doAdd}/>
+      <OpRow dark={dark} col="#c04000" label={tr("4 · apply the identity", "4 · applica l'identità")}
+        before={added?tr("cos²(t) + sin²(t) = 1, always", "cos²(t) + sin²(t) = 1, sempre"):tr("locked: add them first", "bloccato: prima sommale")}
         after="x² + y² = 1" done={simplified} enabled={added&&!simplified} onClick={doSimplify}
-        doneNote="t is gone. What’s left is a plain Cartesian equation: a circle of radius 1. Same curve, completely different way of writing it."/>
+        doneNote={tr("t is gone. What’s left is a plain Cartesian equation: a circle of radius 1. Same curve, completely different way of writing it.", "t è sparito. Quello che resta è una semplice equazione cartesiana: una circonferenza di raggio 1. Stessa curva, modo del tutto diverso di scriverla.")}/>
     </div>
 
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
       {/* General method */}
       <div style={{margin:"0.9rem 0"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.6rem"}}>
+          color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.6rem"}}>{tr(<>
           Other elimination strategies
-        </div>
+        </>, <>Altre strategie di eliminazione</>)}</div>
         {/* The first row opened with "what you just did" and then named the
             two operations the builder above is there to have the reader
             perform: untrue for anyone who has tapped nothing, and the
@@ -2887,9 +2937,9 @@ function Par_S3({next,dark}){
             says when to reach for an identity and what makes it work, which
             is what the other two rows say about themselves. */}
         {[
-          {col:pal.warm,tag:"cos²t + sin²t = 1",desc:<>Reach for an identity whenever the pair offers one. <b style={{color:pal.sandT,fontWeight:800}}>It is true of every t at once, so t leaves without ever being solved for.</b></>},
-          {col:pal.sage,tag:"Solve one, substitute",desc:<>Get t on its own out of x=f(t), then feed it into y=g(t). <b style={{color:pal.sandT,fontWeight:800}}>Only available when f can be undone.</b></>},
-          {col:"#7050d0",tag:"t already isolated",desc:"If x=t+1, then t=x−1. Substitute directly into y=g(t)."},
+          {col:pal.warm,tag:tr("cos²t + sin²t = 1", "cos²t + sin²t = 1"),desc:<>{tr(<>Reach for an identity whenever the pair offers one. <b style={{color:pal.sandT,fontWeight:800}}>It is true of every t at once, so t leaves without ever being solved for.</b></>, <>Cerca un'identità ogni volta che la coppia ne offre una. <b style={{color:pal.sandT,fontWeight:800}}>È vera per ogni t insieme, quindi t se ne va senza mai essere ricavato.</b></>)}</>},
+          {col:pal.sage,tag:tr("Solve one, substitute", "Ricava, sostituisci"),desc:<>{tr(<>Get t on its own out of x=f(t), then feed it into y=g(t). <b style={{color:pal.sandT,fontWeight:800}}>Only available when f can be undone.</b></>, <>Isola t da x=f(t), poi mettilo in y=g(t). <b style={{color:pal.sandT,fontWeight:800}}>Possibile solo quando f si può invertire.</b></>)}</>},
+          {col:"#7050d0",tag:tr("t already isolated", "t già isolato"),desc:tr("If x=t+1, then t=x−1. Substitute directly into y=g(t).", "Se x=t+1, allora t=x−1. Sostituisci direttamente in y=g(t).")},
         ].map(({col,tag,desc},i)=>(
           <div key={tag} style={{display:"grid",gridTemplateColumns:"180px 1fr",
             gap:"0.8rem",alignItems:"start",padding:"0.65rem 0",
@@ -2917,13 +2967,13 @@ function Par_S3({next,dark}){
         boxShadow:dark?"0 8px 30px rgba(192,64,0,0.2)":"0 6px 22px rgba(192,64,0,0.14)"}}>
         <div style={{padding:"0.75rem 1.1rem",background:dark?"rgba(192,64,0,0.16)":"rgba(192,64,0,0.11)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.4rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.4rem"}}>{tr(<>
             The part that gets skipped
-          </div>
+          </>, <>La parte che di solito si salta</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.3}}>
+            color:pal.ink,lineHeight:1.3}}>{tr(<>
             Killing t can hand you back a bigger curve than you started with.
-          </div>
+          </>, <>Eliminare t può restituirti una curva più grande di quella da cui eri partito.</>)}</div>
         </div>
         <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.55rem",
@@ -2931,42 +2981,42 @@ function Par_S3({next,dark}){
             <div style={{borderRadius:12,padding:"0.75rem 0.9rem",border:`2px solid ${pal.sage}`,
               background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
+                letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>{tr(<>
                 you started with
-              </div>
+              </>, <>eri partito con</>)}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                color:pal.sageT,marginBottom:"0.3rem"}}>x = sin t,&nbsp; y = sin t</div>
-              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+                color:pal.sageT,marginBottom:"0.3rem"}}>{tr(<>x = sin t,&nbsp; y = sin t</>, <>x = sin t,  y = sin t</>)}</div>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
                 Sine never leaves <b style={{color:pal.sageT}}>[−1, 1]</b>, so the point only ever
                 slides back and forth along a short segment.
-              </div>
+              </>, <>Il seno non esce mai da <b style={{color:pal.sageT}}>[−1, 1]</b>, quindi il punto scivola solo avanti e indietro lungo un breve segmento.</>)}</div>
             </div>
             <div style={{borderRadius:12,padding:"0.75rem 0.9rem",border:"2px solid #c04000",
               background:dark?"rgba(192,64,0,0.12)":"rgba(192,64,0,0.11)"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                letterSpacing:"0.08em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.3rem"}}>
+                letterSpacing:"0.08em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.3rem"}}>{tr(<>
                 elimination gives
-              </div>
+              </>, <>l'eliminazione dà</>)}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
                 color:TXT("#c04000", dark),marginBottom:"0.3rem"}}>y = x</div>
-              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
                 An <b style={{color:TXT("#c04000", dark)}}>infinite line</b>, most of which the original point
                 never visits. True, and too generous.
-              </div>
+              </>, <>Una <b style={{color:TXT("#c04000", dark)}}>retta infinita</b>, gran parte della quale il punto originale non visita mai. Vero, e troppo generoso.</>)}</div>
             </div>
           </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
             The Cartesian equation says which points are <b style={{color:TXT("#c04000", dark)}}>allowed</b>.
             The parametric pair says which points are <b style={{color:pal.sageT}}>actually visited</b>.
             Elimination keeps the first and quietly drops the second.
-          </div>
+          </>, <>L'equazione cartesiana dice quali punti sono <b style={{color:TXT("#c04000", dark)}}>ammessi</b>. La coppia parametrica dice quali punti vengono <b style={{color:pal.sageT}}>davvero visitati</b>. L'eliminazione tiene la prima cosa e lascia cadere in silenzio la seconda.</>)}</div>
           <div style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-            fontSize:"1.2rem",color:pal.ink,lineHeight:1.68}}>
+            fontSize:"1.2rem",color:pal.ink,lineHeight:1.68}}>{tr(<>
             So a complete answer carries the range with it: <b style={{color:TXT("#c04000", dark)}}>y = x,
             with −1 ≤ x ≤ 1</b>. In the circle built above nothing is lost, because
             cos and sin between them do reach every point of the full circle as t runs over
             one lap. That is luck of the example, not a rule.
-          </div>
+          </>, <>Quindi una risposta completa si porta dietro l'intervallo: <b style={{color:TXT("#c04000", dark)}}>y = x, con −1 ≤ x ≤ 1</b>. Nella circonferenza costruita qui sopra non si perde niente, perché cos e sin insieme raggiungono ogni punto della circonferenza intera mentre t percorre un giro. È fortuna dell'esempio, non una regola.</>)}</div>
         </div>
       </div>
     </motion.div>
@@ -2978,52 +3028,52 @@ function Par_S3({next,dark}){
           sentence, rather than setup, instruction and asked-for quantity
           running together in one flat line. */}
       <NumQ dark={dark}
-        topic="Radius from the constant"
+        topic={tr("Radius from the constant", "Il raggio dalla costante")}
         accent="#7050d0"
         /* prove: the slide claims square-and-add is elimination's sharpest
            tool, and this is the learner running that claim on a pair the
            slide did not do for them. */
         flavour="prove"
-        coachTip="The identity only pays out when the bracket is exactly cos²t + sin²t. Get whatever multiplies the coordinates outside it first."
+        coachTip={tr("The identity only pays out when the bracket is exactly cos²t + sin²t. Get whatever multiplies the coordinates outside it first.", "L'identità paga solo quando la parentesi è esattamente cos²t + sin²t. Porta prima fuori quello che moltiplica le coordinate.")}
         q={<>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-            color:TXT("#7050d0", dark),lineHeight:1.2,marginBottom:"0.5rem"}}>x = 2cos(t)&nbsp;&nbsp;&nbsp;y = 2sin(t)</div>
-          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+            color:TXT("#7050d0", dark),lineHeight:1.2,marginBottom:"0.5rem"}}>{tr(<>x = 2cos(t)&nbsp;&nbsp;&nbsp;y = 2sin(t)</>, <>x = 2cos(t)   y = 2sin(t)</>)}</div>
+          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
             Square, add, and use the identity. What does <b style={{color:TXT("#7050d0", dark)}}>x² + y²</b> come out as?
-          </div>
+          </>, <>Eleva al quadrato, somma e usa l'identità. Quanto viene <b style={{color:TXT("#7050d0", dark)}}>x² + y²</b>?</>)}</div>
         </>}
         answer="4"
         explanation={<>
           <ExSteps dark={dark} accent="#7050d0" steps={[
-            <>Square each one on its own: <strong>x² = 4cos²(t)</strong> and <strong>y² = 4sin²(t)</strong>.</>,
-            <>Add, and the common factor comes out: <strong>x² + y² = 4(cos²t + sin²t)</strong>.</>,
-            <>The bracket is the identity, worth 1, so the whole thing is <strong>4</strong>.</>,
+            <>{tr(<>Square each one on its own: <strong>x² = 4cos²(t)</strong> and <strong>y² = 4sin²(t)</strong>.</>, <>Eleva ciascuna al quadrato da sola: <strong>x² = 4cos²(t)</strong> e <strong>y² = 4sin²(t)</strong>.</>)}</>,
+            <>{tr(<>Add, and the common factor comes out: <strong>x² + y² = 4(cos²t + sin²t)</strong>.</>, <>Somma, e il fattore comune esce: <strong>x² + y² = 4(cos²t + sin²t)</strong>.</>)}</>,
+            <>{tr(<>The bracket is the identity, worth 1, so the whole thing is <strong>4</strong>.</>, <>La parentesi è l'identità, vale 1, quindi il tutto fa <strong>4</strong>.</>)}</>,
           ]}/>
-          <ExNote dark={dark} accent="#7050d0" label="Why 4 and not 2">
+          <ExNote dark={dark} accent="#7050d0" label={tr("Why 4 and not 2", "Perché 4 e non 2")}>{tr(<>
             It is a circle of radius <strong>2</strong>, and the radius arrives already squared, because the
             squaring happens before the identity ever gets a look in.
-          </ExNote>
+          </>, <>È una circonferenza di raggio <strong>2</strong>, e il raggio arriva già al quadrato, perché l'elevamento al quadrato avviene prima che l'identità ci metta gli occhi sopra.</>)}</ExNote>
         </>}
         /* The takeaway leads with the general form rather than with the rule
            about constants, because the form is the thing worth carrying: once
            x = a·cos t, y = a·sin t gives x² + y² = a², why a arrives squared
            is a footnote to it, not the lesson. */
-        takeaway={<>x = a·cos t, y = a·sin t traces the circle x² + y² = a². Read the radius off the right-hand side, after the square root, and take it positive: a = −2 and a = 2 draw the same circle of radius 2, in the same direction, started half a lap apart. Reversing the direction takes a sign on one coordinate only, never on both. And it is the whole circle only if t is given a full turn to do it in.</>}
-        hint="The identity only pays out on exactly cos²t + sin²t, with nothing else attached. So the real job is getting whatever multiplies the coordinates outside that bracket, and the squaring is what decides how big it comes out."
+        takeaway={<>{tr(<>x = a·cos t, y = a·sin t traces the circle x² + y² = a². Read the radius off the right-hand side, after the square root, and take it positive: a = −2 and a = 2 draw the same circle of radius 2, in the same direction, started half a lap apart. Reversing the direction takes a sign on one coordinate only, never on both. And it is the whole circle only if t is given a full turn to do it in.</>, <>x = a·cos t, y = a·sin t traccia la circonferenza x² + y² = a². Leggi il raggio dal lato destro, dopo la radice quadrata, e prendilo positivo: a = −2 e a = 2 disegnano la stessa circonferenza di raggio 2, nello stesso verso, partendo a mezzo giro di distanza. Invertire il verso richiede un segno su una sola coordinata, mai su entrambe. Ed è la circonferenza intera solo se a t viene dato un giro completo per farla.</>)}</>}
+        hint={tr("The identity only pays out on exactly cos²t + sin²t, with nothing else attached. So the real job is getting whatever multiplies the coordinates outside that bracket, and the squaring is what decides how big it comes out.", "L'identità paga solo su esattamente cos²t + sin²t, senza nient'altro attaccato. Quindi il vero lavoro è portare fuori da quella parentesi quello che moltiplica le coordinate, e l'elevamento al quadrato decide quanto viene grande.")}
         onAnswer={v=>{if(v){setAns(true)}}}
       />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
           border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-          <b style={{color:pal.sageT}}>x² + y² = 4</b>, a circle of radius 2. An identity is
+          {tr(<><b style={{color:pal.sageT}}>x² + y² = 4</b>, a circle of radius 2. An identity is
           parametric elimination’s sharpest tool, because it is the one equation that is true
           of every t you might have had. And whatever method you use, check the range of t
           before you call the Cartesian form the answer.
-        </div>
+        </>, <><b style={{color:pal.sageT}}>x² + y² = 4</b>, una circonferenza di raggio 2. Un'identità è lo strumento più affilato dell'eliminazione del parametro, perché è l'unica equazione vera per ogni t che avresti potuto avere. E qualunque metodo usi, controlla l'intervallo di t prima di chiamare risposta la forma cartesiana.</>)}</div>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="cos²t+sin²t=1 · square and add · solve for t · substitution · carry the range"/>
-        <Next dark={dark} onClick={next} label="The slope, with no y = f(x) →"/>
+        <LevelBadge dark={dark} label={tr("cos²t+sin²t=1 · square and add · solve for t · substitution · carry the range", "cos²t+sin²t=1 · eleva al quadrato e somma · ricava t · sostituzione · porta con te l'intervallo")}/>
+        <Next dark={dark} onClick={next} label={tr("The slope, with no y = f(x) →", "La pendenza, senza nessuna y = f(x) →")}/>
       </motion.div>}
     </motion.div>}
   </>
@@ -3104,14 +3154,14 @@ function Par_S4({next,dark}){
   // legend in the other corner.
 
   return <>
-    <SlideIntro dark={dark} beats={[{mood:"exploring",eyebrow:"Coach Pi",text:"dy/dx looks impossible here. dy/dt and dx/dt are easy. So divide them and watch what cancels."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"exploring",eyebrow:"Coach Pi",text:tr("dy/dx looks impossible here. dy/dt and dx/dt are easy. So divide them and watch what cancels.", "dy/dx qui sembra impossibile. dy/dt e dx/dt sono facili. Quindi dividili e guarda che cosa si semplifica.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={"#c04000"} size="0.94rem" track="0.12em">Calculus with Parametric Curves</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c04000"} size="0.94rem" track="0.12em">{tr(<>Calculus with Parametric Curves</>, <>Calcolo con le curve parametriche</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c04000",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           How do you find the slope of a parametric curve?
-        </div>
+        </>, <>Come trovi la pendenza di una curva parametrica?</>)}</div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
             rather than as the first sentence of the lesson. */}
@@ -3120,16 +3170,16 @@ function Par_S4({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Erasing t got the shape back and threw the journey away. Keep t instead and you can
           still ask the question every curve gets asked: how steep is it right here.
-        </div>
+        </>, <>Cancellare t ha restituito la forma e ha buttato via il viaggio. Tieni invece t e puoi comunque fare la domanda che si fa a ogni curva: quanto è ripida proprio qui?</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.85}}>
+          color:pal.ink,lineHeight:1.85}}>{tr(<>
           With y = f(x) you differentiate and you are done. Here there is no f: x and y
           only ever talk to <b style={{color:TXT("#c04000", dark)}}>t</b>, never to each other. So the
           slope has to be rebuilt out of the two things you <em>can</em> differentiate.
-        </div>
+        </>, <>Con y = f(x) derivi e hai finito. Qui non c'è nessuna f: x e y parlano solo con <b style={{color:TXT("#c04000", dark)}}>t</b>, mai tra loro. Quindi la pendenza va ricostruita con le due cose che <em>puoi</em> derivare.</>)}</div>
       </div>
     </motion.div>
 
@@ -3153,20 +3203,20 @@ function Par_S4({next,dark}){
         border:"2px dashed rgba(192,64,0,0.38)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c04000", dark),
-        marginBottom:"0.5rem"}}>
+        marginBottom:"0.5rem"}}>{tr(<>
         Thirty seconds on the derivative
-      </div>
+      </>, <>Trenta secondi sulla derivata</>)}</div>
       {/* Two of the six sentences here were about the course and not about
           the mathematics: that nothing more is used on this slide, and that
           the rules come later. Neither taught anything, and the block is
           headed "thirty seconds" so its own length was the promise it was
           breaking. */}
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-        <b>dx/dt</b> reads <strong>how fast x is changing per unit of t</strong>, at the one
+        {tr(<><b>dx/dt</b> reads <strong>how fast x is changing per unit of t</strong>, at the one
         value of t you are standing on. Nudge t by a hair and x moves by dx/dt times that
         hair. With x = 3cos t that gives dx/dt = −3 sin t: the derivative of a sine is a
         cosine, and of a cosine minus a sine.
-      </div>
+      </>, <><b>dx/dt</b> si legge <strong>quanto velocemente cambia x per unità di t</strong>, al valore di t su cui ti trovi. Sposta t di un capello e x si muove di dx/dt volte quel capello. Con x = 3cos t questo dà dx/dt = −3 sin t: la derivata di un seno è un coseno, e quella di un coseno è meno un seno.</>)}</div>
     </motion.div>
 
     {/* The chain-rule formula is the hero here, and the live slope sits
@@ -3184,10 +3234,10 @@ function Par_S4({next,dark}){
           padding:"0.3rem 0.95rem",borderRadius:12,
           background:dark?"rgba(255,112,48,0.16)":"rgba(255,112,48,0.1)",
           border:"1.5px solid #ff7030"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>right now</span>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>right now</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:TXT("#ff7030", dark)}}>
             {slope===null?"∞":neg(slope.toFixed(2))}
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>adesso</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:TXT("#ff7030", dark)}}>{slope===null?"∞":neg(slope.toFixed(2))}</span></>)}
         </div>
       )}
     </motion.div>
@@ -3207,22 +3257,22 @@ function Par_S4({next,dark}){
         padding:"0.85rem 1.1rem",borderBottom:"1px solid rgba(192,64,0,0.15)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:TXT("#c04000", dark),fontWeight:700,textTransform:"uppercase",
-          letterSpacing:"0.1em",marginBottom:"0.6rem"}}>
+          letterSpacing:"0.1em",marginBottom:"0.6rem"}}>{tr(<>
           Build dy/dx yourself, in order
-        </div>
-        <OpRow dark={dark} col={pal.warm} label="differentiate x" before="x = 3cos(t)"
-          after={`dx/dt = −3sin(t) = ${neg(dxdt.toFixed(2))}`} done={showDx} enabled={!showDx} onClick={revDx}/>
-        <OpRow dark={dark} col="#7050d0" label="differentiate y" before="y = 2sin(t)"
-          after={`dy/dt = 2cos(t) = ${neg(dydt.toFixed(2))}`} done={showDy} enabled={!showDy} onClick={revDy}/>
+        </>, <>Costruisci tu dy/dx, in ordine</>)}</div>
+        <OpRow dark={dark} col={pal.warm} label={tr("differentiate x", "deriva x")} before={tr("x = 3cos(t)", "x = 3cos(t)")}
+          after={tr(`dx/dt = −3sin(t) = ${neg(dxdt.toFixed(2))}`, `dx/dt = −3sin(t) = ${neg(dxdt.toFixed(2))}`)} done={showDx} enabled={!showDx} onClick={revDx}/>
+        <OpRow dark={dark} col="#7050d0" label={tr("differentiate y", "deriva y")} before={tr("y = 2sin(t)", "y = 2sin(t)")}
+          after={tr(`dy/dt = 2cos(t) = ${neg(dydt.toFixed(2))}`, `dy/dt = 2cos(t) = ${neg(dydt.toFixed(2))}`)} done={showDy} enabled={!showDy} onClick={revDy}/>
         {/* The un-done text tracks the unlocked state: once both derivatives
             are revealed and the button reads "Do it", the row shows the
             division waiting to be performed rather than still saying
             locked. */}
-        <OpRow dark={dark} col="#c04000" label="divide"
-          before={showDx&&showDy?"dy/dt ÷ dx/dt = ?":"locked: differentiate both first"}
-          after={`dy/dx = dy/dt ÷ dx/dt = ${slope===null?"undefined (vertical tangent)":neg(slope.toFixed(2))}`}
+        <OpRow dark={dark} col="#c04000" label={tr("divide", "dividi")}
+          before={showDx&&showDy?"dy/dt ÷ dx/dt = ?":tr("locked: differentiate both first", "bloccato: prima derivale entrambe")}
+          after={`dy/dx = dy/dt ÷ dx/dt = ${slope===null?tr("undefined (vertical tangent)", "non definita (tangente verticale)"):neg(slope.toFixed(2))}`}
           done={showSlope} enabled={showDx&&showDy&&!showSlope} onClick={revSlope}
-          doneNote="The orange tangent line below rotates as t changes, and its slope is exactly this number, live."/>
+          doneNote={tr("The orange tangent line below rotates as t changes, and its slope is exactly this number, live.", "La tangente arancione qui sotto ruota mentre t cambia, e la sua pendenza è esattamente questo numero, dal vivo.")}/>
       </div>
 
       {/* ── Animated graph ── */}
@@ -3234,7 +3284,7 @@ function Par_S4({next,dark}){
             rather than naming them one after the other, and it names the
             vertical case by what goes wrong there instead of printing an
             "undefined" a reader has no picture for. */}
-        <svg ref={figRef} role="img" aria-label={`An ellipse three units wide and two units tall, with a point riding round it. At t equals ${t.toFixed(2)} the point stands at x equals ${say(x)} and y equals ${say(y)}. An orange tangent line lies across the curve through it and a green arrow starts at the point and lies along that same line, pointing the way the point is travelling, ${slope===null?"straight up the frame: this is one of the two moments in a lap where dy by dx has no value and the motion carries on regardless":Math.abs(slope)>20?"up a slope so steep it is nearly vertical":`at a slope of ${say(slope)}`}. Speed along the curve, the length of that arrow, is ${say(speed)}.`}
+        <svg ref={figRef} role="img" aria-label={tr(`An ellipse three units wide and two units tall, with a point riding round it. At t equals ${t.toFixed(2)} the point stands at x equals ${say(x)} and y equals ${say(y)}. An orange tangent line lies across the curve through it and a green arrow starts at the point and lies along that same line, pointing the way the point is travelling, ${slope===null?"straight up the frame: this is one of the two moments in a lap where dy by dx has no value and the motion carries on regardless":Math.abs(slope)>20?"up a slope so steep it is nearly vertical":`at a slope of ${say(slope)}`}. Speed along the curve, the length of that arrow, is ${say(speed)}.`, `Un'ellisse larga tre unità e alta due, con un punto che ci gira sopra. Con t uguale a ${t.toFixed(2)} il punto sta in x uguale a ${say(x)} e y uguale a ${say(y)}. Una tangente arancione attraversa la curva passando per lui e una freccia verde parte dal punto e sta lungo quella stessa retta, puntando nel verso in cui viaggia il punto, ${slope===null?"dritta verso l'alto: è uno dei due momenti in un giro in cui dy su dx non ha valore e il moto continua comunque":Math.abs(slope)>20?"su per una pendenza così ripida da essere quasi verticale":`con una pendenza di ${say(slope)}`}. La velocità lungo la curva, cioè la lunghezza di quella freccia, è ${say(speed)}.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Faint grid */}
           {[-2,-1,1,2].map(v=>[
@@ -3305,11 +3355,11 @@ function Par_S4({next,dark}){
             stroke="#ff7030" strokeWidth={2.5} strokeLinecap="round"/>
           {/* A label that carries meaning sits at the 13px floor. */}
           <text x={W-74} y={H-25} fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono"
-            fill={TXT("#ff7030", dark)} fontWeight={700}>tangent</text>
+            fill={TXT("#ff7030", dark)} fontWeight={700}>{tr(<>tangent</>, <>tangente</>)}</text>
           <line x1={W-100} y1={H-13} x2={W-82} y2={H-13}
             stroke="#40b870" strokeWidth={2.5} strokeLinecap="round"/>
           <text x={W-78} y={H-9} fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono"
-            fill={TXT("#40b870", dark)} fontWeight={700}>velocity</text>
+            fill={TXT("#40b870", dark)} fontWeight={700}>{tr(<>velocity</>, <>velocità</>)}</text>
           {/* The numbers go on last: an SVG has no z-index, so drawn
               where the axes are they end up under the curve. */}
           {/* Five of outline closes the gaps in a number that a 2.5px curve
@@ -3342,16 +3392,16 @@ function Par_S4({next,dark}){
           {[
             {col:pal.warm,   label:"dx/dt", formula:"−3sin(t)", shown:showDx,
              val:dxdt, max:3,
-             meaning:Math.abs(dxdt)<0.15?"x stops":dxdt>0?"x→ right":"x← left"},
+             meaning:Math.abs(dxdt)<0.15?tr("x stops", "x si ferma"):dxdt>0?tr("x→ right", "x→ destra"):tr("x← left", "x← sinistra")},
             {col:"#7050d0",  label:"dy/dt", formula:"2cos(t)", shown:showDy,
              val:dydt, max:2,
-             meaning:Math.abs(dydt)<0.15?"y stops":dydt>0?"y↑ up":"y↓ down"},
+             meaning:Math.abs(dydt)<0.15?tr("y stops", "y si ferma"):dydt>0?tr("y↑ up", "y↑ su"):tr("y↓ down", "y↓ giù")},
             // This card is the tangent line's number, so it wears the tangent
             // line's colour, #ff7030, not the card frame's.
-            {col:"#ff7030",  label:"slope", formula:"dy/dx", shown:showSlope,
+            {col:"#ff7030",  label:tr("slope", "pendenza"), formula:"dy/dx", shown:showSlope,
              val:slope??0, max:4, isSlope:true,
-             meaning:slope===null?"vertical":Math.abs(slope??0)<0.15?"≈ flat":
-               (slope??0)>0?"rising":"falling"},
+             meaning:slope===null?tr("vertical", "verticale"):Math.abs(slope??0)<0.15?tr("≈ flat", "≈ piatta"):
+               (slope??0)>0?tr("rising", "in salita"):tr("falling", "in discesa")},
           ].map(({col,label,formula,val,max,meaning,isSlope,shown},i)=>{
             const frac=Math.min(1,Math.abs(val)/max)
             const pct=frac*100
@@ -3424,20 +3474,20 @@ function Par_S4({next,dark}){
               rather than inside a pill. */}
           <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"}}>
             <div style={{display:"inline-flex",alignItems:"baseline",gap:"0.4rem"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT("#40b870", dark)}}>green arrow length</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT("#40b870", dark)}}>green arrow length</span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:TXT("#40b870", dark)}}>
                 {speed.toFixed(2)}
-              </span>
+              </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT("#40b870", dark)}}>lunghezza della freccia verde</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:TXT("#40b870", dark)}}>{speed.toFixed(2)}</span></>)}
             </div>
             {slope===null&&<span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-              color:TXT("#ff7030", dark),fontWeight:700}}>dx/dt = 0: vertical tangent here.</span>}
+              color:TXT("#ff7030", dark),fontWeight:700}}>{tr(<>dx/dt = 0: vertical tangent here.</>, <>dx/dt = 0: qui la tangente è verticale.</>)}</span>}
           </div>
         </div>
         <TScrub dark={dark} value={t} min={0} max={Math.PI*2} step={0.01} accent="#c04000" pulse
-          ariaLabel="the parameter t" valueText={`t = ${t.toFixed(2)}`}
+          ariaLabel={tr("the parameter t", "il parametro t")} valueText={`t = ${t.toFixed(2)}`}
           onDragStart={()=>setPlaying(false)} onChange={setT}/>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"0.3rem"}}>
-          <DoPill dark={dark} col={"#c04000"}>Drag t</DoPill>
+          <DoPill dark={dark} col={"#c04000"}>{tr(<>Drag t</>, <>Trascina t</>)}</DoPill>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT("#c04000", dark),
             background:dark?"rgba(192,64,0,0.18)":"rgba(192,64,0,0.1)",padding:"0.2rem 0.7rem",borderRadius:6}}>t = {t.toFixed(2)}</span>
         </div>
@@ -3449,7 +3499,7 @@ function Par_S4({next,dark}){
     </div>
 
       </>},
-      {cue:"The three formulas this buys you", node:<>
+      {cue:tr("The three formulas this buys you", "Le tre formule che ti compra"), node:<>
     {/* ── Three formulas ── */}
     {/* Three rows that look identical give the eye nothing to grab, so each
         formula sits at its own weight in the colour of the thing it measures
@@ -3462,23 +3512,23 @@ function Par_S4({next,dark}){
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-        marginBottom:"0.55rem"}}>Direction, speed, distance</div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        marginBottom:"0.55rem"}}>{tr(<>Direction, speed, distance</>, <>Direzione, velocità, distanza</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
         All three of these are built out of the same two numbers,{" "}
         <b style={{color:TXT("#ff7030", dark)}}>dx/dt</b> and <b style={{color:TXT("#40b870", dark)}}>dy/dt</b>. Get
         those and the rest is arithmetic: divide them for direction, Pythagoras them for speed,
         integrate the speed for distance. One pair of derivatives, three answers.
-      </div>
+      </>, <>Tutte e tre sono costruite con gli stessi due numeri, <b style={{color:TXT("#ff7030", dark)}}>dx/dt</b> e <b style={{color:TXT("#40b870", dark)}}>dy/dt</b>. Prendi quelli e il resto è aritmetica: dividili per la direzione, applica Pitagora per la velocità, integra la velocità per la distanza. Una coppia di derivate, tre risposte.</>)}</div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {[
-          {col:"#ff7030",sym:"dy/dx = (dy/dt) / (dx/dt)",what:"which way it is pointing",
-           desc:<>The slope of the curve at any t, and the only one of the three that is
+          {col:"#ff7030",sym:"dy/dx = (dy/dt) / (dx/dt)",what:tr("which way it is pointing", "verso dove punta"),
+           desc:<>{tr(<>The slope of the curve at any t, and the only one of the three that is
              <b style={{color:TXT("#ff7030", dark)}}> blind to the speed</b>. Drive the same ellipse
-             twice as fast and this number does not move.</>},
-          {col:"#40b870",sym:"speed = √( (dx/dt)² + (dy/dt)² )",what:"how fast it is going",
-           desc:<>Pythagoras on the two components of the velocity: the length of the green arrow,
+             twice as fast and this number does not move.</>, <>La pendenza della curva in ogni t, e l'unica delle tre che è<b style={{color:TXT("#ff7030", dark)}}> cieca alla velocità</b>. Percorri la stessa ellisse al doppio della velocità e questo numero non si muove.</>)}</>},
+          {col:"#40b870",sym:tr("speed = √( (dx/dt)² + (dy/dt)² )", "velocità = √( (dx/dt)² + (dy/dt)² )"),what:tr("how fast it is going", "quanto va veloce"),
+           desc:<>{tr(<>Pythagoras on the two components of the velocity: the length of the green arrow,
              and the green number. It is <b style={{color:TXT("#40b870", dark)}}>constant only by accident</b>,
-             and on this ellipse it plainly is not.</>},
+             and on this ellipse it plainly is not.</>, <>Pitagora sulle due componenti della velocità: la lunghezza della freccia verde, e il numero verde. È <b style={{color:TXT("#40b870", dark)}}>costante solo per caso</b>, e su questa ellisse chiaramente non lo è.</>)}</>},
           /* THE ∫ ARRIVES FIVE CHAPTERS EARLY AND NOTHING HANDED IT OVER.
              This chapter already pays for dx/dt with "thirty seconds on the
              derivative", for exactly the reason Limits pays for f′ before
@@ -3487,8 +3537,8 @@ function Par_S4({next,dark}){
              three times in this card with nothing said, and a reader at
              chapter 17 has never met one. Two lines, and they only use what
              the row above already gave: a speed and a stretch of time. */
-          {col:"#c080f0",sym:"arc length = ∫ speed dt",what:"how far it has actually gone",
-           desc:<>At a speed that never changes, distance is speed times time, and that is the
+          {col:"#c080f0",sym:tr("arc length = ∫ speed dt", "lunghezza d'arco = ∫ velocità dt"),what:tr("how far it has actually gone", "quanta strada ha fatto davvero"),
+           desc:<>{tr(<>At a speed that never changes, distance is speed times time, and that is the
              whole of it. A speed that keeps changing is the same sum done honestly: cut the trip
              into slivers of time short enough that the speed holds still inside one, multiply
              each sliver by the speed there, and add them all up.{" "}
@@ -3498,7 +3548,7 @@ function Par_S4({next,dark}){
              <b style={{color:TXT("#c080f0", dark)}}> ∫ √((dx/dt)² + (dy/dt)²) dt</b>. The integral
              is no easier to evaluate than the y = f(x) one. What parametric form buys is that it
              <b style={{color:TXT("#c080f0", dark)}}> exists at all</b> for a curve that loops,
-             crosses itself or stands vertical, where y = f(x) has nothing to integrate.</>},
+             crosses itself or stands vertical, where y = f(x) has nothing to integrate.</>, <>A una velocità che non cambia mai, la distanza è velocità per tempo, e non c'è altro. Una velocità che continua a cambiare è la stessa somma fatta onestamente: taglia il viaggio in fettine di tempo abbastanza corte che la velocità stia ferma dentro ciascuna, moltiplica ogni fettina per la velocità lì, e somma tutto. <b style={{color:TXT("#c080f0", dark)}}>Quel sommare velocità per tempo è quello che chiede il segno ∫</b>, e Integrali è il capitolo che lo fa come si deve. La velocità è √((dx/dt)² + (dy/dt)²) dalla riga sopra, quindi la lunghezza d'arco è<b style={{color:TXT("#c080f0", dark)}}> ∫ √((dx/dt)² + (dy/dt)²) dt</b>. L'integrale non è più facile da calcolare di quello con y = f(x). Quello che la forma parametrica compra è che<b style={{color:TXT("#c080f0", dark)}}> esista proprio</b> per una curva che fa un anello, si incrocia o sta in verticale, dove y = f(x) non ha niente da integrare.</>)}</>},
         ].map(({col,sym,what,desc})=>(
           <div key={sym} style={{borderRadius:12,padding:"0.75rem 0.95rem",
             borderTop: `1.5px solid ${col}44`, borderRight: `1.5px solid ${col}44`, borderBottom: `1.5px solid ${col}44`,borderLeft:`5px solid ${col}`,
@@ -3526,24 +3576,24 @@ function Par_S4({next,dark}){
       boxShadow:dark?"0 8px 30px rgba(64,184,112,0.18)":"0 6px 22px rgba(64,184,112,0.14)"}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(64,184,112,0.14)":"rgba(64,184,112,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#40b870", dark),marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#40b870", dark),marginBottom:"0.4rem"}}>{tr(<>
           What t is not
-        </div>
+        </>, <>Che cosa non è t</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Halfway through t is not halfway along the curve.
-        </div>
+        </>, <>A metà di t non vuol dire a metà della curva.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
           Distance is speed × time, and the speed{" "}
           <b style={{color:TXT("#40b870", dark)}}>rose and fell</b> while t ticked evenly. So one
           tick near the flat ends buys a lot of curve, one tick near the top buys very little.
-        </div>
+        </>, <>La distanza è velocità per tempo, e la velocità <b style={{color:TXT("#40b870", dark)}}>è salita e scesa</b> mentre t scattava in modo regolare. Quindi uno scatto vicino agli estremi piatti compra tanta curva, uno vicino alla cima ne compra pochissima.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem"}}>
           {[
-            {col:"#c04000",h:"t measures",b:"progress through the equations. It is whatever variable you chose to write the curve with."},
-            {col:"#40b870",h:"arc length measures",b:"progress along the curve itself. The only parametrisation where the two agree is the one with speed exactly 1."},
+            {col:"#c04000",h:"t measures",b:tr("progress through the equations. It is whatever variable you chose to write the curve with.", "il progresso nelle equazioni. È la variabile che hai scelto per scrivere la curva, qualunque sia.")},
+            {col:"#40b870",h:tr("arc length measures", "la lunghezza d'arco misura"),b:tr("progress along the curve itself. The only parametrisation where the two agree is the one with speed exactly 1.", "il progresso lungo la curva stessa. L'unica parametrizzazione in cui i due coincidono è quella con velocità esattamente 1.")},
           ].map(({col,h,b})=>(
             <div key={h} style={{borderRadius:12,padding:"0.7rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -3554,11 +3604,11 @@ function Par_S4({next,dark}){
           ))}
         </div>
         <div style={{marginTop:"0.7rem",paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Rewriting a curve so that its parameter finally does measure distance is called
           <b style={{color:TXT("#40b870", dark)}}> arc-length reparametrisation</b>, and animators reach for
           it whenever an object following a path must not appear to speed up and slow down on its own.
-        </div>
+        </>, <>Riscrivere una curva in modo che il suo parametro misuri finalmente la distanza si chiama<b style={{color:TXT("#40b870", dark)}}> riparametrizzazione per lunghezza d'arco</b>, e gli animatori la usano ogni volta che un oggetto che segue un percorso non deve sembrare accelerare e rallentare da solo.</>)}</div>
       </div>
     </div>
 
@@ -3567,56 +3617,56 @@ function Par_S4({next,dark}){
         scrubber above settles any dispute, so the question is checkable on
         the slide that asked it. */}
     <MCQ dark={dark}
-      topic="Where the tangent stands up"
+      topic={tr("Where the tangent stands up", "Dove la tangente si mette in piedi")}
       accent={"#c04000"}
       flavour="prove"
-      coachTip="Vertical means dx/dt = 0 with dy/dt still alive. If both die at once the point has stopped and there is no tangent to speak of."
+      coachTip={tr("Vertical means dx/dt = 0 with dy/dt still alive. If both die at once the point has stopped and there is no tangent to speak of.", "Verticale vuol dire dx/dt = 0 con dy/dt ancora vivo. Se si annullano entrambi insieme il punto si è fermato e non c'è nessuna tangente di cui parlare.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:TXT("#c04000", dark),lineHeight:1.2,marginBottom:"0.5rem"}}>x = 3cos(t)&nbsp;&nbsp;&nbsp;y = 2sin(t)</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+          color:TXT("#c04000", dark),lineHeight:1.2,marginBottom:"0.5rem"}}>{tr(<>x = 3cos(t)&nbsp;&nbsp;&nbsp;y = 2sin(t)</>, <>x = 3cos(t)   y = 2sin(t)</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           At which t does the tangent stand <b style={{color:TXT("#c04000", dark)}}>vertical</b>?
-        </div>
+        </>, <>Per quale t la tangente sta <b style={{color:TXT("#c04000", dark)}}>verticale</b>?</>)}</div>
       </>}
       options={[
-        "t = 0 and t = π, at the far right and the far left of the ellipse",
-        "t = π/2 and t = 3π/2, at the top and the bottom",
-        "Nowhere: dy/dx is a ratio, and a ratio cannot be vertical",
-        "Wherever the speed is at its largest",
+        tr("t = 0 and t = π, at the far right and the far left of the ellipse", "t = 0 e t = π, all'estrema destra e all'estrema sinistra dell'ellisse"),
+        tr("t = π/2 and t = 3π/2, at the top and the bottom", "t = π/2 e t = 3π/2, in cima e in fondo"),
+        tr("Nowhere: dy/dx is a ratio, and a ratio cannot be vertical", "Da nessuna parte: dy/dx è un rapporto, e un rapporto non può essere verticale"),
+        tr("Wherever the speed is at its largest", "Dove la velocità è massima"),
       ]}
       wrongNotes={[
         null,
-        "Those are the two places dy/dt dies, and a rise of zero makes the tangent FLAT. Vertical is the other one: the run dies instead.",
-        "A ratio with zero underneath is exactly how vertical shows up. dx/dt reaching zero is the formula running out of denominator, not the curve refusing to stand up.",
-        "Speed says how fast the point is moving along the curve, and nothing at all about which way the curve is leaning.",
+        tr("Those are the two places dy/dt dies, and a rise of zero makes the tangent FLAT. Vertical is the other one: the run dies instead.", "Quelli sono i due punti in cui dy/dt si annulla, e una salita di zero rende la tangente PIATTA. Verticale è l'altro caso: si annulla invece l'avanzamento."),
+        tr("A ratio with zero underneath is exactly how vertical shows up. dx/dt reaching zero is the formula running out of denominator, not the curve refusing to stand up.", "Un rapporto con zero sotto è proprio il modo in cui si presenta il verticale. dx/dt che arriva a zero è la formula che resta senza denominatore, non la curva che si rifiuta di alzarsi."),
+        tr("Speed says how fast the point is moving along the curve, and nothing at all about which way the curve is leaning.", "La velocità dice quanto velocemente si muove il punto lungo la curva, e niente su da che parte la curva pende."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent="#c04000" steps={[
-          <>Vertical means the denominator goes while the numerator stays, so set <strong>dx/dt = −3sin(t) = 0</strong>.</>,
-          <>That is <strong>t = 0</strong> and <strong>t = π</strong>, the two ends of the wide axis, at (3, 0) and (−3, 0).</>,
-          <>Check the numerator is alive there: <strong>dy/dt = 2cos(t) = ±2</strong>, so the point really is climbing or dropping, straight up the page.</>,
+          <>{tr(<>Vertical means the denominator goes while the numerator stays, so set <strong>dx/dt = −3sin(t) = 0</strong>.</>, <>Verticale vuol dire che il denominatore se ne va mentre il numeratore resta, quindi poni <strong>dx/dt = −3sin(t) = 0</strong>.</>)}</>,
+          <>{tr(<>That is <strong>t = 0</strong> and <strong>t = π</strong>, the two ends of the wide axis, at (3, 0) and (−3, 0).</>, <>Cioè <strong>t = 0</strong> e <strong>t = π</strong>, i due estremi dell'asse largo, in (3, 0) e (−3, 0).</>)}</>,
+          <>{tr(<>Check the numerator is alive there: <strong>dy/dt = 2cos(t) = ±2</strong>, so the point really is climbing or dropping, straight up the page.</>, <>Controlla che lì il numeratore sia vivo: <strong>dy/dt = 2cos(t) = ±2</strong>, quindi il punto sta davvero salendo o scendendo, dritto su per la pagina.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent="#c04000" label="The other pair">
+        <ExNote dark={dark} accent="#c04000" label={tr("The other pair", "L'altra coppia")}>{tr(<>
           At t = π/2 and 3π/2 it is <strong>dy/dt</strong> that goes to zero instead, so the tangent lies
           flat rather than standing up. Same two derivatives, opposite roles.
-        </ExNote>
+        </>, <>Con t = π/2 e 3π/2 è invece <strong>dy/dt</strong> che va a zero, quindi la tangente sta piatta invece che in piedi. Stesse due derivate, ruoli opposti.</>)}</ExNote>
       </>}
-      takeaway={<>A vertical tangent is not a special case of the formula, it is the formula running out of denominator. Ask which of dx/dt and dy/dt reaches zero first and you know which way the curve is standing before you draw anything.</>}
-      hint="Vertical means x has stopped changing for an instant while y has not. Which of the two derivatives has to be zero for that, and at which t on this ellipse does it happen?"
+      takeaway={<>{tr(<>A vertical tangent is not a special case of the formula, it is the formula running out of denominator. Ask which of dx/dt and dy/dt reaches zero first and you know which way the curve is standing before you draw anything.</>, <>Una tangente verticale non è un caso speciale della formula, è la formula che resta senza denominatore. Chiediti quale tra dx/dt e dy/dt arriva prima a zero e sai da che parte sta in piedi la curva prima di disegnare qualsiasi cosa.</>)}</>}
+      hint={tr("Vertical means x has stopped changing for an instant while y has not. Which of the two derivatives has to be zero for that, and at which t on this ellipse does it happen?", "Verticale vuol dire che x ha smesso di cambiare per un istante mentre y no. Quale delle due derivate deve essere zero per questo, e per quale t su questa ellisse succede?")}
       onAnswer={v=>{if(v){setAns(true)}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>dy/dx = (2cos t)/(−3sin t).</b> One hard derivative became two easy ones and
+        {tr(<><b style={{color:pal.sageT}}>dy/dx = (2cos t)/(−3sin t).</b> One hard derivative became two easy ones and
         a division, and the clock cancelled itself. Speed and arc length come the same way:
         everything about the curve is built from dx/dt and dy/dt.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>dy/dx = (2cos t)/(−3sin t).</b> Una derivata difficile è diventata due facili e una divisione, e l'orologio si è semplificato da solo. Velocità e lunghezza d'arco arrivano allo stesso modo: tutto della curva è costruito con dx/dt e dy/dt.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="dy/dx=(dy/dt)/(dx/dt) · the dt cancels · dx/dt=0 → vertical · speed=|v| · t ≠ distance"/>
-      <Next dark={dark} onClick={next} label="Why the division works →"/>
+      <LevelBadge dark={dark} label={tr("dy/dx=(dy/dt)/(dx/dt) · the dt cancels · dx/dt=0 → vertical · speed=|v| · t ≠ distance", "dy/dx=(dy/dt)/(dx/dt) · il dt si semplifica · dx/dt=0 → verticale · velocità=|v| · t ≠ distanza")}/>
+      <Next dark={dark} onClick={next} label={tr("Why the division works →", "Perché la divisione funziona →")}/>
     </motion.div>}
       </>},
     ]}/>
@@ -3630,12 +3680,12 @@ function Par_S4B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Two clocks, one slope. Watch the tick cancel itself out."},
+       text:tr("Two clocks, one slope. Watch the tick cancel itself out.", "Due orologi, una pendenza. Guarda lo scatto semplificarsi da solo.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sage, dark),marginBottom:"0.3rem"}}>
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sage, dark),marginBottom:"0.3rem"}}>{tr(<>
       Why the division works
-    </div>
+    </>, <>Perché la divisione funziona</>)}</div>
     {/* ── Why dividing two derivatives gives a slope at all, which naming the
         chain rule does not answer. Over one tick of the clock the point steps
         right by (dx/dt)·dt and up by (dy/dt)·dt. Slope is rise over run, so
@@ -3648,13 +3698,13 @@ function Par_S4B({next, dark}) {
       boxShadow:dark?"0 8px 30px rgba(255,112,48,0.2)":"0 6px 22px rgba(255,112,48,0.15)"}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(255,112,48,0.14)":"rgba(255,112,48,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#ff7030", dark),marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#ff7030", dark),marginBottom:"0.4rem"}}>{tr(<>
           Why dividing two derivatives gives a slope
-        </div>
+        </>, <>Perché dividere due derivate dà una pendenza</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Let the clock tick once. The tick cancels itself out.
-        </div>
+        </>, <>Lascia che l'orologio scatti una volta. Lo scatto si semplifica da solo.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{marginBottom:"0.8rem"}}>
@@ -3663,8 +3713,8 @@ function Par_S4B({next, dark}) {
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",
           gap:"0.5rem",marginBottom:"0.8rem"}}>
           {[
-            {col:pal.warm,  k:"in that tick, it moves right by", v:"(dx/dt) · dt"},
-            {col:"#7050d0", k:"and it rises by",                 v:"(dy/dt) · dt"},
+            {col:pal.warm,  k:tr("in that tick, it moves right by", "in quello scatto, si sposta a destra di"), v:"(dx/dt) · dt"},
+            {col:"#7050d0", k:tr("and it rises by", "e sale di"),                 v:"(dy/dt) · dt"},
           ].map(({col,k,v})=>(
             <div key={k} style={{borderRadius:12,padding:"0.7rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
@@ -3675,9 +3725,9 @@ function Par_S4B({next, dark}) {
           ))}
         </div>
         <div style={{textAlign:"center",marginBottom:"0.75rem"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginBottom:"0.3rem"}}>{tr(<>
             slope is rise over run, so
-          </div>
+          </>, <>la pendenza è salita su avanzamento, quindi</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
             color:pal.ink,lineHeight:1.35,letterSpacing:"-0.01em"}}>
             <span style={{color:TXT("#ff7030", dark)}}>dy/dx</span> ={" "}
@@ -3688,11 +3738,11 @@ function Par_S4B({next, dark}) {
             <span style={{color:quietText(dark),textDecoration:"line-through"}}>·dt</span>
           </div>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
           Same tick on top and bottom, so it divides out and time never appears in the answer.{" "}
           <b style={{color:TXT("#ff7030", dark)}}>The slope belongs to the curve, not the journey.</b>{" "}
           Drive twice as fast: both derivatives double, the ratio does not budge.
-        </div>
+        </>, <>Lo stesso scatto sopra e sotto, quindi si divide via e il tempo non compare mai nella risposta. <b style={{color:TXT("#ff7030", dark)}}>La pendenza appartiene alla curva, non al viaggio.</b> Vai al doppio della velocità: entrambe le derivate raddoppiano, il rapporto non si muove.</>)}</div>
         {/* THE CONTRADICTION THE READER HAS JUST BEEN HANDED. Derivatives,
             five chapters back in the reading order, says in a highlighted
             line that dy/dx is not a fraction and that the two d's do not
@@ -3710,36 +3760,36 @@ function Par_S4B({next, dark}) {
           background:dark?"rgba(112,80,208,0.11)":"rgba(112,80,208,0.045)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#7050d0", dark),
-            marginBottom:"0.35rem"}}>
+            marginBottom:"0.35rem"}}>{tr(<>
             If that cancelling looked illegal
-          </div>
+          </>, <>Se quella semplificazione ti è sembrata illegale</>)}</div>
           {[
             {k:null,
              /* The quote from Derivatives ran to three clauses, two of
                 which the reader does not need in order to feel the
                 contradiction. One does. */
-             body:<>It should have. Derivatives was explicit that{" "}
+             body:<>{tr(<>It should have. Derivatives was explicit that{" "}
                <b style={{color:TXT("#7050d0", dark)}}>dy/dx is not a fraction and the d’s do
                not cancel</b>, and here is a line with two{" "}
                <span style={{fontFamily:"'DM Mono',monospace"}}>dt</span>s struck out of
-               it.</>},
-            {k:"what was actually proved",
-             body:<>No cancelling appears anywhere in it. It is the chain rule:{" "}
+               it.</>, <>Avrebbe dovuto. Derivate diceva chiaramente che <b style={{color:TXT("#7050d0", dark)}}>dy/dx non è una frazione e le d non si semplificano</b>, ed ecco una riga con due <span style={{fontFamily:"'DM Mono',monospace"}}>dt</span> cancellati.</>)}</>},
+            {k:tr("what was actually proved", "che cosa è stato davvero dimostrato"),
+             body:<>{tr(<>No cancelling appears anywhere in it. It is the chain rule:{" "}
                <b style={{fontFamily:"'DM Mono',monospace"}}>dy/dt = (dy/dx)·(dx/dt)</b>.
                Divide both sides by dx/dt and dy/dx falls out on its own. The theorem does
                the work, and the crossing-out is a picture of the theorem, not a calculation
-               on the letters.</>},
-            {k:"so which is it",
-             body:<><b style={{color:TXT("#7050d0", dark)}}>The cancelling is not a licence,
+               on the letters.</>, <>Lì dentro non compare nessuna semplificazione. È la regola della catena: <b style={{fontFamily:"'DM Mono',monospace"}}>dy/dt = (dy/dx)·(dx/dt)</b>. Dividi entrambi i lati per dx/dt e dy/dx viene fuori da solo. Il lavoro lo fa il teorema, e la cancellatura è un'immagine del teorema, non un calcolo sulle lettere.</>)}</>},
+            {k:tr("so which is it", "quindi com'è"),
+             body:<>{tr(<><b style={{color:TXT("#7050d0", dark)}}>The cancelling is not a licence,
                it is a promise that happens to be kept.</b> Leibniz shaped the notation so
                that the move which looks forbidden lands on the answer the theorem gives
                anyway, which is exactly why three centuries of people have gone on doing it
                without asking.
-               {/* Seventeen lines in one block. The second half is the
+               </>, <><b style={{color:TXT("#7050d0", dark)}}>La semplificazione non è un permesso, è una promessa che per fortuna viene mantenuta.</b> Leibniz ha dato alla notazione una forma tale che la mossa che sembra vietata arrivi comunque alla risposta del teorema, ed è esattamente per questo che per tre secoli la gente ha continuato a farla senza chiedersi niente.</>)}{/* Seventeen lines in one block. The second half is the
                    instruction, not the history, so it stands on its own. */}
-               <div style={{marginTop:"0.6rem"}}>Read it as a reminder of a result you
+               <div style={{marginTop:"0.6rem"}}>{tr(<>Read it as a reminder of a result you
                already own, and it will never mislead you. Read it as arithmetic on the
-               d’s, and sooner or later it will.</div></>},
+               d’s, and sooner or later it will.</>, <>Leggila come il promemoria di un risultato che hai già, e non ti ingannerà mai. Leggila come aritmetica sulle d, e prima o poi lo farà.</>)}</div></>},
           ].map(({k,body},i)=>(
             <div key={k||"lead"} style={{marginTop:i?"0.7rem":0}}>
               {k&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
@@ -3753,17 +3803,17 @@ function Par_S4B({next, dark}) {
             one that matters, both derivatives vanishing at once, was the
             third thing inside the last sentence. */}
         <div style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7}}>{tr(<>
           It also shows when the formula breaks.
-        </div>
+        </>, <>Mostra anche quando la formula si rompe.</>)}</div>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <><b style={{color:TXT("#7050d0", dark)}}>dy/dt = 0</b> alone is harmless: no rise, flat curve.</>,
-          <><b style={{color:pal.warmT}}>dx/dt = 0</b> kills the run, so there is no ratio left. On screen, the orange line stands straight up.</>,
-          <><b style={{color:pal.warmT}}>Both at once</b>: the point has stopped moving, 0/0 says nothing, and the curve can do something a tangent cannot describe.</>,
+          <>{tr(<><b style={{color:TXT("#7050d0", dark)}}>dy/dt = 0</b> alone is harmless: no rise, flat curve.</>, <><b style={{color:TXT("#7050d0", dark)}}>dy/dt = 0</b> da solo è innocuo: nessuna salita, curva piatta.</>)}</>,
+          <>{tr(<><b style={{color:pal.warmT}}>dx/dt = 0</b> kills the run, so there is no ratio left. On screen, the orange line stands straight up.</>, <><b style={{color:pal.warmT}}>dx/dt = 0</b> uccide l'avanzamento, quindi non resta nessun rapporto. Sullo schermo, la linea arancione sta dritta in piedi.</>)}</>,
+          <>{tr(<><b style={{color:pal.warmT}}>Both at once</b>: the point has stopped moving, 0/0 says nothing, and the curve can do something a tangent cannot describe.</>, <><b style={{color:pal.warmT}}>Entrambi insieme</b>: il punto ha smesso di muoversi, 0/0 non dice niente, e la curva può fare qualcosa che una tangente non sa descrivere.</>)}</>,
         ]}/>
       </div>
     </div>
-    <Next dark={dark} onClick={next} label="Three curves worth knowing →"/>
+    <Next dark={dark} onClick={next} label={tr("Three curves worth knowing →", "Tre curve che vale la pena conoscere →")}/>
   </>
 }
 
@@ -3796,22 +3846,22 @@ function Par_S5({next,dark}){
 
   const curves={
     lissajous:{
-      col:pal.warm,label:"Lissajous",
+      col:pal.warm,label:tr("Lissajous", "Lissajous"),
       period:Math.PI*2,periodLabel:"2π",sc:80,
       x:t=>Math.sin(3*t), y:t=>Math.sin(2*t+Math.PI/4),
-      eq:"x=sin(3t)   y=sin(2t+π/4)",
-      named:"Jules Antoine Lissajous, 1857",
+      eq:tr("x=sin(3t)   y=sin(2t+π/4)", "x=sin(3t)   y=sin(2t+π/4)"),
+      named:tr("Jules Antoine Lissajous, 1857", "Jules Antoine Lissajous, 1857"),
       // What the drawing actually looks like, in words. Every other field
       // here says where the curve came from or what it is used for; none of
       // them says what is on the screen, which is the one thing a reader
       // who cannot see it has no way to get.
-      picture:"A closed ribbon woven through itself inside a square two units across, swinging three times from side to side in the time it swings twice up and down",
-      key:"The ratio of the two frequencies, here 3:2, is what fixes the shape.",
-      story:"These figures appear on oscilloscopes when two sine waves are fed to the x and y axes. Engineers use them to compare signal frequencies.",
-      real:"Used in oscilloscopes, in signal analysis, and, under the name Lissajous orbit, for the looping paths spacecraft fly around the balance points between Earth and Sun."
+      picture:tr("A closed ribbon woven through itself inside a square two units across, swinging three times from side to side in the time it swings twice up and down", "Un nastro chiuso intrecciato su se stesso dentro un quadrato largo due unità, che oscilla tre volte da un lato all'altro nel tempo in cui oscilla due volte su e giù"),
+      key:tr("The ratio of the two frequencies, here 3:2, is what fixes the shape.", "Il rapporto tra le due frequenze, qui 3:2, è quello che fissa la forma."),
+      story:tr("These figures appear on oscilloscopes when two sine waves are fed to the x and y axes. Engineers use them to compare signal frequencies.", "Queste figure compaiono sugli oscilloscopi quando due onde sinusoidali vengono mandate agli assi x e y. Gli ingegneri le usano per confrontare le frequenze dei segnali."),
+      real:tr("Used in oscilloscopes, in signal analysis, and, under the name Lissajous orbit, for the looping paths spacecraft fly around the balance points between Earth and Sun.", "Usate negli oscilloscopi, nell'analisi dei segnali e, con il nome di orbita di Lissajous, per i percorsi ad anello che i veicoli spaziali fanno attorno ai punti di equilibrio tra la Terra e il Sole.")
     },
     rose:{
-      col:pal.sage,label:"Rose curve",
+      col:pal.sage,label:tr("Rose curve", "Rodonea"),
       // The rose closes at π, not 2π: r = cos(3t) with an odd number of
       // petals finishes the whole flower by t = π and then retraces it. The
       // dot comes home to the start ring at t = π, so a chip naming 2π would
@@ -3820,24 +3870,24 @@ function Par_S5({next,dark}){
       // taught two cards below.
       period:Math.PI,periodLabel:"π",sc:80,
       x:t=>Math.cos(3*t)*Math.cos(t), y:t=>Math.cos(3*t)*Math.sin(t),
-      eq:"x=cos(3t)cos(t)   y=cos(3t)sin(t)",
-      named:"Named rhodonea by Guido Grandi, 1723",
-      picture:"A three-petalled flower centred on the origin, each petal reaching a full unit out and narrowing back to a point at the centre, drawn by a radius that swells and collapses while the angle turns steadily",
-      key:"n petals when n is odd, 2n petals when n is even. Here n = 3, so three petals: wherever cos(3t) turns negative the petal is thrown out on the opposite side, and for odd n it lands exactly on one already drawn.",
-      story:"It is the polar curve r = cos(nθ) written out parametrically, which is why the pattern from the polar slide is already visible in it: a radius that rises and falls while the angle turns.",
-      real:"Appears in antenna radiation patterns, petal-shaped solar panels, and gear tooth profiles."
+      eq:tr("x=cos(3t)cos(t)   y=cos(3t)sin(t)", "x=cos(3t)cos(t)   y=cos(3t)sin(t)"),
+      named:tr("Named rhodonea by Guido Grandi, 1723", "Chiamata rodonea da Guido Grandi, 1723"),
+      picture:tr("A three-petalled flower centred on the origin, each petal reaching a full unit out and narrowing back to a point at the centre, drawn by a radius that swells and collapses while the angle turns steadily", "Un fiore a tre petali centrato nell'origine, ogni petalo che arriva a un'unità intera e si stringe di nuovo in un punto al centro, disegnato da un raggio che si gonfia e si richiude mentre l'angolo gira in modo costante"),
+      key:tr("n petals when n is odd, 2n petals when n is even. Here n = 3, so three petals: wherever cos(3t) turns negative the petal is thrown out on the opposite side, and for odd n it lands exactly on one already drawn.", "n petali quando n è dispari, 2n petali quando n è pari. Qui n = 3, quindi tre petali: dovunque cos(3t) diventa negativo il petalo viene lanciato dalla parte opposta, e per n dispari cade esattamente su uno già disegnato."),
+      story:tr("It is the polar curve r = cos(nθ) written out parametrically, which is why the pattern from the polar slide is already visible in it: a radius that rises and falls while the angle turns.", "È la curva polare r = cos(nθ) scritta in forma parametrica, ed è per questo che ci si vede già lo schema della slide sulle coordinate polari: un raggio che sale e scende mentre l'angolo gira."),
+      real:tr("Appears in antenna radiation patterns, petal-shaped solar panels, and gear tooth profiles.", "Compare nei diagrammi di radiazione delle antenne, nei pannelli solari a petali e nei profili dei denti degli ingranaggi.")
     },
     hypotrochoid:{
-      col:"#7050d0",label:"Spirograph",
+      col:"#7050d0",label:tr("Spirograph", "Spirografo"),
       period:Math.PI*6,periodLabel:"6π",sc:15,
       x:t=>(7-3)*Math.cos(t)+2*Math.cos((7-3)/3*t),
       y:t=>(7-3)*Math.sin(t)-2*Math.sin((7-3)/3*t),
-      eq:"x=(R−r)cos(t)+d·cos((R−r)/r·t)",
-      named:"A hypotrochoid, and the whole of the Spirograph toy",
-      picture:"A seven-petalled star, its long narrow petals crossing one another, reaching six units out from the centre and coming back in to two, the path of a pen held in a small wheel rolling round the inside of a larger one",
-      key:"The path of one point on a small circle rolling inside a large one.",
-      story:"R=7, r=3, d=2 here. Change any one of the three and the shape transforms completely, which is exactly what swapping the plastic wheels does.",
-      real:"Spirograph art, gear systems and pantograph mechanisms. Roll the small circle on the outside instead and the same family gives you Ptolemy’s epicycles."
+      eq:tr("x=(R−r)cos(t)+d·cos((R−r)/r·t)", "x=(R−r)cos(t)+d·cos((R−r)/r·t)"),
+      named:tr("A hypotrochoid, and the whole of the Spirograph toy", "Un'ipotrocoide, e tutto il gioco dello Spirografo"),
+      picture:tr("A seven-petalled star, its long narrow petals crossing one another, reaching six units out from the centre and coming back in to two, the path of a pen held in a small wheel rolling round the inside of a larger one", "Una stella a sette punte, con i petali lunghi e stretti che si incrociano, che arriva a sei unità dal centro e torna a due, il percorso di una penna tenuta in una rotellina che gira dentro una più grande"),
+      key:tr("The path of one point on a small circle rolling inside a large one.", "Il percorso di un punto su una piccola circonferenza che rotola dentro una grande."),
+      story:tr("R=7, r=3, d=2 here. Change any one of the three and the shape transforms completely, which is exactly what swapping the plastic wheels does.", "Qui R=7, r=3, d=2. Cambiane uno qualsiasi dei tre e la forma si trasforma del tutto, che è esattamente quello che fa cambiare le rotelline di plastica."),
+      real:tr("Spirograph art, gear systems and pantograph mechanisms. Roll the small circle on the outside instead and the same family gives you Ptolemy’s epicycles.", "Arte con lo Spirografo, sistemi di ingranaggi e meccanismi a pantografo. Fai girare la circonferenza piccola all'esterno e la stessa famiglia ti dà gli epicicli di Tolomeo.")
     },
   }
 
@@ -3882,18 +3932,18 @@ function Par_S5({next,dark}){
         word for word followed by the reveal the slide spends three blocks
         earning. It now sends the reader at the thing that fails, because the
         failure is what the page is for. */}
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"Try writing any of these three the ordinary way first. That it cannot be done is the whole reason for this slide."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:tr("Try writing any of these three the ordinary way first. That it cannot be done is the whole reason for this slide.", "Prova prima a scrivere una di queste tre nel modo normale. Che non si possa fare è tutta la ragione di questa slide.")}]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sage} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">Famous Curves</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">{tr(<>Famous Curves</>, <>Curve famose</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Three famous curves, and no y = f(x) can hold any of them.
-        </div>
+        </>, <>Tre curve famose, e nessuna y = f(x) può contenerne una.</>)}</div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
             rather than as the first sentence of the lesson. */}
@@ -3902,30 +3952,30 @@ function Par_S5({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           You can draw a parametric curve now, and find its slope anywhere along it. That is
           enough machinery to go sightseeing.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        </>, <>Ora sai disegnare una curva parametrica e trovarne la pendenza ovunque. Basta come attrezzatura per andare a fare un giro turistico.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           Every one of them <b style={{color:TXT("#c03030", dark)}}>crosses itself</b>, and a function is
           not allowed to: one x, one y, no exceptions. So the ordinary way of writing a curve down
           is simply unavailable here. In parametric form each of the three is
           <b style={{color:pal.sageT}}> two short lines of sine and cosine</b>, and the curve draws
           itself as t advances.
-        </div>
+        </>, <>Ognuna di loro <b style={{color:TXT("#c03030", dark)}}>si incrocia</b>, e una funzione non può farlo: una x, una y, nessuna eccezione. Quindi il modo normale di scrivere una curva qui semplicemente non è disponibile. In forma parametrica ognuna delle tre è<b style={{color:pal.sageT}}> due righe corte di seno e coseno</b>, e la curva si disegna da sola mentre t avanza.</>)}</div>
         {/* THE NAME OF THE TEST EXISTED NOWHERE IN THE PROJECT. A skill tag
             calls it the vertical line test, the chapter performs it on every
             curve on this page, and the words were never said, so the reader
             met the name for the first time on the skills map. One line, in
             the place where the test is already being run. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.9,marginTop:"0.5rem"}}>
+          lineHeight:1.9,marginTop:"0.5rem"}}>{tr(<>
           The check takes a second and has a name: slide a vertical line across the picture, and
           if it ever meets the curve twice at once, there are two y values waiting at one x, so
           no y = f(x) can hold it. That is the{" "}
           <b style={{color:pal.sageT}}>vertical line test</b>, and every curve on this slide fails
           it on purpose.
-        </div>
+        </>, <>La verifica richiede un secondo e ha un nome: fai scorrere una linea verticale sul disegno, e se mai incontra la curva due volte insieme, ci sono due valori di y che aspettano a una stessa x, quindi nessuna y = f(x) può contenerla. È il <b style={{color:pal.sageT}}>test della retta verticale</b>, e ogni curva di questa slide lo fallisce di proposito.</>)}</div>
       </div>
     </motion.div>
 
@@ -3959,7 +4009,7 @@ function Par_S5({next,dark}){
             each card rather than smaller than the prose describing it. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:TXT(cv.col, dark),fontWeight:700,textTransform:"uppercase",
-          letterSpacing:"0.1em",marginBottom:"0.3rem"}}>equation</div>
+          letterSpacing:"0.1em",marginBottom:"0.3rem"}}>{tr(<>equation</>, <>equazione</>)}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
           color:TXT(cv.col, dark),fontWeight:800,lineHeight:1.35,letterSpacing:"-0.01em"}}>{cv.eq}</div>
       </div>
@@ -3972,7 +4022,7 @@ function Par_S5({next,dark}){
             photograph of one: the faint whole curve, the ring at t = 0, and
             how far the dot still has to go before it lands back on it, which
             is the question the slide asks. */}
-        <svg ref={figRef} role="img" aria-label={`${cv.picture}. The whole curve is drawn faintly behind, a ring marks the point at t equals zero, and the dot tracing it stands at x equals ${say(cv.x(tMod))} and y equals ${say(cv.y(tMod))} with t at ${tMod.toFixed(2)}, ${atStart?"sitting back on that ring with the curve closed":`a further ${say(cv.period-tMod)} of t short of closing back onto it`}.`}
+        <svg ref={figRef} role="img" aria-label={tr(`${cv.picture}. The whole curve is drawn faintly behind, a ring marks the point at t equals zero, and the dot tracing it stands at x equals ${say(cv.x(tMod))} and y equals ${say(cv.y(tMod))} with t at ${tMod.toFixed(2)}, ${atStart?"sitting back on that ring with the curve closed":`a further ${say(cv.period-tMod)} of t short of closing back onto it`}.`, `${cv.picture}. Tutta la curva è disegnata tenue dietro, un anello segna il punto a t uguale a zero, e il punto che la traccia sta in x uguale a ${say(cv.x(tMod))} e y uguale a ${say(cv.y(tMod))} con t a ${tMod.toFixed(2)}, ${atStart?"di nuovo su quell'anello con la curva chiusa":`ancora ${say(cv.period-tMod)} di t prima di richiudersi su di esso`}.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Axes: each curve carries its own scale, and the frame is what
               shows that the spirograph is six units wide where the Lissajous
@@ -3998,7 +4048,7 @@ function Par_S5({next,dark}){
                 the two together. */}
             <text x={6} y={15} fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono"
               fill={TXT(cv.col, dark)} textAnchor="start" fontWeight={700}
->{atStart?"back to start":"start · t=0"}</text>
+>{atStart?tr("back to start", "di nuovo all'inizio"):"start · t=0"}</text>
           </>}
           {/* Moving dot */}
           {cx>4&&cx<W-4&&cy2>4&&cy2<H-4&&<>
@@ -4032,14 +4082,14 @@ function Par_S5({next,dark}){
             background:atStart?(dark?`${cv.col}26`:`${cv.col}14`):"transparent",
             fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
             color:TXT(atStart?cv.col:pal.ink2, dark),transition:"all 0.2s"}}>
-            {atStart?"✓ closed":`closes at t = ${cv.periodLabel}`}
+            {atStart?"✓ closed":tr(`closes at t = ${cv.periodLabel}`, `si chiude a t = ${cv.periodLabel}`)}
           </div>
         </div>
         <TScrub dark={dark} value={tMod} min={0} max={cv.period} step={0.01} accent={cv.col} pulse
-          ariaLabel="the parameter t" valueText={`t = ${tMod.toFixed(2)}`}
+          ariaLabel={tr("the parameter t", "il parametro t")} valueText={`t = ${tMod.toFixed(2)}`}
           onDragStart={()=>setPlaying(false)} onChange={setT}/>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"0.3rem"}}>
-          <DoPill dark={dark} col={cv.col}>Drag t</DoPill>
+          <DoPill dark={dark} col={cv.col}>{tr(<>Drag t</>, <>Trascina t</>)}</DoPill>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(cv.col, dark),
             background:dark?`${cv.col}22`:`${cv.col}14`,padding:"0.2rem 0.7rem",borderRadius:6}}>t = {tMod.toFixed(2)}</span>
         </div>
@@ -4064,7 +4114,7 @@ function Par_S5({next,dark}){
         <div style={{padding:"0.8rem 1.2rem",background:dark?`${cv.col}07`:`${cv.col}04`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             color:TXT(cv.col, dark),fontWeight:700,textTransform:"uppercase",
-            letterSpacing:"0.1em",marginBottom:"0.4rem"}}>Where it appears</div>
+            letterSpacing:"0.1em",marginBottom:"0.4rem"}}>{tr(<>Where it appears</>, <>Dove compare</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.75,fontStyle:"italic"}}>{cv.real}</div>
         </div>
@@ -4072,7 +4122,7 @@ function Par_S5({next,dark}){
     </motion.div>
 
       </>},
-      {cue:"Why some of them close and some never do", node:<>
+      {cue:tr("Why some of them close and some never do", "Perché alcune si chiudono e altre mai"), node:<>
     {/* ── The question below requires the rule linking a rational frequency
         ratio to a closed curve, so the rule is taught here rather than only
         inside that question's own hint and explanation. It is not a fact to
@@ -4085,26 +4135,26 @@ function Par_S5({next,dark}){
       boxShadow:dark?`0 8px 30px ${pal.sand}22`:`0 6px 22px ${pal.sand}18`}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
           When does a curve close?
-        </div>
+        </>, <>Quando si chiude una curva?</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Two clocks, and the question of whether they ever chime together again.
-        </div>
+        </>, <>Due orologi, e la domanda se torneranno mai a suonare insieme.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.75rem"}}>{tr(<>
           A curve closes when the point returns to where it started <em>and</em> is heading the
           same way. For x and y both built from sines, that means each coordinate must have
           finished a <b style={{color:pal.sandT}}>whole number of its own cycles</b> at the same
           moment.
-        </div>
+        </>, <>Una curva si chiude quando il punto torna da dove è partito <em>e</em> va nella stessa direzione. Per x e y costruite entrambe con seni, vuol dire che ogni coordinata deve aver finito un <b style={{color:pal.sandT}}>numero intero dei suoi cicli</b> nello stesso momento.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
-            {col:pal.warm, h:"x = sin(3t)", p:"repeats every 2π/3", n:"three laps by t = 2π"},
-            {col:"#7050d0",h:"y = sin(2t + π/4)", p:"repeats every π", n:"two laps by t = 2π"},
+            {col:pal.warm, h:"x = sin(3t)", p:tr("repeats every 2π/3", "si ripete ogni 2π/3"), n:tr("three laps by t = 2π", "tre giri entro t = 2π")},
+            {col:"#7050d0",h:"y = sin(2t + π/4)", p:tr("repeats every π", "si ripete ogni π"), n:tr("two laps by t = 2π", "due giri entro t = 2π")},
           ].map(({col,h,p,n})=>(
             <div key={h} style={{borderRadius:12,padding:"0.7rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -4119,14 +4169,14 @@ function Par_S5({next,dark}){
         <div style={{textAlign:"center",padding:"0.75rem 0.9rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?`${pal.sand}16`:`${pal.sand}0b`,border:`1.5px solid ${pal.sand}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.35}}>
+            color:pal.ink,lineHeight:1.35}}>{tr(<>
             Both come home at <span style={{color:pal.sandT}}>t = 2π</span>, so the curve closes there.
-          </div>
+          </>, <>Tornano entrambe a casa a <span style={{color:pal.sandT}}>t = 2π</span>, quindi la curva si chiude lì.</>)}</div>
         </div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem"}}>
           {[
-            {col:pal.sage,h:"rational ratio",b:<>3 to 2, 5 to 4, 1 to 1: there is always a first t where both counts land on whole numbers, so the curve <b style={{color:pal.sageT}}>closes</b> and then repeats itself forever.</>},
-            {col:"#c03030",h:"irrational ratio",b:<>1 to √2 and the like: no t ever makes both counts whole at once, so the curve <b style={{color:TXT("#c03030", dark)}}>never closes</b>. It keeps missing its own trail and gradually fills the box.</>},
+            {col:pal.sage,h:tr("rational ratio", "rapporto razionale"),b:<>{tr(<>3 to 2, 5 to 4, 1 to 1: there is always a first t where both counts land on whole numbers, so the curve <b style={{color:pal.sageT}}>closes</b> and then repeats itself forever.</>, <>3 a 2, 5 a 4, 1 a 1: c'è sempre un primo t in cui entrambi i conteggi cadono su numeri interi, quindi la curva <b style={{color:pal.sageT}}>si chiude</b> e poi si ripete per sempre.</>)}</>},
+            {col:"#c03030",h:tr("irrational ratio", "rapporto irrazionale"),b:<>{tr(<>1 to √2 and the like: no t ever makes both counts whole at once, so the curve <b style={{color:TXT("#c03030", dark)}}>never closes</b>. It keeps missing its own trail and gradually fills the box.</>, <>1 a √2 e simili: nessun t rende mai interi entrambi i conteggi insieme, quindi la curva <b style={{color:TXT("#c03030", dark)}}>non si chiude mai</b>. Continua a mancare la propria scia e a poco a poco riempie il riquadro.</>)}</>},
           ].map(({col,h,b})=>(
             <div key={h} style={{borderRadius:12,padding:"0.7rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -4137,10 +4187,10 @@ function Par_S5({next,dark}){
           ))}
         </div>
         <div style={{marginTop:"0.75rem",paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           This is why an oscilloscope can compare two frequencies by eye. <strong style={{color:pal.sageT}}>A steady, closed figure
           means the ratio is a simple fraction</strong>. A pattern that drifts and never settles means it is not.
-        </div>
+        </>, <>È per questo che un oscilloscopio può confrontare due frequenze a occhio. <strong style={{color:pal.sageT}}>Una figura ferma e chiusa vuol dire che il rapporto è una frazione semplice</strong>. Uno schema che scivola e non si assesta mai vuol dire che non lo è.</>)}</div>
       </div>
     </div>
       </>},
@@ -4149,15 +4199,15 @@ function Par_S5({next,dark}){
     {/* The criterion just taught is named in the question, so the ask is not
         a bare "which statement is true". */}
     <MCQ dark={dark}
-      topic="Closing a Lissajous figure"
+      topic={tr("Closing a Lissajous figure", "Chiudere una figura di Lissajous")}
       accent={pal.sand}
       /* prove: the card settles 3 : 2 out loud, so this is a ratio it never
          touches, and the reader has to reduce it before counting anything. */
       flavour="prove"
-      coachTip="The question is about two clocks and the moment they next agree. Decide what the pair of numbers in front of you is really saying about their speeds."
+      coachTip={tr("The question is about two clocks and the moment they next agree. Decide what the pair of numbers in front of you is really saying about their speeds.", "La domanda riguarda due orologi e il momento in cui torneranno d'accordo. Decidi che cosa sta dicendo davvero sulle loro velocità la coppia di numeri che hai davanti.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem"}}>x = sin(4t)&nbsp;&nbsp;&nbsp;y = sin(6t + π/4)</div>
+          color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem"}}>{tr(<>x = sin(4t)&nbsp;&nbsp;&nbsp;y = sin(6t + π/4)</>, <>x = sin(4t)   y = sin(6t + π/4)</>)}</div>
         {/* THE TWO CHIPS NAME QUANTITIES THE READER CANNOT LOCATE. Nothing
             in the chapter says the frequency is the number multiplying t
             inside the sine, nor that the added π/4 is a head start, so a
@@ -4167,71 +4217,71 @@ function Par_S5({next,dark}){
             a paragraph defining frequency and phase shift inside the
             question. Two short clauses do the same naming, and the two chips
             under them carry the labels. */}
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.5rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.5rem"}}>{tr(<>
           The number multiplying t is that coordinate’s <b style={{color:pal.warmT}}>frequency</b>,
           4 for x and 6 for y. The π/4 is a <b style={{color:pal.warmT}}>head start</b> for y.
-        </div>
+        </>, <>Il numero che moltiplica t è la <b style={{color:pal.warmT}}>frequenza</b> di quella coordinata, 4 per x e 6 per y. Il π/4 è un <b style={{color:pal.warmT}}>vantaggio iniziale</b> per y.</>)}</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["frequency ratio 4 : 6","phase shift π/4"].map(s=>(
+          {[tr("frequency ratio 4 : 6", "rapporto di frequenze 4 : 6"),tr("phase shift π/4", "sfasamento π/4")].map(s=>(
             <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Which statement about this curve is <b style={{color:pal.sandT}}>true</b>?
-        </div>
+        </>, <>Quale affermazione su questa curva è <b style={{color:pal.sandT}}>vera</b>?</>)}</div>
       </>}
       /* All four options are claim-plus-reason and of a similar length, so
          the true one does not read as the answer before any thinking starts.
          The fourth is the misreading the takeaway exists to kill, that a
          phase shift decides closure. */
       options={[
-        "It first closes at t = π, where both coordinates have finished whole cycles",
-        "It first closes at t = 2π, the first moment 4 and 6 can both come home",
-        "It is identical to a circle, because both coordinates are sines",
-        "It never closes, because the π/4 shift stops the two waves agreeing",
+        tr("It first closes at t = π, where both coordinates have finished whole cycles", "Si chiude per la prima volta a t = π, dove entrambe le coordinate hanno finito cicli interi"),
+        tr("It first closes at t = 2π, the first moment 4 and 6 can both come home", "Si chiude per la prima volta a t = 2π, il primo momento in cui 4 e 6 possono tornare entrambi a casa"),
+        tr("It is identical to a circle, because both coordinates are sines", "È identica a una circonferenza, perché entrambe le coordinate sono seni"),
+        tr("It never closes, because the π/4 shift stops the two waves agreeing", "Non si chiude mai, perché lo sfasamento π/4 impedisce alle due onde di mettersi d'accordo"),
       ]}
       wrongNotes={[
         null,
-        "2π does close it, but it is not the first time. 4 and 6 share a factor of 2, so both coordinates have already finished whole cycles at t = π.",
-        "A circle needs the two coordinates to run at the SAME frequency, a quarter turn apart. Here one runs half as fast again as the other.",
-        "A phase shift slides the figure about, it never stops it closing. Closing is decided by the ratio of the two frequencies and by nothing else.",
+        tr("2π does close it, but it is not the first time. 4 and 6 share a factor of 2, so both coordinates have already finished whole cycles at t = π.", "2π la chiude, ma non è la prima volta. 4 e 6 hanno un fattore 2 in comune, quindi entrambe le coordinate hanno già finito cicli interi a t = π."),
+        tr("A circle needs the two coordinates to run at the SAME frequency, a quarter turn apart. Here one runs half as fast again as the other.", "Una circonferenza ha bisogno che le due coordinate vadano alla STESSA frequenza, sfasate di un quarto di giro. Qui una va una volta e mezza più veloce dell'altra."),
+        tr("A phase shift slides the figure about, it never stops it closing. Closing is decided by the ratio of the two frequencies and by nothing else.", "Uno sfasamento sposta la figura, non le impedisce mai di chiudersi. La chiusura la decide il rapporto tra le due frequenze e nient'altro."),
       ]}
       correct={0}
-      explanation={<>
+      explanation={<>{tr(<>
         Reduce first: 4 : 6 is <strong>2 : 3</strong> in lowest terms, so p = 2 and q = 3 and the
         first closing time is t = 2πp/a = 2π·2/4 = <strong>π</strong>. Check it the long way too:
         by t = π, x = sin(4t) has completed <strong>2</strong> whole cycles and y = sin(6t + π/4)
         has completed <strong>3</strong>, so both land on whole counts at the same moment.
-        <ExFacts dark={dark} accent={pal.sand} items={[
-          { term:"4 : 6", read:"reduces to 2 : 3. Forget to reduce and you get 2π, which is true but is the second time it closes, not the first." },
-          { term:"π/4 shift", read:"turns the figure on the spot, with no say at all in whether the two clocks ever agree." },
+        </>, <>Semplifica prima: 4 : 6 è <strong>2 : 3</strong> ai minimi termini, quindi p = 2 e q = 3 e il primo momento di chiusura è t = 2πp/a = 2π·2/4 = <strong>π</strong>. Verificalo anche per la via lunga: entro t = π, x = sin(4t) ha completato <strong>2</strong> cicli interi e y = sin(6t + π/4) ne ha completati <strong>3</strong>, quindi entrambe arrivano su conteggi interi nello stesso momento.</>)}<ExFacts dark={dark} accent={pal.sand} items={[
+          { term:"4 : 6", read:tr("reduces to 2 : 3. Forget to reduce and you get 2π, which is true but is the second time it closes, not the first.", "si riduce a 2 : 3. Dimentica di semplificare e ottieni 2π, che è vero ma è la seconda volta che si chiude, non la prima.") },
+          { term:"π/4 shift", read:tr("turns the figure on the spot, with no say at all in whether the two clocks ever agree.", "fa ruotare la figura sul posto, senza avere voce in capitolo sul fatto che i due orologi si mettano mai d'accordo.") },
         ]}/>
       </>}
-      takeaway={<>Whether a figure built from two oscillations ever closes is decided by one thing only: is the ratio of their frequencies a fraction of whole numbers. Amplitudes and phase shifts change how it looks, never whether it closes.</>}
-      hint="Forget the drawing and count laps. Both coordinates must have finished a whole number of cycles at the very same t, and the FIRST such t is what is asked for, so put 4 : 6 in lowest terms before you count. Then ask whether shifting one wave sideways could ever change the answer."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Two things to check. The π/4 shift changes where the y wave starts and nothing else, so it cannot stop anything closing. And 4 : 6 is not in lowest terms: reduce it before you work out the first t.")}}}
+      takeaway={<>{tr(<>Whether a figure built from two oscillations ever closes is decided by one thing only: is the ratio of their frequencies a fraction of whole numbers. Amplitudes and phase shifts change how it looks, never whether it closes.</>, <>Se una figura costruita con due oscillazioni si chiude lo decide una cosa sola: il rapporto tra le loro frequenze è una frazione di numeri interi? Ampiezze e sfasamenti cambiano il suo aspetto, mai il fatto che si chiuda.</>)}</>}
+      hint={tr("Forget the drawing and count laps. Both coordinates must have finished a whole number of cycles at the very same t, and the FIRST such t is what is asked for, so put 4 : 6 in lowest terms before you count. Then ask whether shifting one wave sideways could ever change the answer.", "Lascia stare il disegno e conta i giri. Entrambe le coordinate devono aver finito un numero intero di cicli allo stesso identico t, e quello che si chiede è il PRIMO di questi t, quindi metti 4 : 6 ai minimi termini prima di contare. Poi chiediti se spostare di lato un'onda potrebbe mai cambiare la risposta.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Two things to check. The π/4 shift changes where the y wave starts and nothing else, so it cannot stop anything closing. And 4 : 6 is not in lowest terms: reduce it before you work out the first t.", "Due cose da controllare. Lo sfasamento π/4 cambia dove parte l'onda y e nient'altro, quindi non può impedire a niente di chiudersi. E 4 : 6 non è ai minimi termini: semplificalo prima di calcolare il primo t."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
         <div className="kaus-prose">
-          <b style={{color:pal.sageT}}>Rational ratio, closed curve.</b>
+          {tr(<><b style={{color:pal.sageT}}>Rational ratio, closed curve.</b></>, <><b style={{color:pal.sageT}}>Rapporto razionale, curva chiusa.</b></>)}
         </div>
         <ExBeats dark={dark} accent={pal.sage} beats={[
-          {k:"And you can name the moment", read:<>With x = sin(at), y = sin(bt) and a/b = p/q in
+          {k:tr("And you can name the moment", "E sai dare un nome al momento"), read:<>{tr(<>With x = sin(at), y = sin(bt) and a/b = p/q in
             lowest terms, the first closing time is{" "}
             <b style={{color:pal.sageT}}>t = 2πp/a = 2πq/b</b>, the first moment both counts land
-            on whole numbers at once.</>},
-          {k:"An irrational ratio has no such t", read:<>So the figure fills a rectangle densely
-            and never repeats exactly.</>},
+            on whole numbers at once.</>, <>Con x = sin(at), y = sin(bt) e a/b = p/q ai minimi termini, il primo momento di chiusura è <b style={{color:pal.sageT}}>t = 2πp/a = 2πq/b</b>, il primo istante in cui entrambi i conteggi cadono insieme su numeri interi.</>)}</>},
+          {k:tr("An irrational ratio has no such t", "Un rapporto irrazionale non ha un t così"), read:<>{tr(<>So the figure fills a rectangle densely
+            and never repeats exactly.</>, <>Quindi la figura riempie densamente un rettangolo e non si ripete mai esattamente.</>)}</>},
         ]}/>
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="Lissajous · rose curve · hypotrochoid · closes ⟺ frequency ratio is rational"/>
-      <Next dark={dark} onClick={next} label="The race Bernoulli set the world →"/>
+      <LevelBadge dark={dark} label={tr("Lissajous · rose curve · hypotrochoid · closes ⟺ frequency ratio is rational", "Lissajous · rodonea · ipotrocoide · si chiude ⟺ il rapporto delle frequenze è razionale")}/>
+      <Next dark={dark} onClick={next} label={tr("The race Bernoulli set the world →", "La gara che Bernoulli lanciò al mondo →")}/>
     </motion.div>}
   </>
 }
@@ -4352,7 +4402,7 @@ function RideAndSpin({ dark, pal }) {
   return (
     <svg ref={figRef} role="img" viewBox={`0 0 ${W} ${H}`} width="100%"
       style={{ display: "block", maxWidth: 430, margin: "0 auto 0.2rem" }}
-      aria-label="A wheel part way along a flat track, with a ghost of where it started. The hub has moved forward by exactly the length of rim that unrolled, R times t. The marked point began at the contact point and has turned with the wheel, so it now sits one radius out from the hub in a new direction. Its place is the hub’s place plus that turn.">
+      aria-label={tr("A wheel part way along a flat track, with a ghost of where it started. The hub has moved forward by exactly the length of rim that unrolled, R times t. The marked point began at the contact point and has turned with the wheel, so it now sits one radius out from the hub in a new direction. Its place is the hub’s place plus that turn.", "Una ruota a metà strada lungo un binario piatto, con il fantasma di dove è partita. Il mozzo si è spostato in avanti esattamente della lunghezza di bordo che si è srotolata, R per t. Il punto segnato è partito dal punto di contatto ed è girato con la ruota, quindi ora sta a un raggio dal mozzo in una nuova direzione. La sua posizione è la posizione del mozzo più quella rotazione.")}>
       <line x1={10} y1={trackY} x2={W - 10} y2={trackY} stroke={line} strokeWidth={2}/>
       {/* where the wheel began, ghosted, so the ride is a journey and not a measurement */}
       <circle cx={startX} cy={cy} r={R} fill="none" stroke={line} strokeWidth={1.5}
@@ -4373,11 +4423,11 @@ function RideAndSpin({ dark, pal }) {
           is named there. The marked point is named under the track on a
           guide line, a row below the start label so the two cannot touch. */}
       <text x={cx + 10} y={cy + 18} fontSize={figPx(12.7, figK, 14)} fontFamily="DM Mono"
-        fontWeight={700} fill={TXT(ride, dark)} {...halo}>the hub</text>
+        fontWeight={700} fill={TXT(ride, dark)} {...halo}>{tr(<>the hub</>, <>il mozzo</>)}</text>
       <text x={mpX} y={mpY} textAnchor="end" fontSize={mpS} fontFamily="DM Mono"
-        fontWeight={700} fill={TXT(spin, dark)} {...halo}>the marked point</text>
+        fontWeight={700} fill={TXT(spin, dark)} {...halo}>{tr(<>the marked point</>, <>il punto segnato</>)}</text>
       <text x={startX} y={trackY + 20} textAnchor="middle" fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono"
-        fill={axisLabel(dark)} {...halo}>start</text>
+        fill={axisLabel(dark)} {...halo}>{tr(<>start</>, <>partenza</>)}</text>
     </svg>
   )
 }
@@ -4586,9 +4636,9 @@ function Par_S6({next,dark}){
     setDropping(true)
   }
   const lanes=[
-    {key:"high",col:"#7050d0",short:"from high",t0:T_HIGH,f:falls&&falls.high},
-    {key:"mine",col:"#c03050",short:"yours",t0:relT,f:falls&&falls.mine},
-    {key:"low", col:pal.sageT,short:"from low", t0:T_LOW,f:falls&&falls.low},
+    {key:"high",col:"#7050d0",short:tr("from high", "dall'alto"),t0:T_HIGH,f:falls&&falls.high},
+    {key:"mine",col:"#c03050",short:tr("yours", "la tua"),t0:relT,f:falls&&falls.mine},
+    {key:"low", col:pal.sageT,short:tr("from low", "dal basso"), t0:T_LOW,f:falls&&falls.low},
   ]
   // At τ = 0 every bead sits at its live release point, so dragging moves the
   // crimson bead itself and not just a marker it has walked away from.
@@ -4597,9 +4647,9 @@ function Par_S6({next,dark}){
     return{x:cx2(tt),y:cyy2(tt)}
   }
   const CALLS=[
-    {k:"high",col:"#7050d0",label:"The one from high up"},
-    {k:"low", col:pal.sageT,label:"The one from low down"},
-    {k:"tie", col:pal.sandT,label:"All three together"},
+    {k:"high",col:"#7050d0",label:tr("The one from high up", "Quella dall'alto")},
+    {k:"low", col:pal.sageT,label:tr("The one from low down", "Quella dal basso")},
+    {k:"tie", col:pal.sandT,label:tr("All three together", "Tutte e tre insieme")},
   ]
   const dropReady=placed&&call&&!dropping
 
@@ -4610,14 +4660,14 @@ function Par_S6({next,dark}){
 
   return <>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:"Bernoulli’s 1696 question: the fastest way down is not the straight line."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:tr("Bernoulli’s 1696 question: the fastest way down is not the straight line.", "La domanda di Bernoulli del 1696: la via più veloce per scendere non è la linea retta.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#c03050"} size="1.07rem" track="0.09em">The Cycloid</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c03050"} size="1.07rem" track="0.09em">{tr(<>The Cycloid</>, <>La cicloide</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c03050",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           1696. Bernoulli challenges the world’s mathematicians.
-        </div>
+        </>, <>1696. Bernoulli sfida i matematici del mondo.</>)}</div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
             rather than as the first sentence of the lesson. */}
@@ -4626,16 +4676,16 @@ function Par_S6({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Those three were drawn because somebody found them beautiful. This one was an answer,
           and the whole of Europe had a go at it.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        </>, <>Quelle tre sono state disegnate perché qualcuno le trovava belle. Questa era una risposta, e tutta l'Europa ci ha provato.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           “Given two points, find the curve of <b style={{color:TXT("#c03050", dark)}}>fastest descent</b> for
           a bead sliding under gravity.” <em>Not</em> the straight line, and not the circular arc.
           Newton had it overnight, Leibniz the day it reached him, and Jacob Bernoulli and
           Tschirnhaus inside the six months Johann Bernoulli allowed:
-        </div>
+        </>, <>"Dati due punti, trovare la curva di <b style={{color:TXT("#c03050", dark)}}>discesa più rapida</b> per una perlina che scivola sotto la gravità." <em>Non</em> la linea retta, e non l'arco di circonferenza. Newton la trovò in una notte, Leibniz il giorno in cui gli arrivò, e Jacob Bernoulli e Tschirnhaus entro i sei mesi concessi da Johann Bernoulli:</>)}</div>
       </div>
     </motion.div>
 
@@ -4650,14 +4700,14 @@ function Par_S6({next,dark}){
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{delay:0.12}}
       style={{textAlign:"center",marginBottom:"1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        color:TXT("#c03050", dark),lineHeight:1.15,letterSpacing:"-0.02em",marginBottom:"0.3rem"}}>
+        color:TXT("#c03050", dark),lineHeight:1.15,letterSpacing:"-0.02em",marginBottom:"0.3rem"}}>{tr(<>
         the cycloid
-      </div>
+      </>, <>la cicloide</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,4.6vw,1.45rem)",
-        color:pal.ink,lineHeight:1.6,maxWidth:"34ch",margin:"0 auto"}}>
+        color:pal.ink,lineHeight:1.6,maxWidth:"34ch",margin:"0 auto"}}>{tr(<>
         the path traced by <b>one point on the rim</b> of a circle rolling along a flat track.
         Nothing more exotic than that, and it beats every other curve to the bottom.
-      </div>
+      </>, <>il percorso tracciato da <b>un punto sul bordo</b> di una circonferenza che rotola lungo un binario piatto. Niente di più esotico, e batte ogni altra curva nella corsa verso il fondo.</>)}</div>
     </motion.div>
 
     {/* A route: the way on names where it goes, one beat fills the
@@ -4678,22 +4728,22 @@ function Par_S6({next,dark}){
       boxShadow:dark?"0 8px 30px rgba(192,48,80,0.2)":"0 6px 22px rgba(192,48,80,0.14)"}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(192,48,80,0.14)":"rgba(192,48,80,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c03050", dark),marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c03050", dark),marginBottom:"0.4rem"}}>{tr(<>
           Build its two lines from the rolling
-        </div>
+        </>, <>Costruisci le sue due righe dal rotolamento</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           A point on a wheel is doing two things at once.
-        </div>
+        </>, <>Un punto su una ruota fa due cose insieme.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
-            {col:pal.sage,h:"it rides along",eq:"centre at (Rt, R)",
-             b:<>The wheel cannot slip, so after turning through an angle <b style={{color:pal.sageT}}>t</b> it has moved forward by exactly the arc it unrolled, <b style={{color:pal.sageT}}>R·t</b>. Its height never changes.</>},
-            {col:"#7050d0",h:"and it spins",eq:"offset (−R sin t, −R cos t)",
-             b:<>The marked point began at the wheel’s <b style={{color:TXT("#7050d0", dark)}}>contact point</b> with the track and turns with the wheel, so its position relative to the centre goes round a circle of radius R starting there, a whole R away.</>},
+            {col:pal.sage,h:tr("it rides along", "avanza"),eq:tr("centre at (Rt, R)", "centro in (Rt, R)"),
+             b:<>{tr(<>The wheel cannot slip, so after turning through an angle <b style={{color:pal.sageT}}>t</b> it has moved forward by exactly the arc it unrolled, <b style={{color:pal.sageT}}>R·t</b>. Its height never changes.</>, <>La ruota non può scivolare, quindi dopo aver girato di un angolo <b style={{color:pal.sageT}}>t</b> è avanzata esattamente dell'arco che ha srotolato, <b style={{color:pal.sageT}}>R·t</b>. La sua altezza non cambia mai.</>)}</>},
+            {col:"#7050d0",h:tr("and it spins", "e gira"),eq:tr("offset (−R sin t, −R cos t)", "scostamento (−R sin t, −R cos t)"),
+             b:<>{tr(<>The marked point began at the wheel’s <b style={{color:TXT("#7050d0", dark)}}>contact point</b> with the track and turns with the wheel, so its position relative to the centre goes round a circle of radius R starting there, a whole R away.</>, <>Il punto segnato è partito dal <b style={{color:TXT("#7050d0", dark)}}>punto di contatto</b> della ruota con il binario e gira con la ruota, quindi la sua posizione rispetto al centro percorre una circonferenza di raggio R che parte da lì, a un intero R di distanza.</>)}</>},
           ].map(({col,h,eq,b})=>(
             <div key={h} style={{borderRadius:12,padding:"0.75rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -4728,16 +4778,16 @@ function Par_S6({next,dark}){
         <RideAndSpin dark={dark} pal={pal}/>
         <div style={{textAlign:"center",padding:"0.8rem 0.9rem",borderRadius:12,
           background:dark?"rgba(192,48,80,0.16)":"rgba(192,48,80,0.11)",border:"1.5px solid #c03050"}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginBottom:"0.3rem"}}>{tr(<>
             add the ride to the spin
-          </div>
+          </>, <>somma l'avanzamento alla rotazione</>)}</div>
           {/* Two formulas, and the line may break between them but never
               inside one: this used to split after "R(1". */}
           <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"0.2rem 1.4rem",
             fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem, 5.6vw, 1.75rem)",fontWeight:800,
             color:pal.ink,lineHeight:1.35,letterSpacing:"-0.01em"}}>
-            <span style={{whiteSpace:"nowrap"}}>x = <span style={{color:TXT("#c03050", dark)}}>R(t − sin t)</span></span>
-            <span style={{whiteSpace:"nowrap"}}>y = <span style={{color:TXT("#c03050", dark)}}>R(1 − cos t)</span></span>
+            {tr(<><span style={{whiteSpace:"nowrap"}}>x = <span style={{color:TXT("#c03050", dark)}}>R(t − sin t)</span></span>
+            <span style={{whiteSpace:"nowrap"}}>y = <span style={{color:TXT("#c03050", dark)}}>R(1 − cos t)</span></span></>, <><span style={{whiteSpace:"nowrap"}}>x = <span style={{color:TXT("#c03050", dark)}}>R(t − sin t)</span></span><span style={{whiteSpace:"nowrap"}}>y = <span style={{color:TXT("#c03050", dark)}}>R(1 − cos t)</span></span></>)}
           </div>
         </div>
         {/* This used to send the reader to "the animation further down",
@@ -4745,17 +4795,17 @@ function Par_S6({next,dark}){
             reader who taps nothing met a promise about something that is not
             there. The imperative names the same thing and is true either
             way. */}
-        <div style={{marginTop:"0.75rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{marginTop:"0.75rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           So the minus signs are not decoration and not a convention: they are the point being
           dragged backwards relative to the hub while the hub marches forward. <strong style={{color:pal.warmT}}>That tug of war is
           what makes the marked point stall completely</strong> each time it comes back down to the
           track. Set the wheel rolling and that stall is the one thing worth watching for.
-        </div>
+        </>, <>Quindi i segni meno non sono decorazione e non sono una convenzione: sono il punto che viene trascinato all'indietro rispetto al mozzo mentre il mozzo marcia in avanti. <strong style={{color:pal.warmT}}>Quel tiro alla fune è ciò che fa fermare del tutto il punto segnato</strong> ogni volta che torna giù sul binario. Fai rotolare la ruota e quella fermata è l'unica cosa che vale la pena guardare.</>)}</div>
       </div>
     </div>
 
       </>},
-      {cue:"Watch the wheel roll and draw it", node:<>
+      {cue:tr("Watch the wheel roll and draw it", "Guarda la ruota rotolare e disegnarla"), node:<>
     {/* Animation card. It used to sit OUTSIDE the cycStep >= 2 fragment,
         which was empty, so the button offering it revealed nothing. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.15}}
@@ -4766,10 +4816,10 @@ function Par_S6({next,dark}){
       <div style={{background:dark?"linear-gradient(135deg,#1a0810,#300818)":"linear-gradient(135deg,#500818,#801030)",
         padding:"0.8rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.5)",marginBottom:"0.2rem"}}>cycloid</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:"#fff",fontWeight:700}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.5)",marginBottom:"0.2rem"}}>{tr(<>cycloid</>, <>cicloide</>)}</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:"#fff",fontWeight:700}}>{tr(<>
             x = R(t − sin t)   y = R(1 − cos t)
-          </div>
+          </>, <>x = R(t − sin t) y = R(1 − cos t)</>)}</div>
         </div>
         {/* The live t drives the whole animation, so it is not the smallest
             thing in its own header. */}
@@ -4784,7 +4834,7 @@ function Par_S6({next,dark}){
             once they are on screen. How far the point hangs below the track
             is given in wheel radii, because that is the unit the drawing
             itself is built in and it reaches exactly two at the bottom. */}
-        <svg role="img" aria-label={`A wheel rolling along a horizontal track from left to right with one point marked on its rim, and the arch that point traces hanging below the track from A at the left to B at the right. At t equals ${t.toFixed(2)} the wheel has turned ${Math.round(t/maxT*100)} per cent of one full revolution and the marked point hangs ${say(cy_y(t)/R)} wheel radii below the track, with the stretch of arch already traced drawn solid behind it.${showLine?" A dashed straight ramp runs from A down to the lowest point of the arch, the same drop taken by the shortest route.":""}${raceOn?(raceDone?` Both beads have finished, the one on the arch in ${TAU_CYC.toFixed(2)} and the one on the straight ramp in ${TAU_LINE.toFixed(2)}.`:cycLanded?" The bead on the arch is already home at the lowest point while the one on the straight ramp is still sliding.":" Two beads are racing down from A, one along the arch and one along the straight ramp."):""}`}
+        <svg role="img" aria-label={tr(`A wheel rolling along a horizontal track from left to right with one point marked on its rim, and the arch that point traces hanging below the track from A at the left to B at the right. At t equals ${t.toFixed(2)} the wheel has turned ${Math.round(t/maxT*100)} per cent of one full revolution and the marked point hangs ${say(cy_y(t)/R)} wheel radii below the track, with the stretch of arch already traced drawn solid behind it.${showLine?" A dashed straight ramp runs from A down to the lowest point of the arch, the same drop taken by the shortest route.":""}${raceOn?(raceDone?` Both beads have finished, the one on the arch in ${TAU_CYC.toFixed(2)} and the one on the straight ramp in ${TAU_LINE.toFixed(2)}.`:cycLanded?" The bead on the arch is already home at the lowest point while the one on the straight ramp is still sliding.":" Two beads are racing down from A, one along the arch and one along the straight ramp."):""}`, `Una ruota che rotola lungo un binario orizzontale da sinistra a destra con un punto segnato sul bordo, e l'arco che quel punto traccia appeso sotto il binario da A a sinistra a B a destra. Con t uguale a ${t.toFixed(2)} la ruota ha fatto il ${Math.round(t/maxT*100)} per cento di un giro completo e il punto segnato pende ${say(cy_y(t)/R)} raggi della ruota sotto il binario, con il tratto di arco già tracciato disegnato pieno dietro di lui.${showLine?" Una rampa dritta tratteggiata va da A giù fino al punto più basso dell'arco, lo stesso dislivello preso per la via più corta.":""}${raceOn?(raceDone?` Entrambe le perline hanno finito, quella sull'arco in ${TAU_CYC.toFixed(2)} e quella sulla rampa dritta in ${TAU_LINE.toFixed(2)}.`:cycLanded?" La perlina sull'arco è già arrivata nel punto più basso mentre quella sulla rampa dritta sta ancora scivolando.":" Due perline corrono giù da A, una lungo l'arco e una lungo la rampa dritta."):""}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* The wheel is tangent to two lines, and the one it rolls along is
               the upper one, through A and B. Drawing the solid line at the
@@ -4797,7 +4847,7 @@ function Par_S6({next,dark}){
           <line x1={10} y1={oy} x2={W-10} y2={oy}
             stroke={dark?"rgba(192,48,80,0.4)":"rgba(192,48,80,0.3)"} strokeWidth={2}/>
           <text x={W-12} y={oy-7} fontSize={12} fontFamily="DM Mono"
-            fill="#c03050" textAnchor="end" opacity={0.75} fontWeight={700}>the track</text>
+            fill="#c03050" textAnchor="end" opacity={0.75} fontWeight={700}>{tr(<>the track</>, <>il binario</>)}</text>
 
           {/* The comparison line runs from A down to the lowest point of the
               arch, the same descent the cycloid bead makes, which is the
@@ -4807,7 +4857,7 @@ function Par_S6({next,dark}){
           {showLine&&<line x1={ox} y1={oy} x2={lowX} y2={lowY}
             stroke="#a09050" strokeWidth={2.5} strokeDasharray="6,4" opacity={0.75}/>}
           {showLine&&<text x={W/2} y={H-6} fontSize={13}
-            fontFamily="DM Mono" fill="#a09050" textAnchor="middle" opacity={0.9} fontWeight={700}>straight ramp, same drop</text>}
+            fontFamily="DM Mono" fill="#a09050" textAnchor="middle" opacity={0.9} fontWeight={700}>{tr(<>straight ramp, same drop</>, <>rampa dritta, stesso dislivello</>)}</text>}
 
           {/* Cycloid path (faded) */}
           <polyline points={cycloidPts.join(" ")}
@@ -4847,7 +4897,7 @@ function Par_S6({next,dark}){
           {raceOn&&<>
             <circle cx={lowX} cy={lowY} r={6} fill="none" stroke={pal.ink2} strokeWidth={2} opacity={0.7}/>
             <text x={lowX} y={lowY+20} fontSize={13} fontFamily="DM Mono"
-              fill={pal.ink2} textAnchor="middle" fontWeight={700}>finish</text>
+              fill={pal.ink2} textAnchor="middle" fontWeight={700}>{tr(<>finish</>, <>arrivo</>)}</text>
             {/* straight-ramp bead */}
             <circle cx={beadLineX} cy={beadLineY} r={7} fill="#a09050"
               stroke={dark?"#120610":"#fdf4f6"} strokeWidth={2.5}/>
@@ -4855,9 +4905,9 @@ function Par_S6({next,dark}){
             <circle cx={beadCycX} cy={beadCycY} r={7} fill="#c03050"
               stroke={dark?"#120610":"#fdf4f6"} strokeWidth={2.5}/>
             {cycLanded&&!raceDone&&<text x={lowX} y={lowY-14} fontSize={14}
-              fontFamily="DM Mono" fill="#c03050" textAnchor="middle" fontWeight={700}>
+              fontFamily="DM Mono" fill="#c03050" textAnchor="middle" fontWeight={700}>{tr(<>
               cycloid home
-            </text>}
+            </>, <>cicloide arrivata</>)}</text>}
           </>}
         </svg>
       </div>
@@ -4868,11 +4918,11 @@ function Par_S6({next,dark}){
       <div style={{padding:"0.5rem 1.2rem",
         background:dark?"rgba(192,48,80,0.1)":"rgba(192,48,80,0.11)",
         borderTop:"1px solid rgba(192,48,80,0.15)",
-        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
         Drawn hanging: the wheel runs along <b style={{color:TXT("#c03050", dark)}}>the track</b> and the arch
         drops below it, because the question Bernoulli asked is about falling. So y counts how far
         the marked point has got <em>away from the track</em>, not how high it is.
-      </div>
+      </>, <>Disegnata appesa: la ruota corre lungo <b style={{color:TXT("#c03050", dark)}}>il binario</b> e l'arco scende sotto, perché la domanda di Bernoulli riguarda la caduta. Quindi y conta quanto il punto segnato si è <em>allontanato dal binario</em>, non quanto è alto.</>)}</div>
 
       {/* Controls */}
       <div style={{padding:"0.65rem 1.2rem",
@@ -4893,8 +4943,8 @@ function Par_S6({next,dark}){
               border:`1.5px solid ${showLine?"#a09050":"rgba(160,144,80,0.4)"}`,
               color:TXT(showLine?"#fff":"#a09050", dark),fontFamily:"'DM Mono',monospace",
               fontSize:"1.03rem",fontWeight:700,transition:"all 0.18s"}}>
-            {showLine?"Hide":"Show"} straight ramp
-          </motion.button>
+            {showLine?tr("Hide", "Nascondi"):tr("Show", "Mostra")}{tr(<> straight ramp
+          </>, <> rampa dritta</>)}</motion.button>
           <motion.button whileHover={{scale:1.04}} whileTap={{scale:0.95}}
             animate={raceOn?{}:{boxShadow:["0 0 0 0 #c0305000","0 0 0 8px #c0305022","0 0 0 0 #c0305000"]}}
             transition={{boxShadow:{duration:2.2,repeat:Infinity,ease:"easeInOut"}}}
@@ -4902,7 +4952,7 @@ function Par_S6({next,dark}){
             style={{padding:"0.4rem 0.9rem",borderRadius:6,border:"none",cursor:"pointer",
               background:"#c03050",color:"#fff",fontFamily:"'DM Mono',monospace",
               fontSize:"0.93rem",fontWeight:800,letterSpacing:"0.04em"}}>
-            🏁 {raceOn?"Race again":"Race them"}
+            🏁 {raceOn?tr("Race again", "Corri di nuovo"):tr("Race them", "Falle correre")}
           </motion.button>
         </div>
 
@@ -4911,8 +4961,8 @@ function Par_S6({next,dark}){
         {raceOn&&<motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
           style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem",marginBottom:"0.55rem"}}>
           {[
-            {col:"#c03050",name:"cycloid",arrive:TAU_CYC,clock:Math.min(raceTau,TAU_CYC)},
-            {col:"#a09050",name:"straight ramp",arrive:TAU_LINE,clock:raceTau},
+            {col:"#c03050",name:tr("cycloid", "cicloide"),arrive:TAU_CYC,clock:Math.min(raceTau,TAU_CYC)},
+            {col:"#a09050",name:tr("straight ramp", "rampa dritta"),arrive:TAU_LINE,clock:raceTau},
           ].map(({col,name,arrive,clock})=>(
             <div key={name} style={{borderRadius:12,padding:"0.45rem 0.7rem",
               border:`2px solid ${col}`,background:dark?`${col}18`:`${col}0d`,textAlign:"center"}}>
@@ -4924,7 +4974,7 @@ function Par_S6({next,dark}){
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
                 color:TXT(col, dark),fontWeight:800,lineHeight:1.2}}>{clock.toFixed(2)}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                color:TXT(col, dark),fontWeight:700,opacity:0.85}}>{clock>=arrive?"✓ arrived":"falling"}</div>
+                color:TXT(col, dark),fontWeight:700,opacity:0.85}}>{clock>=arrive?tr("✓ arrived", "✓ arrivata"):tr("falling", "in caduta")}</div>
             </div>
           ))}
         </motion.div>}
@@ -4932,15 +4982,15 @@ function Par_S6({next,dark}){
           transition={{type:"spring",stiffness:320,damping:18}}
           style={{textAlign:"center",borderRadius:12,padding:"0.5rem 0.8rem",marginBottom:"0.55rem",
             border:"2px solid #c03050",background:dark?"rgba(192,48,80,0.18)":"rgba(192,48,80,0.11)",
-            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>{tr(<>
           🏁 The longer, deeper path got there first.
-        </motion.div>}
+        </>, <>🏁 Il percorso più lungo e più profondo è arrivato prima.</>)}</motion.div>}
 
         <TScrub dark={dark} value={t} min={0} max={maxT} step={0.01} accent="#c03050" pulse
-          ariaLabel="the parameter t" valueText={`t = ${t.toFixed(2)}`}
+          ariaLabel={tr("the parameter t", "il parametro t")} valueText={`t = ${t.toFixed(2)}`}
           onDragStart={()=>setPlaying(false)} onChange={setT}/>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"0.3rem"}}>
-          <DoPill dark={dark} col={"#c03050"}>Roll it</DoPill>
+          <DoPill dark={dark} col={"#c03050"}>{tr(<>Roll it</>, <>Fallo rotolare</>)}</DoPill>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT("#c03050", dark),
             background:dark?"rgba(192,48,80,0.18)":"rgba(192,48,80,0.1)",padding:"0.2rem 0.7rem",borderRadius:6}}>t = {t.toFixed(2)}</span>
         </div>
@@ -4953,18 +5003,18 @@ function Par_S6({next,dark}){
         something the reader had already read. What it actually opens is the
         brachistochrone argument. */}
       </>},
-      {cue:"Why going down more first makes you faster", node:<>
+      {cue:tr("Why going down more first makes you faster", "Perché scendere di più all'inizio ti rende più veloce"), node:<>
     {/* One lead line, then the two halves of the reason as their own cards,
         colour-matched to the two racing beads. */}
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
         color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>
-        <strong style={{color:TXT("#c03050", dark)}}>Going down more first makes you faster overall.</strong>
+        {tr(<><strong style={{color:TXT("#c03050", dark)}}>Going down more first makes you faster overall.</strong></>, <><strong style={{color:TXT("#c03050", dark)}}>Scendere di più all'inizio ti rende più veloce nel complesso.</strong></>)}
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {[
-          {col:"#c03050",who:"the cycloid",why:"dips steeply at once, so gravity has the bead moving fast before most of the journey, then flattens out."},
-          {col:"#a09050",who:"the straight ramp",why:"spends its first stretch barely accelerating, and never gets that time back."},
+          {col:"#c03050",who:tr("the cycloid", "la cicloide"),why:tr("dips steeply at once, so gravity has the bead moving fast before most of the journey, then flattens out.", "scende subito ripida, così la gravità fa andare veloce la perlina prima della maggior parte del viaggio, poi si appiattisce.")},
+          {col:"#a09050",who:tr("the straight ramp", "la rampa dritta"),why:tr("spends its first stretch barely accelerating, and never gets that time back.", "passa il primo tratto quasi senza accelerare, e quel tempo non lo recupera mai.")},
         ].map(({col,who,why})=>(
           <div key={who} style={{borderLeft:`4px solid ${col}`,paddingLeft:"0.9rem",
             padding:"0.5rem 0.9rem 0.5rem 0.9rem",borderRadius:"0 10px 10px 0",
@@ -4975,9 +5025,9 @@ function Par_S6({next,dark}){
         ))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,
-        lineHeight:1.8,marginTop:"0.55rem"}}>
+        lineHeight:1.8,marginTop:"0.55rem"}}>{tr(<>
         This is the <em>brachistochrone problem</em>, from the Greek for “shortest time”.
-      </div>
+      </>, <>È il <em>problema della brachistocrona</em>, dal greco "tempo più breve".</>)}</div>
     </div>
 
     {/* This card is a drop the reader sets up, calls and then watches, rather
@@ -4988,21 +5038,21 @@ function Par_S6({next,dark}){
       boxShadow:dark?`0 8px 30px ${pal.sand}22`:`0 6px 22px ${pal.sand}18`}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
           The property nobody mentions
-        </div>
+        </>, <>La proprietà di cui nessuno parla</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Same arch. Three beads, three heights, let go at the same instant.
-        </div>
+        </>, <>Stesso arco. Tre perline, tre altezze, lasciate andare nello stesso istante.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.65rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.65rem"}}>{tr(<>
           The <b style={{color:TXT("#7050d0", dark)}}>purple</b> bead is pinned just under the track and
           the <b style={{color:pal.sageT}}>green</b> one nearly at the bottom, so one of them has
           almost the whole arch to cover and the other barely any of it. The
           <b style={{color:TXT("#c03050", dark)}}> crimson</b> bead is yours: put it anywhere between them.
-        </div>
+        </>, <>La perlina <b style={{color:TXT("#7050d0", dark)}}>viola</b> è fissata appena sotto il binario e quella <b style={{color:pal.sageT}}>verde</b> quasi in fondo, quindi una ha quasi tutto l'arco da percorrere e l'altra quasi niente. La perlina<b style={{color:TXT("#c03050", dark)}}> cremisi</b> è tua: mettila dove vuoi tra le due.</>)}</div>
 
         {/* This figure is the control: the crimson bead is placed by dragging
             on the arch itself, which is why it cannot be role="img" as well.
@@ -5013,8 +5063,8 @@ function Par_S6({next,dark}){
         <svg ref={svgRef} viewBox={`0 0 ${W2} ${H2}`} width="100%"
           {...sliderKeys({value:relT,min:REL_MIN,max:REL_MAX,step:0.05,onChange:keyRel,disabled:dropping})}
           {...sliderAria({value:relT,min:REL_MIN,max:REL_MAX,disabled:dropping,
-            label:`Release point of your bead on the hanging cycloid arch, moved with the arrow keys. The arch hangs below a horizontal track, a ring marks the lowest point all three beads are headed for, and the other two releases stay marked on it: a purple one high up near the start and a green one low down near the bottom.${dropping?" The three beads are sliding now.":settled?" All three have landed.":""}`,
-            valueText:`${Math.round(relDrop*100)} per cent of the way down to the lowest point`})}
+            label:tr(`Release point of your bead on the hanging cycloid arch, moved with the arrow keys. The arch hangs below a horizontal track, a ring marks the lowest point all three beads are headed for, and the other two releases stay marked on it: a purple one high up near the start and a green one low down near the bottom.${dropping?" The three beads are sliding now.":settled?" All three have landed.":""}`, `Punto di partenza della tua perlina sull'arco di cicloide appeso, spostato con i tasti freccia. L'arco pende sotto un binario orizzontale, un anello segna il punto più basso verso cui vanno tutte e tre le perline, e le altre due partenze restano segnate: una viola in alto vicino all'inizio e una verde in basso vicino al fondo.${dropping?" Le tre perline stanno scivolando.":settled?" Sono arrivate tutte e tre.":""}`),
+            valueText:tr(`${Math.round(relDrop*100)} per cent of the way down to the lowest point`, `al ${Math.round(relDrop*100)} per cento della discesa verso il punto più basso`)})}
           onPointerDown={grabRel} onPointerMove={moveRel} onPointerUp={endRel} onPointerCancel={endRel}
           style={{display:"block",touchAction:"none",borderRadius:12,marginBottom:"0.6rem",
             cursor:dropping?"default":"grab",
@@ -5052,13 +5102,13 @@ function Par_S6({next,dark}){
         </svg>
 
         {!placed&&<div style={{marginBottom:"0.7rem"}}>
-          <DoPill dark={dark} col={"#c03050"}>Drag the crimson bead</DoPill>
+          <DoPill dark={dark} col={"#c03050"}>{tr(<>Drag the crimson bead</>, <>Trascina la perlina cremisi</>)}</DoPill>
         </div>}
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.55rem"}}>
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.55rem"}}>{tr(<>
           Let go of all three at once. Which one reaches the ring at the bottom first?
-        </div>
+        </>, <>Lasciale andare tutte e tre insieme. Quale arriva per prima all'anello in fondo?</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
           gap:"0.55rem",marginBottom:"0.7rem"}}>
           {CALLS.map(({k,col,label})=>{
@@ -5092,7 +5142,7 @@ function Par_S6({next,dark}){
               background:dropReady?pal.sandT:pal.bdr,
               color:dropReady?TXT("#fff", dark):mutedText(dark),
               fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800}}>
-            {dropping?"falling…":!placed?"Place your bead first":!call?"Now call it":"Commit and let go"}
+            {dropping?"falling…":!placed?tr("Place your bead first", "Prima piazza la tua perlina"):!call?tr("Now call it", "Ora dillo"):tr("Commit and let go", "Impegnati e lasciale andare")}
           </motion.button>
         )}
 
@@ -5114,7 +5164,7 @@ function Par_S6({next,dark}){
                     color:TXT(l.col, dark),fontWeight:800,lineHeight:1.2}}>{clock.toFixed(2)}</div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                     color:TXT(l.col, dark),fontWeight:700,opacity:0.85}}>
-                    {clock>=l.f.tau?"✓ home":dropTau>0?"falling":"ready"}
+                    {clock>=l.f.tau?tr("✓ home", "✓ arrivata"):dropTau>0?tr("falling", "in caduta"):tr("ready", "pronta")}
                   </div>
                 </div>
               )
@@ -5131,31 +5181,31 @@ function Par_S6({next,dark}){
               display:"flex",flexDirection:"column",gap:"0.7rem"}}>
             <Coach mood={tieOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
               message={tieOk
-                ?"A dead heat, and you called it before the beads moved."
-                :"Neither of them won it. All three clocks stopped on the same number."}/>
+                ?tr("A dead heat, and you called it before the beads moved.", "Un arrivo alla pari, e l'avevi detto prima che le perline si muovessero.")
+                :tr("Neither of them won it. All three clocks stopped on the same number.", "Nessuna delle due l'ha vinta. Tutti e tre gli orologi si sono fermati sullo stesso numero.")}/>
             {result&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.3rem,5.2vw,1.8rem)",
               fontWeight:900,color:pal.ink,textAlign:"center",padding:"0.6rem 0.4rem",
               borderRadius:12,background:dark?"rgba(0,0,0,0.24)":"rgba(255,255,255,0.72)",
               border:`2px solid ${pal.bdr}`}}>
               {result.high.toFixed(2)} = {result.mine.toFixed(2)} = {result.low.toFixed(2)}
             </div>}
-            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
               Start higher and you have further to travel, so you should lose. But start higher and
               you are also further above the bottom, so gravity has longer to work on you and you
               are moving faster at every depth the three beads share, so you should win. On a ramp
               one of those effects beats the other; on a circle one of them beats the other. On
               <b style={{color:pal.sandT}}> this</b> curve they cancel, at every point, so what
               is left is the same clock whatever height you let go from.
-            </div>
-            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            </>, <>Parti più in alto e hai più strada da fare, quindi dovresti perdere. Ma parti più in alto e sei anche più in alto rispetto al fondo, quindi la gravità ha più tempo per lavorare su di te e vai più veloce a ogni profondità che le tre perline condividono, quindi dovresti vincere. Su una rampa uno dei due effetti batte l'altro; su una circonferenza uno dei due batte l'altro. Su<b style={{color:pal.sandT}}> questa</b> curva si annullano, in ogni punto, quindi quello che resta è lo stesso orologio da qualunque altezza tu parta.</>)}</div>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
               Huygens had that in 1659, nearly forty years before Bernoulli’s challenge, and he
               wanted it for a clock: <strong style={{color:pal.warmT}}>a pendulum whose period does not drift as the swing dies away</strong>.
               He got one by forcing the bob onto a cycloid instead of a circle.
-            </div>
+            </>, <>Huygens lo sapeva nel 1659, quasi quarant'anni prima della sfida di Bernoulli, e lo voleva per un orologio: <strong style={{color:pal.warmT}}>un pendolo il cui periodo non cambia mentre l'oscillazione si spegne</strong>. Ne ottenne uno costringendo il peso su una cicloide invece che su una circonferenza.</>)}</div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(205px, 100%), 1fr))",gap:"0.5rem"}}>
               {[
-                {col:"#c03050",h:"brachistochrone",b:"fastest descent between two points, the race you ran above"},
-                {col:pal.sandT,h:"tautochrone",b:"time to the bottom independent of where you start, the drop you just ran"},
+                {col:"#c03050",h:tr("brachistochrone", "brachistocrona"),b:tr("fastest descent between two points, the race you ran above", "discesa più rapida tra due punti, la gara che hai fatto qui sopra")},
+                {col:pal.sandT,h:tr("tautochrone", "tautocrona"),b:tr("time to the bottom independent of where you start, the drop you just ran", "tempo fino al fondo indipendente da dove parti, la discesa che hai appena fatto")},
               ].map(({col,h,b})=>(
                 <div key={h} style={{borderRadius:12,padding:"0.7rem 0.9rem",
                   border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -5165,17 +5215,17 @@ function Par_S6({next,dark}){
                 </div>
               ))}
             </div>
-            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
               Two different questions, one curve answering both. If you doubt the second one, move
               your bead and drop again: the crimson clock will not budge.
-            </div>
+            </>, <>Due domande diverse, una curva che risponde a entrambe. Se dubiti della seconda, sposta la tua perlina e lasciala di nuovo: l'orologio cremisi non si muoverà.</>)}</div>
             <motion.button whileHover={dropping?{}:{y:-2}} whileTap={dropping?{}:{scale:0.97}}
               onClick={()=>{if(!dropping)dropThem()}} disabled={dropping}
               style={{alignSelf:"center",padding:"0.7rem 1.7rem",borderRadius:12,border:"none",
                 cursor:dropping?"default":"pointer",background:whiteOn(pal.sandT),color:"#fff",
                 fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,
                 opacity:dropping?0.5:1}}>
-              {dropping?"falling…":"Move it and drop again"}
+              {dropping?"falling…":tr("Move it and drop again", "Spostala e lasciala di nuovo")}
             </motion.button>
           </motion.div>
         )}
@@ -5186,29 +5236,29 @@ function Par_S6({next,dark}){
         named thing rather than where the point is, so the ask is not left
         last and in the same weight as everything else. */}
     <MCQ dark={dark}
-      topic="Reading the top of the arch"
+      topic={tr("Reading the top of the arch", "Leggere la cima dell'arco")}
       accent={"#c03050"}
       /* predict: the takeaway is that a cycloid point can be read as ride
          plus spin rather than substituted blind, so the ask is to call it
          before touching the equations. */
       flavour="predict"
-      coachTip="t is doing two jobs: the angle turned and the road unrolled. Where is the hub? Then where is the rim on it?"
+      coachTip={tr("t is doing two jobs: the angle turned and the road unrolled. Where is the hub? Then where is the rim on it?", "t fa due lavori: l'angolo girato e la strada srotolata. Dov'è il mozzo? E poi dov'è il bordo rispetto a lui?")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:TXT("#c03050", dark),lineHeight:1.2,marginBottom:"0.5rem",
           display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"0.15rem 1.2rem"}}>
-          <span style={{whiteSpace:"nowrap"}}>x = R(t − sin t)</span>
-          <span style={{whiteSpace:"nowrap"}}>y = R(1 − cos t)</span></div>
+          {tr(<><span style={{whiteSpace:"nowrap"}}>x = R(t − sin t)</span>
+          <span style={{whiteSpace:"nowrap"}}>y = R(1 − cos t)</span></>, <><span style={{whiteSpace:"nowrap"}}>x = R(t − sin t)</span><span style={{whiteSpace:"nowrap"}}>y = R(1 − cos t)</span></>)}</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["at t = π","half a rotation"].map(s=>(
+          {["at t = π",tr("half a rotation", "mezzo giro")].map(s=>(
             <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Where has the wheel put the <b style={{color:TXT("#c03050", dark)}}>marked rim point</b>?
-        </div>
+        </>, <>Dove ha messo la ruota il <b style={{color:TXT("#c03050", dark)}}>punto segnato sul bordo</b>?</>)}</div>
       </>}
       /* The options state positions against the track, which is true
          whichever way the picture is turned, and the graph on this slide
@@ -5217,40 +5267,40 @@ function Par_S6({next,dark}){
          is not the longest on the grid. The other half of it is the last
          step of the explanation. */
       options={[
-        "(πR, 2R) : a full diameter clear of the track",
-        "(0, 0) : back at the start",
-        "(2πR, 0) : at the end of one full rotation",
-        "(πR, 0) : back on the track",
+        tr("(πR, 2R) : a full diameter clear of the track", "(πR, 2R) : un diametro intero sopra il binario"),
+        tr("(0, 0) : back at the start", "(0, 0) : di nuovo alla partenza"),
+        tr("(2πR, 0) : at the end of one full rotation", "(2πR, 0) : alla fine di un giro completo"),
+        tr("(πR, 0) : back on the track", "(πR, 0) : di nuovo sul binario"),
       ]}
       wrongNotes={[
         null,
-        "That is t = 0. By half a turn the wheel has already rolled forward by half its circumference.",
-        "That is t = 2π, a whole turn. Half a turn is half the roll, and the marked point is at the top rather than back down on the track.",
-        "The forward roll is right at πR. The marked point began touching the track, so half a turn later it sits diametrically opposite, at height 2R.",
+        tr("That is t = 0. By half a turn the wheel has already rolled forward by half its circumference.", "Quello è t = 0. A mezzo giro la ruota è già avanzata di metà della sua circonferenza."),
+        tr("That is t = 2π, a whole turn. Half a turn is half the roll, and the marked point is at the top rather than back down on the track.", "Quello è t = 2π, un giro intero. Mezzo giro è metà del rotolamento, e il punto segnato è in cima invece che di nuovo giù sul binario."),
+        tr("The forward roll is right at πR. The marked point began touching the track, so half a turn later it sits diametrically opposite, at height 2R.", "L'avanzamento è giusto, πR. Il punto segnato è partito toccando il binario, quindi mezzo giro dopo sta dalla parte diametralmente opposta, ad altezza 2R."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={"#c03050"} steps={[
-          <>The ride carries the centre to <strong>x = πR</strong>, and since <strong>sin π = 0</strong> the spin contributes nothing horizontally.</>,
-          <>Vertically, <strong>cos π = −1</strong>, so the offset flips from <strong>−R</strong> to <strong>+R</strong>.</>,
-          <>So y is <strong>2R</strong>: the point that started on the track is now a full diameter clear of it, at the very top of the arch.</>,
+          <>{tr(<>The ride carries the centre to <strong>x = πR</strong>, and since <strong>sin π = 0</strong> the spin contributes nothing horizontally.</>, <>L'avanzamento porta il centro a <strong>x = πR</strong>, e siccome <strong>sin π = 0</strong> la rotazione non contribuisce niente in orizzontale.</>)}</>,
+          <>{tr(<>Vertically, <strong>cos π = −1</strong>, so the offset flips from <strong>−R</strong> to <strong>+R</strong>.</>, <>In verticale, <strong>cos π = −1</strong>, quindi lo scostamento passa da <strong>−R</strong> a <strong>+R</strong>.</>)}</>,
+          <>{tr(<>So y is <strong>2R</strong>: the point that started on the track is now a full diameter clear of it, at the very top of the arch.</>, <>Quindi y vale <strong>2R</strong>: il punto che era partito sul binario ora ne è distante un intero diametro, proprio in cima all'arco.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>Read every t on a cycloid as ride plus spin rather than substituting blind. Faster, and it is the only way to see where the cusps come from: at t = 0 and t = 2π the forward roll and the backward spin are exactly equal and opposite, so the point stops dead.</>}
-      hint="Leave the equations where they are and look at the wheel. Half a turn: how far has the hub got, and where on the rim is the mark now. Two separate questions, and the answer is the two of them added together."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("(πR, 0) puts the mark back on the road halfway through the turn. A rim point touches the road once per rotation, and half a turn is not that moment.")}}}
+      takeaway={<>{tr(<>Read every t on a cycloid as ride plus spin rather than substituting blind. Faster, and it is the only way to see where the cusps come from: at t = 0 and t = 2π the forward roll and the backward spin are exactly equal and opposite, so the point stops dead.</>, <>Leggi ogni t su una cicloide come avanzamento più rotazione invece di sostituire alla cieca. È più veloce, ed è l'unico modo per vedere da dove vengono le cuspidi: a t = 0 e t = 2π l'avanzamento in avanti e la rotazione all'indietro sono esattamente uguali e opposti, quindi il punto si ferma di colpo.</>)}</>}
+      hint={tr("Leave the equations where they are and look at the wheel. Half a turn: how far has the hub got, and where on the rim is the mark now. Two separate questions, and the answer is the two of them added together.", "Lascia le equazioni dove sono e guarda la ruota. Mezzo giro: fin dove è arrivato il mozzo, e dove sta ora il segno sul bordo? Due domande separate, e la risposta è la loro somma.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("(πR, 0) puts the mark back on the road halfway through the turn. A rim point touches the road once per rotation, and half a turn is not that moment.", "(πR, 0) rimette il segno sulla strada a metà del giro. Un punto del bordo tocca la strada una volta per giro, e mezzo giro non è quel momento."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>(πR, 2R), the top of the arch.</b> One curve, written in two
+        {tr(<><b style={{color:pal.sageT}}>(πR, 2R), the top of the arch.</b> One curve, written in two
         lines, that answers the fastest-descent question and the equal-time question at once, and
         neither answer would be reachable if you insisted on writing it as y = f(x).
-      </div>
+      </>, <><b style={{color:pal.sageT}}>(πR, 2R), la cima dell'arco.</b> Una curva, scritta in due righe, che risponde insieme alla domanda della discesa più rapida e a quella del tempo uguale, e nessuna delle due risposte sarebbe raggiungibile se ti ostinassi a scriverla come y = f(x).</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="x=R(t−sint) y=R(1−cost) · ride + spin · brachistochrone · tautochrone"/>
-      <Next dark={dark} onClick={next} label="Polar, and why it is the same thing →"/>
+      <LevelBadge dark={dark} label={tr("x=R(t−sint) y=R(1−cost) · ride + spin · brachistochrone · tautochrone", "x=R(t−sint) y=R(1−cost) · avanzamento + rotazione · brachistocrona · tautocrona")}/>
+      <Next dark={dark} onClick={next} label={tr("Polar, and why it is the same thing →", "Le polari, e perché sono la stessa cosa →")}/>
     </motion.div>}
       </>},
     ]}/>
@@ -5303,18 +5353,18 @@ function Par_S7({next,dark}){
 
   return <>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:"Polar coordinates were parametric equations the whole time, just wearing a different coat."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:tr("Polar coordinates were parametric equations the whole time, just wearing a different coat.", "Le coordinate polari erano equazioni parametriche da sempre, solo con un altro cappotto addosso.")}]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={"#7050d0"} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.sand} size="0.94rem" track="0.12em">Polar → Parametric</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand} size="0.94rem" track="0.12em">{tr(<>Polar → Parametric</>, <>Polari → Parametriche</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Polar gives you a radius for every angle.<br/>
-          <span style={{color:TXT(pal.sand, dark)}}>Parametric splits it into x and y.</span>
+          <span style={{color:TXT(pal.sand, dark)}}>Parametric splits it into x and y.</span></>, <>Le polari ti danno un raggio per ogni angolo.<br/><span style={{color:TXT(pal.sand, dark)}}>Le parametriche lo dividono in x e y.</span></>)}
         </div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
@@ -5324,17 +5374,17 @@ function Par_S7({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A cycloid came off a rolling wheel, with t as the angle it had turned through. An
           angle driving a curve is precisely what polar coordinates do, so polar was parametric
           all along, and nobody said so.
-        </div>
+        </>, <>Una cicloide è uscita da una ruota che rotola, con t come l'angolo di cui aveva girato. Un angolo che guida una curva è esattamente quello che fanno le coordinate polari, quindi le polari erano parametriche da sempre, e nessuno l'ha detto.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.85}}>
+          color:pal.ink,lineHeight:1.85}}>{tr(<>
           In polar form a point is its <strong style={{color:pal.sandT}}>distance r</strong> from
           the origin plus its <strong style={{color:pal.sandT}}>angle θ</strong>. To convert,
           split r into a horizontal share and a vertical one, then rename θ as t:
-        </div>
+        </>, <>In forma polare un punto è la sua <strong style={{color:pal.sandT}}>distanza r</strong> dall'origine più il suo <strong style={{color:pal.sandT}}>angolo θ</strong>. Per convertire, dividi r in una quota orizzontale e una verticale, poi rinomina θ come t:</>)}</div>
       </div>
     </motion.div>
 
@@ -5346,8 +5396,8 @@ function Par_S7({next,dark}){
       <div style={{display:"flex",justifyContent:"center",flexWrap:"wrap",
         gap:"0.3rem 1.4rem",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
         fontWeight:800,lineHeight:1.22,letterSpacing:"-0.02em"}}>
-        <span style={{color:pal.warmT}}>x = <span style={{color:pal.sandT}}>{rLabel}</span>·cos(t)</span>
-        <span style={{color:TXT("#7050d0", dark)}}>y = <span style={{color:pal.sandT}}>{rLabel}</span>·sin(t)</span>
+        {tr(<><span style={{color:pal.warmT}}>x = <span style={{color:pal.sandT}}>{rLabel}</span>·cos(t)</span>
+        <span style={{color:TXT("#7050d0", dark)}}>y = <span style={{color:pal.sandT}}>{rLabel}</span>·sin(t)</span></>, <><span style={{color:pal.warmT}}>x = <span style={{color:pal.sandT}}>{rLabel}</span>·cos(t)</span><span style={{color:TXT("#7050d0", dark)}}>y = <span style={{color:pal.sandT}}>{rLabel}</span>·sin(t)</span></>)}
       </div>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
         color:pal.ink2,marginTop:"0.3rem"}}>
@@ -5365,44 +5415,44 @@ function Par_S7({next,dark}){
       boxShadow:dark?`0 8px 30px ${pal.sand}22`:`0 6px 22px ${pal.sand}18`}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
           What this actually buys you
-        </div>
+        </>, <>Che cosa ti compra davvero</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Every polar curve is already a parametric one, for free.
-        </div>
+        </>, <>Ogni curva polare è già una curva parametrica, gratis.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{textAlign:"center",padding:"0.75rem 0.9rem",borderRadius:12,marginBottom:"0.75rem",
           background:dark?`${pal.sand}14`:`${pal.sand}09`,border:`1.5px solid ${pal.sand}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.3rem"}}>{tr(<>
             given any r = f(θ)
-          </div>
+          </>, <>data qualunque r = f(θ)</>)}</div>
           <div style={{display:"flex",flexWrap:"wrap",justifyContent:"center",gap:"0.2rem 1.4rem",
             fontFamily:"'Fraunces',serif",fontSize:"clamp(1.25rem, 5.4vw, 1.7rem)",fontWeight:800,
             color:pal.ink,lineHeight:1.35}}>
-            <span style={{whiteSpace:"nowrap",color:pal.warmT}}>x = f(t)·cos t</span>
-            <span style={{whiteSpace:"nowrap",color:TXT("#7050d0", dark)}}>y = f(t)·sin t</span>
+            {tr(<><span style={{whiteSpace:"nowrap",color:pal.warmT}}>x = f(t)·cos t</span>
+            <span style={{whiteSpace:"nowrap",color:TXT("#7050d0", dark)}}>y = f(t)·sin t</span></>, <><span style={{whiteSpace:"nowrap",color:pal.warmT}}>x = f(t)·cos t</span><span style={{whiteSpace:"nowrap",color:TXT("#7050d0", dark)}}>y = f(t)·sin t</span></>)}
           </div>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
           No cleverness, no case-by-case work: rename θ as t and drop f into both slots. So{" "}
           <b style={{color:pal.sandT}}>every tool from the calculus slide works on every polar
           curve</b>, slope and arc length included. Polar has formulas of its own for both, but they
           are a second set to remember, and this way there is only one.
-        </div>
+        </>, <>Niente furbizie, niente lavoro caso per caso: rinomina θ come t e metti f in entrambi i posti. Quindi <b style={{color:pal.sandT}}>ogni strumento della slide sul calcolo funziona su ogni curva polare</b>, pendenza e lunghezza d'arco comprese. Le polari hanno formule proprie per entrambe, ma sono un secondo gruppo da ricordare, e così ce n'è uno solo.</>)}</div>
         <div style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           You reach for polar when the natural description is “how far out, for the way I am
           facing”: petals, spirals, orbits, radar sweeps. Monstrous in Cartesian, one line in
           polar.
-        </div>
+        </>, <>Ricorri alle polari quando la descrizione naturale è "quanto lontano, per la direzione in cui guardo": petali, spirali, orbite, la scansione di un radar. Mostruose in cartesiane, una riga in polari.</>)}</div>
       </div>
     </div>
 
       </>},
-      {cue:"Watch the point and its two legs at once", node:<>
+      {cue:tr("Watch the point and its two legs at once", "Guarda il punto e i suoi due cateti insieme"), node:<>
     {/* ── Main card: animation + live decomposition ── */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
       border:`2px solid ${pal.sand}55`,
@@ -5415,7 +5465,7 @@ function Par_S7({next,dark}){
         display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            color:"rgba(255,255,255,0.45)",marginBottom:"0.12rem"}}>polar</div>
+            color:"rgba(255,255,255,0.45)",marginBottom:"0.12rem"}}>{tr(<>polar</>, <>polari</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:"#fff",fontWeight:700}}>r = θ / 2π</div>
         </div>
@@ -5435,7 +5485,7 @@ function Par_S7({next,dark}){
             borderRadius:6,background:"rgba(255,255,255,0.16)",
             boxShadow:`0 0 ${6+r*10}px rgba(255,208,96,${0.15+r*0.15})`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-              color:"rgba(255,255,255,0.7)",marginBottom:"0.06rem"}}>radius r</div>
+              color:"rgba(255,255,255,0.7)",marginBottom:"0.06rem"}}>{tr(<>radius r</>, <>raggio r</>)}</div>
             <motion.div key={rLabel} initial={{scale:1.22}} animate={{scale:1}}
               style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
                 color:TXT("#ffd060", dark),fontWeight:800,lineHeight:1.15}}>{rLabel}</motion.div>
@@ -5450,7 +5500,7 @@ function Par_S7({next,dark}){
             geometry that ties them: one slanted line out from the origin,
             split into the two legs the formulas name, and a circle of radius
             1 standing there to say how far out the spiral has got. */}
-        <svg role="img" aria-label={`A spiral growing outward from the origin, with the point at its tip resolved into a right triangle. The slanted side is the radius r, now ${rLabel}, drawn from the origin to the point at an angle of ${tLabel} radians, which is ${(t%(Math.PI*2)).toFixed(2)} radians after ${Math.floor(t/(Math.PI*2))} full turn${Math.floor(t/(Math.PI*2))===1?"":"s"}, and the small arc near the centre marks that leftover part, and it splits into a horizontal leg of ${say(xNow)} and a vertical leg of ${say(yNow)}, which are exactly x and y. A faint circle of radius 1 stands there for scale, and the spiral ${r<0.98?"is still inside it":r>1.02?"has already grown past it":"is crossing it right now"}.`}
+        <svg role="img" aria-label={tr(`A spiral growing outward from the origin, with the point at its tip resolved into a right triangle. The slanted side is the radius r, now ${rLabel}, drawn from the origin to the point at an angle of ${tLabel} radians, which is ${(t%(Math.PI*2)).toFixed(2)} radians after ${Math.floor(t/(Math.PI*2))} full turn${Math.floor(t/(Math.PI*2))===1?"":"s"}, and the small arc near the centre marks that leftover part, and it splits into a horizontal leg of ${say(xNow)} and a vertical leg of ${say(yNow)}, which are exactly x and y. A faint circle of radius 1 stands there for scale, and the spiral ${r<0.98?"is still inside it":r>1.02?"has already grown past it":"is crossing it right now"}.`, `Una spirale che cresce verso l'esterno dall'origine, con il punto in cima scomposto in un triangolo rettangolo. Il lato obliquo è il raggio r, ora ${rLabel}, tracciato dall'origine al punto con un angolo di ${tLabel} radianti, cioè ${(t%(Math.PI*2)).toFixed(2)} radianti dopo ${Math.floor(t/(Math.PI*2))} ${Math.floor(t/(Math.PI*2))===1?"giro completo":"giri completi"}, e il piccolo arco vicino al centro segna quella parte avanzata, e si divide in un cateto orizzontale di ${say(xNow)} e uno verticale di ${say(yNow)}, che sono esattamente x e y. Una circonferenza tenue di raggio 1 sta lì per dare la scala, e la spirale ${r<0.98?"ci sta ancora dentro":r>1.02?"l'ha già superata":"la sta attraversando proprio ora"}.`)}
           viewBox="0 0 300 220" width="100%" style={{display:"block"}}>
           {(()=>{
             const lcx=150, lcy=112, lsc=50
@@ -5576,9 +5626,9 @@ function Par_S7({next,dark}){
         background:dark?"rgba(0,0,0,0.18)":"rgba(0,0,0,0.04)",
         borderTop:`1px solid ${pal.sand}18`}}>
         {[
-          {col:pal.sand, label:"r = radius"},
-          {col:pal.warm, label:"x = r·cos(t)"},
-          {col:"#7050d0",label:"y = r·sin(t)"},
+          {col:pal.sand, label:tr("r = radius", "r = raggio")},
+          {col:pal.warm, label:tr("x = r·cos(t)", "x = r·cos(t)")},
+          {col:"#7050d0",label:tr("y = r·sin(t)", "y = r·sin(t)")},
         ].map(({col,label})=>(
           <div key={label} style={{display:"flex",gap:"0.45rem",alignItems:"center"}}>
             <div style={{width:24,height:4,borderRadius:2,background:col,flexShrink:0}}/>
@@ -5613,8 +5663,8 @@ function Par_S7({next,dark}){
         <div style={{display:"flex",justifyContent:"space-between",
           fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           color:pal.ink2,marginBottom:"0.25rem"}}>
-          <span>r grows with t</span>
-          <span style={{color:pal.sandT,fontWeight:800}}>r = {rLabel}</span>
+          {tr(<><span>r grows with t</span>
+          <span style={{color:pal.sandT,fontWeight:800}}>r = {rLabel}</span></>, <><span>r cresce con t</span><span style={{color:pal.sandT,fontWeight:800}}>r = {rLabel}</span></>)}
         </div>
         <div style={{height:6,borderRadius:2,overflow:"hidden",
           background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.08)"}}>
@@ -5638,16 +5688,16 @@ function Par_S7({next,dark}){
             {playing?"⏸ pause":"▶ animate"}
           </motion.button>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-            color:pal.ink,lineHeight:1.5}}>
+            color:pal.ink,lineHeight:1.5}}>{tr(<>
             As t grows, <span style={{color:pal.sandT,fontWeight:700}}>r grows with it</span>,
             and the two legs stretch to match.
-          </div>
+          </>, <>Mentre t cresce, <span style={{color:pal.sandT,fontWeight:700}}>r cresce con lui</span>, e i due cateti si allungano di conseguenza.</>)}</div>
         </div>
         <TScrub dark={dark} value={t} min={0} max={period} step={0.01} accent={pal.sand} pulse
-          ariaLabel="the parameter t" valueText={`t = ${t.toFixed(2)}`}
+          ariaLabel={tr("the parameter t", "il parametro t")} valueText={`t = ${t.toFixed(2)}`}
           onDragStart={()=>setPlaying(false)} onChange={setT}/>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"0.5rem"}}>
-          <DoPill dark={dark} col={pal.sand}>Drag t</DoPill>
+          <DoPill dark={dark} col={pal.sand}>{tr(<>Drag t</>, <>Trascina t</>)}</DoPill>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sandT,
             background:dark?"rgba(168,137,62,0.18)":"rgba(168,137,62,0.1)",padding:"0.2rem 0.7rem",borderRadius:6}}>t = {tLabel}</span>
         </div>
@@ -5657,7 +5707,7 @@ function Par_S7({next,dark}){
     </div>
 
       </>},
-      {cue:"The same rule, for any curve", node:<>
+      {cue:tr("The same rule, for any curve", "La stessa regola, per qualunque curva"), node:<>
     {/* ── The rule generalised ── */}
     <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
       border:`1.5px solid ${pal.bdr}`}}>
@@ -5665,13 +5715,13 @@ function Par_S7({next,dark}){
         background:dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.03)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:pal.ink2,fontWeight:800,textTransform:"uppercase",
-          letterSpacing:"0.1em",marginBottom:"0.35rem"}}>Three polar curves, converted</div>
+          letterSpacing:"0.1em",marginBottom:"0.35rem"}}>{tr(<>Three polar curves, converted</>, <>Tre curve polari, convertite</>)}</div>
         {/* A lead line for three identical-looking rows, so the reader is
             told what to notice about them. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.68,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.68,marginBottom:"0.6rem"}}>{tr(<>
           Notice that the left column is the only thing changing. Whatever sits there gets copied
           into both slots on the right, <b style={{color:pal.sandT}}>untouched</b>.
-        </div>
+        </>, <>Nota che la colonna di sinistra è l'unica cosa che cambia. Quello che ci sta viene copiato in entrambi i posti a destra, <b style={{color:pal.sandT}}>intatto</b>.</>)}</div>
         {/* 130px plus two equal columns leaves each equation about 82px on a
             phone, and "x = cos(2t)·cos(t)" needs twice that, so the right
             half of every conversion was cut off inside a card that clips.
@@ -5689,8 +5739,8 @@ function Par_S7({next,dark}){
         <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
           {[
             {polar:"r = θ",       paramX:"x = t·cos(t)",          paramY:"y = t·sin(t)",          col:pal.warm},
-            {polar:"r = cos(2θ)", paramX:"x = cos(2t)·cos(t)",    paramY:"y = cos(2t)·sin(t)",    col:pal.sage},
-            {polar:"r = 1−cos θ", paramX:"x = (1−cos t)·cos(t)", paramY:"y = (1−cos t)·sin(t)", col:"#7050d0"},
+            {polar:"r = cos(2θ)", paramX:tr("x = cos(2t)·cos(t)", "x = cos(2t)·cos(t)"),    paramY:tr("y = cos(2t)·sin(t)", "y = cos(2t)·sin(t)"),    col:pal.sage},
+            {polar:"r = 1−cos θ", paramX:tr("x = (1−cos t)·cos(t)", "x = (1−cos t)·cos(t)"), paramY:tr("y = (1−cos t)·sin(t)", "y = (1−cos t)·sin(t)"), col:"#7050d0"},
           ].map(({polar,paramX,paramY,col},i)=>(
             <div key={i} className="pm-polar" style={{
               padding:"0.75rem 0.85rem",borderRadius:12,
@@ -5716,73 +5766,73 @@ function Par_S7({next,dark}){
     {/* The polar equation leads, with the observation that makes it easy,
         that r does not mention θ at all, sitting beside it as a chip. */}
     <MCQ dark={dark}
-      topic="Converting a polar equation"
+      topic={tr("Converting a polar equation", "Convertire un'equazione polare")}
       accent={pal.sand}
       /* trap: x=cos(3t), y=sin(3t) is the near miss the explanation already
          names, and it is the one people reach for. */
       flavour="trap"
-      coachTip="Attached to r or attached to the angle, that number does completely different work. Which is it on here?"
+      coachTip={tr("Attached to r or attached to the angle, that number does completely different work. Which is it on here?", "Attaccato a r o attaccato all'angolo, quel numero fa un lavoro del tutto diverso. Qui dov'è?")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.sandT,lineHeight:1.2,marginBottom:"0.5rem"}}>r = 3</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["the same distance out, whichever way you face"].map(s=>(
+          {[tr("the same distance out, whichever way you face", "la stessa distanza, da qualunque parte guardi")].map(s=>(
             <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Which <b style={{color:pal.sandT}}>parametric pair</b> is this?
-        </div>
+        </>, <>Quale <b style={{color:pal.sandT}}>coppia parametrica</b> è questa?</>)}</div>
       </>}
       /* Four bare pairs, which is also what the question asks for. An option
          carrying its own justification would make the pick a reading task. */
       options={[
-        "x(t)=3cos(t), y(t)=3sin(t)",
+        tr("x(t)=3cos(t), y(t)=3sin(t)", "x(t)=3cos(t), y(t)=3sin(t)"),
         "x(t)=3t, y(t)=3t",
-        "x(t)=cos(3t), y(t)=sin(3t)",
+        tr("x(t)=cos(3t), y(t)=sin(3t)", "x(t)=cos(3t), y(t)=sin(3t)"),
         "x(t)=3, y(t)=3",
       ]}
       wrongNotes={[
         null,
-        "That is a straight line out through the origin: both coordinates grow together for ever and nothing brings the point back round.",
-        "Radius 1, travelled three times as fast. The 3 is inside the angle, so it changes the speed and not the distance out.",
-        "That is a single point standing still at (3, 3). Nothing varies with t at all.",
+        tr("That is a straight line out through the origin: both coordinates grow together for ever and nothing brings the point back round.", "Quella è una retta che esce dall'origine: entrambe le coordinate crescono insieme per sempre e niente riporta indietro il punto."),
+        tr("Radius 1, travelled three times as fast. The 3 is inside the angle, so it changes the speed and not the distance out.", "Raggio 1, percorso tre volte più veloce. Il 3 sta dentro l'angolo, quindi cambia la velocità e non la distanza."),
+        tr("That is a single point standing still at (3, 3). Nothing varies with t at all.", "Quello è un solo punto fermo in (3, 3). Niente varia con t."),
       ]}
       correct={0}
       explanation={<>
-        <ExFormula dark={dark} accent={pal.sand} formula="x = 3cos(t),  y = 3sin(t)"
-          caption={<>Drop <strong>f(t) = 3</strong> into both slots. The gold hypotenuse keeps a fixed length
-            of 3 while the angle sweeps, so the point traces a circle of radius 3.</>}/>
-        <ExNote dark={dark} accent={pal.sand} label="The near miss">
-          <strong>x=cos(3t), y=sin(3t)</strong> puts the 3 inside the angle instead of on the radius: a unit
+        <ExFormula dark={dark} accent={pal.sand} formula={tr("x = 3cos(t),  y = 3sin(t)", "x = 3cos(t),  y = 3sin(t)")}
+          caption={<>{tr(<>Drop <strong>f(t) = 3</strong> into both slots. The gold hypotenuse keeps a fixed length
+            of 3 while the angle sweeps, so the point traces a circle of radius 3.</>, <>Metti <strong>f(t) = 3</strong> in entrambi i posti. L'ipotenusa dorata tiene una lunghezza fissa di 3 mentre l'angolo gira, quindi il punto traccia una circonferenza di raggio 3.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.sand} label={tr("The near miss", "Quella che ci va vicino")}>
+          {tr(<><strong>x=cos(3t), y=sin(3t)</strong> puts the 3 inside the angle instead of on the radius: a unit
           circle driven three times as fast, a completely different journey round a completely different circle.
-        </ExNote>
+        </>, <><strong>x=cos(3t), y=sin(3t)</strong> mette il 3 dentro l'angolo invece che sul raggio: una circonferenza unitaria percorsa tre volte più veloce, un viaggio del tutto diverso attorno a una circonferenza del tutto diversa.</>)}</ExNote>
       </>}
-      takeaway={<>Where a number sits changes what it does. Multiplying the trig function scales the radius, multiplying the angle inside it scales the speed, and the two are never interchangeable.</>}
-      hint="r = 3 is still a function of the angle. It just refuses to listen to it. Feed that 3 into both slots of the table above and read off what comes out, then go to the options."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("x = cos(3t), y = sin(3t) never gets further than 1 from the origin, whatever t does. Work out √(x²+y²) for that pair and compare it with the 3 you were given.")}}}
+      takeaway={<>{tr(<>Where a number sits changes what it does. Multiplying the trig function scales the radius, multiplying the angle inside it scales the speed, and the two are never interchangeable.</>, <>Dove sta un numero cambia quello che fa. Moltiplicare la funzione trigonometrica scala il raggio, moltiplicare l'angolo dentro di essa scala la velocità, e le due cose non sono mai intercambiabili.</>)}</>}
+      hint={tr("r = 3 is still a function of the angle. It just refuses to listen to it. Feed that 3 into both slots of the table above and read off what comes out, then go to the options.", "r = 3 è comunque una funzione dell'angolo. Solo che si rifiuta di ascoltarlo. Metti quel 3 in entrambi i posti della tabella qui sopra e leggi che cosa viene, poi vai alle opzioni.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("x = cos(3t), y = sin(3t) never gets further than 1 from the origin, whatever t does. Work out √(x²+y²) for that pair and compare it with the 3 you were given.", "x = cos(3t), y = sin(3t) non va mai più lontano di 1 dall'origine, qualunque cosa faccia t. Calcola √(x²+y²) per quella coppia e confrontalo con il 3 che ti è stato dato."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
         <ExBeats dark={dark} accent={pal.sage} beats={[
-          {k:"The triangle at every angle", read:<><b style={{color:pal.sageT}}>r is the
+          {k:tr("The triangle at every angle", "Il triangolo a ogni angolo"), read:<>{tr(<><b style={{color:pal.sageT}}>r is the
             hypotenuse</b>, cos(t) takes its horizontal share and sin(t) its vertical share. That
             triangle is present at every angle, so polar-to-parametric is not a conversion to
-            learn, it is the triangle being named.</>},
-          {k:"And when the radius goes negative", read:<>The pair needs no special case: both
+            learn, it is the triangle being named.</>, <><b style={{color:pal.sageT}}>r è l'ipotenusa</b>, cos(t) ne prende la quota orizzontale e sin(t) quella verticale. Quel triangolo c'è a ogni angolo, quindi passare dalle polari alle parametriche non è una conversione da imparare, è il triangolo chiamato per nome.</>)}</>},
+          {k:tr("And when the radius goes negative", "E quando il raggio diventa negativo"), read:<>{tr(<>The pair needs no special case: both
             coordinates flip with it and the point steps out on the opposite side, which is how
-            one rising and falling radius draws a whole flower.</>},
-          {k:"Either way", read:<>No polar curve is out of reach of the calculus you already
-            have.</>},
+            one rising and falling radius draws a whole flower.</>, <>La coppia non ha bisogno di casi speciali: entrambe le coordinate cambiano segno con lui e il punto finisce dalla parte opposta, ed è così che un solo raggio che sale e scende disegna un fiore intero.</>)}</>},
+          {k:tr("Either way", "In ogni caso"), read:<>{tr(<>No polar curve is out of reach of the calculus you already
+            have.</>, <>Nessuna curva polare è fuori dalla portata dell'analisi che hai già.</>)}</>},
         ]}/>
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="r=f(θ) → x=f(t)cos t, y=f(t)sin t · the triangle at every angle · polar is parametric"/>
-      <Next dark={dark} onClick={next} label="Everything that moves →"/>
+      <LevelBadge dark={dark} label={tr("r=f(θ) → x=f(t)cos t, y=f(t)sin t · the triangle at every angle · polar is parametric", "r=f(θ) → x=f(t)cos t, y=f(t)sin t · il triangolo a ogni angolo · le polari sono parametriche")}/>
+      <Next dark={dark} onClick={next} label={tr("Everything that moves →", "Tutto ciò che si muove →")}/>
     </motion.div>}
   </>
 }
@@ -5806,11 +5856,11 @@ function Par_S8({next,dark}){
 
   const apps=[
     {
-      col:pal.warm,icon:"🚀",title:"Projectile motion",
-      eq:"x=v₀cos(α)·t   y=v₀sin(α)·t − gt²/2",
-      driver:"t is literally the clock: seconds since the shot.",
-      body:"A cannonball’s position depends on time, and so does each of its coordinates. That is the parametric form already, with nothing to translate.",
-      buys:"The parabolic shape emerges when you eliminate t, but the parametric version is what you integrate to find range and time of flight.",
+      col:pal.warm,icon:"🚀",title:tr("Projectile motion", "Moto di un proiettile"),
+      eq:tr("x=v₀cos(α)·t   y=v₀sin(α)·t − gt²/2", "x=v₀cos(α)·t   y=v₀sin(α)·t − gt²/2"),
+      driver:tr("t is literally the clock: seconds since the shot.", "t è letteralmente l'orologio: i secondi dallo sparo."),
+      body:tr("A cannonball’s position depends on time, and so does each of its coordinates. That is the parametric form already, with nothing to translate.", "La posizione di una palla di cannone dipende dal tempo, e così ciascuna delle sue coordinate. È già la forma parametrica, senza niente da tradurre."),
+      buys:tr("The parabolic shape emerges when you eliminate t, but the parametric version is what you integrate to find range and time of flight.", "La forma di parabola emerge quando elimini t, ma è la versione parametrica quella che integri per trovare gittata e tempo di volo."),
       // Four application cards, each with its own drawing of the thing it
       // is about. The card already carries the equations and the prose, so
       // each label says only what the picture is of, which is what makes
@@ -5819,7 +5869,7 @@ function Par_S8({next,dark}){
       // arc printed it a second time, word for word, in the same colour. The
       // header is where all four cards carry their equations, so that is the
       // one that stays.
-      svg:(col)=><svg role="img" aria-label="A cannonball’s flight: a curve rising from the ground on the left, arching over, and coming back down to the ground on the right, with the ground drawn as a horizontal line under it."
+      svg:(col)=><svg role="img" aria-label={tr("A cannonball’s flight: a curve rising from the ground on the left, arching over, and coming back down to the ground on the right, with the ground drawn as a horizontal line under it.", "Il volo di una palla di cannone: una curva che sale dal suolo a sinistra, fa un arco e torna giù al suolo a destra, con il suolo disegnato come una linea orizzontale sotto.")}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
         {/* Ground */}
         <line x1={10} y1={90} x2={W-10} y2={90} stroke={col} strokeWidth={2} opacity={0.3}/>
@@ -5841,12 +5891,12 @@ function Par_S8({next,dark}){
       </svg>,
     },
     {
-      col:pal.sage,icon:"🤖",title:"Robotic arm kinematics",
-      eq:"x=L₁cos(θ₁)+L₂cos(θ₁+θ₂)   y=L₁sin(θ₁)+L₂sin(θ₁+θ₂)",
-      driver:"Two parameters here, not one: the joint angles θ₁ and θ₂.",
-      body:"A two-joint robot arm: the tip position depends on two angles. This is parametric with two parameters.",
-      buys:"To reach a target point you solve the system backwards (inverse kinematics), which requires understanding the parametric structure.",
-      svg:(col)=><svg ref={figRef} role="img" aria-label="A two-jointed robot arm: a base block on the ground, one segment rising from it to a joint, and a second segment going on from that joint at a different angle to a tip."
+      col:pal.sage,icon:"🤖",title:tr("Robotic arm kinematics", "Cinematica di un braccio robotico"),
+      eq:tr("x=L₁cos(θ₁)+L₂cos(θ₁+θ₂)   y=L₁sin(θ₁)+L₂sin(θ₁+θ₂)", "x=L₁cos(θ₁)+L₂cos(θ₁+θ₂)   y=L₁sin(θ₁)+L₂sin(θ₁+θ₂)"),
+      driver:tr("Two parameters here, not one: the joint angles θ₁ and θ₂.", "Qui i parametri sono due, non uno: gli angoli dei giunti θ₁ e θ₂."),
+      body:tr("A two-joint robot arm: the tip position depends on two angles. This is parametric with two parameters.", "Un braccio robotico a due giunti: la posizione della punta dipende da due angoli. È parametrico con due parametri."),
+      buys:tr("To reach a target point you solve the system backwards (inverse kinematics), which requires understanding the parametric structure.", "Per raggiungere un punto obiettivo risolvi il sistema al contrario (cinematica inversa), il che richiede di capire la struttura parametrica."),
+      svg:(col)=><svg ref={figRef} role="img" aria-label={tr("A two-jointed robot arm: a base block on the ground, one segment rising from it to a joint, and a second segment going on from that joint at a different angle to a tip.", "Un braccio robotico a due giunti: un blocco di base sul suolo, un segmento che sale da lì fino a un giunto, e un secondo segmento che prosegue da quel giunto con un angolo diverso fino a una punta.")}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
         {/* Base */}
         <rect x={115} y={85} width={30} height={12} rx={3} fill={col} opacity={0.5}/>
@@ -5859,18 +5909,18 @@ function Par_S8({next,dark}){
         {/* Angles */}
         <text x={140} y={78} fontSize={figPx(11.8, figK, 12)} fontFamily="DM Mono" fill={col} fontWeight={700}>θ₁</text>
         <text x={80} y={33} fontSize={figPx(11.8, figK, 12)} fontFamily="DM Mono" fill={col} fontWeight={700} textAnchor="end">θ₂</text>
-        <text x={156} y={20} fontSize={figPx(11.8, figK, 12)} fontFamily="DM Mono" fill={col}>tip</text>
+        <text x={156} y={20} fontSize={figPx(11.8, figK, 12)} fontFamily="DM Mono" fill={col}>{tr(<>tip</>, <>punta</>)}</text>
       </svg>,
     },
     {
-      col:"#7050d0",icon:"🪐",title:"Orbital mechanics",
-      eq:"x=a·cos(t)   y=b·sin(t)   (elliptical orbit)",
-      driver:"t here is the eccentric anomaly, not clock time.",
-      body:"Planets follow elliptical orbits, which are parametric ellipses. The parameter t is related to the eccentric anomaly, not to time directly.",
-      buys:"NASA uses these equations to compute spacecraft trajectories and satellite positions.",
+      col:"#7050d0",icon:"🪐",title:tr("Orbital mechanics", "Meccanica orbitale"),
+      eq:tr("x=a·cos(t)   y=b·sin(t)   (elliptical orbit)", "x=a·cos(t)   y=b·sin(t)   (orbita ellittica)"),
+      driver:tr("t here is the eccentric anomaly, not clock time.", "qui t è l'anomalia eccentrica, non il tempo dell'orologio."),
+      body:tr("Planets follow elliptical orbits, which are parametric ellipses. The parameter t is related to the eccentric anomaly, not to time directly.", "I pianeti seguono orbite ellittiche, che sono ellissi parametriche. Il parametro t è legato all'anomalia eccentrica, non direttamente al tempo."),
+      buys:tr("NASA uses these equations to compute spacecraft trajectories and satellite positions.", "La NASA usa queste equazioni per calcolare le traiettorie dei veicoli spaziali e le posizioni dei satelliti."),
       // The header carries x = a·cos(t), y = b·sin(t) already, so the
       // caption under the ellipse was the same pair twice in one card.
-      svg:(col)=><svg role="img" aria-label="A planet’s orbit: an ellipse with a yellow sun sitting not at its centre but off to one side, at a focus, and the planet drawn as a dot out on the ellipse."
+      svg:(col)=><svg role="img" aria-label={tr("A planet’s orbit: an ellipse with a yellow sun sitting not at its centre but off to one side, at a focus, and the planet drawn as a dot out on the ellipse.", "L'orbita di un pianeta: un'ellisse con un sole giallo che non sta al centro ma di lato, in un fuoco, e il pianeta disegnato come un punto sull'ellisse.")}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
         {/* Sun, at the focus 67.2 left of centre */}
         <circle cx={62.8} cy={55} r={12} fill="#f0a020" opacity={0.9}/>
@@ -5883,13 +5933,13 @@ function Par_S8({next,dark}){
       </svg>,
     },
     {
-      col:"#c04000",icon:"🎮",title:"Animation & game physics",
-      eq:"x=f(t), y=g(t)   t = frame / FPS",
-      driver:"t is the frame number divided by the frame rate.",
-      body:"Every moving object in a game or an animation is parametric, and the spline curves (Bézier) they travel along are parametric as well.",
-      buys:"Camera paths, character animations and particle systems are all driven by t.",
+      col:"#c04000",icon:"🎮",title:tr("Animation & game physics", "Animazione e fisica dei videogiochi"),
+      eq:tr("x=f(t), y=g(t)   t = frame / FPS", "x=f(t), y=g(t)   t = fotogramma / FPS"),
+      driver:tr("t is the frame number divided by the frame rate.", "t è il numero del fotogramma diviso per la frequenza dei fotogrammi."),
+      body:tr("Every moving object in a game or an animation is parametric, and the spline curves (Bézier) they travel along are parametric as well.", "Ogni oggetto in movimento in un videogioco o in un'animazione è parametrico, e anche le curve spline (Bézier) lungo cui viaggiano sono parametriche."),
+      buys:tr("Camera paths, character animations and particle systems are all driven by t.", "Percorsi della telecamera, animazioni dei personaggi e sistemi di particelle sono tutti guidati da t."),
       svg:(col)=><>
-      <svg role="img" aria-label="An animation path: a smooth S-shaped curve sweeping across the frame, with control points marked along it."
+      <svg role="img" aria-label={tr("An animation path: a smooth S-shaped curve sweeping across the frame, with control points marked along it.", "Un percorso di animazione: una curva morbida a forma di S che attraversa il riquadro, con i punti di controllo segnati lungo di essa.")}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
         {/* Bezier curve */}
         {(()=>{
@@ -5913,9 +5963,9 @@ function Par_S8({next,dark}){
         <line x1={180} y1={90} x2={240} y2={20} stroke={col} strokeWidth={1} strokeDasharray="4,3" opacity={0.3}/>
       </svg>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(col, dark),
-        textAlign:"center",padding:"0.3rem 0.5rem 0.45rem",opacity:0.9}}>
+        textAlign:"center",padding:"0.3rem 0.5rem 0.45rem",opacity:0.9}}>{tr(<>
         Bézier spline · t ∈ [0, 1]
-      </div>
+      </>, <>spline di Bézier · t ∈ [0, 1]</>)}</div>
     </>
     },
   ]
@@ -5927,9 +5977,9 @@ function Par_S8({next,dark}){
 
   return <>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"Same equations, now driving robots, rockets, orbits and game characters."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:tr("Same equations, now driving robots, rockets, orbits and game characters.", "Le stesse equazioni, che ora guidano robot, razzi, orbite e personaggi dei videogiochi.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">Parametric Equations in the World</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">{tr(<>Parametric Equations in the World</>, <>Le equazioni parametriche nel mondo</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
           color:pal.ink,lineHeight:1.24,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
@@ -5937,16 +5987,16 @@ function Par_S8({next,dark}){
               equations", which the sentence directly under it then says again
               at greater length. The end of that sentence is the thing worth
               putting at the top: in every one of these the algebra is not
-              the work, finding what is playing the part of t is. */}
+              the work, finding what is playing the part of t is. */}{tr(<>
           In every one of these, the algebra is the easy half.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        </>, <>In ognuno di questi, l'algebra è la metà facile.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           Whenever position depends on <b style={{color:pal.warmT}}>time</b>, or on any single
           parameter driving both coordinates at once, parametric equations are the natural
           language. The work in each case is the same, and it is not algebra:
           <b style={{color:pal.warmT}}> identify what is playing the part of t</b>, and everything
           else follows.
-        </div>
+        </>, <>Ogni volta che la posizione dipende dal <b style={{color:pal.warmT}}>tempo</b>, o da un qualunque singolo parametro che guida entrambe le coordinate insieme, le equazioni parametriche sono il linguaggio naturale. Il lavoro in ogni caso è lo stesso, e non è algebra:<b style={{color:pal.warmT}}> individuare che cosa fa la parte di t</b>, e tutto il resto segue.</>)}</div>
       </div>
     </motion.div>
 
@@ -6003,7 +6053,7 @@ function Par_S8({next,dark}){
             </div>
             {!appOpen.has(i)&&<div style={{padding:"0.5rem 1.1rem 0.6rem",
               fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-              color:TXT(col, dark),letterSpacing:"0.04em"}}>open →</div>}
+              color:TXT(col, dark),letterSpacing:"0.04em"}}>{tr(<>open →</>, <>apri →</>)}</div>}
             {appOpen.has(i)&&<>
             {/* Body */}
             {/* Three zones per application rather than one four-line
@@ -6016,8 +6066,8 @@ function Par_S8({next,dark}){
               <div style={{borderRadius:12,padding:"0.6rem 0.85rem",marginBottom:"0.65rem",
                 border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                  letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.22rem"}}>
-                  what plays the part of <Sym>t</Sym>
+                  letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.22rem"}}>{tr(<>
+                  what plays the part of </>, <>che cosa fa la parte di </>)}<Sym>t</Sym>
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                   color:pal.ink,lineHeight:1.45}}>{driver}</div>
@@ -6026,9 +6076,11 @@ function Par_S8({next,dark}){
                 color:pal.ink,lineHeight:1.78,marginBottom:buys?"0.6rem":0}}>{body}</div>
               {buys&&<div style={{paddingTop:"0.55rem",borderTop:`1px solid ${pal.bdr}`,
                 display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark),flexShrink:0,
-                  paddingTop:"0.24rem"}}>and so</span>
+                  paddingTop:"0.24rem"}}>and so</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(col, dark),flexShrink:0,
+                  paddingTop:"0.24rem"}}>e quindi</span></>)}
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink2,lineHeight:1.72}}>{buys}</div>
               </div>}
@@ -6044,7 +6096,7 @@ function Par_S8({next,dark}){
         apart as the thing under test rather than buried at the end of a
         run-on sentence. */}
     <MCQ dark={dark}
-      topic="Parameter against distance"
+      topic={tr("Parameter against distance", "Parametro contro distanza")}
       accent={"#c04000"}
       /* last: the closing question of the whole module, and the one that
          decides whether the reader has understood what t was ever for. */
@@ -6052,10 +6104,10 @@ function Par_S8({next,dark}){
       /* The tip told the reader to drag a Bézier slider. The spline on this
          slide is a still picture with no track and no pill on it, so the tip
          now works from what is actually drawn: the S and its two halves. */
-      coachTip="Look at the S-shaped spline in the animation card and cut it in two at t = 0.5. Before you pick, ask what would have to be true of the point’s speed along it for those two halves to come out the same length."
+      coachTip={tr("Look at the S-shaped spline in the animation card and cut it in two at t = 0.5. Before you pick, ask what would have to be true of the point’s speed along it for those two halves to come out the same length.", "Guarda la spline a forma di S nella scheda dell'animazione e tagliala in due a t = 0,5. Prima di scegliere, chiediti che cosa dovrebbe valere per la velocità del punto lungo di essa perché quelle due metà vengano della stessa lunghezza.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["a Bézier curve","t runs from 0 to 1"].map(s=>(
+          {[tr("a Bézier curve", "una curva di Bézier"),tr("t runs from 0 to 1", "t va da 0 a 1")].map(s=>(
             <span key={s} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{s}</span>
@@ -6065,52 +6117,52 @@ function Par_S8({next,dark}){
           padding:"0.7rem 1rem",marginBottom:"0.6rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,
           fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45}}>
+          color:pal.ink,lineHeight:1.45}}>{tr(<>
           “At t = 0.5 the point is exactly halfway along the curve.”
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        </>, <>"A t = 0,5 il punto è esattamente a metà della curva."</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Is that <b style={{color:pal.warmT}}>true or false</b>, and for what reason?
-        </div>
+        </>, <>È <b style={{color:pal.warmT}}>vero o falso</b>, e per quale ragione?</>)}</div>
       </>}
       options={[
-        "False : t=0.5 is the parameter’s midpoint, not the curve’s",
-        "True : t=0.5 always gives the geometric midpoint",
-        "True : Bézier curves are linear in t",
-        "False : Bézier curves don’t use parametric equations",
+        tr("False : t=0.5 is the parameter’s midpoint, not the curve’s", "Falso : t=0,5 è il punto medio del parametro, non della curva"),
+        tr("True : t=0.5 always gives the geometric midpoint", "Vero : t=0,5 dà sempre il punto medio geometrico"),
+        tr("True : Bézier curves are linear in t", "Vero : le curve di Bézier sono lineari in t"),
+        tr("False : Bézier curves don’t use parametric equations", "Falso : le curve di Bézier non usano equazioni parametriche"),
       ]}
       wrongNotes={[
         null,
-        "Only if the point travels at a steady pace, and on a Bézier it does not. It moves faster where the control points pull harder.",
-        "A cubic Bézier is cubic in t, which is exactly why equal steps of t are not equal steps of distance.",
-        "They are parametric through and through, which is how there is a t to ask about in the first place.",
+        tr("Only if the point travels at a steady pace, and on a Bézier it does not. It moves faster where the control points pull harder.", "Solo se il punto viaggia a passo costante, e su una Bézier non è così. Va più veloce dove i punti di controllo tirano di più."),
+        tr("A cubic Bézier is cubic in t, which is exactly why equal steps of t are not equal steps of distance.", "Una Bézier cubica è cubica in t, ed è esattamente per questo che passi uguali di t non sono passi uguali di distanza."),
+        tr("They are parametric through and through, which is how there is a t to ask about in the first place.", "Sono parametriche fino in fondo, ed è così che c'è un t su cui farsi la domanda."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={"#c04000"} steps={[
-          <>Distance along a curve is <strong>speed × time</strong>, and the speed of a Bézier curve is not constant.</>,
-          <>So halfway through t is not halfway through the distance.</>,
-          <>The true midpoint is at whatever t makes the arc length come out at <strong>half the total</strong>, and only a constant-speed parametrisation puts that at <strong>0.5</strong>.</>,
+          <>{tr(<>Distance along a curve is <strong>speed × time</strong>, and the speed of a Bézier curve is not constant.</>, <>La distanza lungo una curva è <strong>velocità × tempo</strong>, e la velocità di una curva di Bézier non è costante.</>)}</>,
+          <>{tr(<>So halfway through t is not halfway through the distance.</>, <>Quindi a metà di t non vuol dire a metà della distanza.</>)}</>,
+          <>{tr(<>The true midpoint is at whatever t makes the arc length come out at <strong>half the total</strong>, and only a constant-speed parametrisation puts that at <strong>0.5</strong>.</>, <>Il vero punto medio sta al t che fa venire la lunghezza d'arco pari a <strong>metà del totale</strong>, e solo una parametrizzazione a velocità costante lo mette a <strong>0,5</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={"#c04000"} label="The other false option">
+        <ExNote dark={dark} accent={"#c04000"} label={tr("The other false option", "L'altra opzione falsa")}>{tr(<>
           The option claiming Bézier curves do not use parametric equations is wrong for a completely
           different reason: they are parametric, and that is their entire definition.
-        </ExNote>
+        </>, <>L'opzione che sostiene che le curve di Bézier non usano equazioni parametriche è sbagliata per una ragione del tutto diversa: sono parametriche, ed è tutta la loro definizione.</>)}</ExNote>
       </>}
-      takeaway={<>Any time something must move at a steady pace along a path, the parameter has to be re-fitted to the arc length first. This is the one place where the difference between a curve and its parametrisation stops being a subtlety and becomes a bug you can see on screen.</>}
-      hint="Two options say true and two say false, so the verdict on its own will not get you there: the reason bolted onto each one has to survive as well. Test every reason against the ellipse you scrubbed through on the calculus slide."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Picture a Bézier with both control points bunched up at one end. The point crawls through that end and races through the rest, and t counts the same either way.")}}}
+      takeaway={<>{tr(<>Any time something must move at a steady pace along a path, the parameter has to be re-fitted to the arc length first. This is the one place where the difference between a curve and its parametrisation stops being a subtlety and becomes a bug you can see on screen.</>, <>Ogni volta che qualcosa deve muoversi a passo costante lungo un percorso, il parametro va prima riadattato alla lunghezza d'arco. È l'unico posto in cui la differenza tra una curva e la sua parametrizzazione smette di essere una finezza e diventa un difetto che vedi sullo schermo.</>)}</>}
+      hint={tr("Two options say true and two say false, so the verdict on its own will not get you there: the reason bolted onto each one has to survive as well. Test every reason against the ellipse you scrubbed through on the calculus slide.", "Due opzioni dicono vero e due dicono falso, quindi il verdetto da solo non ti ci porta: anche la ragione attaccata a ciascuna deve reggere. Metti alla prova ogni ragione con l'ellisse che hai fatto scorrere nella slide sul calcolo.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Picture a Bézier with both control points bunched up at one end. The point crawls through that end and races through the rest, and t counts the same either way.", "Immagina una Bézier con entrambi i punti di controllo ammassati a un'estremità. Il punto si trascina in quell'estremità e corre nel resto, e t conta allo stesso modo in entrambi i casi."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>t measures progress through the equations, not distance along
+        {tr(<><b style={{color:pal.sageT}}>t measures progress through the equations, not distance along
         the curve.</b> Which is why the first thing to ask about any real parametric model is what
         its parameter actually is: seconds, an angle, a frame count, or nothing physical at all.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>t misura il progresso nelle equazioni, non la distanza lungo la curva.</b> Ed è per questo che la prima cosa da chiedere a qualunque modello parametrico reale è che cos'è davvero il suo parametro: secondi, un angolo, un numero di fotogramma, o niente di fisico.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="projectile · robotics · orbits · Bézier · name the parameter first"/>
-      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
+      <LevelBadge dark={dark} label={tr("projectile · robotics · orbits · Bézier · name the parameter first", "proiettile · robotica · orbite · Bézier · dai prima un nome al parametro")}/>
+      <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>
     </motion.div>}
   </>
 }
@@ -6158,7 +6210,7 @@ function TickTriangle({ dark }) {
   for (let x = 18; x <= 302.1; x += 4) pts.push(`${x.toFixed(1)},${f(x).toFixed(1)}`)
   return (
     <svg ref={ref} viewBox="0 0 320 176" style={{width:"100%",display:"block"}} role="img"
-      aria-label="A curve with a point on it and the same point one tick of t later. The horizontal side of the triangle between them is the run, the vertical side is the rise, and the line joining the two points is the direction the curve is going.">
+      aria-label={tr("A curve with a point on it and the same point one tick of t later. The horizontal side of the triangle between them is the run, the vertical side is the rise, and the line joining the two points is the direction the curve is going.", "Una curva con un punto sopra e lo stesso punto uno scatto di t dopo. Il lato orizzontale del triangolo tra loro è l'avanzamento, quello verticale è la salita, e la retta che unisce i due punti è la direzione in cui va la curva.")}>
       <polyline points={pts.join(" ")} fill="none" stroke={pal.sand} strokeWidth={3}
         strokeLinecap="round" strokeLinejoin="round" opacity={0.85}/>
       <line x1={PX} y1={PY} x2={QX} y2={PY} stroke={TXT(pal.warm, dark)}
@@ -6189,7 +6241,7 @@ function TickTriangle({ dark }) {
       <text x={PX - 10} y={PY + 5} textAnchor="end" fontFamily="'DM Mono',monospace"
         fontSize={figPx(12.2, k, 13)} fill={pal.ink2}>t</text>
       <text x={QX - 12} y={QY - 12} textAnchor="end" fontFamily="'DM Mono',monospace"
-        fontSize={figPx(12.2, k, 13)} fill={pal.ink2}>one tick later</text>
+        fontSize={figPx(12.2, k, 13)} fill={pal.ink2}>{tr(<>one tick later</>, <>uno scatto dopo</>)}</text>
     </svg>
   )
 }
@@ -6321,15 +6373,15 @@ export default function ParametricModule({sent,mode,darkMode,onComplete,onGoToPr
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>Beyond y = f(x).</>}
-        blurb={<>Let x and y both depend on a hidden variable t and <strong style={{color:pal.warmT}}>the curve is suddenly allowed to loop,
+        title={<>{tr(<>Beyond y = f(x).</>, <>Oltre y = f(x).</>)}</>}
+        blurb={<>{tr(<>Let x and y both depend on a hidden variable t and <strong style={{color:pal.warmT}}>the curve is suddenly allowed to loop,
         spiral and cross over itself</strong>. The reason is that the curve now carries a clock: it stops saying
-        only where the path went and starts saying where you are on it at each moment.</>}/>
+        only where the path went and starts saying where you are on it at each moment.</>, <>Fai dipendere sia x sia y da una variabile nascosta t e <strong style={{color:pal.warmT}}>la curva può all'improvviso fare anelli, spirali e incrociarsi</strong>. La ragione è che ora la curva porta un orologio: smette di dire solo dove è andato il percorso e comincia a dire dove ti trovi su di esso in ogni momento.</>)}</>}/>
 
 
 <ChapterDoors n={17} dark={darkMode} pal={pal}
-        learnDesc={"Where y=f(x) runs out, and what putting a clock on the curve buys: elimination, calculus along a path, the famous curves, the cycloid, and polar."}
-        practiceDesc={"Lose the third life and the run stops there."}
+        learnDesc={tr("Where y=f(x) runs out, and what putting a clock on the curve buys: elimination, calculus along a path, the famous curves, the cycloid, and polar.", "Dove y=f(x) non basta più, e che cosa compra mettere un orologio sulla curva: eliminazione, analisi lungo un percorso, le curve famose, la cicloide e le polari.")}
+        practiceDesc={tr("Lose the third life and the run stops there.", "Perdi la terza vita e la partita si ferma lì.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -6358,8 +6410,8 @@ export default function ParametricModule({sent,mode,darkMode,onComplete,onGoToPr
           textTransform:"uppercase",cursor:"pointer",minHeight:40,
           display:"flex",alignItems:"center",gap:"0.4rem",
           boxShadow:`0 2px 8px ${pal.warm}14`}}>
-        <span aria-hidden="true">←</span> Previous
-      </motion.button>
+        {tr(<><span aria-hidden="true">←</span> Previous
+      </>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>
       {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per

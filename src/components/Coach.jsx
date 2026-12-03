@@ -3893,7 +3893,7 @@ export function CoachRead({ tip, dark = false, col, id, answered = false, delay 
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.86rem)",
           fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase",
           color: dark ? "#9e9080" : "#4a4540", marginBottom: "0.25rem", opacity: 0.85 }}>
-          what you were told to look at
+          {tr("what you were told to look at", "che cosa ti era stato detto di guardare")}
         </div>
         <div style={{ fontSize: "1.18rem", lineHeight: 1.65,
           color: dark ? "#9e9080" : "#4a4540" }}>{line || tip}</div>

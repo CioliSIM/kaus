@@ -1,3 +1,7 @@
+import {L as tr, markItalian } from "../lang"
+// The proof parts and techniques show as tags; in Italian they read in Italian.
+const PART_IT={Setup:"Impostazione",Argument:"Argomento",Conclusion:"Conclusione",Claim:"Affermazione",Proof:"Dimostrazione","QED / ∎":"CVD / ∎",Induction:"Induzione",Contradiction:"Assurdo",Cases:"Casi"}
+const partName=p=>typeof p==="string"&&PART_IT[p]?tr(p, PART_IT[p]):p
 import React,{ useState, useEffect, useRef, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import{motion}from"framer-motion"
@@ -148,6 +152,21 @@ const CORRECT_LINES=[
   "Correct, and nobody has to take your word for any part of it.",
   "Yes. Proof is the one place in mathematics where being convinced is not enough, and you went past convinced.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT=[
+  markItalian("Sì. Ogni riga lì viene da quella sopra, e non le si chiede nient'altro."),
+  markItalian("Niente agitato a mezz'aria in quel passaggio. Regge perché la logica non gli lascia nessun altro posto dove andare."),
+  markItalian("Quella puoi verificarla invece di fidarti. È lo scopo dell'esercizio."),
+  markItalian("Giusto, e 'probabilmente' lì non sarebbe sopravvissuto. Non ci hai fatto ricorso."),
+  markItalian("Un anello a tenuta stagna. Una dimostrazione è tanti di questi in fila e nient'altro."),
+  markItalian("Sì, e quel passaggio reggerebbe anche con qualcuno che ti contesta dall'altra parte del tavolo."),
+  markItalian("Corretto. Hai chiesto che cosa autorizza il passaggio invece di chiederti se sembra ragionevole."),
+  markItalian("Sì. Chiude tutti i casi in una volta, che è l'unica cosa a cui serve una dimostrazione."),
+  markItalian("Giusto. Un esempio l'avrebbe suggerito. Quell'argomento lo stabilisce."),
+  markItalian("Quella. Hai tenuto separato quello che ti è stato dato da quello che stavi cercando di mostrare."),
+  markItalian("Corretto, e nessuno deve crederti sulla parola per nessuna parte."),
+  markItalian("Sì. La dimostrazione è l'unico posto della matematica in cui essere convinti non basta, e tu sei andato oltre il convinto."),
+]
 // Written for the broken-proof exhibit, where the answer is a step number
 // rather than a link in an argument the reader is building.
 const BROKEN_CORRECT=[
@@ -156,11 +175,25 @@ const BROKEN_CORRECT=[
   "Yes. That step is legal most of the time, which is exactly how it gets through.",
   "Right. One line that only holds under a condition nobody checked, and the whole proof goes with it.",
 ]
+// The same, in Italian.
+const BROKEN_CORRECT_IT=[
+  markItalian("È quella. La riga che non segue era la riga dall'aria più normale della lavagna."),
+  markItalian("Trovata. Tutto sotto quella riga è da buttare, e niente sopra è mai stato nei guai."),
+  markItalian("Sì. Quel passaggio è lecito quasi sempre, ed è esattamente così che passa inosservato."),
+  markItalian("Giusto. Una riga che vale solo sotto una condizione che nessuno ha controllato, e tutta la dimostrazione se ne va con lei."),
+]
 const BROKEN_WRONG=[
   "Not that one. That line is honest algebra. Look for the one whose operation is only legal sometimes.",
   "No. Check each operation against what step 1 told you about a and b.",
   "Not it. Every line up to the break is fine, so ask which one quietly needed a condition to hold.",
   "No. Read each step as an instruction and ask when that instruction is allowed to fail.",
+]
+// The same, in Italian.
+const BROKEN_WRONG_IT=[
+  markItalian("Non quella. Quella riga è algebra onesta. Cerca quella la cui operazione è lecita solo a volte."),
+  markItalian("No. Confronta ogni operazione con quello che il passo 1 ti ha detto su a e b."),
+  markItalian("Non è questa. Ogni riga fino alla rottura è a posto, quindi chiediti quale aveva bisogno, in silenzio, di una condizione per valere."),
+  markItalian("No. Leggi ogni passaggio come un'istruzione e chiediti quando quell'istruzione può fallire."),
 ]
 // Written for the technique guess, which is a choice of tool and not a
 // verdict on a step.
@@ -171,12 +204,28 @@ const TECH_CORRECT=[
   "Right. Picking the tool before writing anything is most of the work.",
   "That one. Read what you are given and what you must rule out, and the method names itself.",
 ]
+// The same, in Italian.
+const TECH_CORRECT_IT=[
+  markItalian("Forma giusta, strumento giusto."),
+  markItalian("È quello che chiedeva la prima riga dell'affermazione."),
+  markItalian("Sì. È la forma dell'affermazione a scegliere la tecnica, e tu l'hai lasciata fare."),
+  markItalian("Giusto. Scegliere lo strumento prima di scrivere qualsiasi cosa è gran parte del lavoro."),
+  markItalian("Quella. Leggi che cosa ti è dato e che cosa devi escludere, e il metodo si presenta da solo."),
+]
 const TECH_WRONG=[
   "Not the usual one for this shape. Read what the claim hands you on its very first line.",
   "That tool fits a different shape of claim. Ask what you are given and what you are asked to rule out.",
   "Not it. Is the claim about every case, about one case, or about something being impossible. Three claims, three tools.",
   "No. That technique would get there eventually, and the claim is offering you a shorter road.",
   "Not that. Say the claim back as if then, and the shape it wants becomes obvious.",
+]
+// The same, in Italian.
+const TECH_WRONG_IT=[
+  markItalian("Non è quella solita per questa forma. Leggi che cosa ti dà l'affermazione nella sua primissima riga."),
+  markItalian("Quello strumento va bene per un'altra forma di affermazione. Chiediti che cosa ti è dato e che cosa ti si chiede di escludere."),
+  markItalian("Non è questa. L'affermazione riguarda ogni caso, un caso solo, o qualcosa di impossibile? Tre affermazioni, tre strumenti."),
+  markItalian("No. Quella tecnica ci arriverebbe prima o poi, e l'affermazione ti sta offrendo una strada più corta."),
+  markItalian("Non quella. Ripeti l'affermazione nella forma se... allora, e la forma che vuole diventa ovvia."),
 ]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
@@ -197,6 +246,19 @@ const WRONG_LINES=[
   "Not it. Name the rule or the earlier line each step rests on. The one you cannot name is the one that broke.",
   "No. Check whether you are assuming the thing you were asked to show, and start from the other end.",
   "Close. Separate the claim from its converse, because only one of the two was handed to you.",
+]
+// The same, in Italian.
+const WRONG_LINES_IT=[
+  markItalian("No. Controlla prima di tutto su che cosa poggia davvero la tua risposta."),
+  markItalian("Quasi, e il quasi è proprio l'unica cosa che una dimostrazione non accetta. È anche ciò che rende una dimostrazione degna di essere avuta."),
+  markItalian("Non è questa. Un buco è esattamente ciò che questo strumento è fatto per beccare, quindi vai a trovare che cosa manca."),
+  markItalian("No, e non ti costa niente. Rileggi che cosa è stato davvero stabilito."),
+  markItalian("Individuare un salto è tutta l'abilità qui. Guarda un passaggio prima di dove hai guardato."),
+  markItalian("No. Chiediti che cosa puoi dare per scontato a questo punto, e che cosa non ancora."),
+  markItalian("No. Quel passaggio è vero in generale, o solo per l'esempio che hai davanti?"),
+  markItalian("Non è questa. Nomina la regola o la riga precedente su cui poggia ogni passaggio. Quello che non sai nominare è quello che si è rotto."),
+  markItalian("No. Controlla se stai dando per scontato proprio ciò che ti è stato chiesto di mostrare, e parti dall'altro capo."),
+  markItalian("Quasi. Separa l'affermazione dalla sua inversa, perché ti è stata data solo una delle due."),
 ]
 
 // ── The challenge system ─────────────────────────────────────────────────────
@@ -220,11 +282,26 @@ const CHALLENGE_FLAVOURS={
   // after the last.
   build:   { icon:"🧩",  label:"Build the proof",         rule:"double" },
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT={
+  work:    { icon:"🛠",  label:markItalian("Mettilo all'opera"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Occhio alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
+  // Nothing is being put to work in a DecisionProof: there is no finished
+  // argument waiting to be applied. The reader assembles one, a move at a
+  // time, and the banner should say so before the first move rather than
+  // after the last.
+  build:   { icon:"🧩",  label:markItalian("Costruisci la dimostrazione"),         rule:"double" },
+}
 
 function ChallengeHead({dark,accent,topic,flavour="work"}){
   const pal=P(dark)
   const col=accent||pal.gold
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return(
     <>
             {/* A FILLED BAR, NOT A LABEL AND A HAIRLINE.
@@ -523,7 +600,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-export function ExNote({dark,children,accent,label="Watch out"}){
+export function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.gold
   return(
@@ -555,7 +632,7 @@ function Hint({hint,dark,accent,onOpen}){const pal=P(dark);const[s,set]=useState
       style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",border:`1.5px solid ${col}`,borderRadius:12,padding:"0.65rem 1.25rem",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,fontWeight:800,letterSpacing:"0.04em"}}>
       <motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
         style={{fontSize:"1.3rem",display:"inline-block"}}>💡</motion.span>
-      <span>Need a hint?</span>
+      {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
     </motion.button>
     :<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
       transition={{type:"spring",stiffness:300,damping:20}}>
@@ -572,7 +649,7 @@ function Hint({hint,dark,accent,onOpen}){const pal=P(dark);const[s,set]=useState
           <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
             transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
             style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
         </div>
         {/* The coach hands the hint over himself, and a multi-sentence hint
             is split into beats, so two sentences read as two moves to make
@@ -629,7 +706,7 @@ function Hint({hint,dark,accent,onOpen}){const pal=P(dark);const[s,set]=useState
                         )}
                         <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                           lineHeight:1.68,display:"block",flex:1,minWidth:0}}>
-                          {part}
+                          {partName(part)}
                         </span>
                       </motion.div>
                     )
@@ -760,14 +837,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,flavour,bridge,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,flavour,bridge,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const col=accent||pal.gold
   const[wrong,setWrong]=useState(new Set())
@@ -795,8 +872,8 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
   function pick(i){
     if(solved||wrong.has(i))return
     setLastPick(i)
-    if(i===nc){setSolved(true);playSound("correct");setReaction(randomVariant(CORRECT_LINES,correctMsgRef));onAnswer?.(true)}
-    else{setWrong(prev=>new Set([...prev,i]));playSound("wrong");setReaction(randomVariant(WRONG_LINES,wrongMsgRef));onAnswer?.(false)}
+    if(i===nc){setSolved(true);playSound("correct");setReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef));onAnswer?.(true)}
+    else{setWrong(prev=>new Set([...prev,i]));playSound("wrong");setReaction(randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),wrongMsgRef));onAnswer?.(false)}
   }
   return(
     // A self-contained arena rather than a flat card over a vertical stack of
@@ -843,7 +920,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-          {solved?"Solved":wrong.size>0?"Try another":`Pick one of ${options.length}`}
+          {solved?tr("Solved", "Risolto"):wrong.size>0?tr("Try another", "Provane un'altra"):tr(`Pick one of ${options.length}`, `Scegli una delle ${options.length}`)}
         </span>
         <span style={{flex:1,height:1,background:pal.bdr}}/>
       </div>
@@ -895,7 +972,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
           border:`2px solid ${solved?pal.blue:"#c83820"}`,
           boxShadow:solved?`0 6px 22px ${pal.blue}22`:"0 6px 22px rgba(200,56,32,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"That one holds.":"Not that link.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?tr("That one holds.", "Quella regge."):tr("Not that link.", "Non quell'anello."))} size={36} showBubble={true} autoSpeak dark={dark}/>
           {/* `lastPick` is the position ON SCREEN after the deal, so it is
               mapped back through the order before indexing a source-ordered
               list. */}
@@ -935,9 +1012,9 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
                   display:"flex",alignItems:"center",gap:"0.6rem"}}>
                   <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-                    letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+                    letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
                     the one thing to keep
-                  </div>
+                  </>, <>l'unica cosa da tenere</>)}</div>
                 </div>
                 <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
                   <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -950,9 +1027,10 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             <div className="mcq-explain" style={{marginTop:takeaway?"1rem":0}}>
               <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
               <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-                <span style={{fontSize:"1.12rem"}}>📐</span>
+                {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
                 <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                  letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT}}>How it follows</span>
+                  letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+                  letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT}}>Come ne segue</span></>)}
               </div>
               <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,fontFamily:"'Fraunces',serif"}}>
                 {explanation}
@@ -960,9 +1038,9 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             </div>
           </>
         ):(
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,fontFamily:"'Fraunces',serif"}}>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,fontFamily:"'Fraunces',serif"}}>{tr(<>
             Card is still open. Go again.
-          </div>
+          </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
         )}
       </motion.div>}
     </div>
@@ -1086,7 +1164,7 @@ function ProofStep({step,label,children,dark,col,phase}){
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
           color:TXT(c, dark),lineHeight:1.25,wordBreak:"break-word",overflowWrap:"anywhere"}}>{label||`Step ${step}`}</div>
         {pc&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:TXT(pc, dark),textTransform:"uppercase",letterSpacing:"0.06em"}}>{phase}</div>}
+          color:TXT(pc, dark),textTransform:"uppercase",letterSpacing:"0.06em"}}>{partName(phase)}</div>}
       </div>
       {/* A locked-in proof line is the substance of this module, so it is set
           at body size and never below it. */}
@@ -1146,8 +1224,8 @@ function DecisionProof({dark,pal,steps,accent,onAllDone,flavour,topic,bridge,coa
   function pick(src){
     const step=steps[idx]
     tally.mark("step"+idx, src===step.correct)
-    if(src===step.correct){playSound("correct");setOkReaction(randomVariant(CORRECT_LINES,correctMsgRef));setBadReaction("");setLastBad(null);setIdx(i=>i+1);setWrong(new Set())}
-    else{playSound("wrong");setBadReaction(randomVariant(WRONG_LINES,wrongMsgRef));setLastBad(src);setWrong(w=>new Set([...w,src]))}
+    if(src===step.correct){playSound("correct");setOkReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef));setBadReaction("");setLastBad(null);setIdx(i=>i+1);setWrong(new Set())}
+    else{playSound("wrong");setBadReaction(randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),wrongMsgRef));setLastBad(src);setWrong(w=>new Set([...w,src]))}
   }
   return(
     <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
@@ -1184,7 +1262,7 @@ function DecisionProof({dark,pal,steps,accent,onAllDone,flavour,topic,bridge,coa
               {step.phase&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
                 color:TXT(phaseColor(pal,step.phase), dark),border:`1px solid ${phaseColor(pal,step.phase)}55`,
                 borderRadius:6,padding:"0.12rem 0.4rem",textTransform:"uppercase",letterSpacing:"0.06em"}}>
-                {step.phase}
+                {partName(step.phase)}
               </span>}
             </div>
             <div style={{padding:"0.8rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
@@ -1221,7 +1299,7 @@ function DecisionProof({dark,pal,steps,accent,onAllDone,flavour,topic,bridge,coa
                 })}
               </div>
               {wrong.size>0&&<div>
-                <Coach mood="wrong" message={badReaction||"Not that one. Look at the step before it."} size={36} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood="wrong" message={badReaction||tr("Not that one. Look at the step before it.", "Non quello. Guarda il passaggio prima.")} size={36} showBubble={true} autoSpeak dark={dark}/>
                 {/* THE LINE THAT NAMES THIS STEP'S MISTAKE. The coach line above
                     is drawn from a pool shared by the whole chapter, so it can
                     only ever talk about proofs in general. Assembling a proof is
@@ -1285,8 +1363,8 @@ function DominoRow({dark,pal,onProven,onInteract}){
             border:`2px solid ${pal.teal}`,
             background:baseOK?(dark?`${pal.teal}22`:`${pal.teal}14`):"none",
             color:pal.tealT,fontFamily:"'DM Mono',monospace",fontWeight:700,fontSize:"1.12rem"}}>
-          {baseOK?"✓ ":""}Base case proven (n=1 holds)
-        </motion.button>
+          {baseOK?"✓ ":""}{tr(<>Base case proven (n=1 holds)
+        </>, <>Caso base dimostrato (n=1 vale)</>)}</motion.button>
         <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
           animate={pulse(pal.blue)} transition={pulseT}
           onClick={()=>{setStepOK(v=>!v);reset()}}
@@ -1294,8 +1372,8 @@ function DominoRow({dark,pal,onProven,onInteract}){
             border:`2px solid ${pal.blue}`,
             background:stepOK?(dark?`${pal.blue}22`:`${pal.blue}14`):"none",
             color:pal.blueT,fontFamily:"'DM Mono',monospace",fontWeight:700,fontSize:"1.12rem"}}>
-          {stepOK?"✓ ":""}Inductive step proven (k ⟹ k+1)
-        </motion.button>
+          {stepOK?"✓ ":""}{tr(<>Inductive step proven (k ⟹ k+1)
+        </>, <>Passo induttivo dimostrato (k ⟹ k+1)</>)}</motion.button>
       </div>
 
       <div style={{display:"flex",gap:"6px",justifyContent:"center",alignItems:"flex-end",
@@ -1330,15 +1408,15 @@ function DominoRow({dark,pal,onProven,onInteract}){
               arrow, which is the part that says it is a button, was the
               part cut off. The type and the side padding scale with the
               viewport and are back at full size on any phone wider than
-              the narrowest one. */}
+              the narrowest one. */}{tr(<>
           Push the first domino →
-        </motion.button>
+        </>, <>Spingi la prima tessera →</>)}</motion.button>
         {outcome&&<motion.div initial={{opacity:0}} animate={{opacity:1}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.6,flex:1,minWidth:220}}>
-          {outcome==="none"&&"Nothing happens: with no proven base case there is nothing to knock over in the first place."}
-          {outcome==="stuck"&&"Domino 1 falls, which is all the base case buys you. You never proved a falling domino knocks over the next one, so the chain stops cold at n=1, forever."}
-          {outcome==="all"&&"Both pieces are in place, and the chain never stops. Every domino, all the way out, because each one is guaranteed to knock over the next."}
+          {outcome==="none"&&tr("Nothing happens: with no proven base case there is nothing to knock over in the first place.", "Non succede niente: senza un caso base dimostrato non c'è niente da far cadere fin dall'inizio.")}
+          {outcome==="stuck"&&tr("Domino 1 falls, which is all the base case buys you. You never proved a falling domino knocks over the next one, so the chain stops cold at n=1, forever.", "Cade la tessera 1, che è tutto quello che ti compra il caso base. Non hai mai dimostrato che una tessera che cade butta giù la successiva, quindi la catena si ferma di colpo a n=1, per sempre.")}
+          {outcome==="all"&&tr("Both pieces are in place, and the chain never stops. Every domino, all the way out, because each one is guaranteed to knock over the next.", "Entrambi i pezzi sono a posto, e la catena non si ferma mai. Ogni tessera, fino in fondo, perché ognuna di sicuro butta giù la successiva.")}
         </motion.div>}
       </div>
     </div>
@@ -1388,18 +1466,18 @@ function PR_Intro({next,dark}){
   // case file, so each note opens now, and what comes out is the actual
   // argument in one line: not a summary of the proof, the proof.
   const EVIDENCE=[
-    {icon:"🔷",label:"√2 is irrational",x:18,y:22,rot:-4,
-      how:<>Suppose it were a fraction in lowest terms. The algebra then forces the top
+    {icon:"🔷",label:tr("√2 is irrational", "√2 è irrazionale"),x:18,y:22,rot:-4,
+      how:<>{tr(<>Suppose it were a fraction in lowest terms. The algebra then forces the top
         and the bottom to be <b>both even</b>, which is not lowest terms. Only the
-        supposition could have been wrong.</>},
-    {icon:"♾️",label:"No largest prime exists",x:50,y:20,rot:2,
-      how:<>Suppose you had the complete list. Multiply every prime on it together and
+        supposition could have been wrong.</>, <>Supponi che sia una frazione ridotta ai minimi termini. L'algebra allora obbliga numeratore e denominatore a essere <b>entrambi pari</b>, che non è ridotta ai minimi termini. Solo la supposizione poteva essere sbagliata.</>)}</>},
+    {icon:"♾️",label:tr("No largest prime exists", "Non esiste un primo più grande di tutti"),x:50,y:20,rot:2,
+      how:<>{tr(<>Suppose you had the complete list. Multiply every prime on it together and
         add one. Nothing on the list divides that number, so <b>whatever does is a prime
-        nobody wrote down</b>.</>},
-    {icon:"🔢",label:"Even + even is always even",x:82,y:22,rot:5,
-      how:<>Two even numbers are two twos, each times something whole. Take the two
+        nobody wrote down</b>.</>, <>Supponi di avere la lista completa. Moltiplica tra loro tutti i primi della lista e aggiungi uno. Niente nella lista divide quel numero, quindi <b>qualunque cosa lo divida è un primo che nessuno ha scritto</b>.</>)}</>},
+    {icon:"🔢",label:tr("Even + even is always even", "Pari più pari è sempre pari"),x:82,y:22,rot:5,
+      how:<>{tr(<>Two even numbers are two twos, each times something whole. Take the two
         outside the bracket and what is left inside is still whole, so the total is{" "}
-        <b>twice a whole number</b>, which is what even means.</>},
+        <b>twice a whole number</b>, which is what even means.</>, <>Due numeri pari sono due due, ciascuno per qualcosa di intero. Porta il due fuori dalla parentesi e quello che resta dentro è ancora intero, quindi il totale è <b>il doppio di un numero intero</b>, che è il significato di pari.</>)}</>},
   ]
   // The verdict card is pinned over the strings, and at 68% of a 340px
   // board its top edge landed on the bottom line of the evidence notes:
@@ -1417,16 +1495,16 @@ function PR_Intro({next,dark}){
     {/* One sentence, no preamble, and no promise about later slides. */}
     <SlideIntro dark={dark} beats={[
       {mood:"challenge",eyebrow:"Coach Pi",
-       text:"Every proof in here, you build yourself."},
+       text:tr("Every proof in here, you build yourself.", "Ogni dimostrazione qui dentro la costruisci tu.")},
     ]}/>
 
     <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           Mathematical Proofs
-        </div>
+        </>, <>Dimostrazioni matematiche</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
@@ -1434,9 +1512,9 @@ function PR_Intro({next,dark}){
             a boast, and an absolute one. The four cards under it do something
             better than boast: they set a physicist's best law against a
             theorem, provisional against permanent. The headline now names
-            those two objects instead of ranking the subjects. */}
+            those two objects instead of ranking the subjects. */}{tr(<>
         A physicist&rsquo;s best law is the one nothing has broken yet.<br/>
-        <span style={{color:pal.blueT}}>Nothing in here is waiting to be broken.</span>
+        <span style={{color:pal.blueT}}>Nothing in here is waiting to be broken.</span></>, <>La legge migliore di un fisico è quella che niente ha ancora rotto.<br/><span style={{color:pal.blueT}}>Niente qui dentro aspetta di essere rotto.</span></>)}
       </div>
 
       {/* Four separate beats (physics is provisional, mathematics is
@@ -1445,15 +1523,15 @@ function PR_Intro({next,dark}){
           is readable at a glance instead of reconstructed from a run-on
           paragraph. Nothing on this slide is set under 1.15rem. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.85rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.85rem"}}>{tr(<>
         Physics has its best guesses. Mathematics has proof.
-      </div>
+      </>, <>La fisica ha le sue ipotesi migliori. La matematica ha la dimostrazione.</>)}</div>
       <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
         {[
-          {tag:"Physics",col:pal.red,icon:"🔬",
-           t:"Even the best theory is a successful guess. One new experiment can overturn it."},
-          {tag:"Mathematics",col:pal.teal,icon:"🔒",
-           t:"Once something is proven, it is proven forever, true across every universe that could possibly exist."},
+          {tag:tr("Physics", "Fisica"),col:pal.red,icon:"🔬",
+           t:tr("Even the best theory is a successful guess. One new experiment can overturn it.", "Anche la teoria migliore è un'ipotesi riuscita. Un nuovo esperimento può rovesciarla.")},
+          {tag:tr("Mathematics", "Matematica"),col:pal.teal,icon:"🔒",
+           t:tr("Once something is proven, it is proven forever, true across every universe that could possibly exist.", "Una volta dimostrata, una cosa è dimostrata per sempre, vera in ogni universo che possa mai esistere.")},
         ].map(({tag,col,icon,t})=>(
           <div key={tag} style={{flex:1,minWidth:200,borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`}}>
@@ -1472,15 +1550,15 @@ function PR_Intro({next,dark}){
       </div>
       <div style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"1rem",
         background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         That permanence comes from one thing: <strong style={{color:pal.blueT}}>a proof</strong>,
         a chain of logical steps so tight the conclusion has no choice but to be true.
-      </div>
+      </>, <>Quella permanenza viene da una cosa sola: <strong style={{color:pal.blueT}}>una dimostrazione</strong>, una catena di passaggi logici così stretta che la conclusione non ha altra scelta che essere vera.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.7,marginBottom:"1rem"}}>
+        lineHeight:1.7,marginBottom:"1rem"}}>{tr(<>
         It is detective work. Every claim on the board below is already a closed case,
         and the string shows you exactly how it was closed.
-      </div>
+      </>, <>È un lavoro da investigatore. Ogni affermazione sulla bacheca qui sotto è già un caso chiuso, e il filo ti mostra esattamente come è stato chiuso.</>)}</div>
     </motion.div>
 
     {/* ── The case board: three solved cases, strung to one verdict ──────────── */}
@@ -1521,7 +1599,7 @@ function PR_Intro({next,dark}){
         <motion.div key={e.label}
           role="button" tabIndex={0}
           aria-pressed={openCase===e.label}
-          aria-label={`Open the case: ${e.label}`}
+          aria-label={tr(`Open the case: ${e.label}`, `Apri il caso: ${e.label}`)}
           onClick={()=>setOpenCase(c=>c===e.label?null:e.label)}
           onKeyDown={ev=>{ if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault()
             setOpenCase(c=>c===e.label?null:e.label) } }}
@@ -1585,9 +1663,9 @@ function PR_Intro({next,dark}){
             verdict card, so it is not set at caption size under the symbol
             above it. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:600,color:pal.ink2,
-          marginTop:"0.4rem",letterSpacing:"0.01em",lineHeight:1.45}}>
+          marginTop:"0.4rem",letterSpacing:"0.01em",lineHeight:1.45}}>{tr(<>
           hypothesis holds → conclusion has no choice
-        </div>
+        </>, <>l'ipotesi vale → la conclusione non ha scelta</>)}</div>
       </motion.div>
     </div>
 
@@ -1600,18 +1678,18 @@ function PR_Intro({next,dark}){
           style={{borderLeft:`4px solid ${pal.teal}`,paddingLeft:"1rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",fontWeight:800,
             letterSpacing:"0.14em",textTransform:"uppercase",color:pal.tealT,
-            marginBottom:"0.35rem"}}>
+            marginBottom:"0.35rem"}}>{tr(<>
             How it was closed
-          </div>
+          </>, <>Come è stato chiuso</>)}</div>
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
             {(EVIDENCE.find(x=>x.label===openCase)||{}).how}
           </div>
         </motion.div>
       ) : (
         <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-          color:pal.ink2,letterSpacing:"0.04em",paddingTop:"0.6rem"}}>
+          color:pal.ink2,letterSpacing:"0.04em",paddingTop:"0.6rem"}}>{tr(<>
           press a case to open it
-        </div>
+        </>, <>premi su un caso per aprirlo</>)}</div>
       )}
     </motion.div>
 
@@ -1619,40 +1697,40 @@ function PR_Intro({next,dark}){
         the prime one is in both. Promising all three here was a promise two
         thirds of it never keeps. */}
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.1}}
-      style={{textAlign:"center",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.65,marginBottom:"1.2rem"}}>
+      style={{textAlign:"center",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.65,marginBottom:"1.2rem"}}>{tr(<>
       Three closed cases, one shared verdict: <strong style={{color:pal.blueT}}>proven, forever</strong>.
       One of the three comes back at the end as yours to close.
-    </motion.div>
+    </>, <>Tre casi chiusi, un verdetto comune: <strong style={{color:pal.blueT}}>dimostrato, per sempre</strong>. Uno dei tre torna alla fine, tocca a te chiuderlo.</>)}</motion.div>
 
     {/* The board says three cases are closed. A fourth claim, sounding much
         like them, is one no proof could ever start on, and saying which is
         the whole subject of the next slide. Asked here, before any of it. */}
     <MCQ dark={dark}
-      topic="What a proof can get hold of"
+      topic={tr("What a proof can get hold of", "Su che cosa può fare presa una dimostrazione")}
       flavour="predict"
-      coachTip="A proof has to know exactly who the claim is about and exactly what it promises. One of these never says."
-      q="Three of these are settled by proof. Which one could a proof never even start on?"
+      coachTip={tr("A proof has to know exactly who the claim is about and exactly what it promises. One of these never says.", "Una dimostrazione deve sapere esattamente di chi parla l'affermazione ed esattamente che cosa promette. Una di queste non lo dice mai.")}
+      q={tr("Three of these are settled by proof. Which one could a proof never even start on?", "Tre di queste si decidono con una dimostrazione. Quale non potrebbe mai essere nemmeno cominciata da una dimostrazione?")}
       options={[
-        "Most large numbers have lots of prime factors.",
-        "Every integer above 1 has a prime factor.",
-        "The square of an odd number is odd.",
-        "No perfect square ends in a 7.",
+        tr("Most large numbers have lots of prime factors.", "La maggior parte dei numeri grandi ha molti fattori primi."),
+        tr("Every integer above 1 has a prime factor.", "Ogni intero maggiore di 1 ha un fattore primo."),
+        tr("The square of an odd number is odd.", "Il quadrato di un numero dispari è dispari."),
+        tr("No perfect square ends in a 7.", "Nessun quadrato perfetto finisce per 7."),
       ]}
       wrongNotes={[
         null,
-        "That one is sharp: name an integer above 1 with no prime factor and it falls. It has a proof, and it is the first half of the fundamental theorem.",
-        "Sharp and provable. Write the odd number as 2k+1, square it, and look at what comes out. One even square of an odd number would kill it.",
-        "Sharp as well: one perfect square ending in 7 would settle it, and squaring the ten possible last digits proves it in a line.",
+        tr("That one is sharp: name an integer above 1 with no prime factor and it falls. It has a proof, and it is the first half of the fundamental theorem.", "Quella è precisa: nomina un intero maggiore di 1 senza fattori primi e cade. Ha una dimostrazione, ed è la prima metà del teorema fondamentale."),
+        tr("Sharp and provable. Write the odd number as 2k+1, square it, and look at what comes out. One even square of an odd number would kill it.", "Precisa e dimostrabile. Scrivi il numero dispari come 2k+1, elevalo al quadrato, e guarda che cosa viene. Un solo quadrato pari di un numero dispari la ucciderebbe."),
+        tr("Sharp as well: one perfect square ending in 7 would settle it, and squaring the ten possible last digits proves it in a line.", "Precisa anche lei: un solo quadrato perfetto che finisce per 7 la deciderebbe, ed elevare al quadrato le dieci possibili ultime cifre la dimostra in una riga."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.gold} items={[
-          { term:"Most, lots, large", read:"name no number and no threshold, so there is nothing to assume at the start and nothing to have reached at the end." },
-          { term:"The other three", read:"each say exactly who they are about and exactly what is promised, which is what gives a proof its first and last line." },
+          { term:tr("Most, lots, large", "La maggior parte, molti, grandi"), read:tr("name no number and no threshold, so there is nothing to assume at the start and nothing to have reached at the end.", "non nominano nessun numero e nessuna soglia, quindi non c'è niente da assumere all'inizio e niente da raggiungere alla fine.") },
+          { term:tr("The other three", "Le altre tre"), read:tr("each say exactly who they are about and exactly what is promised, which is what gives a proof its first and last line.", "dicono ciascuna esattamente di chi parlano ed esattamente che cosa promettono, ed è questo che dà a una dimostrazione la sua prima e la sua ultima riga.") },
         ]}/>
       </>}
-      takeaway={<>Before a proof can begin, the claim has to be sharp enough to fail. A sentence that cannot be wrong cannot be proved either.</>}
-      hint="Try writing the first line of a proof of each one. For three of them you can say ‘let n be…’ and mean it. For the fourth, ask what you would be allowed to assume."
+      takeaway={<>{tr(<>Before a proof can begin, the claim has to be sharp enough to fail. A sentence that cannot be wrong cannot be proved either.</>, <>Prima che una dimostrazione possa cominciare, l'affermazione deve essere abbastanza precisa da poter fallire. Una frase che non può essere sbagliata non può nemmeno essere dimostrata.</>)}</>}
+      hint={tr("Try writing the first line of a proof of each one. For three of them you can say ‘let n be…’ and mean it. For the fourth, ask what you would be allowed to assume.", "Prova a scrivere la prima riga di una dimostrazione di ciascuna. Per tre di loro puoi dire 'sia n…' e intenderlo davvero. Per la quarta, chiediti che cosa potresti dare per scontato.")}
       onAnswer={v=>{if(v){setAns(true)}}}
     />
 
@@ -1664,7 +1742,7 @@ function PR_Intro({next,dark}){
 
     {ans&&<>
     <SlideVerdict dark={dark}/>
-    <Next dark={dark} onClick={next} label="Turn a word into something you can compute with →"/>
+    <Next dark={dark} onClick={next} label={tr("Turn a word into something you can compute with →", "Trasforma una parola in qualcosa con cui calcolare →")}/>
     </>}
   </>
 }
@@ -1686,29 +1764,29 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
   const wrongMsgRef=sharedWrongRef||localWrongRef
 
   const steps=[
-    {label:"Step 1",op:"Given",
-     text:"Let a = b, with a and b non-zero.",
-     explain:"Two names, one non-zero number. Nothing has happened yet and nothing can be wrong yet. The non-zero clause is doing real work: it is what lets the last line divide 2b = b by b, and it is exactly what a − b fails to inherit.",
+    {label:tr("Step 1", "Passo 1"),op:"Given",
+     text:tr("Let a = b, with a and b non-zero.", "Sia a = b, con a e b diversi da zero."),
+     explain:tr("Two names, one non-zero number. Nothing has happened yet and nothing can be wrong yet. The non-zero clause is doing real work: it is what lets the last line divide 2b = b by b, and it is exactly what a − b fails to inherit.", "Due nomi, un numero diverso da zero. Non è ancora successo niente e niente può essere ancora sbagliato. La clausola diverso da zero fa un lavoro vero: è quella che permette all'ultima riga di dividere 2b = b per b, ed è esattamente quello che a − b non eredita."),
      bad:false},
-    {label:"Step 2",op:"Multiply both sides by a",
+    {label:tr("Step 2", "Passo 2"),op:tr("Multiply both sides by a", "Moltiplica entrambi i lati per a"),
      text:"a · a = a · b  →  a² = ab.",
-     explain:"Both sides hit with the same a. Two equal things stay equal when you multiply them both by the same number, so this line is as safe as the one above it.",
+     explain:tr("Both sides hit with the same a. Two equal things stay equal when you multiply them both by the same number, so this line is as safe as the one above it.", "Entrambi i lati colpiti dalla stessa a. Due cose uguali restano uguali quando le moltiplichi entrambe per lo stesso numero, quindi questa riga è sicura quanto quella sopra."),
      bad:false},
-    {label:"Step 3",op:"Subtract b² from both sides",
+    {label:tr("Step 3", "Passo 3"),op:tr("Subtract b² from both sides", "Sottrai b² da entrambi i lati"),
      text:"a² − b² = ab − b².",
-     explain:"The same b² taken off both sides, which holds for the same reason the multiplication did. Still nothing to object to.",
+     explain:tr("The same b² taken off both sides, which holds for the same reason the multiplication did. Still nothing to object to.", "Lo stesso b² tolto da entrambi i lati, che vale per la stessa ragione della moltiplicazione. Ancora niente da obiettare."),
      bad:false},
-    {label:"Step 4",op:"Factor both sides",
+    {label:tr("Step 4", "Passo 4"),op:tr("Factor both sides", "Scomponi entrambi i lati"),
      text:"(a − b)(a + b) = b(a − b).",
-     explain:"Difference of squares on the left, a b pulled out on the right, and nothing changed value. Before reading on, look hard at the factor now sitting on both sides.",
+     explain:tr("Difference of squares on the left, a b pulled out on the right, and nothing changed value. Before reading on, look hard at the factor now sitting on both sides.", "Differenza di quadrati a sinistra, b raccolto a destra, e niente ha cambiato valore. Prima di andare avanti, guarda bene il fattore che ora sta su entrambi i lati."),
      bad:false},
-    {label:"Step 5",op:"Divide both sides by (a − b)",
+    {label:tr("Step 5", "Passo 5"),op:tr("Divide both sides by (a − b)", "Dividi entrambi i lati per (a − b)"),
      text:"a + b = b.",
-     explain:"Cancel (a − b) from both sides. Except step 1 said a = b, so a − b is zero, and this line quietly divides by zero. There is no number system in which that means anything. One move, and every line under it is scrap.",
+     explain:tr("Cancel (a − b) from both sides. Except step 1 said a = b, so a − b is zero, and this line quietly divides by zero. There is no number system in which that means anything. One move, and every line under it is scrap.", "Semplifica (a − b) da entrambi i lati. Solo che il passo 1 diceva a = b, quindi a − b vale zero, e questa riga divide in silenzio per zero. Non c'è nessun sistema numerico in cui questo voglia dire qualcosa. Una mossa, e ogni riga sotto è da buttare."),
      bad:true},
-    {label:"Step 6",op:"Substitute a = b",
+    {label:tr("Step 6", "Passo 6"),op:"Substitute a = b",
      text:"b + b = b  →  2b = b  →  2 = 1.",
-     explain:"With a = b this reads 2b = b, so 2 = 1. Absurd, and yet it follows perfectly from step 5. That is the thing worth taking away: the ridiculous line is almost never where the crime happened.",
+     explain:tr("With a = b this reads 2b = b, so 2 = 1. Absurd, and yet it follows perfectly from step 5. That is the thing worth taking away: the ridiculous line is almost never where the crime happened.", "Con a = b questa si legge 2b = b, quindi 2 = 1. Assurdo, eppure segue perfettamente dal passo 5. È questa la cosa da portarsi via: la riga ridicola non è quasi mai quella dove è stato commesso il crimine."),
      bad:false},
   ]
 
@@ -1725,9 +1803,9 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
       <div style={{padding:"0.75rem 1rem",
         background:dark?"rgba(180,30,20,0.12)":"rgba(180,30,20,0.11)",
         borderBottom:`1.5px solid rgba(180,30,20,0.28)`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.redT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.redT}}>{tr(<>
         A “proof” that 1 = 2
-      </div>
+      </>, <>Una "dimostrazione" che 1 = 2</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.0rem"}}>
 
@@ -1741,18 +1819,18 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
             2 = 1
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-            color:pal.ink,lineHeight:1.6,marginTop:"0.4rem"}}>
+            color:pal.ink,lineHeight:1.6,marginTop:"0.4rem"}}>{tr(<>
             Six steps below get here. Exactly one of them is not legal.
-          </div>
+          </>, <>Sei passaggi qui sotto arrivano qui. Esattamente uno non è lecito.</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.65rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.redT,
             background:dark?`${pal.red}22`:`${pal.red}12`,border:`1.5px solid ${pal.red}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{scale:[1,1.18,1]}} transition={{duration:1.6,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>🔍</motion.span>
+              style={{display:"inline-block"}}>🔍</motion.span>{tr(<>
             Find the illegal step
-          </div>
+          </>, <>Trova il passaggio illecito</>)}</div>
         </div>
 
         {/* All steps */}
@@ -1778,7 +1856,7 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
                       one verdict the reader has been hunting for, so it is
                       not the smallest text on the slide. */}
                   {highlight&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                    fontWeight:800,color:pal.redT,letterSpacing:"0.03em"}}>⚠ illegal</span>}
+                    fontWeight:800,color:pal.redT,letterSpacing:"0.03em"}}>{tr(<>⚠ illegal</>, <>⚠ illecito</>)}</span>}
                 </div>
                 {/* Expression: large, prominent */}
                 <div style={{padding:"0.65rem 0.9rem",
@@ -1821,9 +1899,9 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
             background:dark?`${pal.gold}0e`:`${pal.gold}08`,
             border:`1.5px solid ${pal.gold}40`}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.6,marginBottom:"0.3rem"}}>
+              color:pal.ink,lineHeight:1.6,marginBottom:"0.3rem"}}>{tr(<>
               Which step is the illegal one?
-            </div>
+            </>, <>Qual è il passaggio illecito?</>)}</div>
             {/* The gold prompt card is this arena's ask, so Pi's written read
                 belongs inside it rather than below the whole exhibit. */}
             {/* This render is what makes `coachTip` visible. Destructured
@@ -1833,7 +1911,7 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
             <div style={{display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
               {steps.map((s,i)=>(
                 <motion.button key={i} whileHover={{scale:1.05,y:-1,background:dark?"rgba(212,168,32,0.12)":"rgba(212,168,32,0.11)"}} whileTap={{scale:0.94}}
-                  onClick={()=>{setGuessed(i);setReaction(i===4?randomVariant(BROKEN_CORRECT,correctMsgRef):randomVariant(BROKEN_WRONG,wrongMsgRef))}}
+                  onClick={()=>{setGuessed(i);setReaction(i===4?randomVariant(tr(BROKEN_CORRECT, BROKEN_CORRECT_IT),correctMsgRef):randomVariant(tr(BROKEN_WRONG, BROKEN_WRONG_IT),wrongMsgRef))}}
                   style={{padding:"0.5rem 0.9rem",borderRadius:6,border:`1.5px solid ${pal.gold}50`,
                     background:"none",cursor:"pointer",fontFamily:"'DM Mono',monospace",
                     fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
@@ -1854,26 +1932,26 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
                 :(dark?`${pal.red}0e`:`${pal.red}08`),
               border:`1.5px solid ${guessed===4?pal.teal:pal.red}40`}}>
               <div style={{marginBottom:"0.6rem"}}>
-                <Coach mood={guessed===4?"correct":"wrong"} message={reaction||(guessed===4?"That is the one.":"No, and that is a reasonable place to look.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={guessed===4?"correct":"wrong"} message={reaction||(guessed===4?tr("That is the one.", "È quello."):tr("No, and that is a reasonable place to look.", "No, ed è un posto ragionevole dove guardare."))} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                 color:pal.ink,lineHeight:1.75}}>
                 {guessed===4
-                  ?"Step 5 is the illegal move. See the full annotation below."
+                  ?tr("Step 5 is the illegal move. See the full annotation below.", "Il passo 5 è la mossa illecita. Guarda la spiegazione completa qui sotto.")
                   /* The step's own annotation used to be quoted here and
                      then printed again, word for word, in the full
                      annotation one button away. Naming the step is enough:
                      the reason is waiting right below it. */
-                  :<>Step {guessed+1} is valid algebra. The illegal move is Step 5, and here is why.</>}
+                  :<>{tr(<>Step {guessed+1} is valid algebra. The illegal move is Step 5, and here is why.</>, <>Il passo {guessed+1} è algebra valida. La mossa illecita è il passo 5, ed ecco perché.</>)}</>}
               </div>
             </div>
             <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
               onClick={()=>setShowSolution(true)}
               style={{width:"100%",padding:"0.7rem",borderRadius:12,border:"none",
                 cursor:"pointer",background:pal.redF,color:"#fff",
-                fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700}}>
+                fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700}}>{tr(<>
               Show the full explanation →
-            </motion.button>
+            </>, <>Mostra la spiegazione completa →</>)}</motion.button>
           </motion.div>
         )}
 
@@ -1892,19 +1970,19 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
                   the last sentence was new, and it is the one the slide
                   exists to leave behind. */}
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-                <strong style={{color:pal.redT}}>This is why a proof justifies every operation</strong>,
+                {tr(<><strong style={{color:pal.redT}}>This is why a proof justifies every operation</strong>,
                 and why “it looks right” is never enough. The illegal line was the one that
                 looked the most ordinary.
-              </div>
+              </>, <><strong style={{color:pal.redT}}>Ecco perché una dimostrazione giustifica ogni operazione</strong>, e perché "sembra giusto" non basta mai. La riga illecita era quella dall'aria più normale.</>)}</div>
             </div>
             {onDone&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
               onClick={onDone}
               style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",
                 cursor:"pointer",background:pal.blueF,color:"#fff",
                 fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,
-                boxShadow:`0 4px 14px ${pal.blue}44`}}>
+                boxShadow:`0 4px 14px ${pal.blue}44`}}>{tr(<>
               Continue →
-            </motion.button>}
+            </>, <>Continua →</>)}</motion.button>}
           </motion.div>
         )}
 
@@ -1944,44 +2022,44 @@ function PR_S1({next,dark}){
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
   const evenSumSteps=[
-    {label:"Define",phase:"Setup",
-     prompt:"a and b are ‘any two even numbers.’ By definition, a number is even if it equals 2 times some integer. How should you write a and b so the argument works for every even pair at once, not just one example?",
-     options:["a = 2m and b = 2n, where m and n are integers.",
-              "a = 2 and b = 2, since both must be even.",
-              "a = m and b = n, for any two numbers m and n."],
+    {label:tr("Define", "Definisci"),phase:"Setup",
+     prompt:tr("a and b are ‘any two even numbers.’ By definition, a number is even if it equals 2 times some integer. How should you write a and b so the argument works for every even pair at once, not just one example?", "a e b sono 'due numeri pari qualsiasi.' Per definizione, un numero è pari se è uguale a 2 per un intero. Come dovresti scrivere a e b perché l'argomento funzioni per ogni coppia di pari insieme, non solo per un esempio?"),
+     options:[tr("a = 2m and b = 2n, where m and n are integers.", "a = 2m e b = 2n, dove m e n sono interi."),
+              tr("a = 2 and b = 2, since both must be even.", "a = 2 e b = 2, visto che devono essere entrambi pari."),
+              tr("a = m and b = n, for any two numbers m and n.", "a = m e b = n, per due numeri qualsiasi m e n.")],
      correct:0,
      wrongNotes:[
       null,
-      "That picks one even pair out of all of them. The argument has to hold for every even pair at once, which is what a letter does and a single number cannot.",
-      "That says a and b are numbers, which was never in doubt. Nothing in it says EVEN, and the whole claim rests on what being even forces.",
+      tr("That picks one even pair out of all of them. The argument has to hold for every even pair at once, which is what a letter does and a single number cannot.", "Quello sceglie una coppia di pari tra tutte. L'argomento deve valere per ogni coppia di pari insieme, che è quello che fa una lettera e un singolo numero non può fare."),
+      tr("That says a and b are numbers, which was never in doubt. Nothing in it says EVEN, and the whole claim rests on what being even forces.", "Quello dice che a e b sono numeri, cosa mai messa in dubbio. Niente lì dice PARI, e tutta l'affermazione poggia su quello che l'essere pari impone."),
      ],
      // The encoding leads and the definition of even follows it: the encoding
      // is the whole move, and what makes it a move is that m is not a number.
-     text:<>Write <strong>a = 2m</strong> and <strong>b = 2n</strong>, with m and n integers. The trick happens in one line: m is not some number, it is any of them, so those two expressions have already caught every even pair there will ever be.</>},
-    {label:"Compute",phase:"Argument",
-     prompt:"Add them: a + b = 2m + 2n. What’s the useful next move, to get this into the shape ‘even number’ actually means?",
-     options:["Factor out the 2: a + b = 2(m + n).",
-              "Divide both sides by 2 to simplify.",
-              "Substitute m = n, since they’re both just integers."],
+     text:<>{tr(<>Write <strong>a = 2m</strong> and <strong>b = 2n</strong>, with m and n integers. The trick happens in one line: m is not some number, it is any of them, so those two expressions have already caught every even pair there will ever be.</>, <>Scrivi <strong>a = 2m</strong> e <strong>b = 2n</strong>, con m e n interi. Il trucco avviene in una riga: m non è un numero qualunque, è uno qualsiasi di loro, quindi quelle due espressioni hanno già catturato ogni coppia di pari che esisterà mai.</>)}</>},
+    {label:tr("Compute", "Calcola"),phase:"Argument",
+     prompt:tr("Add them: a + b = 2m + 2n. What’s the useful next move, to get this into the shape ‘even number’ actually means?", "Sommali: a + b = 2m + 2n. Qual è la mossa utile successiva, per portarlo nella forma che 'numero pari' vuol dire davvero?"),
+     options:[tr("Factor out the 2: a + b = 2(m + n).", "Raccogli il 2: a + b = 2(m + n)."),
+              tr("Divide both sides by 2 to simplify.", "Dividi entrambi i lati per 2 per semplificare."),
+              tr("Substitute m = n, since they’re both just integers.", "Sostituisci m = n, visto che sono entrambi solo interi.")],
      correct:0,
      wrongNotes:[
       null,
-      "Dividing leaves m + n, which is an integer and no longer the sum you are proving anything about. You want a + b to LOOK even, not to disappear.",
-      "m and n are independent, and setting them equal quietly narrows the claim to pairs of equal evens. A proof may never add a condition nobody gave it.",
+      tr("Dividing leaves m + n, which is an integer and no longer the sum you are proving anything about. You want a + b to LOOK even, not to disappear.", "Dividere lascia m + n, che è un intero e non è più la somma su cui stai dimostrando qualcosa. Vuoi che a + b SEMBRI pari, non che sparisca."),
+      tr("m and n are independent, and setting them equal quietly narrows the claim to pairs of equal evens. A proof may never add a condition nobody gave it.", "m e n sono indipendenti, e porli uguali restringe in silenzio l'affermazione alle coppie di pari uguali. Una dimostrazione non può mai aggiungere una condizione che nessuno le ha dato."),
      ],
-     text:<>Add them: a + b = 2m + 2n, then pull the 2 out front: <strong>a + b = 2(m + n)</strong>. You are not tidying up here, you are steering it into the shape the word even is written in.</>},
-    {label:"Conclude",phase:"Conclusion",
-     prompt:"m and n are integers, so m + n is too. What does that let you conclude about a + b?",
-     options:["a + b equals 2 times an integer, exactly the definition of even.",
-              "a + b is odd, since 2(m+n) always has a leftover +n term.",
-              "Nothing yet; this would still need to be checked for specific m and n."],
+     text:<>{tr(<>Add them: a + b = 2m + 2n, then pull the 2 out front: <strong>a + b = 2(m + n)</strong>. You are not tidying up here, you are steering it into the shape the word even is written in.</>, <>Sommali: a + b = 2m + 2n, poi porta il 2 davanti: <strong>a + b = 2(m + n)</strong>. Non stai mettendo in ordine, la stai guidando nella forma in cui è scritta la parola pari.</>)}</>},
+    {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+     prompt:tr("m and n are integers, so m + n is too. What does that let you conclude about a + b?", "m e n sono interi, quindi lo è anche m + n. Che cosa ti permette di concludere su a + b?"),
+     options:[tr("a + b equals 2 times an integer, exactly the definition of even.", "a + b è uguale a 2 per un intero, esattamente la definizione di pari."),
+              tr("a + b is odd, since 2(m+n) always has a leftover +n term.", "a + b è dispari, perché 2(m+n) ha sempre un termine +n che avanza."),
+              tr("Nothing yet; this would still need to be checked for specific m and n.", "Niente ancora; andrebbe comunque verificato per m e n specifici.")],
      correct:0,
      wrongNotes:[
       null,
-      "There is no leftover: the 2 came out of both terms, so nothing sits outside the bracket. Odd is 2 times an integer PLUS ONE, and there is no plus one here.",
-      "There is nothing left to check. m + n is an integer whatever m and n were, so this line already covers every even pair at once.",
+      tr("There is no leftover: the 2 came out of both terms, so nothing sits outside the bracket. Odd is 2 times an integer PLUS ONE, and there is no plus one here.", "Non avanza niente: il 2 è uscito da entrambi i termini, quindi fuori dalla parentesi non c'è niente. Dispari è 2 per un intero PIÙ UNO, e qui non c'è nessun più uno."),
+      tr("There is nothing left to check. m + n is an integer whatever m and n were, so this line already covers every even pair at once.", "Non resta niente da verificare. m + n è un intero qualunque fossero m e n, quindi questa riga copre già ogni coppia di pari insieme."),
      ],
-     text:"m + n is an integer, because integers added to integers are. So a + b is 2 times an integer, which is what even means, and it is done. Every even pair there is, and you never checked a single one of them."},
+     text:tr("m + n is an integer, because integers added to integers are. So a + b is 2 times an integer, which is what even means, and it is done. Every even pair there is, and you never checked a single one of them.", "m + n è un intero, perché interi sommati a interi lo sono. Quindi a + b è 2 per un intero, che è il significato di pari, ed è fatta. Ogni coppia di pari che esiste, e non ne hai controllata nemmeno una.")},
   ]
 
 
@@ -2000,20 +2078,20 @@ function PR_S1({next,dark}){
        // told the asymmetry twice before touching the row of buttons that
        // exists to make them feel it. A beat's job is to make somebody
        // want the slide, not to summarise it.
-       text:"You can press these all day. Only one of them will ever decide anything."},
+       text:tr("You can press these all day. Only one of them will ever decide anything.", "Puoi premere questi tutto il giorno. Solo uno deciderà mai qualcosa.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           What is a proof?
-        </div>
+        </>, <>Che cos'è una dimostrazione?</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>{tr(<>
         One example proves nothing.<br/>
-        <span style={{color:pal.blueT}}>One counterexample destroys everything.</span>
+        <span style={{color:pal.blueT}}>One counterexample destroys everything.</span></>, <>Un esempio non dimostra niente.<br/><span style={{color:pal.blueT}}>Un controesempio distrugge tutto.</span></>)}
       </div>
       {/* THE THREAD: this slide opens from what the last one left behind. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -2021,9 +2099,9 @@ function PR_S1({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         A chain so tight the conclusion has no choice: that was the promise. The quickest way to feel why is to watch <b style={{color:pal.sandT,fontWeight:800}}>a pile of agreeable examples fail to be a chain at all</b>.
-      </div>
+      </>, <>Una catena così stretta che la conclusione non ha scelta: questa era la promessa. Il modo più veloce per sentire perché è guardare <b style={{color:pal.sandT,fontWeight:800}}>una pila di esempi favorevoli che non riesce affatto a essere una catena</b>.</>)}</div>
 
       {/* The claim is the hero object and the evidence is DRAWN: four
           confirmations in teal, then 9 arriving in red with its own
@@ -2033,13 +2111,13 @@ function PR_S1({next,dark}){
         marginBottom:"0.9rem",border:`2px solid ${pal.blue}45`,
         background:dark?`${pal.blue}0c`:`${pal.blue}06`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.5rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.5rem"}}>{tr(<>
           The claim
-        </div>
+        </>, <>L'affermazione</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
-          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.9rem"}}>
+          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.9rem"}}>{tr(<>
           All odd numbers are prime
-        </div>
+        </>, <>Tutti i numeri dispari sono primi</>)}</div>
         {/* THE CLAIM WAS KILLED FOR THE READER, ON A TIMER. Four ticks
             animated in, then 9 dropped in red with its factorisation, and
             the line underneath announced that the claim was dead: the first
@@ -2059,7 +2137,7 @@ function PR_S1({next,dark}){
                 onClick={()=>{if(!tried){setOddTried(l=>[...l,n]);playSound(ok?"wrong":"discover")}}}
                 whileHover={tried?{}:{y:-2,scale:1.05}} whileTap={tried?{}:{scale:0.94}}
                 initial={{opacity:0,scale:0.8}} animate={{opacity:1,scale:1}}
-                aria-label={tried?`${n}: ${ok?"prime":"not prime, "+why}`:`Test ${n}`}
+                aria-label={tried?`${n}: ${ok?tr("prime", "primo"):tr("not prime, ", "non primo, ")+why}`:tr(`Test ${n}`, `Prova ${n}`)}
                 style={{minWidth:64,padding:"0.5rem 0.35rem",borderRadius:12,
                   cursor:tried?"default":"pointer",
                   border:`2.5px solid ${!tried?pal.bdr:ok?pal.teal:pal.red}`,
@@ -2086,27 +2164,27 @@ function PR_S1({next,dark}){
         {!oddDead&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
           color:pal.ink,marginTop:"0.7rem",lineHeight:1.6}}>
           {oddTried.length===0
-            ? "Test them. Tap an odd number and see whether it is prime."
-            : `${oddTried.length} tested, all prime so far. Keep going, or decide the claim is safe.`}
+            ? tr("Test them. Tap an odd number and see whether it is prime.", "Mettili alla prova. Tocca un numero dispari e guarda se è primo.")
+            : tr(`${oddTried.length} tested, all prime so far. Keep going, or decide the claim is safe.`, `${oddTried.length} provati, finora tutti primi. Vai avanti, o decidi che l'affermazione è al sicuro.`)}
         </div>}
         {oddDead&&<motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
             color:pal.redT,marginTop:"0.8rem",lineHeight:1.5}}>
           {oddTried.length>1
-            ? `${oddTried.length-1} confirmation${oddTried.length>2?"s":""}, then one that is not prime. The claim is dead, forever.`
-            : "One number that is not prime, and the claim is dead, forever."}
+            ? tr(`${oddTried.length-1} confirmation${oddTried.length>2?"s":""}, then one that is not prime. The claim is dead, forever.`, `${oddTried.length-1} ${oddTried.length>2?"conferme":"conferma"}, poi uno che non è primo. L'affermazione è morta, per sempre.`)
+            : tr("One number that is not prime, and the claim is dead, forever.", "Un numero che non è primo, e l'affermazione è morta, per sempre.")}
         </motion.div>}
       </div>
 
       {oddDead&&<>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.75,marginBottom:"1rem",padding:"0.75rem 1rem",borderRadius:12,
-        background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
+        background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>{tr(<>
         The first rule of mathematical thinking:
         <strong style={{color:pal.blueT}}> no number of confirming examples proves a universal
         claim.</strong> A single counterexample disproves one instantly. Check ten more odd
         primes if you like: it changes nothing either way.
-      </div>
+      </>, <>La prima regola del pensiero matematico:<strong style={{color:pal.blueT}}> nessun numero di esempi favorevoli dimostra un'affermazione universale.</strong> Un solo controesempio ne smentisce una all'istante. Controlla altri dieci primi dispari se vuoi: non cambia niente, in nessuna direzione.</>)}</div>
 
       {/* The asymmetry has one cause: which quantifier the claim carries.
           Naming it turns the asymmetry from a rule of etiquette into a
@@ -2118,25 +2196,25 @@ function PR_S1({next,dark}){
         border:`2px solid ${pal.gold}50`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.gold}14`:`${pal.gold}09`,
           borderBottom:`1.5px solid ${pal.gold}30`,fontFamily:"'DM Mono',monospace",
-          fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.goldT}}>
+          fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.goldT}}>{tr(<>
           Why the asymmetry exists at all
-        </div>
+        </>, <>Perché esiste proprio questa asimmetria</>)}</div>
         <div style={{padding:"1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem"}}>{tr(<>
             It is not about examples. It is about{" "}
             <span style={{color:pal.goldT}}>which word the claim starts with</span>.
-          </div>
+          </>, <>Non riguarda gli esempi. Riguarda <span style={{color:pal.goldT}}>la parola con cui comincia l'affermazione</span>.</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.55rem"}}>
             {[
-              {q:"every",sym:"∀",col:pal.blue,
-               head:"Every x has the property",
-               prove:<>needs an <b style={{color:pal.blueT}}>argument</b> covering all x</>,
-               kill:<>one example <b style={{color:pal.blueT}}>kills</b> it</>},
-              {q:"some",sym:"∃",col:pal.teal,
-               head:"Some x has the property",
-               prove:<>one example <b style={{color:pal.tealT}}>proves</b> it outright</>,
-               kill:<>needs an <b style={{color:pal.tealT}}>argument</b> to kill it</>},
+              {q:tr("every", "ogni"),sym:"∀",col:pal.blue,
+               head:tr("Every x has the property", "Ogni x ha la proprietà"),
+               prove:<>{tr(<>needs an <b style={{color:pal.blueT}}>argument</b> covering all x</>, <>ha bisogno di un <b style={{color:pal.blueT}}>argomento</b> che copra tutte le x</>)}</>,
+               kill:<>{tr(<>one example <b style={{color:pal.blueT}}>kills</b> it</>, <>un esempio la <b style={{color:pal.blueT}}>uccide</b></>)}</>},
+              {q:tr("some", "qualche"),sym:"∃",col:pal.teal,
+               head:tr("Some x has the property", "Qualche x ha la proprietà"),
+               prove:<>{tr(<>one example <b style={{color:pal.tealT}}>proves</b> it outright</>, <>un esempio la <b style={{color:pal.tealT}}>dimostra</b> e basta</>)}</>,
+               kill:<>{tr(<>needs an <b style={{color:pal.tealT}}>argument</b> to kill it</>, <>ha bisogno di un <b style={{color:pal.tealT}}>argomento</b> per ucciderla</>)}</>},
             ].map(({q,sym,col,head,prove,kill})=>(
               <div key={q} style={{borderRadius:12,overflow:"hidden",
                 border:`2px solid ${col}50`,background:dark?`${col}0e`:`${col}07`}}>
@@ -2168,16 +2246,16 @@ function PR_S1({next,dark}){
             ))}
           </div>
           <div style={{marginTop:"0.85rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            color:pal.ink,lineHeight:1.72}}>
+            color:pal.ink,lineHeight:1.72}}>{tr(<>
             The two rows are mirror images, because <b style={{color:pal.goldT}}>disproving an
             “every” claim is proving a “some” claim</b>: the number you found is exactly the
             witness that some odd number is not prime. The example did not become worthless, it changed jobs.
-          </div>
+          </>, <>Le due righe sono immagini speculari, perché <b style={{color:pal.goldT}}>smentire un'affermazione con "ogni" è dimostrare un'affermazione con "qualche"</b>: il numero che hai trovato è esattamente il testimone che qualche numero dispari non è primo. L'esempio non è diventato inutile, ha cambiato lavoro.</>)}</div>
           <div style={{marginTop:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            fontWeight:600,color:pal.ink,lineHeight:1.7}}>
+            fontWeight:600,color:pal.ink,lineHeight:1.7}}>{tr(<>
             So before you decide whether to hunt for examples, read the first word of the claim.
             It tells you whether an example would be a proof or only a rumour.
-          </div>
+          </>, <>Quindi prima di decidere se andare a caccia di esempi, leggi la prima parola dell'affermazione. Ti dice se un esempio sarebbe una dimostrazione o solo una voce di corridoio.</>)}</div>
         </div>
       </div>
       </>}
@@ -2189,9 +2267,9 @@ function PR_S1({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         What a proof actually is
-      </div>
+      </>, <>Che cos'è davvero una dimostrazione</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
         {/* The module's own definition of its subject, so the definition is
@@ -2201,26 +2279,26 @@ function PR_S1({next,dark}){
             word `axiom` keeps the blue it wears everywhere else here. */}
         <div style={{textAlign:"center",padding:"0.3rem 0 0.2rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.5rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.5rem"}}>{tr(<>
             Definition
-          </div>
+          </>, <>Definizione</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4,letterSpacing:"-0.01em"}}>
+            color:pal.ink,lineHeight:1.4,letterSpacing:"-0.01em"}}>{tr(<>
             A finite chain of statements where each one is{" "}
             <span style={{color:pal.blueT,fontWeight:800}}>forced</span> by the ones before it,
             starting from <span style={{color:pal.blueT,fontWeight:800}}>axioms</span>.
-          </div>
+          </>, <>Una catena finita di enunciati in cui ognuno è <span style={{color:pal.blueT,fontWeight:800}}>obbligato</span> da quelli prima, partendo dagli <span style={{color:pal.blueT,fontWeight:800}}>assiomi</span>.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-            lineHeight:1.65,marginTop:"0.45rem"}}>
+            lineHeight:1.65,marginTop:"0.45rem"}}>{tr(<>
             Axioms are the statements a field agrees to accept without proof. Everything
             else has to be earned from them.
-          </div>
+          </>, <>Gli assiomi sono gli enunciati che un campo si accorda ad accettare senza dimostrazione. Tutto il resto va guadagnato a partire da loro.</>)}</div>
         </div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[
-            {icon:"🚫",t:<>Nothing is taken on <b style={{color:pal.blueT}}>faith</b></>},
-            {icon:"🧊",t:<>Nothing rests on <b style={{color:pal.blueT}}>intuition</b></>},
-            {icon:"⚖️",t:<>Every step can be <b style={{color:pal.blueT}}>challenged</b></>},
+            {icon:"🚫",t:<>{tr(<>Nothing is taken on <b style={{color:pal.blueT}}>faith</b></>, <>Niente è preso per <b style={{color:pal.blueT}}>fede</b></>)}</>},
+            {icon:"🧊",t:<>{tr(<>Nothing rests on <b style={{color:pal.blueT}}>intuition</b></>, <>Niente poggia sull'<b style={{color:pal.blueT}}>intuizione</b></>)}</>},
+            {icon:"⚖️",t:<>{tr(<>Every step can be <b style={{color:pal.blueT}}>challenged</b></>, <>Ogni passaggio può essere <b style={{color:pal.blueT}}>contestato</b></>)}</>},
           ].map(({icon,t},i)=>(
             <motion.div key={i} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
               transition={{delay:0.12+i*0.09,type:"spring",stiffness:280}}
@@ -2246,13 +2324,13 @@ function PR_S1({next,dark}){
         <div style={{padding:"0.75rem 0.9rem",borderRadius:12,
           border:`1.5px dashed ${pal.blue}66`,
           background:dark?`${pal.blue}10`:`${pal.blue}06`,
-          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           Those two sit awkwardly together, and that is worth facing now rather than later:{" "}
           <b style={{color:pal.blueT}}>axioms are accepted without proof</b>, and the chip
           above says nothing is taken on faith. Both are right, because a proof never claims
           its conclusion is <i>true</i>. It claims the conclusion{" "}
           <b style={{color:pal.blueT}}>follows</b>.
-          {/* THE SHAPE OF A THEOREM, DRAWN. The sentence said every theorem
+          </>, <>Quelle due stanno scomode insieme, e vale la pena affrontarlo adesso invece che dopo: <b style={{color:pal.blueT}}>gli assiomi si accettano senza dimostrazione</b>, e il riquadro qui sopra dice che niente è preso per fede. Hanno ragione entrambe, perché una dimostrazione non sostiene mai che la sua conclusione sia <i>vera</i>. Sostiene che la conclusione <b style={{color:pal.blueT}}>segue</b>.</>)}{/* THE SHAPE OF A THEOREM, DRAWN. The sentence said every theorem
               in mathematics reads "if these axioms, then this, and that
               conditional is what gets proved" — a conditional is two boxes
               and an arrow, and which part carries the proof is the whole
@@ -2261,7 +2339,7 @@ function PR_S1({next,dark}){
               eye lands on. */}
           <div style={{display:"flex",alignItems:"center",justifyContent:"center",
             flexWrap:"wrap",gap:"0.45rem",marginTop:"0.7rem",marginBottom:"0.35rem"}}>
-            <span style={{padding:"0.45rem 0.8rem",borderRadius:10,
+            {tr(<><span style={{padding:"0.45rem 0.8rem",borderRadius:10,
               border:`1.5px solid ${pal.blue}66`,background:dark?`${pal.blue}14`:`${pal.blue}0a`,
               fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,
               color:pal.ink}}>if these axioms</span>
@@ -2270,21 +2348,28 @@ function PR_S1({next,dark}){
             <span style={{padding:"0.45rem 0.8rem",borderRadius:10,
               border:`1.5px solid ${pal.blue}66`,background:dark?`${pal.blue}14`:`${pal.blue}0a`,
               fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,
-              color:pal.ink}}>then this</span>
+              color:pal.ink}}>then this</span></>, <><span style={{padding:"0.45rem 0.8rem",borderRadius:10,
+              border:`1.5px solid ${pal.blue}66`,background:dark?`${pal.blue}14`:`${pal.blue}0a`,
+              fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,
+              color:pal.ink}}>se questi assiomi</span><span aria-hidden="true" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
+              fontWeight:800,color:pal.blueT}}>→</span><span style={{padding:"0.45rem 0.8rem",borderRadius:10,
+              border:`1.5px solid ${pal.blue}66`,background:dark?`${pal.blue}14`:`${pal.blue}0a`,
+              fontFamily:"'DM Mono',monospace",fontSize:"1.08rem",fontWeight:700,
+              color:pal.ink}}>allora questo</span></>)}
           </div>
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.15rem",
-            color:pal.ink2,lineHeight:1.6,marginBottom:"0.3rem"}}>
+            color:pal.ink2,lineHeight:1.6,marginBottom:"0.3rem"}}>{tr(<>
             Every theorem in mathematics is that sentence, and it is the arrow that gets
             proved beyond argument, never the box on the right.
-          </div>
-          <div style={{marginTop:"0.45rem"}}>
+          </>, <>Ogni teorema della matematica è quella frase, ed è la freccia a essere dimostrata al di là di ogni discussione, mai il riquadro a destra.</>)}</div>
+          <div style={{marginTop:"0.45rem"}}>{tr(<>
             So an axiom is not something anybody believes on faith, it is something somebody{" "}
             <b style={{color:pal.blueT}}>declares</b>, out loud, where you can see it and
             object to it. You have already watched that go the other way: in Euclidean
             Geometry, swapping the fifth postulate for a different one did not break anything.
             It built a second geometry, just as valid, and the universe turned out to run on
             that one.
-          </div>
+          </>, <>Quindi un assioma non è qualcosa a cui qualcuno crede per fede, è qualcosa che qualcuno <b style={{color:pal.blueT}}>dichiara</b>, ad alta voce, dove puoi vederlo e contestarlo. L'hai già visto andare nell'altra direzione: in Geometria euclidea, sostituire il quinto postulato con un altro non ha rotto niente. Ha costruito una seconda geometria, altrettanto valida, e l'universo si è rivelato funzionare su quella.</>)}</div>
         </div>
         {/* AN EIGHT-CELL EVIDENCE-VERSUS-PROOF TABLE STOOD HERE. Six
             confirmations and one counterexample had already made the point
@@ -2298,15 +2383,15 @@ function PR_S1({next,dark}){
           <div style={{width:"100%",padding:"0.7rem",borderRadius:12,boxSizing:"border-box",
             border:`2px solid ${pal.blue}`,background:dark?`${pal.blue}18`:`${pal.blue}0c`,
             color:TXT(pal.blue, dark),fontFamily:"'Fraunces',serif",textAlign:"center",
-            fontSize:"1.03rem",fontWeight:700}}>✓ Show me what a proof looks like</div>
+            fontSize:"1.03rem",fontWeight:700}}>{tr(<>✓ Show me what a proof looks like</>, <>✓ Fammi vedere com'è fatta una dimostrazione</>)}</div>
         ) : (
           <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(1)}
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
-              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
+              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>{tr(<>
             Show me what a proof looks like →
-          </motion.button>
+          </>, <>Fammi vedere com'è fatta una dimostrazione →</>)}</motion.button>
         )}
       </div>
     </div>
@@ -2318,9 +2403,9 @@ function PR_S1({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.teal}12`:`${pal.teal}08`,
         borderBottom:`1.5px solid ${pal.teal}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>{tr(<>
         Your first proof, built step by step
-      </div>
+      </>, <>La tua prima dimostrazione, costruita passo per passo</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {/* The claim is the object this block is about, so it is the hero;
@@ -2328,33 +2413,33 @@ function PR_S1({next,dark}){
             a pill on the control itself. */}
         <div style={{textAlign:"center",marginBottom:"0.4rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>{tr(<>
             Claim
-          </div>
+          </>, <>Affermazione</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
-            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>
-            even + even = <span style={{color:pal.tealT,fontWeight:800}}>even</span>
+            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>{tr(<>
+            even + even = <span style={{color:pal.tealT,fontWeight:800}}>even</span></>, <>pari + pari = <span style={{color:pal.tealT,fontWeight:800}}>pari</span></>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-            color:pal.ink,lineHeight:1.6,marginTop:"0.5rem",textAlign:"left"}}>
+            color:pal.ink,lineHeight:1.6,marginTop:"0.5rem",textAlign:"left"}}>{tr(<>
             You have seen it a thousand times. But how do you know it holds for
             <em> every</em> pair, including two numbers with billions of digits?
-          </div>
+          </>, <>L'hai vista mille volte. Ma come fai a sapere che vale per<em> ogni</em> coppia, compresi due numeri con miliardi di cifre?</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.7rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.tealT,
             background:dark?`${pal.teal}22`:`${pal.teal}12`,border:`1.5px solid ${pal.teal}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>▸</motion.span>
+              style={{display:"inline-block"}}>▸</motion.span>{tr(<>
             Pick each move
-          </div>
+          </>, <>Scegli ogni mossa</>)}</div>
         </div>
         {/* The slide has just shown that four confirmations lose to one 9;
             the hand-over says so and points the reader at the one thing
             examples cannot do. */}
         <DecisionProof dark={dark} pal={pal} steps={evenSumSteps} accent={pal.teal}
-          flavour="build" topic="Your first proof"
+          flavour="build" topic={tr("Your first proof", "La tua prima dimostrazione")}
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={<>
             {/* A closing paragraph used to sit here: "Notice what just
@@ -2374,9 +2459,9 @@ function PR_S1({next,dark}){
                 fontSize:"1.12rem",fontWeight:700,marginTop:"0.3rem"}}>
               {/* A button label has to say what pressing it DOES. A step
               button that asks a question leaves the reader to infer that the
-              answer is behind it. */}
+              answer is behind it. */}{tr(<>
           See a proof break down →
-            </motion.button>}
+            </>, <>Guarda una dimostrazione crollare →</>)}</motion.button>}
           </>}/>
       </div>
     </div>
@@ -2387,8 +2472,8 @@ function PR_S1({next,dark}){
     {/* `trap` is literal here: the exhibit is rigged, and saying so up front
         turns reading six steps into hunting through them. */}
     <BrokenProof dark={dark} onDone={()=>setStep(3)}
-      flavour="trap" topic="The illegal step"
-      coachTip="Five of the six lines are ordinary school algebra. The illegal one is ordinary too, which is why it has to be checked against what step 1 said rather than against how it looks."
+      flavour="trap" topic={tr("The illegal step", "Il passaggio illecito")}
+      coachTip={tr("Five of the six lines are ordinary school algebra. The illegal one is ordinary too, which is why it has to be checked against what step 1 said rather than against how it looks.", "Cinque delle sei righe sono normale algebra scolastica. Anche quella illecita è normale, ed è per questo che va confrontata con quello che diceva il passo 1 invece che con il suo aspetto.")}
       correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}/>
     </motion.div>}
 
@@ -2400,33 +2485,33 @@ function PR_S1({next,dark}){
         than naming an option and pronouncing it unfinished, which is the
         explanation's job and would leave only two options standing. */}
     {step>=3&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-      topic="Evidence vs proof"
+      topic={tr("Evidence vs proof", "Indizi contro dimostrazione")}
       flavour="last"
-      coachTip="All three are true. Two of them lean on something you would still have to prove; only one finishes itself as you read it."
-      q="Which of these three is a proof that every multiple of 6 is even?"
+      coachTip={tr("All three are true. Two of them lean on something you would still have to prove; only one finishes itself as you read it.", "Sono vere tutte e tre. Due si appoggiano a qualcosa che andrebbe ancora dimostrato; solo una si chiude da sola mentre la leggi.")}
+      q={tr("Which of these three is a proof that every multiple of 6 is even?", "Quale di queste tre è una dimostrazione che ogni multiplo di 6 è pari?")}
       options={[
-        'Let n be any integer. Then 6n = 2·(3n). Since 3n is an integer, 6n is divisible by 2, so it is even. This covers every multiple of 6.',
-        'I checked: 6, 12, 18, 24, 30, 36, 42, 48, 54, 60. All even. The pattern is clear.',
-        'Multiples of 6 end in 2, 4, 6, 8, or 0, and numbers ending in those digits are always even.',
+        tr('Let n be any integer. Then 6n = 2·(3n). Since 3n is an integer, 6n is divisible by 2, so it is even. This covers every multiple of 6.', "Sia n un intero qualsiasi. Allora 6n = 2·(3n). Siccome 3n è un intero, 6n è divisibile per 2, quindi è pari. Questo copre ogni multiplo di 6."),
+        tr('I checked: 6, 12, 18, 24, 30, 36, 42, 48, 54, 60. All even. The pattern is clear.', "Ho controllato: 6, 12, 18, 24, 30, 36, 42, 48, 54, 60. Tutti pari. Lo schema è chiaro."),
+        tr('Multiples of 6 end in 2, 4, 6, 8, or 0, and numbers ending in those digits are always even.', "I multipli di 6 finiscono per 2, 4, 6, 8 o 0, e i numeri che finiscono con quelle cifre sono sempre pari."),
       ]}
       wrongNotes={[
         null,
-        "Ten cases out of infinitely many. However many more you add, the next multiple of 6 is still untested, and a proof has to cover all of them at once.",
-        "The conclusion is right and the first claim is the unproved one: why DO multiples of 6 end in exactly those digits? That is the part carrying the weight, and it was assumed.",
+        tr("Ten cases out of infinitely many. However many more you add, the next multiple of 6 is still untested, and a proof has to cover all of them at once.", "Dieci casi su infiniti. Per quanti ne aggiungi, il prossimo multiplo di 6 è ancora non provato, e una dimostrazione deve coprirli tutti insieme."),
+        tr("The conclusion is right and the first claim is the unproved one: why DO multiples of 6 end in exactly those digits? That is the part carrying the weight, and it was assumed.", "La conclusione è giusta e la prima affermazione è quella non dimostrata: perché i multipli di 6 finiscono PROPRIO con quelle cifre? È quella la parte che regge il peso, ed è stata data per scontata."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.gold} formula="6n = 2·(3n)"
-          caption={<>3n is an integer, so the whole thing is 2 times an integer, which is the
-            definition of even. One line, and it has already covered every multiple of 6.</>}/>
+          caption={<>{tr(<>3n is an integer, so the whole thing is 2 times an integer, which is the
+            definition of even. One line, and it has already covered every multiple of 6.</>, <>3n è un intero, quindi il tutto è 2 per un intero, che è la definizione di pari. Una riga, e ha già coperto ogni multiplo di 6.</>)}</>}/>
         <ExFacts dark={dark} accent={pal.gold} items={[
-          { term:"Ten numbers", read:"check ten of infinitely many cases. The claim starts with EVERY, and an every-claim is a promise about cases nobody can finish listing, which is why one letter closes it and a thousand numbers cannot." },
-          { term:"Last digits", read:"are correct but unfinished, because why multiples of 6 end in 2, 4, 6, 8, 0 is as much work as the original question." },
+          { term:tr("Ten numbers", "Dieci numeri"), read:tr("check ten of infinitely many cases. The claim starts with EVERY, and an every-claim is a promise about cases nobody can finish listing, which is why one letter closes it and a thousand numbers cannot.", "controllano dieci casi su infiniti. L'affermazione comincia con OGNI, e un'affermazione con ogni è una promessa su casi che nessuno può finire di elencare, ed è per questo che una lettera la chiude e mille numeri no.") },
+          { term:tr("Last digits", "Le ultime cifre"), read:tr("are correct but unfinished, because why multiples of 6 end in 2, 4, 6, 8, 0 is as much work as the original question.", "sono corrette ma incomplete, perché capire perché i multipli di 6 finiscono per 2, 4, 6, 8, 0 è tanto lavoro quanto la domanda di partenza.") },
         ]}/>
       </>}
-      takeaway={<>A letter standing for “any one of them” is what turns a check into a proof, because the argument never touches a specific value and so cannot run out of them.</>}
-      hint="One of these checks ten numbers and stops. One quotes a fact about last digits that nobody here has proved. One argues about a multiple of 6 it never has to name. Ask which of the three leaves nothing owing."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Ask what the claim promises: it says EVERY multiple of 6. So the argument has to hold for a multiple of 6 you have never seen. Write one down without choosing it, 6n, and see what you can say about it.")}}}
+      takeaway={<>{tr(<>A letter standing for “any one of them” is what turns a check into a proof, because the argument never touches a specific value and so cannot run out of them.</>, <>Una lettera che sta per "uno qualsiasi di loro" è ciò che trasforma una verifica in una dimostrazione, perché l'argomento non tocca mai un valore specifico e quindi non può restarne senza.</>)}</>}
+      hint={tr("One of these checks ten numbers and stops. One quotes a fact about last digits that nobody here has proved. One argues about a multiple of 6 it never has to name. Ask which of the three leaves nothing owing.", "Una di queste controlla dieci numeri e si ferma. Una cita un fatto sulle ultime cifre che nessuno qui ha dimostrato. Una ragiona su un multiplo di 6 che non deve mai nominare. Chiediti quale delle tre non lascia niente in sospeso.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Ask what the claim promises: it says EVERY multiple of 6. So the argument has to hold for a multiple of 6 you have never seen. Write one down without choosing it, 6n, and see what you can say about it.", "Chiediti che cosa promette l'affermazione: dice OGNI multiplo di 6. Quindi l'argomento deve valere per un multiplo di 6 che non hai mai visto. Scrivine uno senza sceglierlo, 6n, e guarda che cosa puoi dire su di lui."))}}}
     />}
 
     {step>=3&&ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -2436,16 +2521,16 @@ function PR_S1({next,dark}){
         fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
         {/* The load-bearing fragment of the closing recap carries the
             slide's accent and real weight, so a reader skimming gets the
-            point from the highlights alone. */}
+            point from the highlights alone. */}{tr(<>
         A proof is a chain where each link is <strong style={{color:pal.blueT}}>forced</strong> by
         the last. No examples, no intuition, no authority, just logic.{" "}
         <span style={{fontWeight:700}}>One broken link destroys the whole chain.</span>{" "}
         One valid chain proves the claim for <strong style={{color:pal.blueT}}>every case that
         will ever exist</strong>.
-      </div>
-      <Badge dark={dark} label="proof · axiom · counterexample · logical necessity · universal claim"/>
+      </>, <>Una dimostrazione è una catena in cui ogni anello è <strong style={{color:pal.blueT}}>obbligato</strong> dal precedente. Niente esempi, niente intuizione, niente autorità, solo logica. <span style={{fontWeight:700}}>Un anello rotto distrugge tutta la catena.</span> Una catena valida dimostra l'affermazione per <strong style={{color:pal.blueT}}>ogni caso che esisterà mai</strong>.</>)}</div>
+      <Badge dark={dark} label={tr("proof · axiom · counterexample · logical necessity · universal claim", "dimostrazione · assioma · controesempio · necessità logica · affermazione universale")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="The language built for it →"/>
+      <Next dark={dark} onClick={next} label={tr("The language built for it →", "Il linguaggio costruito apposta →")}/>
     </motion.div>}
   </>
 }
@@ -2464,8 +2549,8 @@ function QuantPic({kind,dark,pal}){
     // words gets the problem and not the fix, so each picture says which
     // way the arrows go and how many targets they arrive at.
     <svg role="img" aria-label={kind==="one"
-        ? "Three circles down the left, and three lines running from them to the right. All three arrive at the same single large circle: one target serving every one of them."
-        : "Three circles down the left, and three lines running straight across to the right. Each one arrives at its own separate circle, in its own colour: three targets, one for each."}
+        ? tr("Three circles down the left, and three lines running from them to the right. All three arrive at the same single large circle: one target serving every one of them.", "Tre cerchi lungo il lato sinistro, e tre linee che vanno da loro verso destra. Tutte e tre arrivano allo stesso unico cerchio grande: un bersaglio che serve tutti loro.")
+        : tr("Three circles down the left, and three lines running straight across to the right. Each one arrives at its own separate circle, in its own colour: three targets, one for each.", "Tre cerchi lungo il lato sinistro, e tre linee che vanno dritte verso destra. Ognuna arriva al proprio cerchio separato, del proprio colore: tre bersagli, uno per ciascuno.")}
       viewBox="0 0 132 96" width="100%" height="84" style={{display:"block"}}>
       {ys.map((y,i)=>(
         <motion.line key={`l${i}`} x1={22} y1={y} x2={106} y2={kind==="one"?48:y}
@@ -2523,45 +2608,45 @@ function PR_S2({next,dark}){
   // when what it actually does is build a condition out of another one,
   // which is what ∧ and ∨ do.
   const symbolGroups=[
-    {group:"how much is being claimed",
-     why:"Every theorem opens by saying how far it reaches. These two settle that, and nothing else on the line can.",
+    {group:tr("how much is being claimed", "quanto si sta affermando"),
+     why:tr("Every theorem opens by saying how far it reaches. These two settle that, and nothing else on the line can.", "Ogni teorema si apre dicendo fin dove arriva. Questi due lo stabiliscono, e niente altro nella riga può farlo."),
      items:[
-      {sym:"∀x",read:"for all x",
-       meaning:"Every object in the set satisfies this. No exceptions allowed.",
-       ex:'∀n ∈ ℤ: n² ≥ 0   (every integer, squared, is non-negative)',
-       use:"The most common opener of a theorem."},
-      {sym:"∃x",read:"there exists an x",
-       meaning:"At least one object satisfies it, and you never have to say which.",
+      {sym:"∀x",read:tr("for all x", "per ogni x"),
+       meaning:tr("Every object in the set satisfies this. No exceptions allowed.", "Ogni oggetto dell'insieme soddisfa questa cosa. Nessuna eccezione ammessa."),
+       ex:tr('∀n ∈ ℤ: n² ≥ 0   (every integer, squared, is non-negative)', "∀n ∈ ℤ: n² ≥ 0   (ogni intero, al quadrato, è non negativo)"),
+       use:tr("The most common opener of a theorem.", "L'apertura più comune di un teorema.")},
+      {sym:"∃x",read:tr("there exists an x", "esiste una x"),
+       meaning:tr("At least one object satisfies it, and you never have to say which.", "Almeno un oggetto la soddisfa, e non devi mai dire quale."),
        ex:'∃x ∈ ℝ: x² = 2   (namely √2)'},
      ]},
-    {group:"how conditions are built",
-     why:"The hypothesis of a theorem is rarely one condition. These three join them together, and deny them.",
+    {group:tr("how conditions are built", "come si costruiscono le condizioni"),
+     why:tr("The hypothesis of a theorem is rarely one condition. These three join them together, and deny them.", "L'ipotesi di un teorema è raramente una condizione sola. Questi tre le uniscono, e le negano."),
      items:[
-      {sym:"∧",read:"and",
-       meaning:"Both conditions hold at once.",
-       ex:'x > 0 ∧ x < 1   (x strictly between 0 and 1, both bounds binding)'},
-      {sym:"∨",read:"or",
-       meaning:"At least one holds, possibly both. Mathematical or is inclusive.",
-       ex:'n is even ∨ n is odd   (every integer satisfies at least one)'},
-      {sym:"¬P",read:"not P",
-       meaning:"P is false.",
-       ex:'¬(n is prime)   (for n ≥ 2: n is composite)'},
+      {sym:"∧",read:tr("and", "e"),
+       meaning:tr("Both conditions hold at once.", "Entrambe le condizioni valgono insieme."),
+       ex:tr('x > 0 ∧ x < 1   (x strictly between 0 and 1, both bounds binding)', "x > 0 ∧ x < 1   (x strettamente tra 0 e 1, entrambi i limiti vincolanti)")},
+      {sym:"∨",read:tr("or", "o"),
+       meaning:tr("At least one holds, possibly both. Mathematical or is inclusive.", "Ne vale almeno una, forse entrambe. L'o matematico è inclusivo."),
+       ex:tr('n is even ∨ n is odd   (every integer satisfies at least one)', "n è pari ∨ n è dispari   (ogni intero ne soddisfa almeno una)")},
+      {sym:"¬P",read:tr("not P", "non P"),
+       meaning:tr("P is false.", "P è falsa."),
+       ex:tr('¬(n is prime)   (for n ≥ 2: n is composite)', "¬(n è primo)   (per n ≥ 2: n è composto)")},
      ]},
-    {group:"what follows from what",
-     why:"A proof is a chain. These three say which way each link points, and where the chain is allowed to stop.",
+    {group:tr("what follows from what", "che cosa segue da che cosa"),
+     why:tr("A proof is a chain. These three say which way each link points, and where the chain is allowed to stop.", "Una dimostrazione è una catena. Questi tre dicono verso dove punta ogni anello, e dove la catena può fermarsi."),
      items:[
-      {sym:"P ⟹ Q",read:"P implies Q",
-       meaning:"Whenever P is true, Q must be too. P is the hypothesis, Q the conclusion.",
-       ex:'x divisible by 4 ⟹ x even   (a factor of 4 forces a factor of 2)',
-       use:"The backbone of every proof: you are given P and have to earn Q."},
-      {sym:"P ⟺ Q",read:"P if and only if Q",
-       meaning:"Each one forces the other, in both directions.",
-       ex:'n even ⟺ n² even   (either fact hands you the other)',
-       use:"Costs two proofs, one per direction. Never assume the second is free."},
-      {sym:"∴",read:"therefore",
-       meaning:"What follows is forced by what came before.",
-       ex:'a = 2m, b = 2n  ∴  a+b = 2(m+n), which is even',
-       use:"Marks the moment the proof lands. Nothing new may enter after it."},
+      {sym:"P ⟹ Q",read:tr("P implies Q", "P implica Q"),
+       meaning:tr("Whenever P is true, Q must be too. P is the hypothesis, Q the conclusion.", "Ogni volta che P è vera, deve esserlo anche Q. P è l'ipotesi, Q la conclusione."),
+       ex:tr('x divisible by 4 ⟹ x even   (a factor of 4 forces a factor of 2)', "x divisibile per 4 ⟹ x pari   (un fattore 4 obbliga un fattore 2)"),
+       use:tr("The backbone of every proof: you are given P and have to earn Q.", "La spina dorsale di ogni dimostrazione: ti viene dato P e devi guadagnarti Q.")},
+      {sym:"P ⟺ Q",read:tr("P if and only if Q", "P se e solo se Q"),
+       meaning:tr("Each one forces the other, in both directions.", "Ognuna obbliga l'altra, in entrambe le direzioni."),
+       ex:tr('n even ⟺ n² even   (either fact hands you the other)', "n pari ⟺ n² pari   (ciascuno dei due fatti ti dà l'altro)"),
+       use:tr("Costs two proofs, one per direction. Never assume the second is free.", "Costa due dimostrazioni, una per direzione. Non dare mai per scontato che la seconda sia gratis.")},
+      {sym:"∴",read:tr("therefore", "quindi"),
+       meaning:tr("What follows is forced by what came before.", "Quello che segue è obbligato da quello che è venuto prima."),
+       ex:tr('a = 2m, b = 2n  ∴  a+b = 2(m+n), which is even', "a = 2m, b = 2n  ∴  a+b = 2(m+n), che è pari"),
+       use:tr("Marks the moment the proof lands. Nothing new may enter after it.", "Segna il momento in cui la dimostrazione atterra. Dopo non può entrare niente di nuovo.")},
      ]},
   ]
 
@@ -2569,23 +2654,23 @@ function PR_S2({next,dark}){
   // the quantifier the negation leaves behind; the reader supplies it.
   const negRows=[
     {from:"¬(∀x: P(x))",cell:"∃",col:pal.blue,
-     read:"To deny that every x works, you only have to produce one x that fails.",
-     eg:<>“all odd numbers are prime” is denied by the single number <b style={{color:pal.blueT}}>9</b>.</>},
+     read:tr("To deny that every x works, you only have to produce one x that fails.", "Per negare che ogni x funzioni, devi solo produrre una x che fallisce."),
+     eg:<>{tr(<>“all odd numbers are prime” is denied by the single number <b style={{color:pal.blueT}}>9</b>.</>, <>"tutti i numeri dispari sono primi" è smentita dal solo numero <b style={{color:pal.blueT}}>9</b>.</>)}</>},
     {from:"¬(∃x: P(x))",cell:"∀",col:pal.teal,
-     read:"To deny that some x works, you have to rule out every single x.",
-     eg:<>“<b style={{color:pal.tealT}}>no</b> fraction squares to 2” has to rule out every fraction at once, which is why its proof argues about an unnamed a/b and never about a particular one.</>},
+     read:tr("To deny that some x works, you have to rule out every single x.", "Per negare che qualche x funzioni, devi escludere ogni singola x."),
+     eg:<>{tr(<>“<b style={{color:pal.tealT}}>no</b> fraction squares to 2” has to rule out every fraction at once, which is why its proof argues about an unnamed a/b and never about a particular one.</>, <>"<b style={{color:pal.tealT}}>nessuna</b> frazione al quadrato fa 2" deve escludere ogni frazione insieme, ed è per questo che la sua dimostrazione ragiona su un a/b senza nome e mai su uno in particolare.</>)}</>},
   ]
   // The contrapositive question. Index 1 is the only rewrite that is the same
   // claim; the converse and the inverse are each a different statement. The
   // inverse is on the board because reaching for it instead of the
   // contrapositive is the exact slip this question exists to catch.
   const cpRows=[
-    {t:"If n is even, then n is divisible by 4.",sym:"Q ⟹ P",tag:"Converse",col:pal.red,ok:false,
-     verdict:"A different claim, and a false one: n = 6 is even and not divisible by 4."},
-    {t:"If n is not even, then n is not divisible by 4.",sym:"¬Q ⟹ ¬P",tag:"Contrapositive",col:pal.teal,ok:true,
-     verdict:"The same statement wearing different clothes. Prove either one and you have proved both."},
-    {t:"If n is not divisible by 4, then n is not even.",sym:"¬P ⟹ ¬Q",tag:"Inverse",col:pal.red,ok:false,
-     verdict:"The converse in disguise, and false for the same n = 6. Negating both sides is not the flip."},
+    {t:tr("If n is even, then n is divisible by 4.", "Se n è pari, allora n è divisibile per 4."),sym:"Q ⟹ P",tag:tr("Converse", "Inversa"),col:pal.red,ok:false,
+     verdict:tr("A different claim, and a false one: n = 6 is even and not divisible by 4.", "Un'affermazione diversa, e falsa: n = 6 è pari e non è divisibile per 4.")},
+    {t:tr("If n is not even, then n is not divisible by 4.", "Se n non è pari, allora n non è divisibile per 4."),sym:"¬Q ⟹ ¬P",tag:tr("Contrapositive", "Contronominale"),col:pal.teal,ok:true,
+     verdict:tr("The same statement wearing different clothes. Prove either one and you have proved both.", "La stessa affermazione con un altro vestito. Dimostrane una e le hai dimostrate entrambe.")},
+    {t:tr("If n is not divisible by 4, then n is not even.", "Se n non è divisibile per 4, allora n non è pari."),sym:"¬P ⟹ ¬Q",tag:tr("Inverse", "Contraria"),col:pal.red,ok:false,
+     verdict:tr("The converse in disguise, and false for the same n = 6. Negating both sides is not the flip.", "L'inversa travestita, e falsa per lo stesso n = 6. Negare entrambi i lati non è il ribaltamento.")},
   ]
   const negReady=negPick[0]!==null&&negPick[1]!==null&&cpPick!==null
   const negAllRight=negPick[0]==="∃"&&negPick[1]==="∀"&&cpPick===1
@@ -2601,23 +2686,23 @@ function PR_S2({next,dark}){
       {mood:"thinking",eyebrow:"Coach Pi",
        // No promise about later slides: the line names the thing this slide
        // is about to show instead.
-       text:"Ordinary words hide questions nobody answered. These eight symbols cannot."},
+       text:tr("Ordinary words hide questions nobody answered. These eight symbols cannot.", "Le parole normali nascondono domande a cui nessuno ha risposto. Questi otto simboli non possono.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           The language of proof
-        </div>
+        </>, <>Il linguaggio della dimostrazione</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
         {/* The slide puts the same claim side by side in two languages, one
             vague and one exact. "Built for one purpose: precision" is a
-            textbook sentence about that; this one is the thing itself. */}
+            textbook sentence about that; this one is the thing itself. */}{tr(<>
         The same claim, written twice.<br/>
-        <span style={{color:pal.blueT}}>Only one of them can be argued with.</span>
+        <span style={{color:pal.blueT}}>Only one of them can be argued with.</span></>, <>La stessa affermazione, scritta due volte.<br/><span style={{color:pal.blueT}}>Solo con una delle due si può discutere.</span></>)}
       </div>
 
       {/* The two languages sit side by side so the reader can compare them
@@ -2633,21 +2718,21 @@ function PR_S2({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         You brought down a claim with a single number. That worked only because the claim said exactly what it meant, and <b style={{color:pal.sandT,fontWeight:800}}>ordinary language almost never does</b>.
-      </div>
+      </>, <>Hai abbattuto un'affermazione con un solo numero. Ha funzionato solo perché l'affermazione diceva esattamente quello che intendeva, e <b style={{color:pal.sandT,fontWeight:800}}>il linguaggio normale non lo fa quasi mai</b>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.8rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.8rem"}}>{tr(<>
         A proof cannot survive a word that means two things.
-      </div>
+      </>, <>Una dimostrazione non sopravvive a una parola che vuol dire due cose.</>)}</div>
       <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
         {[
-          {tag:"Ordinary words",col:pal.red,ok:false,
-           lines:[["Some numbers are large.","how large?"],["Most primes are odd.","how many is most?"]],
-           foot:'“some”, “most”, “usually”, “often”: each one hides a question nobody answered.'},
-          {tag:"Mathematical language",col:pal.teal,ok:true,
-           lines:[["∀n ∈ ℤ: n² ≥ 0","every integer, no exception"],["∃x ∈ ℝ: x² = 2","at least one such x"]],
-           foot:"Each symbol carries exactly one meaning, and there are surprisingly few of them."},
+          {tag:tr("Ordinary words", "Parole normali"),col:pal.red,ok:false,
+           lines:[[tr("Some numbers are large.", "Alcuni numeri sono grandi."),tr("how large?", "quanto grandi?")],[tr("Most primes are odd.", "La maggior parte dei primi è dispari."),tr("how many is most?", "quanti sono la maggior parte?")]],
+           foot:tr('“some”, “most”, “usually”, “often”: each one hides a question nobody answered.', "\"alcuni\", \"la maggior parte\", \"di solito\", \"spesso\": ognuna nasconde una domanda a cui nessuno ha risposto.")},
+          {tag:tr("Mathematical language", "Linguaggio matematico"),col:pal.teal,ok:true,
+           lines:[["∀n ∈ ℤ: n² ≥ 0",tr("every integer, no exception", "ogni intero, nessuna eccezione")],["∃x ∈ ℝ: x² = 2",tr("at least one such x", "almeno una x così")]],
+           foot:tr("Each symbol carries exactly one meaning, and there are surprisingly few of them.", "Ogni simbolo porta esattamente un significato, e sono sorprendentemente pochi.")},
         ].map(({tag,col,ok,lines,foot})=>(
           <div key={tag} style={{flex:1,minWidth:230,borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`}}>
@@ -2695,9 +2780,9 @@ function PR_S2({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.gold}12`:`${pal.gold}08`,
         borderBottom:`1.5px solid ${pal.gold}30`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>{tr(<>
         Reading claims precisely
-      </div>
+      </>, <>Leggere le affermazioni con precisione</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {/* The difference between the two orders is shown as two coloured
@@ -2713,25 +2798,25 @@ function PR_S2({next,dark}){
           border:`2px solid ${pal.pur}50`,background:dark?`${pal.pur}0b`:`${pal.pur}06`}}>
           <div style={{padding:"0.85rem 1rem"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-              lineHeight:1.65}}>
+              lineHeight:1.65}}>{tr(<>
               Both lines use the same pieces, ∀ and ∃ over a friendship between x and y.
               They differ only in which quantifier is written first.
-            </div>
+            </>, <>Entrambe le righe usano gli stessi pezzi, ∀ e ∃ su un'amicizia tra x e y. Differiscono solo per quale quantificatore viene scritto per primo.</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.55,marginTop:"0.35rem"}}>
+              color:pal.ink,lineHeight:1.55,marginTop:"0.35rem"}}>{tr(<>
               Only one of them claims{" "}
               <span style={{color:pal.purT}}>a single person is everybody’s best friend</span>.
               Which one?
-            </div>
+            </>, <>Solo una sostiene che <span style={{color:pal.purT}}>una sola persona è il migliore amico di tutti</span>. Quale?</>)}</div>
           </div>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",padding:"0 1rem 0.9rem"}}>
             {[
               {sym:"∀x, ∃y",kind:"each",col:pal.teal,
-               says:"For every person, there exists a best friend.",
-               gloss:"Each x picks its own y, and y is allowed to depend on x."},
+               says:tr("For every person, there exists a best friend.", "Per ogni persona, esiste un migliore amico."),
+               gloss:tr("Each x picks its own y, and y is allowed to depend on x.", "Ogni x sceglie la propria y, e la y può dipendere da x.")},
               {sym:"∃y, ∀x",kind:"one",col:pal.pur,
-               says:"There exists one person who is everyone’s best friend.",
-               gloss:"One y is fixed before x is even mentioned, so it must serve all of them."},
+               says:tr("There exists one person who is everyone’s best friend.", "Esiste una persona che è il migliore amico di tutti."),
+               gloss:tr("One y is fixed before x is even mentioned, so it must serve all of them.", "Una y è fissata prima ancora che si nomini x, quindi deve andare bene per tutti.")},
             ].map(({sym,kind,col,says,gloss},i)=>{
               const picked=orderPick===i, right=i===1
               const decided=orderPick!==null
@@ -2755,7 +2840,7 @@ function PR_S2({next,dark}){
                     {decided&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                       fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",
                       color:TXT(right?col:pal.ink2, dark)}}>
-                      {right?"this one":"not this one"}
+                      {right?tr("this one", "questa"):tr("not this one", "non questa")}
                     </span>}
                   </div>
                   {decided&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
@@ -2779,12 +2864,12 @@ function PR_S2({next,dark}){
             lineHeight:1.7,marginBottom:"0.2rem",padding:"0.7rem 0.95rem",borderRadius:12,
             background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`4px solid ${pal.gold}`}}>
           <ExBeats dark={dark} accent={pal.gold} beats={[
-            {k:"Whatever is written first is fixed first", read:<>Put ∃y first and that y is
-              chosen before x exists, so it has to work for all of them.</>},
-            {k:"So the order is not word order", read:<>
-              <b style={{color:pal.goldT}}>It is dependency</b>, and that is the difference
+            {k:tr("Whatever is written first is fixed first", "Quello che è scritto per primo è fissato per primo"), read:<>{tr(<>Put ∃y first and that y is
+              chosen before x exists, so it has to work for all of them.</>, <>Metti ∃y per primo e quella y viene scelta prima che x esista, quindi deve funzionare per tutte.</>)}</>},
+            {k:tr("So the order is not word order", "Quindi l'ordine non è l'ordine delle parole"), read:<>
+              {tr(<><b style={{color:pal.goldT}}>It is dependency</b>, and that is the difference
               between a claim everybody believes and a claim that is almost certainly
-              false.</>},
+              false.</>, <><b style={{color:pal.goldT}}>È dipendenza</b>, ed è la differenza tra un'affermazione a cui tutti credono e una quasi certamente falsa.</>)}</>},
           ]}/>
         </motion.div>}
         {/* NO PRESS HERE. Simone: "fai cliccare dei tasti come continue per
@@ -2805,9 +2890,9 @@ function PR_S2({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         The symbols every proof is written with
-      </div>
+      </>, <>I simboli con cui è scritta ogni dimostrazione</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {/* THE CARDS BELOW EXPLAIN EIGHT SYMBOLS AND USE THREE MORE IN
@@ -2819,17 +2904,17 @@ function PR_S2({next,dark}){
           border:`1.5px dashed ${pal.blue}55`,
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
           fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
-          <div style={{marginBottom:"0.55rem"}}>
+          <div style={{marginBottom:"0.55rem"}}>{tr(<>
             Three marks turn up in the examples below before they get cards of their own.
-          </div>
+          </>, <>Tre segni compaiono negli esempi qui sotto prima di avere una scheda tutta loro.</>)}</div>
           {/* A GLOSSARY OF SYMBOLS IS THE ONE THING THAT MUST NEVER BE A
               PARAGRAPH. The reader is here to find out what a mark means,
               which is a lookup, and a lookup inside running prose is the
               slowest shape there is. Each mark now stands at the head of its
               own line at a size you can tell ℤ from ℝ at. */}
-          {[["∈","reads “is in”, and says which collection the letter is drawn from."],
-            ["ℤ","the whole numbers, negatives included."],
-            ["ℝ","every number on the line, fractions and √2 and π with them."]].map(([sym,read])=>(
+          {[["∈",tr("reads “is in”, and says which collection the letter is drawn from.", "si legge \"appartiene a\", e dice da quale insieme viene presa la lettera.")],
+            ["ℤ",tr("the whole numbers, negatives included.", "i numeri interi, negativi compresi.")],
+            ["ℝ",tr("every number on the line, fractions and √2 and π with them.", "ogni numero della retta, frazioni, √2 e π compresi.")]].map(([sym,read])=>(
             <div key={sym} style={{display:"flex",gap:"0.75rem",alignItems:"baseline",
               marginBottom:"0.4rem"}}>
               <b style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
@@ -2839,11 +2924,11 @@ function PR_S2({next,dark}){
             </div>
           ))}
           <div style={{marginTop:"0.55rem",paddingTop:"0.55rem",
-            borderTop:`1px dashed ${pal.blue}3a`}}>
+            borderTop:`1px dashed ${pal.blue}3a`}}>{tr(<>
             The colon reads “it holds that”, so{" "}
             <b style={{fontFamily:"'DM Mono',monospace",color:pal.blueT}}>∀n ∈ ℤ: n² ≥ 0</b>{" "}
             is read straight across as a sentence.
-          </div>
+          </>, <>I due punti si leggono "vale che", quindi <b style={{fontFamily:"'DM Mono',monospace",color:pal.blueT}}>∀n ∈ ℤ: n² ≥ 0</b> si legge di fila come una frase.</>)}</div>
         </div>
         {symbolGroups.map(({group,why,items})=>(
           <div key={group} style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
@@ -2892,19 +2977,19 @@ function PR_S2({next,dark}){
           border:`1.5px solid ${pal.blue}38`}}>
           <div style={{padding:"0.5rem 0.85rem",background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.025)",
             borderBottom:`1px solid ${pal.blue}22`,fontFamily:"'Fraunces',serif",
-            fontSize:"1.3rem",color:pal.ink,fontStyle:"italic",lineHeight:1.55}}>
+            fontSize:"1.3rem",color:pal.ink,fontStyle:"italic",lineHeight:1.55}}>{tr(<>
             Every prime greater than 2 is odd.
-          </div>
+          </>, <>Ogni primo maggiore di 2 è dispari.</>)}</div>
           <div style={{padding:"0.6rem 0.85rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
-              color:pal.blueT,marginBottom:"0.3rem",lineHeight:1.3}}>
+              color:pal.blueT,marginBottom:"0.3rem",lineHeight:1.3}}>{tr(<>
               ∀p: (p is prime ∧ p &gt; 2) ⟹ p is odd
-            </div>
+            </>, <>∀p: (p è primo ∧ p {">"} 2) ⟹ p è dispari</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-              fontWeight:600,color:pal.ink,lineHeight:1.6}}>
+              fontWeight:600,color:pal.ink,lineHeight:1.6}}>{tr(<>
               Three of them in one line: ∀ sets the range, ∧ builds the hypothesis out of two
               conditions, ⟹ carries it to the conclusion. This is what the symbols are for.
-            </div>
+            </>, <>Tre in una riga: ∀ fissa l'ambito, ∧ costruisce l'ipotesi con due condizioni, ⟹ la porta alla conclusione. È a questo che servono i simboli.</>)}</div>
           </div>
         </div>
         {/* STAYS, MARKED SPENT. This used to be {step===0&&…}, so the control
@@ -2930,20 +3015,20 @@ function PR_S2({next,dark}){
       border:`2px solid ${pal.pur}${negDone?"70":"50"}`}}>
       <div style={{padding:"0.7rem 1rem",background:dark?`${pal.pur}14`:`${pal.pur}09`,
         borderBottom:`1.5px solid ${pal.pur}30`,fontFamily:"'DM Mono',monospace",
-        fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.purT}}>
+        fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.purT}}>{tr(<>
         Negation: the move that makes contradiction possible
-      </div>
+      </>, <>La negazione: la mossa che rende possibile l'assurdo</>)}</div>
       <div style={{padding:"1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.4rem"}}>{tr(<>
           Every proof by contradiction starts by negating the thing you want.
-        </div>
+        </>, <>Ogni dimostrazione per assurdo comincia negando ciò che vuoi.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-          lineHeight:1.68,marginBottom:"0.9rem"}}>
+          lineHeight:1.68,marginBottom:"0.9rem"}}>{tr(<>
           Get it wrong and you spend the rest of the proof attacking a claim nobody made. Both
           equivalences below are missing the same piece.{" "}
           <b style={{color:pal.purT}}>Fill it in</b>, then answer the question underneath.
-        </div>
+        </>, <>Sbagliala e passi il resto della dimostrazione ad attaccare un'affermazione che nessuno ha fatto. Alle due equivalenze qui sotto manca lo stesso pezzo. <b style={{color:pal.purT}}>Completale</b>, poi rispondi alla domanda sotto.</>)}</div>
 
         <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
           {negRows.map(({from,cell,col,read,eg},ri)=>{
@@ -2992,7 +3077,7 @@ function PR_S2({next,dark}){
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                     letterSpacing:"0.06em",textTransform:"uppercase",
                     color:TXT(right?col:pal.red, dark),marginBottom:"0.3rem"}}>
-                    {right?"✓ that is the one":`✗ ¬ leaves ${cell}, not ${chosen}`}
+                    {right?tr("✓ that is the one", "✓ è quello"):tr(`✗ ¬ leaves ${cell}, not ${chosen}`, `✗ ¬ lascia ${cell}, non ${chosen}`)}
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
                     lineHeight:1.65}}>{read}</div>
@@ -3010,18 +3095,18 @@ function PR_S2({next,dark}){
             ¬P⟹¬Q are each a different statement. */}
         <div style={{marginTop:"0.9rem",paddingTop:"0.9rem",borderTop:`1px solid ${pal.bdr}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.5,marginBottom:"0.15rem"}}>
+            color:pal.ink,lineHeight:1.5,marginBottom:"0.15rem"}}>{tr(<>
             Now the same flip on an arrow. Take{" "}
             <span style={{color:pal.blueT,fontFamily:"'DM Mono',monospace"}}>P ⟹ Q</span>:
-          </div>
+          </>, <>Ora lo stesso ribaltamento su una freccia. Prendi <span style={{color:pal.blueT,fontFamily:"'DM Mono',monospace"}}>P ⟹ Q</span>:</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>
+            color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>{tr(<>
             If n is divisible by 4, then n is even.
-          </div>
+          </>, <>Se n è divisibile per 4, allora n è pari.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.55,marginBottom:"0.5rem"}}>
+            color:pal.ink,lineHeight:1.55,marginBottom:"0.5rem"}}>{tr(<>
             Which rewrite is the <span style={{color:pal.purT}}>same claim</span>, not a new one?
-          </div>
+          </>, <>Quale riscrittura è la <span style={{color:pal.purT}}>stessa affermazione</span>, e non una nuova?</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem"}}>
             {cpRows.map(({t,sym,tag,col,ok,verdict},i)=>{
               const picked=cpPick===i
@@ -3047,7 +3132,7 @@ function PR_S2({next,dark}){
                     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                       letterSpacing:"0.05em",textTransform:"uppercase",color:TXT(col, dark),
                       margin:"0.15rem 0 0.25rem"}}>
-                      {tag}{picked?" · your pick":""}
+                      {tag}{picked?tr(" · your pick", " · la tua scelta"):""}
                     </div>
                     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
                       lineHeight:1.55}}>{verdict}</div>
@@ -3068,7 +3153,7 @@ function PR_S2({next,dark}){
             color:TXT(negReady?"#fff":pal.ink2, dark),fontFamily:"'Fraunces',serif",
             fontSize:"1.2rem",fontWeight:700,
             boxShadow:negReady?`0 5px 16px ${pal.pur}44`:"none",transition:"all 0.2s"}}>
-          {negReady?"Commit to it":"Both cells and the arrow first"}
+          {negReady?tr("Commit to it", "Impegnati"):tr("Both cells and the arrow first", "Prima entrambe le caselle e la freccia")}
         </motion.button>}
 
         {negDone&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
@@ -3076,21 +3161,21 @@ function PR_S2({next,dark}){
           borderRadius:12,background:dark?`${pal.gold}10`:`${pal.gold}08`,
           borderLeft:`4px solid ${pal.gold}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-            lineHeight:1.72}}>
+            lineHeight:1.72}}>{tr(<>
             ¬ walks through the quantifier and flips it, so{" "}
             <b style={{color:pal.goldT}}>a claim that something does not exist becomes a claim
             that something does</b>. That is why contradiction works: “no fraction
             squares to 2” gives you nothing to hold, while its negation hands you the fraction
             itself, ready to be taken apart. You do exactly that when the proof by contradiction
             arrives, which is what makes the negation worth learning here rather than there.
-          </div>
+          </>, <>¬ attraversa il quantificatore e lo ribalta, quindi <b style={{color:pal.goldT}}>un'affermazione che qualcosa non esiste diventa un'affermazione che qualcosa esiste</b>. È per questo che l'assurdo funziona: "nessuna frazione al quadrato fa 2" non ti dà niente in mano, mentre la sua negazione ti consegna la frazione stessa, pronta per essere smontata. Lo fai esattamente quando arriva la dimostrazione per assurdo, ed è per questo che la negazione vale la pena impararla qui e non là.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-            lineHeight:1.7,marginTop:"0.5rem"}}>
+            lineHeight:1.7,marginTop:"0.5rem"}}>{tr(<>
             The arrow version earns its keep the same way: when the hypothesis you are handed is
             awkward and its negation is clean, prove the contrapositive and keep the result.
             And it is the same result, not a related one: P ⟹ Q and ¬Q ⟹ ¬P both say exactly
             this, that there is no case where P holds and Q fails. One statement, two ways in.
-          </div>
+          </>, <>La versione con la freccia si guadagna il pane allo stesso modo: quando l'ipotesi che ti danno è scomoda e la sua negazione è pulita, dimostra la contronominale e tieni il risultato. Ed è lo stesso risultato, non uno imparentato: P ⟹ Q e ¬Q ⟹ ¬P dicono entrambe esattamente questo, che non c'è nessun caso in cui P vale e Q no. Un'affermazione, due porte d'ingresso.</>)}</div>
           {/* The rule was stated and justified and then never used, which is
               how a rule becomes something to recite. This is the smallest
               honest case where the swap decides the proof, and it is not a
@@ -3099,22 +3184,22 @@ function PR_S2({next,dark}){
           <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",borderTop:`1px solid ${pal.gold}44`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               letterSpacing:"0.08em",textTransform:"uppercase",color:pal.goldT,
-              marginBottom:"0.4rem"}}>
+              marginBottom:"0.4rem"}}>{tr(<>
               Spend it once, right now
-            </div>
+            </>, <>Spendila una volta, subito</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-              lineHeight:1.72}}>
+              lineHeight:1.72}}>{tr(<>
               Try to prove <b style={{color:pal.goldT}}>if n² is even then n is even</b> the way
               it is written. You are handed n² = 2k and asked to say something about n, which
               means taking a square root and hoping it lands on a whole number. Nothing to grip.
-            </div>
+            </>, <>Prova a dimostrare <b style={{color:pal.goldT}}>se n² è pari allora n è pari</b> così come è scritta. Ti viene dato n² = 2k e ti si chiede di dire qualcosa su n, il che vuol dire fare una radice quadrata e sperare che venga un numero intero. Niente su cui fare presa.</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-              lineHeight:1.72,marginTop:"0.45rem"}}>
+              lineHeight:1.72,marginTop:"0.45rem"}}>{tr(<>
               Now flip it. <b style={{color:pal.goldT}}>If n is odd then n² is odd</b> hands you
               n = 2k+1, and squaring is something you can actually do: n² = 4k² + 4k + 1 =
               2(2k² + 2k) + 1, odd. Three lines, no hoping. And by the rule above that is not a
               weaker result or a cousin of the one you wanted. It is the one you wanted.
-            </div>
+            </>, <>Ora ribaltala. <b style={{color:pal.goldT}}>Se n è dispari allora n² è dispari</b> ti consegna n = 2k+1, ed elevare al quadrato è una cosa che sai davvero fare: n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1, dispari. Tre righe, nessuna speranza. E per la regola qui sopra non è un risultato più debole o un cugino di quello che volevi. È proprio quello che volevi.</>)}</div>
             {/* A PARAGRAPH TELLING THE READER WHAT THE NEXT TWO SLIDES WILL
                 DO WITH THIS LEMMA CAME OUT OF HERE. It is a trailer, and the
                 slides it advertises spend the lemma in front of the reader
@@ -3140,26 +3225,26 @@ function PR_S2({next,dark}){
           <div style={{padding:"0.65rem 1rem",background:dark?`${pal.red}12`:`${pal.red}08`,
             borderBottom:`1px solid ${pal.red}28`,fontFamily:"'DM Mono',monospace",
             fontSize:"1.03rem",fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
-            color:TXT(pal.redT, dark)}}>
+            color:TXT(pal.redT, dark)}}>{tr(<>
             the two wrong ones have names
-          </div>
+          </>, <>le due sbagliate hanno un nome</>)}</div>
           <div style={{padding:"0.85rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-              lineHeight:1.7,marginBottom:"0.6rem"}}>
+              lineHeight:1.7,marginBottom:"0.6rem"}}>{tr(<>
               An argument that looks valid and is not is called a{" "}
               <b style={{color:TXT(pal.redT, dark)}}>fallacy</b>. The two rewrites you just ruled
               out are the two famous ones, and both are the same mistake: reading an arrow
               backwards.
-            </div>
+            </>, <>Un argomento che sembra valido e non lo è si chiama <b style={{color:TXT(pal.redT, dark)}}>fallacia</b>. Le due riscritture che hai appena escluso sono le due famose, e sono entrambe lo stesso errore: leggere una freccia al contrario.</>)}</div>
             <div style={{display:"grid",gap:"0.5rem",
               gridTemplateColumns:"repeat(auto-fit,minmax(min(225px,100%),1fr))"}}>
               {[
-                {n:"Affirming the consequent",sym:"Q ⟹ P",
-                 b:<>The converse. “If it rains the game is off. The game was off, so it
-                   rained.” A flooded pitch calls it off just as well.</>},
-                {n:"Denying the antecedent",sym:"¬P ⟹ ¬Q",
-                 b:<>The inverse. “It did not rain, so the game was on.” Same error, read from
-                   the other end.</>},
+                {n:tr("Affirming the consequent", "Affermazione del conseguente"),sym:"Q ⟹ P",
+                 b:<>{tr(<>The converse. “If it rains the game is off. The game was off, so it
+                   rained.” A flooded pitch calls it off just as well.</>, <>L'inversa. "Se piove la partita è sospesa. La partita è stata sospesa, quindi ha piovuto." Un campo allagato la sospende altrettanto bene.</>)}</>},
+                {n:tr("Denying the antecedent", "Negazione dell'antecedente"),sym:"¬P ⟹ ¬Q",
+                 b:<>{tr(<>The inverse. “It did not rain, so the game was on.” Same error, read from
+                   the other end.</>, <>La contraria. "Non ha piovuto, quindi si è giocato." Lo stesso errore, letto dall'altro capo.</>)}</>},
               ].map(({n,sym,b})=>(
                 <div key={n} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.85rem",
                   border:`1.5px solid ${pal.red}55`,
@@ -3177,21 +3262,21 @@ function PR_S2({next,dark}){
               borderTop:`1px solid ${pal.red}33`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                 letterSpacing:"0.08em",textTransform:"uppercase",color:pal.tealT,
-                marginBottom:"0.35rem"}}>and the two ends of the arrow have names too</div>
+                marginBottom:"0.35rem"}}>{tr(<>and the two ends of the arrow have names too</>, <>e anche i due capi della freccia hanno un nome</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-                lineHeight:1.72}}>
+                lineHeight:1.72}}>{tr(<>
                 In <b style={{color:pal.tealT,fontFamily:"'DM Mono',monospace"}}>P ⟹ Q</b>, P is{" "}
                 <b style={{color:pal.tealT}}>sufficient</b> for Q: having P is enough, and
                 nothing else has to be checked. Q is{" "}
                 <b style={{color:pal.tealT}}>necessary</b> for P: without Q there is no way P
                 can hold, which is the contrapositive again. Rain is sufficient for wet ground.
                 It is not necessary, because a burst pipe does it too.
-              </div>
+              </>, <>In <b style={{color:pal.tealT,fontFamily:"'DM Mono',monospace"}}>P ⟹ Q</b>, P è <b style={{color:pal.tealT}}>sufficiente</b> per Q: avere P basta, e non c'è nient'altro da controllare. Q è <b style={{color:pal.tealT}}>necessaria</b> per P: senza Q non c'è modo che P valga, che è di nuovo la contronominale. La pioggia è sufficiente per avere il terreno bagnato. Non è necessaria, perché ci riesce anche un tubo rotto.</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,
-                lineHeight:1.72,marginTop:"0.45rem"}}>
+                lineHeight:1.72,marginTop:"0.45rem"}}>{tr(<>
                 When each is both, you are no longer looking at an arrow. You are looking at{" "}
                 <b style={{color:pal.tealT,fontFamily:"'DM Mono',monospace"}}>P ⟺ Q</b>.
-              </div>
+              </>, <>Quando ciascuna è entrambe le cose, non stai più guardando una freccia. Stai guardando <b style={{color:pal.tealT,fontFamily:"'DM Mono',monospace"}}>P ⟺ Q</b>.</>)}</div>
             </div>
           </div>
         </motion.div>}
@@ -3207,40 +3292,40 @@ function PR_S2({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.teal}10`:`${pal.teal}07`,
         borderBottom:`1.5px solid ${pal.teal}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>{tr(<>
         Anatomy of a proof, the standard structure
-      </div>
+      </>, <>Anatomia di una dimostrazione, la struttura standard</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink,
-          lineHeight:1.55,marginBottom:"0.3rem"}}>
+          lineHeight:1.55,marginBottom:"0.3rem"}}>{tr(<>
           Six parts, always in this order. You will see this skeleton in every proof you ever read.
-        </div>
+        </>, <>Sei parti, sempre in quest'ordine. Vedrai questo scheletro in ogni dimostrazione che leggerai.</>)}</div>
         {[
           {part:"Claim",col:pal.blue,
-           text:"Say exactly what you are about to prove. Any wobble here poisons every line under it.",
-           ex:"Theorem: for all integers n, n² + n is even."},
+           text:tr("Say exactly what you are about to prove. Any wobble here poisons every line under it.", "Di' esattamente che cosa stai per dimostrare. Qualunque incertezza qui avvelena ogni riga sotto."),
+           ex:tr("Theorem: for all integers n, n² + n is even.", "Teorema: per ogni intero n, n² + n è pari.")},
           {part:"Proof",col:pal.teal,
-           text:"Write ‘Proof.’ One word, and the reader knows what follows is an argument and not a chat about one.",
-           ex:"Proof."},
+           text:tr("Write ‘Proof.’ One word, and the reader knows what follows is an argument and not a chat about one.", "Scrivi 'Dimostrazione.' Una parola, e chi legge sa che quello che segue è un argomento e non una chiacchierata su un argomento."),
+           ex:tr("Proof.", "Dimostrazione.")},
           {part:"Setup",col:pal.gold,
-           text:"Bring out the objects you are going to reason about. Name them. Say what you are assuming.",
-           ex:"Let n be any integer."},
+           text:tr("Bring out the objects you are going to reason about. Name them. Say what you are assuming.", "Tira fuori gli oggetti su cui ragionerai. Dagli un nome. Di' che cosa stai assumendo."),
+           ex:tr("Let n be any integer.", "Sia n un intero qualsiasi.")},
           {part:"Argument",col:pal.pur,
-           text:"The chain itself. Every link forced by the one above it, by a rule of logic or something already known.",
-           ex:"n² + n = n(n+1). One of n, n+1 must be even (consecutive integers). So their product is even."},
+           text:tr("The chain itself. Every link forced by the one above it, by a rule of logic or something already known.", "La catena vera e propria. Ogni anello obbligato da quello sopra, da una regola della logica o da qualcosa di già noto."),
+           ex:tr("n² + n = n(n+1). One of n, n+1 must be even (consecutive integers). So their product is even.", "n² + n = n(n+1). Uno tra n e n+1 deve essere pari (interi consecutivi). Quindi il loro prodotto è pari.")},
           {part:"Conclusion",col:pal.teal,
-           text:"Say what you have shown, and say it in the words of the claim you started with.",
-           ex:"Therefore n² + n is even for any integer n."},
+           text:tr("Say what you have shown, and say it in the words of the claim you started with.", "Di' che cosa hai mostrato, e dillo con le parole dell'affermazione da cui sei partito."),
+           ex:tr("Therefore n² + n is even for any integer n.", "Quindi n² + n è pari per ogni intero n.")},
           {part:"QED / ∎",col:pal.teal,
-           text:"Mark the end. Quod Erat Demonstrandum, what was to be demonstrated. The chain is closed.",
+           text:tr("Mark the end. Quod Erat Demonstrandum, what was to be demonstrated. The chain is closed.", "Segna la fine. Quod Erat Demonstrandum, ciò che si doveva dimostrare. La catena è chiusa."),
            ex:"∎"},
         ].map(({part,col,text,ex})=>(
           <div key={part} style={{display:"flex",gap:"0.85rem",alignItems:"flex-start",
             padding:"0.6rem 0.85rem",borderRadius:12,
             background:dark?`${col}0d`:`${col}08`,border:`1.5px solid ${col}35`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-              color:TXT(col, dark),flexShrink:0,width:86}}>{part}</div>
+              color:TXT(col, dark),flexShrink:0,width:86}}>{partName(part)}</div>
             <div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.65,marginBottom:"0.25rem"}}>{text}</div>
@@ -3264,53 +3349,53 @@ function PR_S2({next,dark}){
         prompt on vocabulary before any logic is read. Its trailer says what
         the claim covers, which is true of it and gives nothing away. */}
     {negDone&&<MCQ dark={dark}
-      topic="Precision in a claim"
+      topic={tr("Precision in a claim", "Precisione in un'affermazione")}
       flavour="listen"
-      coachTip="Unprovable comes in more than one flavour. Only one of them is being false. Both are on this list."
-      q='Which statement is precisely formed and could begin a valid proof?'
+      coachTip={tr("Unprovable comes in more than one flavour. Only one of them is being false. Both are on this list.", "Non dimostrabile ha più di un gusto. Solo uno di questi è essere falsa. Nella lista ci sono entrambi.")}
+      q={tr('Which statement is precisely formed and could begin a valid proof?', "Quale enunciato è formato con precisione e potrebbe aprire una dimostrazione valida?")}
       options={[
-        '∀n ∈ ℤ: n(n+1) is even; a statement about every integer without exception.',
-        'Most large numbers have lots of prime factors, a clear mathematical observation.',
-        'If you square a number it gets bigger, obviously true and worth proving.',
+        tr('∀n ∈ ℤ: n(n+1) is even; a statement about every integer without exception.', "∀n ∈ ℤ: n(n+1) è pari; un enunciato su ogni intero senza eccezioni."),
+        tr('Most large numbers have lots of prime factors, a clear mathematical observation.', "La maggior parte dei numeri grandi ha molti fattori primi, una chiara osservazione matematica."),
+        tr('If you square a number it gets bigger, obviously true and worth proving.', "Se elevi un numero al quadrato diventa più grande, ovviamente vero e degno di essere dimostrato."),
       ]}
       wrongNotes={[
         null,
-        "How large is large, and how many is lots? Nothing here could be shown to be false, which is exactly why nothing here could be shown to be true.",
-        "Square 0.5 and you get 0.25. The claim never says which numbers it ranges over, and that is the first thing a provable claim has to settle.",
+        tr("How large is large, and how many is lots? Nothing here could be shown to be false, which is exactly why nothing here could be shown to be true.", "Quanto è grande grande, e quanti sono molti? Niente qui potrebbe essere mostrato falso, ed è esattamente per questo che niente qui potrebbe essere mostrato vero."),
+        tr("Square 0.5 and you get 0.25. The claim never says which numbers it ranges over, and that is the first thing a provable claim has to settle.", "Eleva 0,5 al quadrato e ottieni 0,25. L'affermazione non dice mai su quali numeri spazia, ed è la prima cosa che un'affermazione dimostrabile deve stabilire."),
       ]}
       correct={0}
-      explanation={<>
+      explanation={<>{tr(<>
         The ∀n ∈ ℤ statement names its quantifier and its universe. <strong>∀n ∈ ℤ</strong> fixes exactly which
         objects are being talked about, and “n(n+1) is even” is either true or false for each one,
         so a proof has something it can close. The claim about large numbers rests on <strong>most</strong> and{" "}
         <strong>lots</strong>, neither of which is a quantity, so there is nothing there to prove or
         to disprove.
-        <ExNote dark={dark} accent={pal.gold} label="The squaring claim fails for a second reason">
+        </>, <>L'enunciato con ∀n ∈ ℤ nomina il suo quantificatore e il suo universo. <strong>∀n ∈ ℤ</strong> fissa esattamente di quali oggetti si parla, e "n(n+1) è pari" è vero o falso per ciascuno, quindi una dimostrazione ha qualcosa da chiudere. L'affermazione sui numeri grandi poggia su <strong>la maggior parte</strong> e <strong>molti</strong>, nessuno dei quali è una quantità, quindi non c'è niente da dimostrare né da smentire.</>)}<ExNote dark={dark} accent={pal.gold} label={tr("The squaring claim fails for a second reason", "L'affermazione sul quadrato fallisce per una seconda ragione")}>{tr(<>
           It is false. At <strong>x = 0.5</strong>, squaring makes the number smaller, so the claim
           fails before informality is even the problem.
-        </ExNote>
+        </>, <>È falsa. Con <strong>x = 0,5</strong>, elevare al quadrato rende il numero più piccolo, quindi l'affermazione fallisce prima ancora che il problema sia l'imprecisione.</>)}</ExNote>
       </>}
-      takeaway={<>A claim is provable only once you can say which objects it ranges over and what would count as a single failure. If you cannot name a counterexample’s shape, the claim is not yet mathematics.</>}
-      hint="A provable claim names its universe and leaves exactly one way to fail. So try building a counterexample to each of these. Where you cannot even say what one would look like, there is nothing there to prove."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The squaring claim is the tempting one, because it sounds definite. Put x = 0.5 into it.")}}}
+      takeaway={<>{tr(<>A claim is provable only once you can say which objects it ranges over and what would count as a single failure. If you cannot name a counterexample’s shape, the claim is not yet mathematics.</>, <>Un'affermazione è dimostrabile solo quando sai dire su quali oggetti spazia e che cosa conterebbe come un singolo fallimento. Se non sai dire che forma avrebbe un controesempio, l'affermazione non è ancora matematica.</>)}</>}
+      hint={tr("A provable claim names its universe and leaves exactly one way to fail. So try building a counterexample to each of these. Where you cannot even say what one would look like, there is nothing there to prove.", "Un'affermazione dimostrabile nomina il suo universo e lascia esattamente un modo di fallire. Quindi prova a costruire un controesempio per ciascuna. Dove non sai nemmeno dire come sarebbe fatto, lì non c'è niente da dimostrare.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("The squaring claim is the tempting one, because it sounds definite. Put x = 0.5 into it.", "L'affermazione sul quadrato è quella allettante, perché suona decisa. Mettici x = 0,5."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(68,51,204,0.1)":"rgba(68,51,204,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         ∀, ∃, ∧, ∨, ⟹, ⟺, ¬, ∴: eight symbols that eliminate ambiguity entirely, and the
         rule you filled in yourself,{" "}
         <strong style={{color:pal.purT}}>¬ crossing a quantifier</strong>, is the one every
         contradiction proof opens with. Every proof follows the same structure: claim, setup,
         argument, conclusion, QED.{" "}
         <span style={{fontWeight:700}}>Precision is not pedantry, it is the only way to be
-        certain.</span>
+        certain.</span></>, <>∀, ∃, ∧, ∨, ⟹, ⟺, ¬, ∴: otto simboli che eliminano del tutto l'ambiguità, e la regola che hai completato tu, <strong style={{color:pal.purT}}>¬ che attraversa un quantificatore</strong>, è quella con cui si apre ogni dimostrazione per assurdo. Ogni dimostrazione segue la stessa struttura: affermazione, impostazione, argomento, conclusione, CVD. <span style={{fontWeight:700}}>La precisione non è pedanteria, è l'unico modo per essere certi.</span></>)}
       </div>
-      <Badge dark={dark} label="∀ ∃ ∧ ∨ ⟹ ⟺ ¬ ∴ · quantifier · implication · proof structure"/>
+      <Badge dark={dark} label={tr("∀ ∃ ∧ ∨ ⟹ ⟺ ¬ ∴ · quantifier · implication · proof structure", "∀ ∃ ∧ ∨ ⟹ ⟺ ¬ ∴ · quantificatore · implicazione · struttura della dimostrazione")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Assume, compute, conclude →"/>
+      <Next dark={dark} onClick={next} label={tr("Assume, compute, conclude →", "Assumi, calcola, concludi →")}/>
     </motion.div>}
   </>
 }
@@ -3329,87 +3414,87 @@ function PR_S3({next,dark}){
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
   const buildSteps=[
-    {label:"The claim",phase:"Setup",
-     prompt:"Before writing a single line: what will a direct proof of ‘if n is odd, then n² is odd’ actually require you to do?",
-     options:["Assume n is odd, then derive that n² must be odd as a consequence.",
-              "Try several odd values of n and confirm n² comes out odd each time.",
-              "Assume n² is odd and work backwards to show n was odd."],
+    {label:tr("The claim", "L'affermazione"),phase:"Setup",
+     prompt:tr("Before writing a single line: what will a direct proof of ‘if n is odd, then n² is odd’ actually require you to do?", "Prima di scrivere una sola riga: che cosa ti chiederà davvero di fare una dimostrazione diretta di 'se n è dispari, allora n² è dispari'?"),
+     options:[tr("Assume n is odd, then derive that n² must be odd as a consequence.", "Assumere che n sia dispari, poi ricavare come conseguenza che n² deve essere dispari."),
+              tr("Try several odd values of n and confirm n² comes out odd each time.", "Provare diversi valori dispari di n e confermare che n² viene dispari ogni volta."),
+              tr("Assume n² is odd and work backwards to show n was odd.", "Assumere che n² sia dispari e andare all'indietro per mostrare che n era dispari.")],
      correct:0,
      wrongNotes:[
       null,
-      "Examples can only ever disprove. However many odd n come out right, the next one is still untested, and the claim is about all of them.",
-      "That is the CONVERSE, which is a different claim. A direct proof starts from what you were handed, and here you were handed that n is odd.",
+      tr("Examples can only ever disprove. However many odd n come out right, the next one is still untested, and the claim is about all of them.", "Gli esempi possono solo smentire. Per quanti n dispari vengano giusti, il prossimo è ancora non provato, e l'affermazione li riguarda tutti."),
+      tr("That is the CONVERSE, which is a different claim. A direct proof starts from what you were handed, and here you were handed that n is odd.", "Quella è l'INVERSA, che è un'altra affermazione. Una dimostrazione diretta parte da quello che ti è stato dato, e qui ti è stato dato che n è dispari."),
      ],
-     text:"Theorem: if n is odd, then n² is odd. Take the hypothesis as given, walk forward one forced step at a time, and keep going until n² being odd falls out the far end.",
-     note:"This needs to hold for every possible odd number, not just the ones we try. That rules out checking examples."},
-    {label:"Encode the hypothesis",phase:"Setup",
-     prompt:"‘n is odd’ is a word. To compute with it, you need it as algebra. How do you write it?",
+     text:tr("Theorem: if n is odd, then n² is odd. Take the hypothesis as given, walk forward one forced step at a time, and keep going until n² being odd falls out the far end.", "Teorema: se n è dispari, allora n² è dispari. Prendi l'ipotesi come data, cammina in avanti un passo obbligato alla volta, e continua finché dall'altro capo non viene fuori che n² è dispari."),
+     note:tr("This needs to hold for every possible odd number, not just the ones we try. That rules out checking examples.", "Questo deve valere per ogni possibile numero dispari, non solo per quelli che proviamo. Questo esclude il controllare esempi.")},
+    {label:tr("Encode the hypothesis", "Codifica l'ipotesi"),phase:"Setup",
+     prompt:tr("‘n is odd’ is a word. To compute with it, you need it as algebra. How do you write it?", "'n è dispari' è una parola. Per calcolarci sopra, ti serve come algebra. Come la scrivi?"),
      options:["n = 2k","n = 2k + 1","n = k + 1"],
      correct:1,
      wrongNotes:[
-      "That is the definition of EVEN. An odd number is one more than an even one.",
+      tr("That is the definition of EVEN. An odd number is one more than an even one.", "Quella è la definizione di PARI. Un numero dispari è uno in più di un pari."),
       null,
-      "k + 1 is any integer at all, since k is. Nothing in it forces n to be odd.",
+      tr("k + 1 is any integer at all, since k is. Nothing in it forces n to be odd.", "k + 1 è un intero qualsiasi, dato che lo è k. Niente lì obbliga n a essere dispari."),
      ],
-     text:"Assume n is odd. By definition: n = 2k + 1, for some integer k.",
-     note:"The integer k can be anything: k=0 gives n=1, k=1 gives n=3, k=5 gives n=11. One expression covers them all."},
-    {label:"Square both sides",phase:"Argument",
-     prompt:"We want to know about n². Now that n = 2k+1, what’s the immediate next move?",
-     options:["Add 1 to both sides of n = 2k+1.","Square both sides: n² = (2k+1)².","Divide both sides by 2."],
+     text:tr("Assume n is odd. By definition: n = 2k + 1, for some integer k.", "Assumi che n sia dispari. Per definizione: n = 2k + 1, per qualche intero k."),
+     note:tr("The integer k can be anything: k=0 gives n=1, k=1 gives n=3, k=5 gives n=11. One expression covers them all.", "L'intero k può essere qualunque: k=0 dà n=1, k=1 dà n=3, k=5 dà n=11. Un'espressione li copre tutti.")},
+    {label:tr("Square both sides", "Eleva al quadrato entrambi i lati"),phase:"Argument",
+     prompt:tr("We want to know about n². Now that n = 2k+1, what’s the immediate next move?", "Vogliamo sapere qualcosa su n². Ora che n = 2k+1, qual è la mossa immediata successiva?"),
+     options:[tr("Add 1 to both sides of n = 2k+1.", "Aggiungi 1 a entrambi i lati di n = 2k+1."),tr("Square both sides: n² = (2k+1)².", "Eleva al quadrato entrambi i lati: n² = (2k+1)²."),tr("Divide both sides by 2.", "Dividi entrambi i lati per 2.")],
      correct:1,
      wrongNotes:[
-      "That gives n + 1, and the claim is about n². Whatever the move is, it has to produce the square.",
+      tr("That gives n + 1, and the claim is about n². Whatever the move is, it has to produce the square.", "Questo dà n + 1, e l'affermazione riguarda n². Qualunque sia la mossa, deve produrre il quadrato."),
       null,
-      "2k + 1 does not halve evenly, which is exactly what makes n odd. And the claim is about n², so halving walks away from it.",
+      tr("2k + 1 does not halve evenly, which is exactly what makes n odd. And the claim is about n², so halving walks away from it.", "2k + 1 non si dimezza esattamente, ed è proprio questo che rende n dispari. E l'affermazione riguarda n², quindi dimezzare se ne allontana."),
      ],
      text:"n² = (2k + 1)²",
-     note:"Nothing happened here. n is 2k+1, so n² is (2k+1)². Same object, different clothes."},
-    {label:"Expand",phase:"Argument",
-     prompt:"Expand (2k+1)² correctly using the distributive law:",
+     note:tr("Nothing happened here. n is 2k+1, so n² is (2k+1)². Same object, different clothes.", "Qui non è successo niente. n è 2k+1, quindi n² è (2k+1)². Stesso oggetto, vestiti diversi.")},
+    {label:tr("Expand", "Sviluppa"),phase:"Argument",
+     prompt:tr("Expand (2k+1)² correctly using the distributive law:", "Sviluppa correttamente (2k+1)² usando la proprietà distributiva:"),
      options:["4k² + 4k + 1","4k² + 2k + 1","2k² + 4k + 1"],
      correct:0,
      wrongNotes:[
       null,
-      "The middle term was counted once. (2k+1)² is (2k+1)(2k+1), and the cross term turns up twice, so it comes to 4k.",
-      "The first term is (2k)², which is 4k². The 2 gets squared as well as the k.",
+      tr("The middle term was counted once. (2k+1)² is (2k+1)(2k+1), and the cross term turns up twice, so it comes to 4k.", "Il termine centrale è stato contato una volta. (2k+1)² è (2k+1)(2k+1), e il termine misto compare due volte, quindi fa 4k."),
+      tr("The first term is (2k)², which is 4k². The 2 gets squared as well as the k.", "Il primo termine è (2k)², che fa 4k². Va al quadrato anche il 2, oltre alla k."),
      ],
      text:"n² = 4k² + 4k + 1",
      note:"(2k+1)² = (2k+1)(2k+1) = 4k² + 2k + 2k + 1 = 4k² + 4k + 1."},
-    {label:"Regroup",phase:"Argument",
-     prompt:"To show n² is odd, we need the form 2·(integer) + 1. How should 4k² + 4k + 1 be regrouped?",
+    {label:tr("Regroup", "Raggruppa"),phase:"Argument",
+     prompt:tr("To show n² is odd, we need the form 2·(integer) + 1. How should 4k² + 4k + 1 be regrouped?", "Per mostrare che n² è dispari, ci serve la forma 2·(intero) + 1. Come va raggruppato 4k² + 4k + 1?"),
      options:["2(2k² + 2k) + 1","4(k² + k) + 1","2(k² + 2k) + 1"],
      correct:0,
      wrongNotes:[
       null,
-      "The arithmetic is right and the SHAPE is wrong. Odd means 2 times an integer plus one, so the factor outside the bracket has to be exactly 2.",
-      "Multiply it back out: 2k² + 4k + 1, which is not what you started with. Both terms inside the bracket have to survive the check.",
+      tr("The arithmetic is right and the SHAPE is wrong. Odd means 2 times an integer plus one, so the factor outside the bracket has to be exactly 2.", "I conti sono giusti e la FORMA è sbagliata. Dispari vuol dire 2 per un intero più uno, quindi il fattore fuori dalla parentesi deve essere esattamente 2."),
+      tr("Multiply it back out: 2k² + 4k + 1, which is not what you started with. Both terms inside the bracket have to survive the check.", "Rimoltiplica: 2k² + 4k + 1, che non è quello da cui sei partito. Entrambi i termini dentro la parentesi devono superare la verifica."),
      ],
      text:"n² = 2(2k² + 2k) + 1",
-     note:"Pull a 2 out of the first two terms: 4k² + 4k = 2(2k² + 2k). You are not simplifying, you are dressing n² up as the definition of odd."},
-    {label:"Name the integer",phase:"Argument",
-     prompt:"Is 2k² + 2k guaranteed to be an integer, for every integer k?",
-     options:["Yes, sums and products of integers are always integers.","Only when k is even.","No, only when k > 0."],
+     note:tr("Pull a 2 out of the first two terms: 4k² + 4k = 2(2k² + 2k). You are not simplifying, you are dressing n² up as the definition of odd.", "Porta fuori un 2 dai primi due termini: 4k² + 4k = 2(2k² + 2k). Non stai semplificando, stai vestendo n² da definizione di dispari.")},
+    {label:tr("Name the integer", "Dai un nome all'intero"),phase:"Argument",
+     prompt:tr("Is 2k² + 2k guaranteed to be an integer, for every integer k?", "2k² + 2k è di sicuro un intero, per ogni intero k?"),
+     options:[tr("Yes, sums and products of integers are always integers.", "Sì, somme e prodotti di interi sono sempre interi."),tr("Only when k is even.", "Solo quando k è pari."),tr("No, only when k > 0.", "No, solo quando k > 0.")],
      correct:0,
      wrongNotes:[
       null,
-      "k² and 2k are integers whatever k is. Nothing in either of them asks k to be even.",
-      "Negative integers are integers too, and squaring them or doubling them keeps them that way.",
+      tr("k² and 2k are integers whatever k is. Nothing in either of them asks k to be even.", "k² e 2k sono interi qualunque sia k. Niente in nessuno dei due chiede a k di essere pari."),
+      tr("Negative integers are integers too, and squaring them or doubling them keeps them that way.", "Anche gli interi negativi sono interi, e elevarli al quadrato o raddoppiarli li lascia tali."),
      ],
-     text:"Let m = 2k² + 2k. Since k is an integer, m is also an integer.",
-     note:"2k² + 2k is a perfectly good integer, just a polynomial in k. Calling it m makes the final line readable."},
-    {label:"Conclude",phase:"Conclusion",
-     prompt:"We’ve reached n² = 2m + 1, where m is an integer. What does this let you conclude?",
-     options:["n² is odd, since this matches the definition of odd exactly.",
-              "n² is even, since 2m is always even.",
-              "Nothing yet, we’d still need to check specific values."],
+     text:tr("Let m = 2k² + 2k. Since k is an integer, m is also an integer.", "Sia m = 2k² + 2k. Siccome k è un intero, anche m è un intero."),
+     note:tr("2k² + 2k is a perfectly good integer, just a polynomial in k. Calling it m makes the final line readable.", "2k² + 2k è un intero più che valido, solo un polinomio in k. Chiamarlo m rende leggibile l'ultima riga.")},
+    {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+     prompt:tr("We’ve reached n² = 2m + 1, where m is an integer. What does this let you conclude?", "Siamo arrivati a n² = 2m + 1, dove m è un intero. Che cosa ti permette di concludere?"),
+     options:[tr("n² is odd, since this matches the definition of odd exactly.", "n² è dispari, perché corrisponde esattamente alla definizione di dispari."),
+              tr("n² is even, since 2m is always even.", "n² è pari, perché 2m è sempre pari."),
+              tr("Nothing yet, we’d still need to check specific values.", "Niente ancora, dovremmo comunque controllare valori specifici.")],
      correct:0,
      wrongNotes:[
       null,
-      "2m on its own is even, and there is a +1 standing beside it. That one is what makes the whole thing odd.",
-      "There is nothing left to check. k stood for any integer from the first line onward, so every odd n was carried the whole way through.",
+      tr("2m on its own is even, and there is a +1 standing beside it. That one is what makes the whole thing odd.", "2m da solo è pari, e accanto c'è un +1. È quello a rendere dispari il tutto."),
+      tr("There is nothing left to check. k stood for any integer from the first line onward, so every odd n was carried the whole way through.", "Non resta niente da controllare. k stava per un intero qualsiasi dalla prima riga in poi, quindi ogni n dispari è stato portato fino in fondo."),
      ],
-     text:"n² = 2m + 1  →  n² is odd by definition.",
-     note:"We did not assume n² was odd; we derived it from n = 2k+1 alone, and the proof is finished."},
+     text:tr("n² = 2m + 1  →  n² is odd by definition.", "n² = 2m + 1  →  n² è dispari per definizione."),
+     note:tr("We did not assume n² was odd; we derived it from n = 2k+1 alone, and the proof is finished.", "Non abbiamo assunto che n² fosse dispari; l'abbiamo ricavato solo da n = 2k+1, e la dimostrazione è finita.")},
   ]
 
 
@@ -3421,24 +3506,24 @@ function PR_S3({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"Seven moves from n = 2k+1 to n squared being odd, and you make every one of them."},
+       text:tr("Seven moves from n = 2k+1 to n squared being odd, and you make every one of them.", "Sette mosse da n = 2k+1 a n al quadrato dispari, e le fai tutte tu.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           Direct proof
-        </div>
+        </>, <>Dimostrazione diretta</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
         {/* Three words in a row is a slogan, not a headline, and "the most
             natural way to prove" is a ranking nobody asked for. The slide's
             own point, made in its three beats, is that a direct proof needs
-            no tricks and that the one hard part is the first line. */}
+            no tricks and that the one hard part is the first line. */}{tr(<>
         No tricks anywhere in this one.<br/>
-        <span style={{color:pal.blueT}}>The whole skill is the first line.</span>
+        <span style={{color:pal.blueT}}>The whole skill is the first line.</span></>, <>Nessun trucco da nessuna parte in questa.<br/><span style={{color:pal.blueT}}>Tutta l'abilità sta nella prima riga.</span></>)}
       </div>
 
       {/* Three beats: what a direct proof does, that it needs no tricks, and
@@ -3453,15 +3538,15 @@ function PR_S3({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Your claims now say precisely one thing each. Time to prove one, and the plainest route
         is also the one you will use most.
-      </div>
+      </>, <>Ora le tue affermazioni dicono ciascuna esattamente una cosa. È ora di dimostrarne una, e la via più semplice è anche quella che userai di più.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>{tr(<>
         You take the hypothesis you are given and follow logical steps forward
         until the conclusion falls out.
-      </div>
+      </>, <>Prendi l'ipotesi che ti è data e segui passaggi logici in avanti finché la conclusione non viene fuori.</>)}</div>
       {/* "No tricks, no clever detours, just a straight line of reasoning"
           stood here, under a headline that already reads "No tricks
           anywhere in this one" and a line that already says the steps go
@@ -3471,29 +3556,29 @@ function PR_S3({next,dark}){
       <div style={{textAlign:"center",padding:"1rem 0.9rem",borderRadius:12,marginBottom:"0.9rem",
         border:`2px solid ${pal.blue}45`,background:dark?`${pal.blue}0c`:`${pal.blue}06`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.55rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.55rem"}}>{tr(<>
           The one skill that matters
-        </div>
+        </>, <>L'unica abilità che conta</>)}</div>
         <div style={{display:"flex",alignItems:"center",justifyContent:"center",
           gap:"0.85rem",flexWrap:"wrap"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontStyle:"italic",
-            color:pal.ink2,fontWeight:600}}>“n is even”</div>
+            color:pal.ink2,fontWeight:600}}>{tr(<>“n is even”</>, <>"n è pari"</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
             fontWeight:800,color:pal.blueT}}>→</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
             color:pal.blueT,lineHeight:1.1}}>n = 2k</div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.65,marginTop:"0.6rem"}}>
+          lineHeight:1.65,marginTop:"0.6rem"}}>{tr(<>
           A description you can only nod at becomes a tool you can compute with.
-        </div>
+        </>, <>Una descrizione a cui puoi solo annuire diventa uno strumento con cui puoi calcolare.</>)}</div>
       </div>
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginBottom:"1.1rem"}}>
-        <i>n is a multiple of 3</i> becomes n = 3m, the same way. Once the hypothesis lives in
+        {tr(<><i>n is a multiple of 3</i> becomes n = 3m, the same way. Once the hypothesis lives in
         algebra, the algebra usually carries you the rest of the way.
-      </div>
+      </>, <><i>n è un multiplo di 3</i> diventa n = 3m, allo stesso modo. Una volta che l'ipotesi vive nell'algebra, di solito è l'algebra a portarti per il resto della strada.</>)}</div>
     </motion.div>
 
     {/* Step 0: the recipe */}
@@ -3502,9 +3587,9 @@ function PR_S3({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         What a direct proof is made of
-      </div>
+      </>, <>Di che cosa è fatta una dimostrazione diretta</>)}</div>
       {/* This was five numbered cards: write the claim, assume P, manipulate,
           arrive at Q, write QED. A recipe to read before doing anything, and
           two of its five rungs were already on the slide: the headline says
@@ -3516,7 +3601,7 @@ function PR_S3({next,dark}){
       <div style={{padding:"0.9rem 1rem 0.7rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.7rem"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap"}}>
-          {[{t:"Assume P",c:pal.pur},{t:"one forced line at a time",c:pal.gold},{t:"Q falls out",c:pal.teal}].map(({t,c},k)=>(
+          {[{t:"Assume P",c:pal.pur},{t:tr("one forced line at a time", "una riga obbligata alla volta"),c:pal.gold},{t:tr("Q falls out", "Q viene fuori"),c:pal.teal}].map(({t,c},k)=>(
             <span key={k} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
               {k>0&&<span style={{color:pal.ink2,fontSize:"1.3rem"}}>&rarr;</span>}
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
@@ -3525,11 +3610,11 @@ function PR_S3({next,dark}){
             </span>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           The last arrow is the one people get wrong. You never <i>state</i> Q.{" "}
           <b style={{color:pal.tealT}}>You keep going until what is in front of you already matches
           the definition of Q</b>, and then write Q.E.D. so nobody wonders whether more is coming.
-        </div>
+        </>, <>L'ultima freccia è quella che si sbaglia. Non <i>enunci</i> mai Q. <b style={{color:pal.tealT}}>Vai avanti finché quello che hai davanti corrisponde già alla definizione di Q</b>, e poi scrivi C.V.D. così nessuno si chiede se arriva altro.</>)}</div>
         {/* STAYS, MARKED SPENT. This used to be {step===0&&…}, so the control
             vanished the instant it was pressed and a reader coming back up
             the page found a silent gap where the way on had been. */}
@@ -3537,15 +3622,15 @@ function PR_S3({next,dark}){
           <div style={{width:"100%",padding:"0.7rem",borderRadius:12,boxSizing:"border-box",
             border:`2px solid ${pal.blue}`,background:dark?`${pal.blue}18`:`${pal.blue}0c`,
             color:TXT(pal.blue, dark),fontFamily:"'Fraunces',serif",textAlign:"center",
-            fontSize:"1.03rem",fontWeight:700,marginTop:"0.2rem"}}>✓ Build a proof together</div>
+            fontSize:"1.03rem",fontWeight:700,marginTop:"0.2rem"}}>{tr(<>✓ Build a proof together</>, <>✓ Costruiamo insieme una dimostrazione</>)}</div>
         ) : (
           <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(1)}
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
-              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`,marginTop:"0.2rem"}}>
+              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`,marginTop:"0.2rem"}}>{tr(<>
             Build a proof together →
-          </motion.button>
+          </>, <>Costruiamo insieme una dimostrazione →</>)}</motion.button>
         )}
       </div>
     </div>
@@ -3557,9 +3642,9 @@ function PR_S3({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.teal}10`:`${pal.teal}07`,
         borderBottom:`1.5px solid ${pal.teal}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>{tr(<>
         You make every move
-      </div>
+      </>, <>Ogni mossa la fai tu</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.4rem"}}>
         {/* No lines explaining how the widget behaves: it already shows a
@@ -3567,27 +3652,27 @@ function PR_S3({next,dark}){
             takes that space, and the instruction is two words on a pill. */}
         <div style={{textAlign:"center",marginBottom:"0.35rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>{tr(<>
             Theorem
-          </div>
+          </>, <>Teorema</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
-            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>
+            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>{tr(<>
             n odd <span style={{color:pal.tealT,fontWeight:800}}>⟹</span> n² odd
-          </div>
+          </>, <>n dispari <span style={{color:pal.tealT,fontWeight:800}}>⟹</span> n² dispari</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.65rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.tealT,
             background:dark?`${pal.teal}22`:`${pal.teal}12`,border:`1.5px solid ${pal.teal}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>▸</motion.span>
+              style={{display:"inline-block"}}>▸</motion.span>{tr(<>
             Pick each move
-          </div>
+          </>, <>Scegli ogni mossa</>)}</div>
         </div>
         {/* The six-part skeleton was named one slide ago; this is the first
             time the reader has to fill it in. */}
         <DecisionProof dark={dark} pal={pal} steps={buildSteps} accent={pal.teal}
-          flavour="build" topic="Direct proof"
+          flavour="build" topic={tr("Direct proof", "Dimostrazione diretta")}
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={step===1&&<OpensNext onFire={()=>setStep(2)}/>}/>
       </div>
@@ -3601,9 +3686,9 @@ function PR_S3({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.gold}12`:`${pal.gold}08`,
         borderBottom:`1.5px solid ${pal.gold}30`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>{tr(<>
         The most important skill in direct proof: translating words into mathematics
-      </div>
+      </>, <>L'abilità più importante nella dimostrazione diretta: tradurre le parole in matematica</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.65rem"}}>
 
@@ -3615,54 +3700,54 @@ function PR_S3({next,dark}){
             was setting up. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
           color:pal.ink,lineHeight:1.45}}>
-          <i>n is even</i> is a <span style={{color:pal.ink2}}>description</span>.{" "}
+          {tr(<><i>n is even</i> is a <span style={{color:pal.ink2}}>description</span>.{" "}
           “n = 2k” is a <span style={{color:pal.goldT}}>tool</span>.
-        </div>
+        </>, <><i>n è pari</i> è una <span style={{color:pal.ink2}}>descrizione</span>. "n = 2k" è uno <span style={{color:pal.goldT}}>strumento</span>.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-          lineHeight:1.7,marginTop:"-0.25rem"}}>
+          lineHeight:1.7,marginTop:"-0.25rem"}}>{tr(<>
           Not because equations are nicer, but because they are the only form you can compute with.
-        </div>
+        </>, <>Non perché le equazioni siano più carine, ma perché sono l'unica forma con cui puoi calcolare.</>)}</div>
 
         <div style={{borderRadius:12,padding:"0.9rem 1.05rem",
           border:`2px solid ${pal.blue}45`,background:dark?`${pal.blue}0e`:`${pal.blue}07`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.45rem"}}>
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.45rem"}}>{tr(<>
             What is really going on
-          </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          </>, <>Che cosa sta succedendo davvero</>)}</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Every definition below is an <b style={{color:pal.blueT}}>∃ claim in disguise</b>.{" "}
             <i>n is even</i> means there exists an integer k with n = 2k. So the translation
             is never invention: you are told such a k exists, and you simply{" "}
             <b style={{color:pal.blueT}}>give it a name</b> so the algebra can hold onto it.
-          </div>
+          </>, <>Ogni definizione qui sotto è un'<b style={{color:pal.blueT}}>affermazione ∃ travestita</b>. <i>n è pari</i> vuol dire che esiste un intero k con n = 2k. Quindi la traduzione non è mai un'invenzione: ti viene detto che un tale k esiste, e tu gli <b style={{color:pal.blueT}}>dai semplicemente un nome</b> così l'algebra ci si può aggrappare.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-            lineHeight:1.7,marginTop:"0.45rem"}}>
+            lineHeight:1.7,marginTop:"0.45rem"}}>{tr(<>
             That is why this works on a definition you have never met. Find the hidden “there
             exists”, name the thing, and you have your first line.
-          </div>
+          </>, <>È per questo che funziona anche su una definizione che non hai mai incontrato. Trova il "esiste" nascosto, dai un nome alla cosa, e hai la tua prima riga.</>)}</div>
         </div>
 
         {[
-          {word:"n is even",tag:"EVEN",col:pal.teal,
+          {word:tr("n is even", "n è pari"),tag:tr("EVEN", "PARI"),col:pal.teal,
            algebra:"n = 2k",
-           where:"k is any integer",
-           why:"Even means 2 divides n with no remainder, so n is literally 2 multiplied by something whole. Every even number has this form, no exceptions.",
+           where:tr("k is any integer", "k è un intero qualsiasi"),
+           why:tr("Even means 2 divides n with no remainder, so n is literally 2 multiplied by something whole. Every even number has this form, no exceptions.", "Pari vuol dire che 2 divide n senza resto, quindi n è letteralmente 2 moltiplicato per qualcosa di intero. Ogni numero pari ha questa forma, senza eccezioni."),
            eg:"4 = 2·2,  18 = 2·9,  100 = 2·50"},
-          {word:"n is odd",tag:"ODD",col:pal.pur,
+          {word:tr("n is odd", "n è dispari"),tag:tr("ODD", "DISPARI"),col:pal.pur,
            algebra:"n = 2k + 1",
-           where:"k is any integer",
-           why:"Every odd number sits exactly one step above a multiple of 2. The +1 is what makes it odd; without it, you would have an even number.",
+           where:tr("k is any integer", "k è un intero qualsiasi"),
+           why:tr("Every odd number sits exactly one step above a multiple of 2. The +1 is what makes it odd; without it, you would have an even number.", "Ogni numero dispari sta esattamente un gradino sopra un multiplo di 2. Il +1 è ciò che lo rende dispari; senza, avresti un numero pari."),
            eg:"1 = 2·0+1,  3 = 2·1+1,  7 = 2·3+1,  99 = 2·49+1"},
-          {word:"n is a multiple of m",tag:"MULTIPLE",col:pal.blue,
+          {word:tr("n is a multiple of m", "n è un multiplo di m"),tag:tr("MULTIPLE", "MULTIPLO"),col:pal.blue,
            algebra:"n = mk",
-           where:"k is any integer",
-           why:"A multiple of m is a number m divides evenly. Writing n = mk makes this literal: n contains m as a factor exactly k times.",
-           eg:"Multiples of 6:  12 = 6·2,  18 = 6·3,  60 = 6·10"},
-          {word:"a divides b  (written a|b)",tag:"DIVIDES",col:pal.gold,
+           where:tr("k is any integer", "k è un intero qualsiasi"),
+           why:tr("A multiple of m is a number m divides evenly. Writing n = mk makes this literal: n contains m as a factor exactly k times.", "Un multiplo di m è un numero che m divide esattamente. Scrivere n = mk lo rende letterale: n contiene m come fattore esattamente k volte."),
+           eg:tr("Multiples of 6:  12 = 6·2,  18 = 6·3,  60 = 6·10", "Multipli di 6:  12 = 6·2,  18 = 6·3,  60 = 6·10")},
+          {word:tr("a divides b  (written a|b)", "a divide b  (si scrive a|b)"),tag:tr("DIVIDES", "DIVIDE"),col:pal.gold,
            algebra:"b = ak",
-           where:"k is some integer",
-           why:"a|b means b splits into groups of a with nothing left over. b = ak makes this literal: b is exactly k copies of a.",
-           eg:"6|18  because  18 = 6·3     |     4|100  because  100 = 4·25"},
+           where:tr("k is some integer", "k è un qualche intero"),
+           why:tr("a|b means b splits into groups of a with nothing left over. b = ak makes this literal: b is exactly k copies of a.", "a|b vuol dire che b si divide in gruppi da a senza che avanzi niente. b = ak lo rende letterale: b è esattamente k copie di a."),
+           eg:tr("6|18  because  18 = 6·3     |     4|100  because  100 = 4·25", "6|18  perché  18 = 6·3     |     4|100  perché  100 = 4·25")},
         ].map(({word,tag,col,algebra,where,why,eg})=>(
           <div key={word} style={{borderRadius:12,overflow:"hidden",
             border:`2.5px solid ${col}55`,marginBottom:"0.1rem",
@@ -3685,8 +3770,8 @@ function PR_S3({next,dark}){
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
                 fontWeight:800,color:TXT(col, dark),lineHeight:1.1}}>{algebra}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                color:pal.ink2,fontStyle:"italic",flexBasis:"100%",marginTop:"-0.1rem"}}>
-                where {where}
+                color:pal.ink2,fontStyle:"italic",flexBasis:"100%",marginTop:"-0.1rem"}}>{tr(<>
+                where {where}</>, <>dove {where}</>)}
               </div>
             </div>
 
@@ -3717,54 +3802,54 @@ function PR_S3({next,dark}){
         worn by the seven-step builder higher up, and the slide's two
         challenges must not announce themselves identically. */}
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-      topic="Opening a direct proof"
+      topic={tr("Opening a direct proof", "Aprire una dimostrazione diretta")}
       flavour="last"
-      coachTip="One of these is not a proof of anything and one is a proof by a different technique. Sort them that way before you pick."
-      q="To prove ‘if m and n are odd, then mn is odd’ by direct proof, what should be the first step?"
+      coachTip={tr("One of these is not a proof of anything and one is a proof by a different technique. Sort them that way before you pick.", "Una di queste non è una dimostrazione di niente e una è una dimostrazione con un'altra tecnica. Smistale così prima di scegliere.")}
+      q={tr("To prove ‘if m and n are odd, then mn is odd’ by direct proof, what should be the first step?", "Per dimostrare 'se m e n sono dispari, allora mn è dispari' con una dimostrazione diretta, quale dovrebbe essere il primo passo?")}
       options={[
-        "Write m = 2j+1 and n = 2k+1 for integers j and k, then compute mn = (2j+1)(2k+1).",
-        "Check several examples: 3×5=15, 7×9=63, 11×13=143. All odd. The pattern is clear.",
-        "Assume mn is even and derive a contradiction.",
+        tr("Write m = 2j+1 and n = 2k+1 for integers j and k, then compute mn = (2j+1)(2k+1).", "Scrivi m = 2j+1 e n = 2k+1 con j e k interi, poi calcola mn = (2j+1)(2k+1)."),
+        tr("Check several examples: 3×5=15, 7×9=63, 11×13=143. All odd. The pattern is clear.", "Controlla diversi esempi: 3×5=15, 7×9=63, 11×13=143. Tutti dispari. Lo schema è chiaro."),
+        tr("Assume mn is even and derive a contradiction.", "Assumi che mn sia pari e ricava una contraddizione."),
       ]}
       wrongNotes={[
         null,
-        "Three cases, and the claim is about every odd pair there is. An example can disprove a claim and can never prove one.",
-        "That is a proof by contradiction, and this asks for a direct one. It may well work; it is simply not the method on the table.",
+        tr("Three cases, and the claim is about every odd pair there is. An example can disprove a claim and can never prove one.", "Tre casi, e l'affermazione riguarda ogni coppia di dispari che esista. Un esempio può smentire un'affermazione e non può mai dimostrarla."),
+        tr("That is a proof by contradiction, and this asks for a direct one. It may well work; it is simply not the method on the table.", "Quella è una dimostrazione per assurdo, e qui se ne chiede una diretta. Potrebbe anche funzionare; semplicemente non è il metodo sul tavolo."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.gold} steps={[
-          <>Encode both hypotheses, each with its own letter: <strong>m = 2j+1</strong> and{" "}
+          <>{tr(<>Encode both hypotheses, each with its own letter: <strong>m = 2j+1</strong> and{" "}
             <strong>n = 2k+1</strong>. Two separate odd numbers hide two separate integers, and one
-            shared letter would have quietly assumed m = n.</>,
-          <>Compute: mn = <strong>4jk+2j+2k+1</strong>.</>,
-          <>Regroup into the shape you are aiming at: <strong>2(2jk+j+k)+1</strong>, two times an
-            integer plus one, which is the definition of odd.</>,
+            shared letter would have quietly assumed m = n.</>, <>Codifica entrambe le ipotesi, ciascuna con la sua lettera: <strong>m = 2j+1</strong> e <strong>n = 2k+1</strong>. Due numeri dispari separati nascondono due interi separati, e una lettera in comune avrebbe assunto in silenzio che m = n.</>)}</>,
+          <>{tr(<>Compute: mn = <strong>4jk+2j+2k+1</strong>.</>, <>Calcola: mn = <strong>4jk+2j+2k+1</strong>.</>)}</>,
+          <>{tr(<>Regroup into the shape you are aiming at: <strong>2(2jk+j+k)+1</strong>, two times an
+            integer plus one, which is the definition of odd.</>, <>Raggruppa nella forma a cui miri: <strong>2(2jk+j+k)+1</strong>, due per un intero più uno, che è la definizione di dispari.</>)}</>,
         ]}/>
-        <div style={{marginTop:"0.7rem"}}>
+        <div style={{marginTop:"0.7rem"}}>{tr(<>
           The option that checks examples is evidence. The one that assumes mn is even is contradiction, a different technique entirely.
-        </div>
+        </>, <>L'opzione che controlla esempi è un indizio. Quella che assume mn pari è l'assurdo, un'altra tecnica del tutto.</>)}</div>
       </>}
-      takeaway={<>Each hypothesis gets its own fresh letter. Sharing a letter between two independent objects quietly adds an assumption nobody gave you, and it is the most common way a first proof breaks.</>}
-      hint="m odd and n odd are two independent facts about two independent numbers. Count how many separate letters an honest encoding needs before you read the options."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Check what 3×5 = 15 actually establishes. It establishes that 3×5 is odd, and leaves infinitely many pairs untouched.")}}}
+      takeaway={<>{tr(<>Each hypothesis gets its own fresh letter. Sharing a letter between two independent objects quietly adds an assumption nobody gave you, and it is the most common way a first proof breaks.</>, <>Ogni ipotesi ha la sua lettera nuova. Condividere una lettera tra due oggetti indipendenti aggiunge in silenzio un'ipotesi che nessuno ti ha dato, ed è il modo più comune in cui si rompe una prima dimostrazione.</>)}</>}
+      hint={tr("m odd and n odd are two independent facts about two independent numbers. Count how many separate letters an honest encoding needs before you read the options.", "m dispari e n dispari sono due fatti indipendenti su due numeri indipendenti. Conta quante lettere separate servono a una codifica onesta prima di leggere le opzioni.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Check what 3×5 = 15 actually establishes. It establishes that 3×5 is odd, and leaves infinitely many pairs untouched.", "Controlla che cosa stabilisce davvero 3×5 = 15. Stabilisce che 3×5 è dispari, e lascia intatte infinite coppie."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(68,51,204,0.1)":"rgba(68,51,204,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         Direct proof: assume the hypothesis, <strong style={{color:pal.blueT}}>encode it
         algebraically</strong>, manipulate to the conclusion. The central skill is translation,
         and every definition you translate is a hidden{" "}
         <strong style={{color:pal.blueT}}>∃</strong> whose witness you are simply naming.{" "}
         <span style={{fontWeight:700}}>Once n = 2k+1, the algebra leads you where you need to
-        go.</span>
+        go.</span></>, <>Dimostrazione diretta: assumi l'ipotesi, <strong style={{color:pal.blueT}}>codificala algebricamente</strong>, manipola fino alla conclusione. L'abilità centrale è la traduzione, e ogni definizione che traduci è un <strong style={{color:pal.blueT}}>∃</strong> nascosto il cui testimone stai solo nominando. <span style={{fontWeight:700}}>Una volta che n = 2k+1, l'algebra ti porta dove devi andare.</span></>)}
       </div>
-      <Badge dark={dark} label="direct proof · hypothesis · algebraic encoding · conclude"/>
+      <Badge dark={dark} label={tr("direct proof · hypothesis · algebraic encoding · conclude", "dimostrazione diretta · ipotesi · codifica algebrica · concludi")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Assume the opposite, watch it break →"/>
+      <Next dark={dark} onClick={next} label={tr("Assume the opposite, watch it break →", "Assumi il contrario, guardalo rompersi →")}/>
     </motion.div>}
   </>
 }
@@ -3791,115 +3876,115 @@ function PR_S4({next,dark}){
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
   const sqrtSteps=[
-    {label:"Claim",phase:"Setup",
-     prompt:"√2 is irrational. What does that actually mean?",
-     options:["It cannot be written as a fraction a/b of integers with b not zero, no matter how you choose a and b.",
-              "It’s simply a very large number.",
-              "It cannot be computed to any decimal places at all."],
+    {label:tr("Claim", "Affermazione"),phase:"Setup",
+     prompt:tr("√2 is irrational. What does that actually mean?", "√2 è irrazionale. Che cosa vuol dire davvero?"),
+     options:[tr("It cannot be written as a fraction a/b of integers with b not zero, no matter how you choose a and b.", "Non si può scrivere come frazione a/b di interi con b diverso da zero, comunque si scelgano a e b."),
+              tr("It’s simply a very large number.", "È semplicemente un numero molto grande."),
+              tr("It cannot be computed to any decimal places at all.", "Non si può calcolare per nessuna cifra decimale.")],
      correct:0,
      wrongNotes:[
       null,
-      "√2 is about 1.414, which is not large at all. Irrational is about what it cannot be WRITTEN as, never about size.",
-      "It can be computed to as many places as you like, and that is the point: the digits never fall into a repeat, because no fraction is behind them.",
+      tr("√2 is about 1.414, which is not large at all. Irrational is about what it cannot be WRITTEN as, never about size.", "√2 vale circa 1,414, che non è affatto grande. Irrazionale riguarda quello come cui non si può SCRIVERE, mai la grandezza."),
+      tr("It can be computed to as many places as you like, and that is the point: the digits never fall into a repeat, because no fraction is behind them.", "Si può calcolare con tutte le cifre che vuoi, ed è proprio questo il punto: le cifre non cadono mai in una ripetizione, perché dietro non c'è nessuna frazione."),
      ],
-     text:"√2 is irrational.",
-     note:"√2 cannot be written as a fraction a/b where a and b are integers, b is not zero, and the two share no common factor."},
-    {label:"Assume opposite",phase:"Setup",
-     prompt:"A proof by contradiction always opens the same way. What should you assume instead of the claim?",
-     options:["Assume √2 IS rational, for the sake of contradiction.",
-              "Assume √2 = 1.5, to make the arithmetic simple.",
-              "List every rational number and check whether any equals √2."],
+     text:tr("√2 is irrational.", "√2 è irrazionale."),
+     note:tr("√2 cannot be written as a fraction a/b where a and b are integers, b is not zero, and the two share no common factor.", "√2 non si può scrivere come frazione a/b dove a e b sono interi, b non è zero, e i due non hanno fattori in comune.")},
+    {label:tr("Assume opposite", "Assumi il contrario"),phase:"Setup",
+     prompt:tr("A proof by contradiction always opens the same way. What should you assume instead of the claim?", "Una dimostrazione per assurdo si apre sempre allo stesso modo. Che cosa dovresti assumere al posto dell'affermazione?"),
+     options:[tr("Assume √2 IS rational, for the sake of contradiction.", "Assumi che √2 SIA razionale, per arrivare a un assurdo."),
+              tr("Assume √2 = 1.5, to make the arithmetic simple.", "Assumi √2 = 1,5, per semplificare i conti."),
+              tr("List every rational number and check whether any equals √2.", "Elenca ogni numero razionale e controlla se qualcuno è uguale a √2.")],
      correct:0,
      wrongNotes:[
       null,
-      "Picking one value proves something about 1.5 and nothing about √2. The assumption has to be the claim’s opposite, in full generality.",
-      "There are infinitely many rationals, so that list never ends. Contradiction exists precisely so you never have to walk it.",
+      tr("Picking one value proves something about 1.5 and nothing about √2. The assumption has to be the claim’s opposite, in full generality.", "Scegliere un valore dimostra qualcosa su 1,5 e niente su √2. L'ipotesi deve essere il contrario dell'affermazione, in piena generalità."),
+      tr("There are infinitely many rationals, so that list never ends. Contradiction exists precisely so you never have to walk it.", "I razionali sono infiniti, quindi quella lista non finisce mai. L'assurdo esiste proprio perché tu non debba mai percorrerla."),
      ],
-     text:"Suppose for contradiction that √2 IS rational.",
-     note:"Nobody is asking you to believe it. You assume the opposite on purpose, hand it a rope, and wait."},
-    {label:"Write it",phase:"Setup",
-     prompt:"If √2 is rational, how must you be able to write it, to set up the strongest possible assumption?",
-     options:["As a/b, where a and b are integers with no common factors (fully reduced).",
-              "As a/b, for any integers a and b, possibly sharing factors.",
-              "As a whole number."],
+     text:tr("Suppose for contradiction that √2 IS rational.", "Supponi per assurdo che √2 SIA razionale."),
+     note:tr("Nobody is asking you to believe it. You assume the opposite on purpose, hand it a rope, and wait.", "Nessuno ti chiede di crederci. Assumi il contrario apposta, gli dai abbastanza corda, e aspetti.")},
+    {label:tr("Write it", "Scrivilo"),phase:"Setup",
+     prompt:tr("If √2 is rational, how must you be able to write it, to set up the strongest possible assumption?", "Se √2 è razionale, come devi poterlo scrivere, per impostare l'ipotesi più forte possibile?"),
+     options:[tr("As a/b, where a and b are integers with no common factors (fully reduced).", "Come a/b, dove a e b sono interi senza fattori in comune (ridotta ai minimi termini)."),
+              tr("As a/b, for any integers a and b, possibly sharing factors.", "Come a/b, per interi qualsiasi a e b, che magari hanno fattori in comune."),
+              tr("As a whole number.", "Come numero intero.")],
      correct:0,
      wrongNotes:[
       null,
-      "Allowing common factors is legal and buys nothing. The contradiction at the end is exactly that a and b share one, so cancelling first is what sets the trap.",
-      "Rational includes fractions, and assuming a whole number assumes far more than you were given. The assumption has to be as weak as the claim allows.",
+      tr("Allowing common factors is legal and buys nothing. The contradiction at the end is exactly that a and b share one, so cancelling first is what sets the trap.", "Ammettere fattori comuni è lecito e non compra niente. La contraddizione alla fine è proprio che a e b ne hanno uno in comune, quindi semplificare prima è ciò che prepara la trappola."),
+      tr("Rational includes fractions, and assuming a whole number assumes far more than you were given. The assumption has to be as weak as the claim allows.", "Razionale comprende le frazioni, e assumere un numero intero assume molto più di quello che ti è stato dato. L'ipotesi deve essere la più debole che l'affermazione permette."),
      ],
-     text:"Then √2 = a/b, where a, b are integers with no common factors (fully reduced fraction).",
-     note:"Every rational really can be written fully reduced, and here is why it costs nothing: keep cancelling common factors and the numerator is a positive integer getting smaller each time, so it cannot go on forever. And it is the trap: you set it here, and it does not spring until the very last line."},
-    {label:"Square both sides",phase:"Argument",
-     prompt:"Square both sides of √2 = a/b to eliminate the root. What do you get?",
+     text:tr("Then √2 = a/b, where a, b are integers with no common factors (fully reduced fraction).", "Allora √2 = a/b, dove a, b sono interi senza fattori in comune (frazione ridotta ai minimi termini)."),
+     note:tr("Every rational really can be written fully reduced, and here is why it costs nothing: keep cancelling common factors and the numerator is a positive integer getting smaller each time, so it cannot go on forever. And it is the trap: you set it here, and it does not spring until the very last line.", "Ogni razionale si può davvero scrivere ridotto ai minimi termini, ed ecco perché non costa niente: continua a semplificare i fattori comuni e il numeratore è un intero positivo che diventa più piccolo ogni volta, quindi non può andare avanti per sempre. Ed è la trappola: la prepari qui, e non scatta fino all'ultimissima riga.")},
+    {label:tr("Square both sides", "Eleva al quadrato entrambi i lati"),phase:"Argument",
+     prompt:tr("Square both sides of √2 = a/b to eliminate the root. What do you get?", "Eleva al quadrato entrambi i lati di √2 = a/b per eliminare la radice. Che cosa ottieni?"),
      options:["2 = a²/b², so a² = 2b².","2 = a/b², so a = 2b².","4 = a²/b², so a² = 4b²."],
      correct:0,
      wrongNotes:[
       null,
-      "Only the bottom got squared. Squaring a/b squares both parts of it: a² over b².",
-      "The left side is (√2)², and squaring a square root gives 2. The 4 came from squaring the 2 rather than the root.",
+      tr("Only the bottom got squared. Squaring a/b squares both parts of it: a² over b².", "È stato elevato al quadrato solo il denominatore. Elevare al quadrato a/b eleva entrambe le parti: a² su b²."),
+      tr("The left side is (√2)², and squaring a square root gives 2. The 4 came from squaring the 2 rather than the root.", "Il lato sinistro è (√2)², ed elevare al quadrato una radice quadrata dà 2. Il 4 è venuto dall'elevare al quadrato il 2 invece della radice."),
      ],
      text:"2 = a²/b², so a² = 2b².",
-     note:"The root is gone. What is left is a plain sentence about two whole numbers, and whole numbers you can push around."},
-    {label:"Conclude about a",phase:"Argument",
-     prompt:"a² = 2b² means a² is even. What must be true of a itself?",
-     options:["a must be even too.","a must be odd.","a’s parity can’t be determined from this."],
+     note:tr("The root is gone. What is left is a plain sentence about two whole numbers, and whole numbers you can push around.", "La radice è sparita. Quello che resta è una semplice frase su due numeri interi, e i numeri interi li puoi spostare come vuoi.")},
+    {label:tr("Conclude about a", "Concludi su a"),phase:"Argument",
+     prompt:tr("a² = 2b² means a² is even. What must be true of a itself?", "a² = 2b² vuol dire che a² è pari. Che cosa deve valere per a stesso?"),
+     options:[tr("a must be even too.", "Anche a deve essere pari."),tr("a must be odd.", "a deve essere dispari."),tr("a’s parity can’t be determined from this.", "La parità di a non si può determinare da qui.")],
      correct:0,
      wrongNotes:[
       null,
-      "An odd number squared is odd, so an odd a could never produce an even a². Try it: 3² is 9.",
-      "It can be determined. a² is even, and only an even number squares to an even one.",
+      tr("An odd number squared is odd, so an odd a could never produce an even a². Try it: 3² is 9.", "Un numero dispari al quadrato è dispari, quindi una a dispari non potrebbe mai produrre una a² pari. Prova: 3² fa 9."),
+      tr("It can be determined. a² is even, and only an even number squares to an even one.", "Si può determinare. a² è pari, e solo un numero pari al quadrato dà un pari."),
      ],
-     text:"a² is even (it equals 2b²). So a must be even. Write a = 2k.",
-     note:"If a were odd, a² would be odd; you proved that yourself in the direct-proof slide. So a² even forces a even."},
-    {label:"Substitute",phase:"Argument",
-     prompt:"Substitute a = 2k into a² = 2b² and simplify. What do you get?",
+     text:tr("a² is even (it equals 2b²). So a must be even. Write a = 2k.", "a² è pari (è uguale a 2b²). Quindi a deve essere pari. Scrivi a = 2k."),
+     note:tr("If a were odd, a² would be odd; you proved that yourself in the direct-proof slide. So a² even forces a even.", "Se a fosse dispari, a² sarebbe dispari; l'hai dimostrato tu stesso nella slide sulla dimostrazione diretta. Quindi a² pari obbliga a pari.")},
+    {label:tr("Substitute", "Sostituisci"),phase:"Argument",
+     prompt:tr("Substitute a = 2k into a² = 2b² and simplify. What do you get?", "Sostituisci a = 2k in a² = 2b² e semplifica. Che cosa ottieni?"),
      options:["b² = 2k²","b² = 4k²","b = 2k²"],
      correct:0,
      wrongNotes:[
       null,
-      "The 2 on the right was never divided out. (2k)² is 4k², and that equals 2b², so b² comes to 2k².",
-      "A square went missing. The equation is about b², and taking a root here is both unnecessary and wrong.",
+      tr("The 2 on the right was never divided out. (2k)² is 4k², and that equals 2b², so b² comes to 2k².", "Il 2 a destra non è mai stato diviso via. (2k)² fa 4k², che è uguale a 2b², quindi b² viene 2k²."),
+      tr("A square went missing. The equation is about b², and taking a root here is both unnecessary and wrong.", "È sparito un quadrato. L'equazione riguarda b², e fare una radice qui è sia inutile sia sbagliato."),
      ],
      text:"(2k)² = 2b², so 4k² = 2b², so b² = 2k².",
-     note:"One substitution, and the same equation is now talking about b instead of a. Watch what it says about it."},
-    {label:"Conclude about b",phase:"Argument",
-     prompt:"b² = 2k² means b² is even too. By the same reasoning as before, what follows?",
-     options:["b must be even as well.","b must be odd.","Nothing, b’s parity is unrelated to a’s."],
+     note:tr("One substitution, and the same equation is now talking about b instead of a. Watch what it says about it.", "Una sostituzione, e la stessa equazione ora parla di b invece che di a. Guarda che cosa dice su di lui.")},
+    {label:tr("Conclude about b", "Concludi su b"),phase:"Argument",
+     prompt:tr("b² = 2k² means b² is even too. By the same reasoning as before, what follows?", "b² = 2k² vuol dire che anche b² è pari. Con lo stesso ragionamento di prima, che cosa segue?"),
+     options:[tr("b must be even as well.", "Anche b deve essere pari."),tr("b must be odd.", "b deve essere dispari."),tr("Nothing, b’s parity is unrelated to a’s.", "Niente, la parità di b non c'entra con quella di a.")],
      correct:0,
      wrongNotes:[
       null,
-      "Same step as the one you ran for a, and it went the other way then. An even square forces an even root.",
-      "It is not about a at all. b² is even on its own evidence, and that alone forces b to be even.",
+      tr("Same step as the one you ran for a, and it went the other way then. An even square forces an even root.", "Stesso passaggio di quello che hai fatto per a, e allora è andato nell'altro verso. Un quadrato pari obbliga una radice pari."),
+      tr("It is not about a at all. b² is even on its own evidence, and that alone forces b to be even.", "Non riguarda affatto a. b² è pari per conto suo, e questo da solo obbliga b a essere pari."),
      ],
-     text:"b² is even. So b is also even.",
-     note:"Exactly the argument you just ran on a, reused without a word of new work."},
-    {label:"⚡ Contradiction",phase:"Argument",
-     prompt:"a and b are both even. Why is that fatal to the assumption?",
-     options:["Both share the factor 2, but we assumed a/b had no common factors at all.",
-              "Even numbers can’t be squared.",
-              "It means a/b actually equals 1, which is false."],
+     text:tr("b² is even. So b is also even.", "b² è pari. Quindi anche b è pari."),
+     note:tr("Exactly the argument you just ran on a, reused without a word of new work.", "Esattamente l'argomento che hai appena fatto su a, riusato senza una parola di lavoro nuovo.")},
+    {label:tr("⚡ Contradiction", "⚡ Contraddizione"),phase:"Argument",
+     prompt:tr("a and b are both even. Why is that fatal to the assumption?", "a e b sono entrambi pari. Perché questo è fatale per l'ipotesi?"),
+     options:[tr("Both share the factor 2, but we assumed a/b had no common factors at all.", "Hanno in comune il fattore 2, ma avevamo assunto che a/b non avesse nessun fattore comune."),
+              tr("Even numbers can’t be squared.", "I numeri pari non si possono elevare al quadrato."),
+              tr("It means a/b actually equals 1, which is false.", "Vuol dire che a/b in realtà vale 1, il che è falso.")],
      correct:0,
      wrongNotes:[
       null,
-      "They can be squared, and nothing in the proof says otherwise. The clash is with the assumption that a/b was already fully reduced.",
-      "Sharing a factor of 2 says nothing about what the ratio equals. What it contradicts is the word reduced.",
+      tr("They can be squared, and nothing in the proof says otherwise. The clash is with the assumption that a/b was already fully reduced.", "Si possono elevare al quadrato, e niente nella dimostrazione dice il contrario. Lo scontro è con l'ipotesi che a/b fosse già ridotta ai minimi termini."),
+      tr("Sharing a factor of 2 says nothing about what the ratio equals. What it contradicts is the word reduced.", "Avere in comune un fattore 2 non dice niente su quanto valga il rapporto. Quello che contraddice è la parola ridotta."),
      ],
-     text:"Both a and b are even; they share the factor 2. But we assumed they had no common factors. ↯",
-     note:"↯ is the symbol for a contradiction. And notice where this one came from: not from outside, but from the assumption eating itself."},
-    {label:"Conclude",phase:"Conclusion",
-     prompt:"Assuming √2 is rational led to an impossible situation. What must you conclude?",
-     options:["√2 is irrational, the assumption must have been false.",
-              "√2 = a/b after all, contradiction or not.",
-              "The proof is inconclusive and needs a different approach."],
+     text:tr("Both a and b are even; they share the factor 2. But we assumed they had no common factors. ↯", "Sia a sia b sono pari; hanno in comune il fattore 2. Ma avevamo assunto che non avessero fattori comuni. ↯"),
+     note:tr("↯ is the symbol for a contradiction. And notice where this one came from: not from outside, but from the assumption eating itself.", "↯ è il simbolo di una contraddizione. E nota da dove è venuta questa: non da fuori, ma dall'ipotesi che ha divorato se stessa.")},
+    {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+     prompt:tr("Assuming √2 is rational led to an impossible situation. What must you conclude?", "Assumere che √2 sia razionale ha portato a una situazione impossibile. Che cosa devi concludere?"),
+     options:[tr("√2 is irrational, the assumption must have been false.", "√2 è irrazionale, l'ipotesi doveva essere falsa."),
+              tr("√2 = a/b after all, contradiction or not.", "√2 = a/b comunque, contraddizione o no."),
+              tr("The proof is inconclusive and needs a different approach.", "La dimostrazione non è conclusiva e serve un altro approccio.")],
      correct:0,
      wrongNotes:[
       null,
-      "A contradiction is not something to live alongside. One of the assumptions has to go, and only one was ever made.",
-      "It is as conclusive as proofs get. Every line after the assumption was forced, so the only thing that can be wrong is the assumption itself.",
+      tr("A contradiction is not something to live alongside. One of the assumptions has to go, and only one was ever made.", "Una contraddizione non è qualcosa con cui si può convivere. Una delle ipotesi deve cadere, e ne è stata fatta una sola."),
+      tr("It is as conclusive as proofs get. Every line after the assumption was forced, so the only thing that can be wrong is the assumption itself.", "È conclusiva quanto lo può essere una dimostrazione. Ogni riga dopo l'ipotesi era obbligata, quindi l'unica cosa che può essere sbagliata è l'ipotesi stessa."),
      ],
-     text:"Therefore √2 is irrational. ∎",
-     note:"Exactly one line in that chain was chosen rather than forced, and it was the assumption. So the assumption is what breaks. √2 is not a fraction, and nobody is ever going to find one."},
+     text:tr("Therefore √2 is irrational. ∎", "Quindi √2 è irrazionale. ∎"),
+     note:tr("Exactly one line in that chain was chosen rather than forced, and it was the assumption. So the assumption is what breaks. √2 is not a fraction, and nobody is ever going to find one.", "Esattamente una riga in quella catena è stata scelta invece che obbligata, ed era l'ipotesi. Quindi è l'ipotesi a rompersi. √2 non è una frazione, e nessuno ne troverà mai una.")},
   ]
 
 
@@ -3911,20 +3996,20 @@ function PR_S4({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"We break an assumption on purpose and watch it collapse."},
+       text:tr("We break an assumption on purpose and watch it collapse.", "Rompiamo un'ipotesi apposta e la guardiamo crollare.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           Proof by contradiction
-        </div>
+        </>, <>Dimostrazione per assurdo</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>{tr(<>
         To prove something is true,<br/>
-        <span style={{color:pal.redT}}>assume it is false. Then watch reality break.</span>
+        <span style={{color:pal.redT}}>assume it is false. Then watch reality break.</span></>, <>Per dimostrare che qualcosa è vero,<br/><span style={{color:pal.redT}}>assumi che sia falso. Poi guarda la realtà rompersi.</span></>)}
       </div>
 
       {/* The theorem is the hero object, and the history sits in a card of
@@ -3939,19 +4024,19 @@ function PR_S4({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         A direct proof walks forward from the hypothesis. Some claims hand you nothing to walk
-        from: “no fraction equals √2” gives you no fraction to pick up. <b style={{color:pal.sandT,fontWeight:800}}>So you start from the opposite instead.</b>
+        from: “no fraction equals √2” gives you no fraction to pick up. <b style={{color:pal.sandT,fontWeight:800}}>So you start from the opposite instead.</b></>, <>Una dimostrazione diretta cammina in avanti dall'ipotesi. Alcune affermazioni non ti danno niente da cui camminare: "nessuna frazione è uguale a √2" non ti dà nessuna frazione da prendere in mano. <b style={{color:pal.sandT,fontWeight:800}}>Quindi parti invece dal contrario.</b></>)}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>{tr(<>
         Instead of proving P is true, assume P is false and show that assumption
         leads somewhere logically impossible.
-      </div>
+      </>, <>Invece di dimostrare che P è vera, assumi che P sia falsa e mostra che quell'ipotesi porta da qualche parte di logicamente impossibile.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-        lineHeight:1.65,marginBottom:"0.95rem"}}>
+        lineHeight:1.65,marginBottom:"0.95rem"}}>{tr(<>
         Contradictions cannot exist, so the assumption was wrong, so P must be true.
-      </div>
+      </>, <>Le contraddizioni non possono esistere, quindi l'ipotesi era sbagliata, quindi P deve essere vera.</>)}</div>
 
       <div style={{textAlign:"center",padding:"1.05rem 0.9rem",borderRadius:12,marginBottom:"0.9rem",
         border:`2px solid ${pal.pur}50`,background:dark?`${pal.pur}12`:`${pal.pur}07`}}>
@@ -3961,17 +4046,17 @@ function PR_S4({next,dark}){
             point at "where this slide ends up", which names a slide and was
             not true of the ending either: the ending is the recap. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.purT,marginBottom:"0.5rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.purT,marginBottom:"0.5rem"}}>{tr(<>
           The most famous one, and the proof waiting below
-        </div>
+        </>, <>La più famosa, e la dimostrazione che aspetta qui sotto</>)}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
           color:pal.purT,lineHeight:1.15}}>
           √2 ≠ a/b
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.65,marginTop:"0.5rem"}}>
+          lineHeight:1.65,marginTop:"0.5rem"}}>{tr(<>
           For no integers a and b. Not a hard fraction to find: no fraction at all.
-        </div>
+        </>, <>Per nessuna coppia di interi a e b. Non una frazione difficile da trovare: nessuna frazione del tutto.</>)}</div>
       </div>
 
       <div style={{display:"flex",gap:"0.7rem",alignItems:"flex-start",padding:"0.8rem 1rem",
@@ -3983,11 +4068,11 @@ function PR_S4({next,dark}){
             at length and has somewhere to put it. This card now says only
             what the reader needs here, which is that the result was a
             shock rather than a curiosity. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           This was not a technical nuisance when it was found. It broke something the Greeks
           believed about what numbers were, and the proof below is why they could not argue
           with it.
-        </div>
+        </>, <>Quando fu trovata non era un fastidio tecnico. Ruppe qualcosa che i Greci credevano su che cosa fossero i numeri, e la dimostrazione qui sotto è il motivo per cui non poterono contestarla.</>)}</div>
       </div>
     </motion.div>
 
@@ -3996,37 +4081,37 @@ function PR_S4({next,dark}){
       border:`2px solid ${pal.pur}55`}}>
       <div style={{padding:"0.75rem 1rem",background:dark?`${pal.pur}12`:`${pal.pur}08`,
         borderBottom:`1.5px solid ${pal.pur}30`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.purT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.purT}}>{tr(<>
         Before any technique: where would you start?
-      </div>
+      </>, <>Prima di qualunque tecnica: da dove cominceresti?</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.3rem"}}>
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.3rem"}}>{tr(<>
           No fraction squares to exactly 2.
-        </div>
+        </>, <>Nessuna frazione al quadrato fa esattamente 2.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.7,marginBottom:"0.75rem"}}>
+          lineHeight:1.7,marginBottom:"0.75rem"}}>{tr(<>
           That is the claim. There are infinitely many fractions, so you cannot look at them
           one at a time. Pick the opening move.
-        </div>
+        </>, <>Questa è l'affermazione. Le frazioni sono infinite, quindi non puoi guardarle una alla volta. Scegli la mossa d'apertura.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
           {[
-            {t:"Test fractions, finer and finer, until one of them squares to 2",
+            {t:tr("Test fractions, finer and finer, until one of them squares to 2", "Prova frazioni, sempre più fini, finché una al quadrato fa 2"),
              ok:false,col:pal.red,
-             note:<>A search can run forever and prove nothing: 1.414², 1.4142², 1.41421² all
+             note:<>{tr(<>A search can run forever and prove nothing: 1.414², 1.4142², 1.41421² all
                land near 2 and none of them lands on it, and “I did not find one” is not
-               “there is not one”. Infinitely many candidates cannot be ruled out one by one.</>},
-            {t:"Suppose some fraction does square to 2, and see what that forces",
+               “there is not one”. Infinitely many candidates cannot be ruled out one by one.</>, <>Una ricerca può andare avanti per sempre e non dimostrare niente: 1,414², 1,4142², 1,41421² arrivano tutti vicino a 2 e nessuno ci arriva sopra, e "non l'ho trovato" non è "non c'è". Infiniti candidati non si escludono uno per uno.</>)}</>},
+            {t:tr("Suppose some fraction does square to 2, and see what that forces", "Supponi che una frazione al quadrato faccia 2, e guarda che cosa ne segue"),
              ok:true,col:pal.teal,
-             note:<>This is the move. The claim says no such thing exists, so it hands a direct
+             note:<>{tr(<>This is the move. The claim says no such thing exists, so it hands a direct
                proof <b>nothing to hold</b>: no object, no equation, no first line. Assuming the
                thing exists produces it out of thin air, with every property the claim said it
-               would have, and now there is something to work on.</>},
-            {t:"Find the largest fraction whose square is still below 2",
+               would have, and now there is something to work on.</>, <>È questa la mossa. L'affermazione dice che una cosa così non esiste, quindi a una dimostrazione diretta non dà <b>niente su cui fare presa</b>: nessun oggetto, nessuna equazione, nessuna prima riga. Assumere che la cosa esista la produce dal nulla, con ogni proprietà che l'affermazione diceva avrebbe avuto, e ora c'è qualcosa su cui lavorare.</>)}</>},
+            {t:tr("Find the largest fraction whose square is still below 2", "Trova la frazione più grande il cui quadrato sta ancora sotto 2"),
              ok:false,col:pal.red,
-             note:<>There is no largest one, and even if there were, this answers a question
+             note:<>{tr(<>There is no largest one, and even if there were, this answers a question
                nobody asked. The claim is about <b>every</b> fraction, so the proof has to be
-               about an unnamed one, not a particular one.</>},
+               about an unnamed one, not a particular one.</>, <>Non ce n'è una più grande, e anche se ci fosse, questo risponde a una domanda che nessuno ha fatto. L'affermazione riguarda <b>ogni</b> frazione, quindi la dimostrazione deve riguardarne una senza nome, non una in particolare.</>)}</>},
           ].map(({t,ok,col,note},i)=>{
             const decided=stratPick!==null, picked=stratPick===i
             return(
@@ -4049,7 +4134,7 @@ function PR_S4({next,dark}){
                   {decided&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                     fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",
                     color:TXT(ok?col:pal.ink2, dark),display:"block",marginBottom:"0.2rem"}}>
-                    {ok?"the opening move":"not this one"}
+                    {ok?tr("the opening move", "la mossa d'apertura"):tr("not this one", "non questa")}
                   </span>}
                   {t}
                 </motion.button>
@@ -4076,22 +4161,22 @@ function PR_S4({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"rgba(180,30,20,0.12)":"rgba(180,30,20,0.11)",
         borderBottom:`1.5px solid rgba(180,30,20,0.25)`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.redT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.redT}}>{tr(<>
         How contradiction works, the logic
-      </div>
+      </>, <>Come funziona l'assurdo, la logica</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           In logic: if a statement P leads to a contradiction, then P must be false.
           This is called <em>reductio ad absurdum</em>, <i>reduction to the absurd</i>,
           and it is the oldest proof technique anyone still uses by name.
-        </div>
+        </>, <>In logica: se un enunciato P porta a una contraddizione, allora P deve essere falso. Si chiama <em>reductio ad absurdum</em>, <i>riduzione all'assurdo</i>, ed è la tecnica di dimostrazione più antica che si usi ancora chiamandola per nome.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.35rem"}}>
           {[
-            {label:"You want to prove",col:pal.blue,t:"Q is true"},
-            {label:"Assume instead",col:pal.red,t:"¬Q (Q is false)"},
-            {label:"Derive",col:pal.gold,t:"a contradiction, something that cannot be true"},
-            {label:"Conclude",col:pal.teal,t:"since ¬Q leads to absurdity, Q must be true ∎"},
+            {label:tr("You want to prove", "Vuoi dimostrare"),col:pal.blue,t:tr("Q is true", "Q è vera")},
+            {label:tr("Assume instead", "Assumi invece"),col:pal.red,t:tr("¬Q (Q is false)", "¬Q (Q è falsa)")},
+            {label:tr("Derive", "Ricava"),col:pal.gold,t:tr("a contradiction, something that cannot be true", "una contraddizione, qualcosa che non può essere vero")},
+            {label:tr("Conclude", "Concludi"),col:pal.teal,t:tr("since ¬Q leads to absurdity, Q must be true ∎", "siccome ¬Q porta all'assurdo, Q deve essere vera ∎")},
           ].map(({label,col,t})=>(
             <div key={label} className="kaus-sidelabel" style={{display:"flex",gap:"0.75rem",alignItems:"center",
               padding:"0.5rem 0.85rem",borderRadius:9,
@@ -4117,15 +4202,15 @@ function PR_S4({next,dark}){
           border:`2px solid ${pal.gold}50`}}>
           <div style={{padding:"0.7rem 1rem",background:dark?`${pal.gold}14`:`${pal.gold}09`,
             borderBottom:`1.5px solid ${pal.gold}30`,fontFamily:"'DM Mono',monospace",
-            fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.goldT}}>
+            fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.goldT}}>{tr(<>
             When contradiction is the natural move
-          </div>
+          </>, <>Quando l'assurdo è la mossa naturale</>)}</div>
           <div style={{padding:"1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.45,marginBottom:"0.75rem"}}>
+              color:pal.ink,lineHeight:1.45,marginBottom:"0.75rem"}}>{tr(<>
               Reach for it when the claim says{" "}
               <span style={{color:pal.goldT}}>no such thing exists</span>.
-            </div>
+            </>, <>Usalo quando l'affermazione dice che <span style={{color:pal.goldT}}>una cosa così non esiste</span>.</>)}</div>
             {/* This paragraph stops at its first clause. The "now you own:"
                 line under every example below it and the closing line of the
                 block state the same trade, and each of those adds something
@@ -4139,18 +4224,18 @@ function PR_S4({next,dark}){
                 an actual object in each one. Said here it is a promise; said
                 by the rows it is a demonstration. */}
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-              lineHeight:1.75,marginBottom:"0.85rem"}}>
+              lineHeight:1.75,marginBottom:"0.85rem"}}>{tr(<>
               A claim of non-existence gives a direct proof <b style={{color:pal.goldT}}>nothing to
               hold</b>: no object, so no equation, so no first line.
-            </div>
+            </>, <>Un'affermazione di non esistenza non dà a una dimostrazione diretta <b style={{color:pal.goldT}}>niente su cui fare presa</b>: nessun oggetto, quindi nessuna equazione, quindi nessuna prima riga.</>)}</div>
             <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
               {[
-                {claim:"√2 is irrational",neg:"suppose √2 = a/b, fully reduced",
-                 got:"two integers and a shared-factor rule to break"},
-                {claim:"There are infinitely many primes",neg:"suppose the list p₁ … pₙ is all of them",
-                 got:"a finite list you can multiply together"},
-                {claim:"No rational number squares to 3",neg:"suppose some a/b does",
-                 got:"an equation a² = 3b² to chase"},
+                {claim:tr("√2 is irrational", "√2 è irrazionale"),neg:tr("suppose √2 = a/b, fully reduced", "supponi √2 = a/b, ridotta ai minimi termini"),
+                 got:tr("two integers and a shared-factor rule to break", "due interi e una regola sui fattori comuni da rompere")},
+                {claim:tr("There are infinitely many primes", "Ci sono infiniti numeri primi"),neg:tr("suppose the list p₁ … pₙ is all of them", "supponi che la lista p₁ … pₙ li contenga tutti"),
+                 got:tr("a finite list you can multiply together", "una lista finita che puoi moltiplicare")},
+                {claim:tr("No rational number squares to 3", "Nessun numero razionale al quadrato fa 3"),neg:tr("suppose some a/b does", "supponi che un a/b lo faccia"),
+                 got:tr("an equation a² = 3b² to chase", "un'equazione a² = 3b² da inseguire")},
               ].map(({claim,neg,got},i)=>(
                 <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
                   transition={{delay:0.1+i*0.09,type:"spring",stiffness:260}}
@@ -4174,27 +4259,27 @@ function PR_S4({next,dark}){
                       color:pal.purT,lineHeight:1.4}}>{neg}</span>
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
-                    lineHeight:1.6,marginTop:"0.25rem"}}>
-                    now you own: {got}
+                    lineHeight:1.6,marginTop:"0.25rem"}}>{tr(<>
+                    now you own: {got}</>, <>ora ti appartiene: {got}</>)}
                   </div>
                 </motion.div>
               ))}
             </div>
             <div style={{marginTop:"0.85rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-              color:pal.ink,lineHeight:1.72}}>
+              color:pal.ink,lineHeight:1.72}}>{tr(<>
               Same pattern every time, and it is the negation rule from the language slide doing
               the work: <b style={{color:pal.tealT}}>¬(∃x: P(x))</b> is what you are proving, so{" "}
               <b style={{color:pal.tealT}}>∃x: P(x)</b> is what you assume, and the x it gives you
               is your first line.
-            </div>
+            </>, <>Ogni volta lo stesso schema, ed è la regola della negazione della slide sul linguaggio a fare il lavoro: <b style={{color:pal.tealT}}>¬(∃x: P(x))</b> è quello che stai dimostrando, quindi <b style={{color:pal.tealT}}>∃x: P(x)</b> è quello che assumi, e la x che ti dà è la tua prima riga.</>)}</div>
             <div style={{marginTop:"0.5rem"}}>
               <ExBeats dark={dark} accent={pal.blue} beats={[
-                {k:"One warning worth carrying", read:<>A contradiction proof can close a question
-                  without ever handing you the object the question was about.</>},
-                {k:"Which half it settles", read:<><strong style={{color:pal.blueT}}><i>no such
+                {k:tr("One warning worth carrying", "Un avvertimento che vale la pena portarsi dietro"), read:<>{tr(<>A contradiction proof can close a question
+                  without ever handing you the object the question was about.</>, <>Una dimostrazione per assurdo può chiudere una domanda senza mai consegnarti l'oggetto di cui parlava la domanda.</>)}</>},
+                {k:tr("Which half it settles", "Quale metà decide"), read:<>{tr(<><strong style={{color:pal.blueT}}><i>no such
                   thing exists</i> gets settled; <i>here is one, and here is how to build it</i>{" "}
                   does not</strong>, which is why mathematicians reach for a direct proof when one
-                  is available.</>},
+                  is available.</>, <><strong style={{color:pal.blueT}}><i>una cosa così non esiste</i> viene deciso; <i>eccone una, ed ecco come costruirla</i> no</strong>, ed è per questo che i matematici usano una dimostrazione diretta quando ce n'è una disponibile.</>)}</>},
               ]}/>
             </div>
           </div>
@@ -4206,15 +4291,15 @@ function PR_S4({next,dark}){
           <div style={{width:"100%",padding:"0.7rem",borderRadius:12,boxSizing:"border-box",
             border:`2px solid ${pal.red}`,background:dark?`${pal.red}18`:`${pal.red}0c`,
             color:TXT(pal.red, dark),fontFamily:"'Fraunces',serif",textAlign:"center",
-            fontSize:"1.03rem",fontWeight:700,marginTop:"0.3rem"}}>✓ Run the proof that broke Greek mathematics</div>
+            fontSize:"1.03rem",fontWeight:700,marginTop:"0.3rem"}}>{tr(<>✓ Run the proof that broke Greek mathematics</>, <>✓ Fai girare la dimostrazione che ruppe la matematica greca</>)}</div>
         ) : (
           <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(1)}
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.redF,color:"#fff",fontFamily:"'Fraunces',serif",
-              fontSize:"1.12rem",fontWeight:700,marginTop:"0.3rem"}}>
+              fontSize:"1.12rem",fontWeight:700,marginTop:"0.3rem"}}>{tr(<>
             Run the proof that broke Greek mathematics →
-          </motion.button>
+          </>, <>Fai girare la dimostrazione che ruppe la matematica greca →</>)}</motion.button>
         )}
       </div>
     </div>
@@ -4227,33 +4312,33 @@ function PR_S4({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.pur}12`:`${pal.pur}08`,
         borderBottom:`1.5px solid ${pal.pur}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.purT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.purT}}>{tr(<>
         Proving √2 is irrational
-      </div>
+      </>, <>Dimostrare che √2 è irrazionale</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.35rem"}}>
         {/* The claim being attacked, plus a two word pill, rather than two
             lines of stage direction. */}
         <div style={{textAlign:"center",marginBottom:"0.35rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4}}>
+            color:pal.ink,lineHeight:1.4}}>{tr(<>
             Suppose <span style={{color:pal.purT,fontWeight:800}}>√2 = a/b</span>. Watch what breaks.
-          </div>
+          </>, <>Supponi <span style={{color:pal.purT,fontWeight:800}}>√2 = a/b</span>. Guarda che cosa si rompe.</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.6rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.purT,
             background:dark?`${pal.pur}22`:`${pal.pur}12`,border:`1.5px solid ${pal.pur}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>▸</motion.span>
+              style={{display:"inline-block"}}>▸</motion.span>{tr(<>
             Pick each move
-          </div>
+          </>, <>Scegli ogni mossa</>)}</div>
         </div>
         {/* `prove` because the slide has already asserted √2 ≠ a/b as a
             finished result; this is the reader checking it rather than taking
             it on trust. */}
         <DecisionProof dark={dark} pal={pal} steps={sqrtSteps} accent={pal.pur}
-          flavour="prove" topic="√2 is irrational"
+          flavour="prove" topic={tr("√2 is irrational", "√2 è irrazionale")}
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={step===1&&<OpensNext onFire={()=>setStep(2)}/>}/>
       </div>
@@ -4267,22 +4352,22 @@ function PR_S4({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         Why this result was devastating
-      </div>
+      </>, <>Perché questo risultato fu devastante</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           The Pythagorean school believed that all of reality could be described
           by ratios of whole numbers. “All is number,” Pythagoras said,
           and by “number” he meant integers and their ratios.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        </>, <>La scuola pitagorica credeva che tutta la realtà si potesse descrivere con rapporti di numeri interi. "Tutto è numero," diceva Pitagora, e per "numero" intendeva gli interi e i loro rapporti.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           √2 appears naturally: it is the diagonal of a unit square, a physical length
           that exists in the world and can be measured with a ruler.
           But this proof shows it cannot be expressed as any fraction.{" "}
           <strong style={{color:pal.goldT}}>It is a number that fits nowhere in their entire worldview</strong>.
-        </div>
+        </>, <>√2 compare in modo naturale: è la diagonale di un quadrato unitario, una lunghezza fisica che esiste nel mondo e si può misurare con un righello. Ma questa dimostrazione mostra che non si può esprimere come nessuna frazione. <strong style={{color:pal.goldT}}>È un numero che non trova posto da nessuna parte in tutta la loro visione del mondo</strong>.</>)}</div>
         {/* Hero line, three short verdicts as chips, and the concession that
             makes the point land kept underneath at supporting weight, so the
             sentence carrying the whole slide is not the last four words of
@@ -4290,11 +4375,11 @@ function PR_S4({next,dark}){
         <div style={{padding:"1rem 1.05rem",borderRadius:12,
           background:dark?`${pal.teal}0e`:`${pal.teal}08`,borderLeft:`4px solid ${pal.teal}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.65rem"}}>
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.65rem"}}>{tr(<>
             It left <span style={{color:pal.tealT}}>no escape</span>.
-          </div>
+          </>, <>Non lasciò <span style={{color:pal.tealT}}>nessuna via d'uscita</span>.</>)}</div>
           <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",marginBottom:"0.7rem"}}>
-            {["You cannot argue with it","You cannot find the flaw","You can only accept it"].map((t,i)=>(
+            {[tr("You cannot argue with it", "Non puoi contestarla"),tr("You cannot find the flaw", "Non puoi trovare il difetto"),tr("You can only accept it", "Puoi solo accettarla")].map((t,i)=>(
               <motion.span key={i} initial={{opacity:0,scale:0.9}} animate={{opacity:1,scale:1}}
                 transition={{delay:0.12+i*0.1,type:"spring",stiffness:300}}
                 style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
@@ -4304,10 +4389,10 @@ function PR_S4({next,dark}){
               </motion.span>
             ))}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
             If you accept the rules of logic, you must accept the conclusion, even when it
             destroys your entire philosophy of mathematics.
-            <strong style={{color:pal.tealT}}> That is what proof does.</strong>
+            <strong style={{color:pal.tealT}}> That is what proof does.</strong></>, <>Se accetti le regole della logica, devi accettare la conclusione, anche quando distrugge tutta la tua filosofia della matematica.<strong style={{color:pal.tealT}}> È questo che fa una dimostrazione.</strong></>)}
           </div>
         </div>
       </div>
@@ -4326,54 +4411,54 @@ function PR_S4({next,dark}){
         two substitutions side by side are the ExSteps below, which is where
         the working belongs. */}
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-      topic="Where the argument actually bites"
+      topic={tr("Where the argument actually bites", "Dove l'argomento morde davvero")}
       flavour="listen"
-      coachTip="Every step you committed is still on the screen above. One of them produced a second conclusion out of the first, and that is the one to re-run."
-      q="Take the same nine steps and put √4 where √2 was. Every line survives until one of them stops being forced. Which?"
+      coachTip={tr("Every step you committed is still on the screen above. One of them produced a second conclusion out of the first, and that is the one to re-run.", "Ogni passaggio a cui ti sei impegnato è ancora sullo schermo qui sopra. Uno di loro ha prodotto una seconda conclusione dalla prima, ed è quello da rifare.")}
+      q={tr("Take the same nine steps and put √4 where √2 was. Every line survives until one of them stops being forced. Which?", "Prendi gli stessi nove passaggi e metti √4 dove c'era √2. Ogni riga sopravvive finché una non smette di essere obbligata. Quale?")}
       options={[
-        "a² = 4b² still makes a even, but it no longer makes b even, so the reduced fraction is never contradicted.",
-        "√4 is a whole number, so it cannot be written as a fraction in lowest terms and the proof never opens.",
-        "a² = 4b² is no longer an equation between integers, so squaring both sides stops being legal.",
+        tr("a² = 4b² still makes a even, but it no longer makes b even, so the reduced fraction is never contradicted.", "a² = 4b² rende ancora pari a, ma non rende più pari b, quindi la frazione ridotta non viene mai contraddetta."),
+        tr("√4 is a whole number, so it cannot be written as a fraction in lowest terms and the proof never opens.", "√4 è un numero intero, quindi non si può scrivere come frazione ai minimi termini e la dimostrazione non si apre mai."),
+        tr("a² = 4b² is no longer an equation between integers, so squaring both sides stops being legal.", "a² = 4b² non è più un'equazione tra interi, quindi elevare al quadrato entrambi i lati smette di essere lecito."),
       ]}
       wrongNotes={[
         null,
-        "2 is 2/1, a fraction in lowest terms. The proof opens perfectly well on √4, and what gives way is further down.",
-        "It is still an equation between integers: a and b are whole numbers and squaring them is still legal. Every line stays legal, and one of them stops being forced.",
+        tr("2 is 2/1, a fraction in lowest terms. The proof opens perfectly well on √4, and what gives way is further down.", "2 è 2/1, una frazione ai minimi termini. La dimostrazione si apre benissimo su √4, e quello che cede sta più in basso."),
+        tr("It is still an equation between integers: a and b are whole numbers and squaring them is still legal. Every line stays legal, and one of them stops being forced.", "È ancora un'equazione tra interi: a e b sono numeri interi ed elevarli al quadrato è ancora lecito. Ogni riga resta lecita, e una smette di essere obbligata."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.gold} steps={[
-          <>With 2: <strong>a² = 2b²</strong> makes a even, so a = 2k and <strong>4k² = 2b²</strong>,
+          <>{tr(<>With 2: <strong>a² = 2b²</strong> makes a even, so a = 2k and <strong>4k² = 2b²</strong>,
             which is <strong>b² = 2k²</strong>. Dividing by the 2 left one behind on the other side,
-            and that is what makes b even too.</>,
-          <>With 4: <strong>a² = 4b²</strong> makes a even, so a = 2k and <strong>4k² = 4b²</strong>,
-            which is <strong>k² = b²</strong>. Nothing is left over, and b is free to be odd.</>,
-          <>So the contradiction never arrives, which is exactly right: <strong>√4 = 2/1</strong> is
-            a reduced fraction and nothing should have ruled it out.</>,
+            and that is what makes b even too.</>, <>Con 2: <strong>a² = 2b²</strong> rende pari a, quindi a = 2k e <strong>4k² = 2b²</strong>, cioè <strong>b² = 2k²</strong>. Dividere per il 2 ne ha lasciato uno dall'altra parte, ed è questo che rende pari anche b.</>)}</>,
+          <>{tr(<>With 4: <strong>a² = 4b²</strong> makes a even, so a = 2k and <strong>4k² = 4b²</strong>,
+            which is <strong>k² = b²</strong>. Nothing is left over, and b is free to be odd.</>, <>Con 4: <strong>a² = 4b²</strong> rende pari a, quindi a = 2k e <strong>4k² = 4b²</strong>, cioè <strong>k² = b²</strong>. Non avanza niente, e b è libero di essere dispari.</>)}</>,
+          <>{tr(<>So the contradiction never arrives, which is exactly right: <strong>√4 = 2/1</strong> is
+            a reduced fraction and nothing should have ruled it out.</>, <>Quindi la contraddizione non arriva mai, ed è esattamente giusto così: <strong>√4 = 2/1</strong> è una frazione ridotta e niente avrebbe dovuto escluderla.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.gold} label="What the proof was really about">
+        <ExNote dark={dark} accent={pal.gold} label={tr("What the proof was really about", "Di che cosa parlava davvero la dimostrazione")}>{tr(<>
           Not square roots. The prime <strong>2</strong>. The same nine lines close on √3 and on
           √5 and say nothing whatever about √4 or √9.
-        </ExNote>
+        </>, <>Non di radici quadrate. Del primo <strong>2</strong>. Le stesse nove righe si chiudono su √3 e su √5 e non dicono assolutamente niente su √4 o √9.</>)}</ExNote>
       </>}
-      takeaway={<>A proof that works is worth re-running on a case where it must break, because the line that gives way is the line carrying the real hypothesis. Here it is the step that turns “a is even” into “b is even”, and it needs the multiplier to be prime.</>}
-      hint="Go to the turning point: a² = 2b² forces a even, you substitute a = 2k, and a factor of 2 lands back on the b side. Do that substitution again with a 4 in place of the 2 and see what is left on each side."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("√4 = 2/1 is a perfectly reduced fraction, so the proof is right to fail here. The question is which single line lets it.")}}}
+      takeaway={<>{tr(<>A proof that works is worth re-running on a case where it must break, because the line that gives way is the line carrying the real hypothesis. Here it is the step that turns “a is even” into “b is even”, and it needs the multiplier to be prime.</>, <>Una dimostrazione che funziona vale la pena rifarla su un caso in cui deve rompersi, perché la riga che cede è la riga che porta la vera ipotesi. Qui è il passaggio che trasforma "a è pari" in "b è pari", e ha bisogno che il moltiplicatore sia primo.</>)}</>}
+      hint={tr("Go to the turning point: a² = 2b² forces a even, you substitute a = 2k, and a factor of 2 lands back on the b side. Do that substitution again with a 4 in place of the 2 and see what is left on each side.", "Vai al punto di svolta: a² = 2b² obbliga a pari, sostituisci a = 2k, e un fattore 2 torna dalla parte di b. Rifai quella sostituzione con un 4 al posto del 2 e guarda che cosa resta da ciascun lato.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("√4 = 2/1 is a perfectly reduced fraction, so the proof is right to fail here. The question is which single line lets it.", "√4 = 2/1 è una frazione perfettamente ridotta, quindi la dimostrazione ha ragione a fallire qui. La domanda è quale singola riga glielo permette."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(68,51,204,0.1)":"rgba(68,51,204,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         Proof by contradiction: assume ¬Q, derive an impossibility (↯), conclude Q. Reach for it
         when the claim says <strong style={{color:pal.purT}}>no such thing exists</strong>, because
         negating it is what puts the object in your hands in the first place.{" "}
-        <span style={{fontWeight:700}}>The assumption is never a belief, it is bait.</span>
+        <span style={{fontWeight:700}}>The assumption is never a belief, it is bait.</span></>, <>Dimostrazione per assurdo: assumi ¬Q, ricava un'impossibilità (↯), concludi Q. Usala quando l'affermazione dice che <strong style={{color:pal.purT}}>una cosa così non esiste</strong>, perché negarla è ciò che ti mette l'oggetto in mano fin dall'inizio. <span style={{fontWeight:700}}>L'ipotesi non è mai una convinzione, è un'esca.</span></>)}
       </div>
-      <Badge dark={dark} label="contradiction · reductio ad absurdum · ¬Q · ↯ · irrational numbers"/>
+      <Badge dark={dark} label={tr("contradiction · reductio ad absurdum · ¬Q · ↯ · irrational numbers", "assurdo · reductio ad absurdum · ¬Q · ↯ · numeri irrazionali")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Two steps, infinite conclusions →"/>
+      <Next dark={dark} onClick={next} label={tr("Two steps, infinite conclusions →", "Due passi, conclusioni infinite →")}/>
     </motion.div>}
   </>
 }
@@ -4402,6 +4487,21 @@ const NEST_CASES = [
   { claim:"|n| ≥ 0 for every n", nests:false,
     why:"One argument per sign, not one per step. Nothing nests." },
 ]
+// The same, in Italian.
+const NEST_CASES_IT = [
+  { claim:"1 + 2 + … + n", nests:true,
+    why:markItalian("Il caso (k+1) è il caso k con un termine attaccato in fondo.") },
+  { claim:markItalian("√2 è irrazionale"), nests:false,
+    why:markItalian("Non c'è nessuna n lì dentro. Niente da cui fare un passo, niente verso cui farlo.") },
+  { claim:markItalian("una successione definita per ricorrenza"), nests:true,
+    why:markItalian("Ogni termine è costruito con quello prima, che è il passo, consegnato in mano.") },
+  { claim:markItalian("non esiste un primo più grande di tutti"), nests:false,
+    why:markItalian("Qui niente cresce di uno. L'affermazione li riguarda tutti insieme.") },
+  { claim:markItalian("n oggetti, ciascuno costruito con n−1"), nests:true,
+    why:markItalian("Il caso n−1 sta dentro il caso n, per costruzione.") },
+  { claim:markItalian("|n| ≥ 0 per ogni n"), nests:false,
+    why:markItalian("Un argomento per segno, non uno per passo. Niente si annida.") },
+]
 function NestSort({ dark }){
   const pal = P(dark)
   const [said, setSaid] = useState({})
@@ -4410,14 +4510,14 @@ function NestSort({ dark }){
     <div style={{ display:"flex", alignItems:"baseline", gap:"0.6rem", flexWrap:"wrap",
       marginBottom:"0.5rem" }}>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.03rem", fontWeight:800,
-        letterSpacing:"0.06em", textTransform:"uppercase", color:pal.purT }}>
+        letterSpacing:"0.06em", textTransform:"uppercase", color:pal.purT }}>{tr(<>
         Your call, one at a time
-      </div>
+      </>, <>La tua risposta, una alla volta</>)}</div>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", fontWeight:700,
-        color:pal.ink2 }}>{done} of {NEST_CASES.length}</div>
+        color:pal.ink2 }}>{done} of {tr(NEST_CASES, NEST_CASES_IT).length}</div>
     </div>
     <div style={{ display:"flex", flexDirection:"column", gap:"0.45rem" }}>
-      {NEST_CASES.map((c, i) => {
+      {tr(NEST_CASES, NEST_CASES_IT).map((c, i) => {
         const gave = said[i]
         const right = gave !== undefined && gave === c.nests
         const col = gave === undefined ? pal.bdr : right ? pal.teal : pal.red
@@ -4437,7 +4537,7 @@ function NestSort({ dark }){
                     fontWeight:800, color:pal.ink,
                     border:`1.5px solid ${v ? pal.teal : pal.red}`,
                     background: dark ? `${v ? pal.teal : pal.red}14` : `${v ? pal.teal : pal.red}09` }}>
-                  {v ? "it nests" : "it does not"}
+                  {v ? tr("it nests", "si annida") : tr("it does not", "non si annida")}
                 </motion.button>
               ))}
             </div>
@@ -4450,7 +4550,7 @@ function NestSort({ dark }){
                     print "yes, it nests" in the red of a miss. The verdict
                     says which way it went; the opening word says whether
                     the reader got there. */}
-                {right ? "yes" : "not quite"}, it {c.nests ? "nests" : "does not nest"}
+                {right ? tr("yes", "sì") : tr("not quite", "non proprio")}{tr(", it ", ", ")}{c.nests ? tr("nests", "si annida") : tr("does not nest", "non si annida")}
               </div>
               <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.18rem", color:pal.ink,
                 lineHeight:1.6 }}>{c.why}</div>
@@ -4491,49 +4591,49 @@ function PR_S5({next,dark}){
   function gaussSum(k){return k*(k+1)/2}
 
   const gaussSteps=[
-    {label:"Base case",phase:"Setup",
-     prompt:"Check the base case yourself: does the formula hold at n = 1?",
-     options:["Yes, left side = 1, right side = 1(1+1)/2 = 1. They match.",
-              "No, the two sides give different values at n=1.",
-              "The formula only starts making sense at n=2."],
+    {label:tr("Base case", "Caso base"),phase:"Setup",
+     prompt:tr("Check the base case yourself: does the formula hold at n = 1?", "Verifica tu il caso base: la formula vale per n = 1?"),
+     options:[tr("Yes, left side = 1, right side = 1(1+1)/2 = 1. They match.", "Sì, lato sinistro = 1, lato destro = 1(1+1)/2 = 1. Coincidono."),
+              tr("No, the two sides give different values at n=1.", "No, i due lati danno valori diversi per n=1."),
+              tr("The formula only starts making sense at n=2.", "La formula comincia ad avere senso solo da n=2.")],
      correct:0,
      wrongNotes:[
       null,
-      "Work both sides out: the left is just 1, and 1(1+1)/2 is 2/2, which is 1 as well.",
-      "The formula is stated from n = 1, and it holds there. A base case that gets skipped is exactly how a false formula slips through.",
+      tr("Work both sides out: the left is just 1, and 1(1+1)/2 is 2/2, which is 1 as well.", "Calcola entrambi i lati: il sinistro è solo 1, e 1(1+1)/2 fa 2/2, che è anche lui 1."),
+      tr("The formula is stated from n = 1, and it holds there. A base case that gets skipped is exactly how a false formula slips through.", "La formula è enunciata da n = 1, e lì vale. Un caso base saltato è esattamente il modo in cui passa una formula falsa."),
      ],
-     text:"n = 1: the left side is just 1. The right side is 1(1+1)/2 = 1. ✓"},
-    {label:"Assume (IH)",phase:"Setup",
-     prompt:"State the inductive hypothesis precisely: what do you actually get to assume for n = k?",
-     options:["The formula holds for every n simultaneously.",
-              "1 + 2 + ... + k = k(k+1)/2, for an arbitrary k.",
-              "k itself must be even."],
+     text:tr("n = 1: the left side is just 1. The right side is 1(1+1)/2 = 1. ✓", "n = 1: il lato sinistro è solo 1. Il lato destro è 1(1+1)/2 = 1. ✓")},
+    {label:tr("Assume (IH)", "Assumi (IpI)"),phase:"Setup",
+     prompt:tr("State the inductive hypothesis precisely: what do you actually get to assume for n = k?", "Enuncia con precisione l'ipotesi induttiva: che cosa puoi davvero assumere per n = k?"),
+     options:[tr("The formula holds for every n simultaneously.", "La formula vale per ogni n contemporaneamente."),
+              tr("1 + 2 + ... + k = k(k+1)/2, for an arbitrary k.", "1 + 2 + ... + k = k(k+1)/2, per un k arbitrario."),
+              tr("k itself must be even.", "k stesso deve essere pari.")],
      correct:1,
      wrongNotes:[
-      "That is the thing being proved, so assuming it proves nothing at all. The hypothesis is about ONE arbitrary k.",
+      tr("That is the thing being proved, so assuming it proves nothing at all. The hypothesis is about ONE arbitrary k.", "Quella è la cosa da dimostrare, quindi assumerla non dimostra niente. L'ipotesi riguarda UN k arbitrario."),
       null,
-      "Nothing in the claim mentions parity. The hypothesis is the formula at k, and k is any positive integer.",
+      tr("Nothing in the claim mentions parity. The hypothesis is the formula at k, and k is any positive integer.", "Niente nell'affermazione parla di parità. L'ipotesi è la formula in k, e k è un intero positivo qualsiasi."),
      ],
-     text:<>Suppose the formula holds for n = k: <strong>1 + 2 + ... + k = k(k+1)/2.</strong>{" "}
-       This is the inductive hypothesis. We do not prove it, we assume it for a k we never pin down, and that is the point: what gets proved is that ANY k hands the claim on to k+1.</>},
-    {label:"Prove n = k+1",phase:"Argument",
-     prompt:"Using the IH, what’s the first move to reach the k+1 case?",
-     options:["Add the new term (k+1) to both sides of the k-case sum.",
-              "Multiply both sides of the IH by (k+1).",
-              "Replace k with k+1 everywhere and assume the equation still holds."],
+     text:<>{tr(<>Suppose the formula holds for n = k: <strong>1 + 2 + ... + k = k(k+1)/2.</strong>{" "}
+       This is the inductive hypothesis. We do not prove it, we assume it for a k we never pin down, and that is the point: what gets proved is that ANY k hands the claim on to k+1.</>, <>Supponi che la formula valga per n = k: <strong>1 + 2 + ... + k = k(k+1)/2.</strong> Questa è l'ipotesi induttiva. Non la dimostriamo, la assumiamo per un k che non fissiamo mai, ed è proprio questo il punto: quello che si dimostra è che QUALUNQUE k passa l'affermazione a k+1.</>)}</>},
+    {label:tr("Prove n = k+1", "Dimostra n = k+1"),phase:"Argument",
+     prompt:tr("Using the IH, what’s the first move to reach the k+1 case?", "Usando l'IpI, qual è la prima mossa per arrivare al caso k+1?"),
+     options:[tr("Add the new term (k+1) to both sides of the k-case sum.", "Aggiungi il nuovo termine (k+1) a entrambi i lati della somma del caso k."),
+              tr("Multiply both sides of the IH by (k+1).", "Moltiplica entrambi i lati dell'IpI per (k+1)."),
+              tr("Replace k with k+1 everywhere and assume the equation still holds.", "Sostituisci k con k+1 ovunque e assumi che l'equazione valga ancora.")],
      correct:0,
      wrongNotes:[
       null,
-      "Multiplying changes what the sum IS. Going from k to k+1 means one more term is added on the end, not that everything gets scaled.",
-      "That assumes the k+1 case, which is the very thing the step has to derive. The argument would be proving itself.",
+      tr("Multiplying changes what the sum IS. Going from k to k+1 means one more term is added on the end, not that everything gets scaled.", "Moltiplicare cambia che cosa È la somma. Passare da k a k+1 vuol dire aggiungere un termine in fondo, non riscalare tutto."),
+      tr("That assumes the k+1 case, which is the very thing the step has to derive. The argument would be proving itself.", "Quello assume il caso k+1, che è proprio ciò che il passo deve ricavare. L'argomento dimostrerebbe se stesso."),
      ],
-     text:<>Goal: show that <strong>1 + 2 + ... + k + (k+1) = (k+1)(k+2)/2</strong>.
-       <div style={{display:"flex",flexDirection:"column",gap:"0.05rem",marginTop:"0.5rem"}}>
+     text:<>{tr(<>Goal: show that <strong>1 + 2 + ... + k + (k+1) = (k+1)(k+2)/2</strong>.
+       </>, <>Obiettivo: mostrare che <strong>1 + 2 + ... + k + (k+1) = (k+1)(k+2)/2</strong>.</>)}<div style={{display:"flex",flexDirection:"column",gap:"0.05rem",marginTop:"0.5rem"}}>
          {[
-           {expr:"[1+2+...+k] + (k+1)",note:"split off the new term"},
-           {expr:"= k(k+1)/2 + (k+1)",note:"substitute using the inductive hypothesis, the one place IH is used"},
-           {expr:"= (k(k+1) + 2(k+1)) / 2",note:"common denominator, so the two pieces combine"},
-           {expr:"= (k+1)(k+2) / 2  ✓",note:"factor (k+1) out, exactly the target formula"},
+           {expr:"[1+2+...+k] + (k+1)",note:tr("split off the new term", "separa il nuovo termine")},
+           {expr:"= k(k+1)/2 + (k+1)",note:tr("substitute using the inductive hypothesis, the one place IH is used", "sostituisci usando l'ipotesi induttiva, l'unico punto in cui si usa l'IpI")},
+           {expr:"= (k(k+1) + 2(k+1)) / 2",note:tr("common denominator, so the two pieces combine", "denominatore comune, così i due pezzi si combinano")},
+           {expr:"= (k+1)(k+2) / 2  ✓",note:tr("factor (k+1) out, exactly the target formula", "raccogli (k+1), esattamente la formula obiettivo")},
          ].map((s,i)=>(
            <div key={i} style={{padding:"0.28rem 0",borderTop:i>0?`1px dashed ${pal.blue}25`:"none"}}>
              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:pal.ink}}>{s.expr}</div>
@@ -4541,21 +4641,21 @@ function PR_S5({next,dark}){
            </div>
          ))}
        </div></>},
-    {label:"Conclude",phase:"Conclusion",
-     prompt:"The base case holds, and k true forces k+1 true. What can you now conclude?",
-     options:["It holds for all positive integers n, by induction.",
-              "It holds only up to whatever n we’ve explicitly checked.",
-              "We would still need to verify several more values to be sure."],
+    {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+     prompt:tr("The base case holds, and k true forces k+1 true. What can you now conclude?", "Il caso base vale, e k vero obbliga k+1 vero. Che cosa puoi concludere ora?"),
+     options:[tr("It holds for all positive integers n, by induction.", "Vale per tutti gli interi positivi n, per induzione."),
+              tr("It holds only up to whatever n we’ve explicitly checked.", "Vale solo fino al n che abbiamo controllato esplicitamente."),
+              tr("We would still need to verify several more values to be sure.", "Dovremmo verificare ancora diversi valori per esserne sicuri.")],
      correct:0,
      wrongNotes:[
       null,
-      "The checking stopped at 1, and the step carries it from each n to the next for ever. That chain is what induction is for.",
-      "Every further value is already reached: 1 is proved, and the step takes 1 to 2, 2 to 3, and on with no end.",
+      tr("The checking stopped at 1, and the step carries it from each n to the next for ever. That chain is what induction is for.", "Il controllo si è fermato a 1, e il passo lo porta da ogni n al successivo per sempre. A questo serve l'induzione: a quella catena."),
+      tr("Every further value is already reached: 1 is proved, and the step takes 1 to 2, 2 to 3, and on with no end.", "Ogni valore successivo è già raggiunto: 1 è dimostrato, e il passo porta 1 a 2, 2 a 3, e così via senza fine."),
      ],
      // What makes induction startling is that a machine was built and one
      // case was checked, so that is what the closing line says, rather than
      // restating the two parts in the order the definition lists them.
-     text:"n = 1 is standing, and the inductive step is a machine that turns any standing case into the next one. Push the 1 into it and it never stops. It holds for every positive integer n, and you verified exactly one of them."},
+     text:tr("n = 1 is standing, and the inductive step is a machine that turns any standing case into the next one. Push the 1 into it and it never stops. It holds for every positive integer n, and you verified exactly one of them.", "n = 1 è in piedi, e il passo induttivo è una macchina che trasforma ogni caso in piedi nel successivo. Mettici dentro l'1 e non si ferma mai. Vale per ogni intero positivo n, e ne hai verificato esattamente uno.")},
   ]
 
 
@@ -4567,22 +4667,22 @@ function PR_S5({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Two small steps, and infinitely many cases go down at once."},
+       text:tr("Two small steps, and infinitely many cases go down at once.", "Due piccoli passi, e infiniti casi cadono insieme.")},
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"It feels illegal until you count. n = 1000 is the base case plus the step, 999 times. No case is ever reached by an infinite argument."},
+       text:tr("It feels illegal until you count. n = 1000 is the base case plus the step, 999 times. No case is ever reached by an infinite argument.", "Sembra illegale finché non conti. n = 1000 è il caso base più il passo, 999 volte. Nessun caso viene mai raggiunto con un argomento infinito.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           Mathematical induction
-        </div>
+        </>, <>Induzione matematica</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>{tr(<>
         Two steps. Infinite conclusions.<br/>
-        <span style={{color:pal.blueT}}>The domino argument.</span>
+        <span style={{color:pal.blueT}}>The domino argument.</span></>, <>Due passi. Conclusioni infinite.<br/><span style={{color:pal.blueT}}>L'argomento delle tessere del domino.</span></>)}
       </div>
       {/* Lead line, then the one sentence that connects the picture to the
           mathematics. The two steps themselves are cards below, so they are
@@ -4595,24 +4695,24 @@ function PR_S5({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Contradiction settled a claim about one object, √2. Here is the tool for a claim about
         infinitely many of them at once.
-      </div>
+      </>, <>L'assurdo ha deciso un'affermazione su un oggetto solo, √2. Ecco lo strumento per un'affermazione su infiniti oggetti insieme.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>{tr(<>
         An infinite row of dominoes falls if you can show two things: the first one falls,
         and any fallen domino knocks over the next.
-      </div>
+      </>, <>Una fila infinita di tessere del domino cade se sai mostrare due cose: che la prima cade, e che ogni tessera caduta butta giù la successiva.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
         lineHeight:1.7,marginBottom:"1.1rem"}}>
         {/* "TWO STEPS" WAS ON SCREEN FOUR TIMES BEFORE THE DOMINOES MOVED:
             in the subhead, in "the domino argument", here, and again as the
             heading of the card below. The one job this line has that none of
             the others do is carrying the argument from falling dominoes over
-            to statements about integers, so that is all it says now. */}
+            to statements about integers, so that is all it says now. */}{tr(<>
         Induction is that argument, moved off the dominoes and onto statements about integers.
-      </div>
+      </>, <>L'induzione è quell'argomento, spostato dalle tessere del domino agli enunciati sugli interi.</>)}</div>
     </motion.div>
 
     {/* Step 0: the two steps */}
@@ -4621,9 +4721,9 @@ function PR_S5({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         The two steps of induction
-      </div>
+      </>, <>I due passi dell'induzione</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {/* flex:"1 1 180px" with minWidth:0, not minWidth:180: a flex item
@@ -4632,12 +4732,12 @@ function PR_S5({next,dark}){
             side at 360. */}
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[
-            {n:"Step 1",label:"Base case",col:pal.teal,
-             what:"Prove the statement for the smallest n the claim actually covers, which is often n = 1 but not always.",
-             domino:"Push the first domino."},
-            {n:"Step 2",label:"Inductive step",col:pal.blue,
-             what:"Assume the statement is true for some arbitrary n = k. Then prove it is true for n = k+1.",
-             domino:"Show each domino knocks over the next."},
+            {n:tr("Step 1", "Passo 1"),label:tr("Base case", "Caso base"),col:pal.teal,
+             what:tr("Prove the statement for the smallest n the claim actually covers, which is often n = 1 but not always.", "Dimostra l'enunciato per il più piccolo n che l'affermazione copre davvero, che spesso è n = 1 ma non sempre."),
+             domino:tr("Push the first domino.", "Spingi la prima tessera.")},
+            {n:tr("Step 2", "Passo 2"),label:tr("Inductive step", "Passo induttivo"),col:pal.blue,
+             what:tr("Assume the statement is true for some arbitrary n = k. Then prove it is true for n = k+1.", "Assumi che l'enunciato sia vero per un certo n = k arbitrario. Poi dimostra che è vero per n = k+1."),
+             domino:tr("Show each domino knocks over the next.", "Mostra che ogni tessera butta giù la successiva.")},
           ].map(({n:num,label,col,what,domino})=>(
             <div key={num} style={{flex:"1 1 180px",minWidth:0,borderRadius:12,overflow:"hidden",
               border:`2px solid ${col}45`}}>
@@ -4664,27 +4764,27 @@ function PR_S5({next,dark}){
             and not in the sentence. */}
         <div style={{textAlign:"center",marginBottom:"0.1rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.5}}>
+            color:pal.ink,lineHeight:1.5}}>{tr(<>
             Skip one gate on purpose. How far does the chain get?
-          </div>
+          </>, <>Salta apposta un cancello. Fin dove arriva la catena?</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.55rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.goldT,
             background:dark?`${pal.gold}22`:`${pal.gold}12`,border:`1.5px solid ${pal.gold}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{scale:[1,1.2,1]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>⚡</motion.span>
+              style={{display:"inline-block"}}>⚡</motion.span>{tr(<>
             Try to break it
-          </div>
+          </>, <>Prova a romperlo</>)}</div>
         </div>
         <DominoRow dark={dark} pal={pal} onProven={()=>setDominoDone(true)} onInteract={()=>setDominoTried(true)}/>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,
           padding:"0.7rem 0.9rem",borderRadius:9,
-          background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>
+          background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`3px solid ${pal.gold}`}}>{tr(<>
           The <strong style={{color:pal.goldT}}>inductive hypothesis</strong> looks like cheating
           and is not. You assume it for <em>one</em> k, then show that forces k+1. The base case
           starts the cascade.
-        </div>
+        </>, <>L'<strong style={{color:pal.goldT}}>ipotesi induttiva</strong> sembra un imbroglio e non lo è. La assumi per <em>un</em> k, poi mostri che questo obbliga k+1. Il caso base fa partire la cascata.</>)}</div>
 
         {step===0&&(dominoTried
           ?<motion.button initial={{opacity:0}} animate={{opacity:1}}
@@ -4693,12 +4793,12 @@ function PR_S5({next,dark}){
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
               fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`}}>
-            {dominoDone?"Prove the Gauss formula together →":"Continue anyway →"}
+            {dominoDone?tr("Prove the Gauss formula together →", "Dimostriamo insieme la formula di Gauss →"):tr("Continue anyway →", "Continua comunque →")}
           </motion.button>
           :<div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:pal.ink2,padding:"0.4rem"}}>
+            color:pal.ink2,padding:"0.4rem"}}>{tr(<>
             Push the chain with any combination of gates, whenever you’re ready.
-          </div>)}
+          </>, <>Spingi la catena con qualunque combinazione di cancelli, quando sei pronto.</>)}</div>)}
       </div>
     </div>
 
@@ -4709,9 +4809,9 @@ function PR_S5({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.teal}10`:`${pal.teal}07`,
         borderBottom:`1.5px solid ${pal.teal}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>{tr(<>
         The Gauss sum
-      </div>
+      </>, <>La somma di Gauss</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
         {/* The claim is the hero, with the live n inside it and a spring pop
@@ -4720,9 +4820,9 @@ function PR_S5({next,dark}){
             while the stage direction sits at body size below it. */}
         <div style={{textAlign:"center",marginBottom:"0.15rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>{tr(<>
             Claim
-          </div>
+          </>, <>Affermazione</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
             color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em"}}>
             1 + 2 + … + <motion.span key={n} initial={{scale:1.3}} animate={{scale:1}}
@@ -4738,19 +4838,22 @@ function PR_S5({next,dark}){
             n(n+1)/2
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Gauss allegedly did this in seconds as a schoolboy, not by adding, but by noticing
           a shortcut.
-        </div>
+        </>, <>Si dice che Gauss l'abbia fatto in pochi secondi da scolaro, non sommando, ma notando una scorciatoia.</>)}</div>
 
         {/* n selector */}
         <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",alignItems:"center",marginBottom:"0.2rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.tealT,
             background:dark?`${pal.teal}22`:`${pal.teal}12`,border:`1.5px solid ${pal.teal}`,
             borderRadius:20,padding:"0.35rem 0.85rem"}}>
             Pick an n
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.tealT,
+            background:dark?`${pal.teal}22`:`${pal.teal}12`,border:`1.5px solid ${pal.teal}`,
+            borderRadius:20,padding:"0.35rem 0.85rem"}}>Scegli un n</span></>)}
           {[3,4,5,6,7].map(k=>(
             <motion.button key={k} whileHover={{scale:1.06,y:-1}} whileTap={{scale:0.93}}
               onClick={()=>{setN(k);setShowMirror(false);setMirrorWrong(new Set())}}
@@ -4763,9 +4866,9 @@ function PR_S5({next,dark}){
           ))}
         </div>
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65}}>{tr(<>
           Here is the sequence 1 to {n}, one number per column:
-        </div>
+        </>, <>Ecco la successione da 1 a {n}, un numero per colonna:</>)}</div>
 
         {/* Column pairing: write the same numbers backwards directly
             underneath. Every column then adds to the same total, n+1. */}
@@ -4805,19 +4908,19 @@ function PR_S5({next,dark}){
           ?<div style={{borderRadius:12,padding:"0.85rem 1rem",
             border:`2px solid ${pal.blue}50`,background:dark?`${pal.blue}0e`:`${pal.blue}07`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.35rem"}}>
+              letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.35rem"}}>{tr(<>
               Before you look
-            </div>
+            </>, <>Prima di guardare</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.6,marginBottom:"0.65rem"}}>
+              color:pal.ink,lineHeight:1.6,marginBottom:"0.65rem"}}>{tr(<>
               Write the same row backwards underneath, so 1 lands under {n} and {n} lands under 1.
               What happens to the <span style={{color:pal.blueT}}>column totals</span>?
-            </div>
+            </>, <>Scrivi la stessa fila al contrario sotto, così 1 finisce sotto {n} e {n} finisce sotto 1. Che cosa succede ai <span style={{color:pal.blueT}}>totali delle colonne</span>?</>)}</div>
             <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
               {dealMirror.map(oi=>{
-                const opt=["They are all different: the columns have nothing in common.",
-                  "Every column gives the same total, n + 1.",
-                  "They climb by one as you move right, just as the top row does."][oi]
+                const opt=[tr("They are all different: the columns have nothing in common.", "Sono tutti diversi: le colonne non hanno niente in comune."),
+                  tr("Every column gives the same total, n + 1.", "Ogni colonna dà lo stesso totale, n + 1."),
+                  tr("They climb by one as you move right, just as the top row does.", "Salgono di uno andando verso destra, proprio come la fila sopra.")][oi]
                 const bad=mirrorWrong.has(oi)
                 return(
                   <motion.button key={oi} disabled={bad}
@@ -4844,9 +4947,9 @@ function PR_S5({next,dark}){
             </div>
             {mirrorWrong.size>0&&<motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
               style={{marginTop:"0.55rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                color:pal.ink2,lineHeight:1.65}}>
+                color:pal.ink2,lineHeight:1.65}}>{tr(<>
               Do two of them by hand first: the leftmost column is 1 and {n}, the rightmost is {n} and 1.
-            </motion.div>}
+            </>, <>Fanne prima due a mano: la colonna più a sinistra è 1 e {n}, quella più a destra è {n} e 1.</>)}</motion.div>}
           </div>
           :<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
             transition={{delay:n*0.06+0.45}}
@@ -4856,31 +4959,31 @@ function PR_S5({next,dark}){
                 Numbered, the reader can check each number against the grid
                 above before taking the next one. */}
             <StepChain dark={dark} col={pal.gold} bare steps={[
-              <>Exactly: every column adds to{" "}
+              <>{tr(<>Exactly: every column adds to{" "}
                 <strong style={{color:pal.goldT}}>n + 1 = {n+1}</strong>, and it has to, because
-                moving one column right adds 1 to the top row and takes 1 off the bottom row.</>,
-              <>There are <strong>{n}</strong> columns, so the two rows together add up to{" "}
-                <strong style={{color:pal.blueT}}>{n} × {n+1} = {n*(n+1)}</strong>.</>,
-              <>But you wrote the same list <em>twice</em>, once forward and once backward, so
-                that total is exactly double the sum you actually want.</>,
-              <>Divide by 2:{" "}
-                <strong style={{color:pal.tealT}}>{n}×{n+1}/2 = {gaussSum(n)}</strong>.</>,
+                moving one column right adds 1 to the top row and takes 1 off the bottom row.</>, <>Esatto: ogni colonna somma <strong style={{color:pal.goldT}}>n + 1 = {n+1}</strong>, e deve farlo, perché spostarsi di una colonna a destra aggiunge 1 alla fila sopra e toglie 1 alla fila sotto.</>)}</>,
+              <>{tr(<>There are <strong>{n}</strong> columns, so the two rows together add up to{" "}
+                <strong style={{color:pal.blueT}}>{n} × {n+1} = {n*(n+1)}</strong>.</>, <>Ci sono <strong>{n}</strong> colonne, quindi le due file insieme fanno <strong style={{color:pal.blueT}}>{n} × {n+1} = {n*(n+1)}</strong>.</>)}</>,
+              <>{tr(<>But you wrote the same list <em>twice</em>, once forward and once backward, so
+                that total is exactly double the sum you actually want.</>, <>Ma hai scritto la stessa lista <em>due volte</em>, una in avanti e una all'indietro, quindi quel totale è esattamente il doppio della somma che vuoi davvero.</>)}</>,
+              <>{tr(<>Divide by 2:{" "}
+                <strong style={{color:pal.tealT}}>{n}×{n+1}/2 = {gaussSum(n)}</strong>.</>, <>Dividi per 2: <strong style={{color:pal.tealT}}>{n}×{n+1}/2 = {gaussSum(n)}</strong>.</>)}</>,
             ]}/>
             <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-              color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>
+              color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>{tr(<>
               Try a different n above: the same shortcut always works.
-            </div>
+            </>, <>Prova un altro n qui sopra: la stessa scorciatoia funziona sempre.</>)}</div>
           </motion.div>}
 
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.65}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.65}}>{tr(<>
           It works for every n you try. Now prove it for ALL n, not just the ones you check:
-        </div>
+        </>, <>Funziona per ogni n che provi. Ora dimostralo per TUTTI gli n, non solo per quelli che controlli:</>)}</div>
 
         {/* The proof: the reader makes every move */}
         {/* The hand-over goes from the fold-it-in-half picture above to the
             thing that picture cannot do on its own. */}
         <DecisionProof dark={dark} pal={pal} steps={gaussSteps} accent={pal.teal}
-          flavour="build" topic="Gauss by induction"
+          flavour="build" topic={tr("Gauss by induction", "Gauss per induzione")}
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
           onAllDone={step===1&&<OpensNext onFire={()=>setStep(2)}/>}/>
       </div>
@@ -4894,25 +4997,25 @@ function PR_S5({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         The moment of insight, what the inductive step really does
-      </div>
+      </>, <>Il momento dell'intuizione, che cosa fa davvero il passo induttivo</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
           {/* This names the second of the two steps of induction. It must
               not say "step 2": the four-step wizard directly above has its
-              own step 2, the hypothesis, and step 3, the substitution. */}
+              own step 2, the hypothesis, and step 3, the substitution. */}{tr(<>
           Notice what happened when you proved the k+1 case. You <em>used</em> the inductive
           hypothesis inside the inductive step: you substituted k(k+1)/2 for the sum.
           This is not circular reasoning. It is more like a chain:
-        </div>
+        </>, <>Nota che cosa è successo quando hai dimostrato il caso k+1. Hai <em>usato</em> l'ipotesi induttiva dentro il passo induttivo: hai sostituito la somma con k(k+1)/2. Non è un ragionamento circolare. È più simile a una catena:</>)}</div>
         <div style={{padding:"0.75rem 0.9rem",borderRadius:9,
           background:dark?`${pal.teal}0e`:`${pal.teal}08`,borderLeft:`3px solid ${pal.teal}`,
           fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
           color:pal.ink,lineHeight:1.7}}>
-          {"Base case → k=1 is true"}
-          {"  ⟹ k=2 is true  ⟹ k=3 is true  ⟹  … ⟹  all k are true"}
+          {tr(<>{"Base case → k=1 is true"}
+          {"  ⟹ k=2 is true  ⟹ k=3 is true  ⟹  … ⟹  all k are true"}</>, <>Caso base → k=1 è vero ⟹ k=2 è vero ⟹ k=3 è vero ⟹ … ⟹ tutti i k sono veri</>)}
         </div>
         {/* The block ends on the chain strip, which is the one thing it adds.
             The hero, the two step cards and the widget above all state the
@@ -4931,54 +5034,54 @@ function PR_S5({next,dark}){
         every single n. The tip names what the question turns on, the worth
         of an unanchored chain, without naming which option carries it. */}
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-      topic="What the step is worth alone"
+      topic={tr("What the step is worth alone", "Quanto vale il passo da solo")}
       flavour="listen"
-      coachTip="Nothing here turns on whether the formula is true. It turns on what a chain of implications is worth with nothing holding its first link."
-      q="You prove the inductive step for every k ≥ 1 and never check a base case. Which of these would that argument carry just as happily?"
+      coachTip={tr("Nothing here turns on whether the formula is true. It turns on what a chain of implications is worth with nothing holding its first link.", "Qui niente dipende dal fatto che la formula sia vera. Dipende da quanto vale una catena di implicazioni senza niente che ne tenga il primo anello.")}
+      q={tr("You prove the inductive step for every k ≥ 1 and never check a base case. Which of these would that argument carry just as happily?", "Dimostri il passo induttivo per ogni k ≥ 1 e non controlli mai un caso base. Quale di queste quell'argomento porterebbe avanti altrettanto volentieri?")}
       options={[
-        "1 + 2 + … + n = n(n+1)/2 + 7, for every n ≥ 1.",
-        "Nothing at all: with no base case there is no k to assume.",
-        "The real formula, but only from n = 2 upward.",
+        tr("1 + 2 + … + n = n(n+1)/2 + 7, for every n ≥ 1.", "1 + 2 + … + n = n(n+1)/2 + 7, per ogni n ≥ 1."),
+        tr("Nothing at all: with no base case there is no k to assume.", "Niente di niente: senza un caso base non c'è nessun k da assumere."),
+        tr("The real formula, but only from n = 2 upward.", "La formula vera, ma solo da n = 2 in su."),
       ]}
       wrongNotes={[
         null,
-        "The step is a conditional: IF it holds at k THEN it holds at k+1. That can be proved entirely on its own, which is precisely what makes a missing base case dangerous.",
-        "Shifting where it starts exposes nothing, because the formula is true from n = 2 as well. What a missing base case lets through is a formula that is never true anywhere.",
+        tr("The step is a conditional: IF it holds at k THEN it holds at k+1. That can be proved entirely on its own, which is precisely what makes a missing base case dangerous.", "Il passo è un condizionale: SE vale in k ALLORA vale in k+1. Si può dimostrare del tutto per conto suo, ed è proprio questo che rende pericoloso un caso base mancante."),
+        tr("Shifting where it starts exposes nothing, because the formula is true from n = 2 as well. What a missing base case lets through is a formula that is never true anywhere.", "Spostare il punto di partenza non smaschera niente, perché la formula è vera anche da n = 2. Quello che un caso base mancante lascia passare è una formula che non è mai vera da nessuna parte."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.gold} steps={[
-          <>Assume the k case of the bent formula: <strong>1 + … + k = k(k+1)/2 + 7</strong>.</>,
-          <>Add k+1 to both sides: <strong>1 + … + (k+1) = k(k+1)/2 + (k+1) + 7</strong>, and
+          <>{tr(<>Assume the k case of the bent formula: <strong>1 + … + k = k(k+1)/2 + 7</strong>.</>, <>Assumi il caso k della formula storta: <strong>1 + … + k = k(k+1)/2 + 7</strong>.</>)}</>,
+          <>{tr(<>Add k+1 to both sides: <strong>1 + … + (k+1) = k(k+1)/2 + (k+1) + 7</strong>, and
             k(k+1)/2 + (k+1) = <strong>(k+1)(k+2)/2</strong>, so the right side is
-            (k+1)(k+2)/2 + 7.</>,
-          <>That is the k+1 case, word for word. The step is valid for every k ≥ 1, and the
-            statement is false for every n: at n = 1 it claims <strong>1 = 8</strong>.</>,
+            (k+1)(k+2)/2 + 7.</>, <>Aggiungi k+1 a entrambi i lati: <strong>1 + … + (k+1) = k(k+1)/2 + (k+1) + 7</strong>, e k(k+1)/2 + (k+1) = <strong>(k+1)(k+2)/2</strong>, quindi il lato destro è (k+1)(k+2)/2 + 7.</>)}</>,
+          <>{tr(<>That is the k+1 case, word for word. The step is valid for every k ≥ 1, and the
+            statement is false for every n: at n = 1 it claims <strong>1 = 8</strong>.</>, <>È il caso k+1, parola per parola. Il passo è valido per ogni k ≥ 1, e l'enunciato è falso per ogni n: per n = 1 sostiene che <strong>1 = 8</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.gold} label="Why nothing is salvaged by starting later">
+        <ExNote dark={dark} accent={pal.gold} label={tr("Why nothing is salvaged by starting later", "Perché partire più tardi non salva niente")}>{tr(<>
           The 7 never cancels, so no starting point rescues it. An inductive step is a promise
           about <strong>pairs</strong> of cases and never about any single one.
-        </ExNote>
+        </>, <>Il 7 non si semplifica mai, quindi nessun punto di partenza lo salva. Un passo induttivo è una promessa su <strong>coppie</strong> di casi e mai su un caso singolo.</>)}</ExNote>
       </>}
-      takeaway={<>Add any constant you like to a correct formula and its inductive step survives untouched, because the constant appears on both sides of the step and cancels. Only the base case can tell the two formulas apart, which is why it is not a formality.</>}
-      hint="The step only ever says ‘if k, then k+1’. Ask whether a statement that is false for every single n could still satisfy a promise of that shape."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Take the formula the slide just proved and add a constant to the right-hand side. Run the step on that and see whether anything objects.")}}}
+      takeaway={<>{tr(<>Add any constant you like to a correct formula and its inductive step survives untouched, because the constant appears on both sides of the step and cancels. Only the base case can tell the two formulas apart, which is why it is not a formality.</>, <>Aggiungi una costante qualsiasi a una formula corretta e il suo passo induttivo sopravvive intatto, perché la costante compare da entrambi i lati del passo e si semplifica. Solo il caso base sa distinguere le due formule, ed è per questo che non è una formalità.</>)}</>}
+      hint={tr("The step only ever says ‘if k, then k+1’. Ask whether a statement that is false for every single n could still satisfy a promise of that shape.", "Il passo dice solo 'se k, allora k+1'. Chiediti se un enunciato falso per ogni singolo n potrebbe comunque soddisfare una promessa di quella forma.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Take the formula the slide just proved and add a constant to the right-hand side. Run the step on that and see whether anything objects.", "Prendi la formula che la slide ha appena dimostrato e aggiungi una costante al lato destro. Fai il passo su quella e guarda se qualcosa protesta."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(68,51,204,0.1)":"rgba(68,51,204,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         Mathematical induction: <strong style={{color:pal.tealT}}>base case</strong> (the claim at
         wherever it starts) plus <strong style={{color:pal.blueT}}>inductive step</strong> (k true
         ⟹ k+1 true) gives the claim for every n. Reach for it when the k+1 case{" "}
         <strong style={{color:pal.tealT}}>contains</strong> the k case.{" "}
-        <span style={{fontWeight:700}}>Two finite steps, infinitely many conclusions.</span>
+        <span style={{fontWeight:700}}>Two finite steps, infinitely many conclusions.</span></>, <>Induzione matematica: <strong style={{color:pal.tealT}}>caso base</strong> (l'affermazione nel punto da cui parte) più <strong style={{color:pal.blueT}}>passo induttivo</strong> (k vero ⟹ k+1 vero) dà l'affermazione per ogni n. Usala quando il caso k+1 <strong style={{color:pal.tealT}}>contiene</strong> il caso k. <span style={{fontWeight:700}}>Due passi finiti, infinite conclusioni.</span></>)}
       </div>
-      <Badge dark={dark} label="induction · base case · inductive hypothesis · domino argument · ∀n"/>
+      <Badge dark={dark} label={tr("induction · base case · inductive hypothesis · domino argument · ∀n", "induzione · caso base · ipotesi induttiva · argomento del domino · ∀n")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="When to reach for it →"/>
+      <Next dark={dark} onClick={next} label={tr("When to reach for it →", "Quando usarla →")}/>
     </motion.div>}
   </>
 }
@@ -4989,12 +5092,12 @@ function PR_S5B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Induction is not the move for every claim. Here is how to spot the ones where it is the obvious one."},
+       text:tr("Induction is not the move for every claim. Here is how to spot the ones where it is the obvious one.", "L'induzione non è la mossa giusta per ogni affermazione. Ecco come riconoscere quelle per cui è la mossa ovvia.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.pur, dark),marginBottom:"0.3rem"}}>
+      letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.pur, dark),marginBottom:"0.3rem"}}>{tr(<>
       When to reach for it
-    </div>
+    </>, <>Quando usarla</>)}</div>
         {/* The criterion, not just the mechanism: the claim is indexed by n,
             and the (n+1) case physically contains the n case, which is what
             makes the hypothesis usable at all. Without it a reader can run an
@@ -5007,15 +5110,15 @@ function PR_S5B({next, dark}) {
           border:`2px solid ${pal.pur}50`}}>
           <div style={{padding:"0.7rem 1rem",background:dark?`${pal.pur}14`:`${pal.pur}09`,
             borderBottom:`1.5px solid ${pal.pur}30`,fontFamily:"'DM Mono',monospace",
-            fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.purT}}>
+            fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.purT}}>{tr(<>
             When induction is the natural move
-          </div>
+          </>, <>Quando l'induzione è la mossa naturale</>)}</div>
           <div style={{padding:"1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+              color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
               Reach for it when the case <span className="kaus-nowrap" style={{color:pal.purT}}>n + 1</span>{" "}
               literally contains the case <span style={{color:pal.purT}}>n</span>.
-            </div>
+            </>, <>Usala quando il caso <span className="kaus-nowrap" style={{color:pal.purT}}>n + 1</span> contiene letteralmente il caso <span style={{color:pal.purT}}>n</span>.</>)}</div>
             {/* THE SENTENCE DESCRIBED A PICTURE: "1+2+…+(k+1) is 1+2+…+k
                 with one term stuck on the end, so the case you assume sits
                 INSIDE the case you are proving". Nesting is a thing you can
@@ -5030,30 +5133,30 @@ function PR_S5B({next, dark}) {
               <span>+ (k+1)</span>
             </div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-              lineHeight:1.75,marginBottom:"0.8rem"}}>
+              lineHeight:1.75,marginBottom:"0.8rem"}}>{tr(<>
               The boxed part is the case you are allowed to assume, sitting inside the case you
               are proving, which is what gives the step something to push against. That is a
               harder test to pass than <i>the claim mentions n</i>: where nothing nests, there
               is nothing to substitute and nothing for induction to do.
-            </div>
+            </>, <>La parte nel riquadro è il caso che puoi assumere, che sta dentro il caso che stai dimostrando, ed è questo che dà al passo qualcosa contro cui spingere. È una prova più difficile da superare di <i>l'affermazione nomina n</i>: dove niente si annida, non c'è niente da sostituire e niente da fare per l'induzione.</>)}</div>
             <NestSort dark={dark}/>
 
             <div style={{marginTop:"0.85rem",padding:"0.8rem 1rem",borderRadius:12,
               background:dark?`${pal.teal}10`:`${pal.teal}08`,borderLeft:`4px solid ${pal.teal}`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.35rem"}}>
+                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.35rem"}}>{tr(<>
                 And the base case is not always 1
-              </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+              </>, <>E il caso base non è sempre 1</>)}</div>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
                 The base case is wherever the claim <b style={{color:pal.tealT}}>starts</b>. In a claim
                 that reads <i>for all n ≥ 5</i>, the first domino is n = 5. Checking n = 1 proves
                 nothing: the claim never mentioned it.
-              </div>
+              </>, <>Il caso base è dove l'affermazione <b style={{color:pal.tealT}}>comincia</b>. In un'affermazione che dice <i>per ogni n ≥ 5</i>, la prima tessera è n = 5. Controllare n = 1 non dimostra niente: l'affermazione non lo nominava nemmeno.</>)}</div>
               <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginTop:"0.6rem"}}>
                 {[
-                  {claim:"for all n ≥ 1",base:"check n = 1"},
-                  {claim:"for all n ≥ 5",base:"check n = 5"},
-                  {claim:"for all n ≥ 0",base:"check n = 0"},
+                  {claim:tr("for all n ≥ 1", "per ogni n ≥ 1"),base:"check n = 1"},
+                  {claim:tr("for all n ≥ 5", "per ogni n ≥ 5"),base:"check n = 5"},
+                  {claim:tr("for all n ≥ 0", "per ogni n ≥ 0"),base:"check n = 0"},
                 ].map(({claim,base},i)=>(
                   <span key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                     fontWeight:700,color:pal.ink,padding:"0.4rem 0.8rem",borderRadius:999,
@@ -5065,7 +5168,7 @@ function PR_S5B({next, dark}) {
             </div>
           </div>
         </div>
-    <Next dark={dark} onClick={next} label="Split it, then conquer each →"/>
+    <Next dark={dark} onClick={next} label={tr("Split it, then conquer each →", "Dividi, poi conquista ciascuno →")}/>
   </>
 }
 
@@ -5093,42 +5196,42 @@ function PR_S6({next,dark}){
   useEffect(()=>{return piPresence("exploring",9000)},[])
 
   const absValSteps=[
-    {label:"Case 1: n ≥ 0",phase:"Argument",
-     prompt:"Case 1 is n ≥ 0. By the definition of absolute value, |n| = n here. What does that immediately tell you about |n|?",
-     options:["|n| = n ≥ 0, by definition and by the case assumption itself.",
-              "|n| could still be negative, the definition doesn’t settle it.",
-              "|n| = −n in this case, same as the other one."],
+    {label:tr("Case 1: n ≥ 0", "Caso 1: n ≥ 0"),phase:"Argument",
+     prompt:tr("Case 1 is n ≥ 0. By the definition of absolute value, |n| = n here. What does that immediately tell you about |n|?", "Il caso 1 è n ≥ 0. Per definizione di valore assoluto, qui |n| = n. Che cosa ti dice subito su |n|?"),
+     options:[tr("|n| = n ≥ 0, by definition and by the case assumption itself.", "|n| = n ≥ 0, per definizione e per l'ipotesi del caso stesso."),
+              tr("|n| could still be negative, the definition doesn’t settle it.", "|n| potrebbe ancora essere negativo, la definizione non lo decide."),
+              tr("|n| = −n in this case, same as the other one.", "|n| = −n in questo caso, come nell'altro.")],
      correct:0,
      wrongNotes:[
       null,
-      "In this case |n| IS n, and the case itself says n ≥ 0. There is nowhere for a negative to come from.",
-      "That is the other case. For n ≥ 0 the definition hands back n untouched.",
+      tr("In this case |n| IS n, and the case itself says n ≥ 0. There is nowhere for a negative to come from.", "In questo caso |n| È n, e il caso stesso dice n ≥ 0. Non c'è nessun posto da cui possa venire un negativo."),
+      tr("That is the other case. For n ≥ 0 the definition hands back n untouched.", "Quello è l'altro caso. Per n ≥ 0 la definizione restituisce n intatto."),
      ],
-     text:"Case 1: n ≥ 0. Then |n| = n ≥ 0 by definition and assumption."},
-    {label:"Case 2: n < 0",phase:"Argument",
-     prompt:"Case 2 is n < 0, so |n| = −n by definition. If n is negative, what sign does −n have?",
-     options:["−n is positive, multiplying a negative number by −1 flips its sign.",
-              "−n is still negative, since it’s just n with a minus sign in front.",
-              "−n’s sign can’t be determined without a specific value of n."],
+     text:tr("Case 1: n ≥ 0. Then |n| = n ≥ 0 by definition and assumption.", "Caso 1: n ≥ 0. Allora |n| = n ≥ 0 per definizione e per ipotesi.")},
+    {label:tr("Case 2: n < 0", "Caso 2: n < 0"),phase:"Argument",
+     prompt:tr("Case 2 is n < 0, so |n| = −n by definition. If n is negative, what sign does −n have?", "Il caso 2 è n < 0, quindi |n| = −n per definizione. Se n è negativo, che segno ha −n?"),
+     options:[tr("−n is positive, multiplying a negative number by −1 flips its sign.", "−n è positivo, moltiplicare un numero negativo per −1 ne cambia il segno."),
+              tr("−n is still negative, since it’s just n with a minus sign in front.", "−n è ancora negativo, visto che è solo n con un meno davanti."),
+              tr("−n’s sign can’t be determined without a specific value of n.", "Il segno di −n non si può determinare senza un valore specifico di n.")],
      correct:0,
      wrongNotes:[
       null,
-      "n is already negative here, so the minus turns it up rather than down. Try n = −3: −n is 3.",
-      "It can be determined: n < 0 is given, and multiplying anything negative by −1 makes it positive.",
+      tr("n is already negative here, so the minus turns it up rather than down. Try n = −3: −n is 3.", "Qui n è già negativo, quindi il meno lo fa salire invece che scendere. Prova n = −3: −n vale 3."),
+      tr("It can be determined: n < 0 is given, and multiplying anything negative by −1 makes it positive.", "Si può determinare: n < 0 è dato, e moltiplicare qualunque cosa negativa per −1 la rende positiva."),
      ],
-     text:"Case 2: n < 0. Then |n| = −n. Since n < 0, multiplying by −1 gives −n > 0. So |n| > 0 ≥ 0."},
-    {label:"Conclude",phase:"Conclusion",
-     prompt:"Every real number is either n ≥ 0 or n < 0, no third option. Both cases just gave |n| ≥ 0. What can you conclude?",
-     options:["|n| ≥ 0 for all real n, the cases are exhaustive, so there’s nowhere left to hide.",
-              "|n| ≥ 0 only for the case n ≥ 0, the other case needs separate handling later.",
-              "Nothing yet, a few more specific values should be checked first."],
+     text:tr("Case 2: n < 0. Then |n| = −n. Since n < 0, multiplying by −1 gives −n > 0. So |n| > 0 ≥ 0.", "Caso 2: n < 0. Allora |n| = −n. Siccome n < 0, moltiplicare per −1 dà −n > 0. Quindi |n| > 0 ≥ 0.")},
+    {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+     prompt:tr("Every real number is either n ≥ 0 or n < 0, no third option. Both cases just gave |n| ≥ 0. What can you conclude?", "Ogni numero reale è o n ≥ 0 o n < 0, nessuna terza possibilità. Entrambi i casi hanno appena dato |n| ≥ 0. Che cosa puoi concludere?"),
+     options:[tr("|n| ≥ 0 for all real n, the cases are exhaustive, so there’s nowhere left to hide.", "|n| ≥ 0 per ogni n reale, i casi sono esaustivi, quindi non resta nessun posto dove nascondersi."),
+              tr("|n| ≥ 0 only for the case n ≥ 0, the other case needs separate handling later.", "|n| ≥ 0 solo per il caso n ≥ 0, l'altro caso va trattato separatamente più avanti."),
+              tr("Nothing yet, a few more specific values should be checked first.", "Niente ancora, prima andrebbero controllati alcuni valori specifici.")],
      correct:0,
      wrongNotes:[
       null,
-      "The other case was handled in the step before this one, and it landed on |n| ≥ 0 as well. Both branches are in.",
-      "The two cases cover every real number between them, so there is no value left anywhere to check.",
+      tr("The other case was handled in the step before this one, and it landed on |n| ≥ 0 as well. Both branches are in.", "L'altro caso è stato trattato nel passaggio prima di questo, ed è arrivato anche lui a |n| ≥ 0. Ci sono entrambi i rami."),
+      tr("The two cases cover every real number between them, so there is no value left anywhere to check.", "I due casi insieme coprono ogni numero reale, quindi non resta nessun valore da controllare da nessuna parte."),
      ],
-     text:"Every real number is either Case 1 or Case 2, and there is no third place to stand. Both gave |n| ≥ 0, so |n| ≥ 0 for all real n. ∎ And that is why an absolute value can never come out negative."},
+     text:tr("Every real number is either Case 1 or Case 2, and there is no third place to stand. Both gave |n| ≥ 0, so |n| ≥ 0 for all real n. ∎ And that is why an absolute value can never come out negative.", "Ogni numero reale è o caso 1 o caso 2, e non c'è un terzo posto in cui stare. Entrambi hanno dato |n| ≥ 0, quindi |n| ≥ 0 per ogni n reale. ∎ Ed è per questo che un valore assoluto non può mai venire negativo.")},
   ]
 
 
@@ -5140,24 +5243,24 @@ function PR_S6({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"idle",eyebrow:"Coach Pi",
-       text:"No single argument covers n≥0 and n<0 at once. So stop trying and split them."},
+       text:tr("No single argument covers n≥0 and n<0 at once. So stop trying and split them.", "Nessun argomento unico copre n≥0 e n<0 insieme. Quindi smetti di provarci e dividili.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           Proof by cases
-        </div>
+        </>, <>Dimostrazione per casi</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
         {/* "Split reality into cases and conquer each" is grand and vague,
             and divide-and-conquer is a borrowed phrase. The two things the
             slide then tests are that the cases leave no gap and that they do
-            not overlap, so the headline points at the first of them. */}
+            not overlap, so the headline points at the first of them. */}{tr(<>
         One argument will not cover it.<br/>
-        <span style={{color:pal.blueT}}>So cover it with several, and leave no gap.</span>
+        <span style={{color:pal.blueT}}>So cover it with several, and leave no gap.</span></>, <>Un argomento solo non basta.<br/><span style={{color:pal.blueT}}>Quindi coprilo con più argomenti, senza lasciare buchi.</span></>)}
       </div>
       {/* The two conditions the rest of the slide tests get a card each, so
           "exhaustive" and "mutually exclusive" arrive as two things to check
@@ -5170,23 +5273,23 @@ function PR_S6({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Induction needs cases that lean on each other, each one knocking over the next. When they refuse to line up like that, <b style={{color:pal.sandT,fontWeight:800}}>you stop stacking them and start sorting them</b>.
-      </div>
+      </>, <>L'induzione ha bisogno di casi che si appoggiano l'uno all'altro, ognuno che butta giù il successivo. Quando si rifiutano di mettersi in fila così, <b style={{color:pal.sandT,fontWeight:800}}>smetti di impilarli e cominci a smistarli</b>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.45rem"}}>{tr(<>
         Some claims are true for different reasons depending on the situation.
-      </div>
+      </>, <>Alcune affermazioni sono vere per ragioni diverse a seconda della situazione.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-        lineHeight:1.7,marginBottom:"0.9rem"}}>
+        lineHeight:1.7,marginBottom:"0.9rem"}}>{tr(<>
         A number is even or odd. A value is positive, negative or zero. When the argument
         itself changes with the case, you prove each case separately, and <strong style={{color:pal.blueT}}>together they
         cover everything</strong>.
-      </div>
+      </>, <>Un numero è pari o dispari. Un valore è positivo, negativo o zero. Quando l'argomento stesso cambia con il caso, dimostri ogni caso separatamente, e <strong style={{color:pal.blueT}}>insieme coprono tutto</strong>.</>)}</div>
       <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.6rem"}}>
         {[
-          {word:"Exhaustive",col:pal.blue,t:"The cases cover every possibility. Nothing falls outside them."},
-          {word:"Mutually exclusive",col:pal.pur,t:"The cases do not overlap. Nothing is counted in two of them."},
+          {word:tr("Exhaustive", "Esaustivi"),col:pal.blue,t:tr("The cases cover every possibility. Nothing falls outside them.", "I casi coprono ogni possibilità. Niente resta fuori.")},
+          {word:tr("Mutually exclusive", "Mutuamente esclusivi"),col:pal.pur,t:tr("The cases do not overlap. Nothing is counted in two of them.", "I casi non si sovrappongono. Niente viene contato in due di loro.")},
         ].map(({word,col,t})=>(
           <div key={word} style={{flex:1,minWidth:210,borderRadius:12,padding:"0.75rem 0.95rem",
             border:`2px solid ${col}45`,background:dark?`${col}10`:`${col}07`}}>
@@ -5198,9 +5301,9 @@ function PR_S6({next,dark}){
         ))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.7,marginBottom:"0.9rem"}}>
+        lineHeight:1.7,marginBottom:"0.9rem"}}>{tr(<>
         Miss either requirement and the proof has a gap.
-      </div>
+      </>, <>Manca uno dei due requisiti e la dimostrazione ha un buco.</>)}</div>
 
       {/* The concrete trigger, not the symptom: a case split in a DEFINITION
           forces a case split in every proof that uses it, and the absolute
@@ -5220,42 +5323,42 @@ function PR_S6({next,dark}){
         border:`2px solid ${pal.pur}55`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.pur}12`:`${pal.pur}08`,
           borderBottom:`1.5px solid ${pal.pur}30`,fontFamily:"'DM Mono',monospace",
-          fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.purT}}>
+          fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.purT}}>{tr(<>
           Why would this one need cases at all?
-        </div>
+        </>, <>Perché questa dovrebbe aver bisogno dei casi?</>)}</div>
         <div style={{padding:"1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.3rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.3rem"}}>{tr(<>
             |n| ≥ 0, for every integer n.
-          </div>
+          </>, <>|n| ≥ 0, per ogni intero n.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-            lineHeight:1.7,marginBottom:"0.7rem"}}>
+            lineHeight:1.7,marginBottom:"0.7rem"}}>{tr(<>
             True, and nobody doubts it. What stops one line of algebra from settling it?
-          </div>
+          </>, <>Vero, e nessuno ne dubita. Che cosa impedisce a una sola riga di algebra di deciderlo?</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
               {k:"pos",ok:false,col:pal.red,
-               t:"Nothing. |n| is defined to be positive, so there is nothing to prove.",
-               note:<>|n| is not defined as “positive”: it is defined by a fork, n when n ≥ 0 and
+               t:tr("Nothing. |n| is defined to be positive, so there is nothing to prove.", "Niente. |n| è definito come positivo, quindi non c'è niente da dimostrare."),
+               note:<>{tr(<>|n| is not defined as “positive”: it is defined by a fork, n when n ≥ 0 and
                  −n otherwise. And it is not positive either, since |0| = 0. Writing down what
-                 the symbol means is the whole first step, and the definition is in two pieces.</>},
+                 the symbol means is the whole first step, and the definition is in two pieces.</>, <>|n| non è definito come "positivo": è definito da un bivio, n quando n ≥ 0 e −n altrimenti. E non è nemmeno positivo, visto che |0| = 0. Scrivere che cosa vuol dire il simbolo è tutto il primo passo, e la definizione è in due pezzi.</>)}</>},
               {k:"fork",ok:true,col:pal.teal,
-               t:"Its definition is in two pieces: n when n ≥ 0, −n otherwise. No single expression covers both.",
-               note:<>Exactly. The fork is in the definition, so it spreads into any proof that
+               t:tr("Its definition is in two pieces: n when n ≥ 0, −n otherwise. No single expression covers both.", "La sua definizione è in due pezzi: n quando n ≥ 0, −n altrimenti. Nessuna espressione unica li copre entrambi."),
+               note:<>{tr(<>Exactly. The fork is in the definition, so it spreads into any proof that
                  touches it: you cannot write one expression for |n| and push it forward,
-                 because there is no one expression. Two pieces in, two cases out.</>},
+                 because there is no one expression. Two pieces in, two cases out.</>, <>Esatto. Il bivio sta nella definizione, quindi si propaga in ogni dimostrazione che la tocca: non puoi scrivere un'espressione per |n| e portarla avanti, perché un'espressione unica non c'è. Entrano due pezzi, escono due casi.</>)}</>},
               {k:"infinite",ok:false,col:pal.red,
-               t:"There are infinitely many integers, so you cannot check them one at a time.",
-               note:<>True of almost every claim in this chapter, and it is not what is special
+               t:tr("There are infinitely many integers, so you cannot check them one at a time.", "Gli interi sono infiniti, quindi non puoi controllarli uno alla volta."),
+               note:<>{tr(<>True of almost every claim in this chapter, and it is not what is special
                  here: a direct proof never checks cases one at a time anyway, it argues about an
-                 unnamed n. What blocks that here is that |n| itself has no single formula.</>},
+                 unnamed n. What blocks that here is that |n| itself has no single formula.</>, <>Vero per quasi ogni affermazione di questo capitolo, e non è quello che c'è di speciale qui: una dimostrazione diretta non controlla mai i casi uno alla volta, ragiona su un n senza nome. Quello che lo blocca qui è che |n| stesso non ha una formula unica.</>)}</>},
             ].map(({k,ok,col,t,note})=>{
               const decided=casePick!==null, mine=casePick===k
               return(
                 <div key={k}>
                   <motion.button disabled={decided}
                     onClick={()=>{if(casePick===null){setCasePick(k)
-                      if(ok){pi.clearWrong()}else{pi.bumpWrong("Write down what |n| means, in full. How many expressions did that take?")}
+                      if(ok){pi.clearWrong()}else{pi.bumpWrong(tr("Write down what |n| means, in full. How many expressions did that take?", "Scrivi per intero che cosa vuol dire |n|. Quante espressioni ti ci sono volute?"))}
                     }}}
                     animate={mine&&!ok?{x:[0,-7,7,-5,5,0]}:{x:0}}
                     transition={{x:{duration:0.42}}}
@@ -5286,27 +5389,27 @@ function PR_S6({next,dark}){
         border:`2px solid ${pal.gold}50`}}>
         <div style={{padding:"0.7rem 1rem",background:dark?`${pal.gold}14`:`${pal.gold}09`,
           borderBottom:`1.5px solid ${pal.gold}30`,fontFamily:"'DM Mono',monospace",
-          fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.goldT}}>
+          fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",color:pal.goldT}}>{tr(<>
           When cases are the natural move
-        </div>
+        </>, <>Quando i casi sono la mossa naturale</>)}</div>
         <div style={{padding:"1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
             Reach for them when a <span style={{color:pal.goldT}}>definition</span> in the claim
             already forks.
-          </div>
+          </>, <>Usali quando una <span style={{color:pal.goldT}}>definizione</span> nell'affermazione ha già un bivio.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-            lineHeight:1.75,marginBottom:"0.75rem"}}>
+            lineHeight:1.75,marginBottom:"0.75rem"}}>{tr(<>
             A fork in a definition spreads into every proof that touches it, because no single
             expression covers both branches. Read the definition before hunting for cleverness:
             if it gives one formula under one condition and a{" "}
             <b style={{color:pal.goldT}}>different formula otherwise</b>, your proof needs cases.
-          </div>
+          </>, <>Un bivio in una definizione si propaga in ogni dimostrazione che la tocca, perché nessuna espressione unica copre entrambi i rami. Leggi la definizione prima di cercare furbizie: se dà una formula sotto una condizione e una <b style={{color:pal.goldT}}>formula diversa altrimenti</b>, la tua dimostrazione ha bisogno dei casi.</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
             {[
-              {def:"|n|",fork:"n if n ≥ 0, else −n"},
-              {def:"an integer’s parity",fork:"2k if even, 2k+1 if odd"},
-              {def:"a piecewise function",fork:"one formula per interval"},
+              {def:"|n|",fork:tr("n if n ≥ 0, else −n", "n se n ≥ 0, altrimenti −n")},
+              {def:tr("an integer’s parity", "la parità di un intero"),fork:tr("2k if even, 2k+1 if odd", "2k se pari, 2k+1 se dispari")},
+              {def:tr("a piecewise function", "una funzione definita a tratti"),fork:tr("one formula per interval", "una formula per intervallo")},
             ].map(({def,fork},i)=>(
               <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
                 transition={{delay:0.1+i*0.08,type:"spring",stiffness:260}}
@@ -5321,11 +5424,11 @@ function PR_S6({next,dark}){
             ))}
           </div>
           <div style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            color:pal.ink,lineHeight:1.7}}>
+            color:pal.ink,lineHeight:1.7}}>{tr(<>
             The flip side is worth knowing too: <strong style={{color:pal.goldT}}>cases are always available and rarely elegant</strong>. If you
             find yourself writing a fourth one, that is usually a sign a single argument exists
             and you have not found it yet.
-          </div>
+          </>, <>Vale la pena conoscere anche il rovescio: <strong style={{color:pal.goldT}}>i casi sono sempre disponibili e raramente eleganti</strong>. Se ti ritrovi a scriverne un quarto, di solito è il segno che esiste un argomento unico e non l'hai ancora trovato.</>)}</div>
         </div>
       </div>
       </>}
@@ -5339,24 +5442,24 @@ function PR_S6({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?"linear-gradient(135deg,#0a0818,#12102a)":"linear-gradient(135deg,#f0eeff,#dcd8ff)",
         borderBottom:`1.5px solid ${pal.blue}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>{tr(<>
         Proof by cases, the structure
-      </div>
+      </>, <>Dimostrazione per casi, la struttura</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.4rem"}}>
         {[
-          {label:"Identify the cases",col:pal.gold,
+          {label:tr("Identify the cases", "Individua i casi"),col:pal.gold,
            // The three examples that used to close this line, even or odd,
            // positive or zero or negative, rational or irrational, are the
            // same three the slide opens with a few inches above. The
            // question is the part worth carrying.
-           desc:"What are the possibilities that cover everything and overlap nowhere?"},
-          {label:"State them",col:pal.gold,
-           desc:"Write ‘Case 1: …, Case 2: …’ and make it obvious the cases leave nothing out and nothing counted twice."},
-          {label:"Prove each case",col:pal.blue,
-           desc:"Inside a case, use whatever technique fits: direct, contradiction, induction. The cases do not have to agree on method."},
-          {label:"Conclude",col:pal.teal,
-           desc:"Every situation is one of the cases, and every case lands on the conclusion, so the claim holds everywhere."},
+           desc:tr("What are the possibilities that cover everything and overlap nowhere?", "Quali sono le possibilità che coprono tutto e non si sovrappongono da nessuna parte?")},
+          {label:tr("State them", "Enunciali"),col:pal.gold,
+           desc:tr("Write ‘Case 1: …, Case 2: …’ and make it obvious the cases leave nothing out and nothing counted twice.", "Scrivi 'Caso 1: …, Caso 2: …' e rendi evidente che i casi non lasciano fuori niente e non contano niente due volte.")},
+          {label:tr("Prove each case", "Dimostra ogni caso"),col:pal.blue,
+           desc:tr("Inside a case, use whatever technique fits: direct, contradiction, induction. The cases do not have to agree on method.", "Dentro un caso, usa la tecnica che va bene: diretta, per assurdo, per induzione. I casi non devono essere d'accordo sul metodo.")},
+          {label:tr("Conclude", "Concludi"),col:pal.teal,
+           desc:tr("Every situation is one of the cases, and every case lands on the conclusion, so the claim holds everywhere.", "Ogni situazione è uno dei casi, e ogni caso arriva alla conclusione, quindi l'affermazione vale ovunque.")},
         ].map(({label,col,desc})=>(
           <div key={label} className="pf-case" style={{
             padding:"0.55rem 0.85rem",borderRadius:9,
@@ -5374,15 +5477,15 @@ function PR_S6({next,dark}){
           <div style={{width:"100%",padding:"0.7rem",borderRadius:12,boxSizing:"border-box",
             border:`2px solid ${pal.blue}`,background:dark?`${pal.blue}18`:`${pal.blue}0c`,
             color:TXT(pal.blue, dark),fontFamily:"'Fraunces',serif",textAlign:"center",
-            fontSize:"1.03rem",fontWeight:700,marginTop:"0.2rem"}}>✓ See a complete proof by cases</div>
+            fontSize:"1.03rem",fontWeight:700,marginTop:"0.2rem"}}>{tr(<>✓ See a complete proof by cases</>, <>✓ Guarda una dimostrazione per casi completa</>)}</div>
         ) : (
           <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(1)}
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
-              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`,marginTop:"0.2rem"}}>
+              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`,marginTop:"0.2rem"}}>{tr(<>
             See a complete proof by cases →
-          </motion.button>
+          </>, <>Guarda una dimostrazione per casi completa →</>)}</motion.button>
         )}
       </div>
     </div>
@@ -5395,101 +5498,101 @@ function PR_S6({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.teal}10`:`${pal.teal}07`,
         borderBottom:`1.5px solid ${pal.teal}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>{tr(<>
         A complete proof by cases
-      </div>
+      </>, <>Una dimostrazione per casi completa</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {/* The claim is the hero, the split is named in four words, the stage
             direction is a pill. */}
         <div style={{textAlign:"center",marginBottom:"0.3rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.tealT,marginBottom:"0.4rem"}}>{tr(<>
             Claim
-          </div>
+          </>, <>Affermazione</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
-            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>
+            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>{tr(<>
             n² + n is <span style={{color:pal.tealT,fontWeight:800}}>even</span>, for every integer n
-          </div>
+          </>, <>n² + n è <span style={{color:pal.tealT,fontWeight:800}}>pari</span>, per ogni intero n</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
-            color:pal.ink2,marginTop:"0.35rem"}}>
+            color:pal.ink2,marginTop:"0.35rem"}}>{tr(<>
             split: n even | n odd
-          </div>
+          </>, <>dividi: n pari | n dispari</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.6rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.tealT,
             background:dark?`${pal.teal}22`:`${pal.teal}12`,border:`1.5px solid ${pal.teal}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>▸</motion.span>
+              style={{display:"inline-block"}}>▸</motion.span>{tr(<>
             Pick each move
-          </div>
+          </>, <>Scegli ogni mossa</>)}</div>
         </div>
         {/* Every integer is even or odd and there is no third option: that is
             the licence for splitting a proof, and the hand-over says so
             before the first decision. */}
         <DecisionProof dark={dark} pal={pal} accent={pal.teal}
-          flavour="build" topic="Split and cover"
+          flavour="build" topic={tr("Split and cover", "Dividi e copri")}
           correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef} steps={[
-          {label:"Claim",phase:"Setup",
-           prompt:"n is either even or odd, those are the only two possibilities. What does that suggest as a strategy?",
-           options:["Prove the even case and the odd case separately, together they cover every n.",
-                    "Use induction on n.",
-                    "Assume n²+n is odd and search for a contradiction."],
+          {label:tr("Claim", "Affermazione"),phase:"Setup",
+           prompt:tr("n is either even or odd, those are the only two possibilities. What does that suggest as a strategy?", "n è pari o dispari, queste sono le uniche due possibilità. Che strategia suggerisce?"),
+           options:[tr("Prove the even case and the odd case separately, together they cover every n.", "Dimostrare separatamente il caso pari e il caso dispari, insieme coprono ogni n."),
+                    tr("Use induction on n.", "Usare l'induzione su n."),
+                    tr("Assume n²+n is odd and search for a contradiction.", "Assumere che n²+n sia dispari e cercare una contraddizione.")],
            correct:0,
            wrongNotes:[
             null,
-            "Induction climbs from one n to the next, and this claim has no chain in it: n² + n at 7 does not lean on what happened at 6. It also covers the negative integers, which a ladder starting at 1 never reaches.",
-            "That is a legal route and it is not the one the prompt handed you. The sentence says every integer is even or odd with no third option, and that is a licence to SPLIT rather than to negate.",
+            tr("Induction climbs from one n to the next, and this claim has no chain in it: n² + n at 7 does not lean on what happened at 6. It also covers the negative integers, which a ladder starting at 1 never reaches.", "L'induzione sale da un n al successivo, e questa affermazione non ha nessuna catena dentro: n² + n in 7 non si appoggia su quello che è successo in 6. Copre anche gli interi negativi, che una scala che parte da 1 non raggiunge mai."),
+            tr("That is a legal route and it is not the one the prompt handed you. The sentence says every integer is even or odd with no third option, and that is a licence to SPLIT rather than to negate.", "È una strada lecita e non è quella che ti ha consegnato la domanda. La frase dice che ogni intero è pari o dispari senza terza possibilità, ed è un permesso di DIVIDERE più che di negare."),
            ],
-           text:"For all integers n: n² + n is even."},
-          {label:"Case 1: n even",phase:"Argument",
-           prompt:"Write n = 2k. Compute n² + n and check its form:",
-           options:["4k² + 2k = 2(2k² + k): even.","4k² + 2k = 2k² + k: odd.","This case can’t be simplified further."],
+           text:tr("For all integers n: n² + n is even.", "Per ogni intero n: n² + n è pari.")},
+          {label:tr("Case 1: n even", "Caso 1: n pari"),phase:"Argument",
+           prompt:tr("Write n = 2k. Compute n² + n and check its form:", "Scrivi n = 2k. Calcola n² + n e controllane la forma:"),
+           options:[tr("4k² + 2k = 2(2k² + k): even.", "4k² + 2k = 2(2k² + k): pari."),tr("4k² + 2k = 2k² + k: odd.", "4k² + 2k = 2k² + k: dispari."),tr("This case can’t be simplified further.", "Questo caso non si può semplificare oltre.")],
            correct:0,
            wrongNotes:[
             null,
-            "The 2 was removed rather than taken out. Factoring leaves it standing in front: 2(2k² + k), and the bracket is still multiplied by it.",
-            "It simplifies in one move. Both terms carry a factor of 2, so the 2 comes out front and what is left inside the bracket is an integer.",
+            tr("The 2 was removed rather than taken out. Factoring leaves it standing in front: 2(2k² + k), and the bracket is still multiplied by it.", "Il 2 è stato tolto invece che raccolto. Raccogliere lo lascia in piedi davanti: 2(2k² + k), e la parentesi è ancora moltiplicata per lui."),
+            tr("It simplifies in one move. Both terms carry a factor of 2, so the 2 comes out front and what is left inside the bracket is an integer.", "Si semplifica in una mossa. Entrambi i termini hanno un fattore 2, quindi il 2 va davanti e quello che resta dentro la parentesi è un intero."),
            ],
-           text:"n = 2k. Then n² + n = (2k)² + 2k = 4k² + 2k = 2(2k² + k). This is 2 times an integer, so n² + n is even. ✓"},
-          {label:"Case 2: n odd",phase:"Argument",
-           prompt:"Write n = 2k + 1. Compute n² + n:",
-           options:["4k²+6k+2 = 2(2k²+3k+1): even.","4k²+6k+1: odd.","The odd case always fails."],
+           text:tr("n = 2k. Then n² + n = (2k)² + 2k = 4k² + 2k = 2(2k² + k). This is 2 times an integer, so n² + n is even. ✓", "n = 2k. Allora n² + n = (2k)² + 2k = 4k² + 2k = 2(2k² + k). Questo è 2 per un intero, quindi n² + n è pari. ✓")},
+          {label:tr("Case 2: n odd", "Caso 2: n dispari"),phase:"Argument",
+           prompt:tr("Write n = 2k + 1. Compute n² + n:", "Scrivi n = 2k + 1. Calcola n² + n:"),
+           options:[tr("4k²+6k+2 = 2(2k²+3k+1): even.", "4k²+6k+2 = 2(2k²+3k+1): pari."),tr("4k²+6k+1: odd.", "4k²+6k+1: dispari."),tr("The odd case always fails.", "Il caso dispari fallisce sempre.")],
            correct:0,
            wrongNotes:[
             null,
-            "One unit went missing. (2k+1)² contributes a +1 and the +(2k+1) contributes another, so the constants come to 2 rather than to 1.",
-            "It does not fail: it is the half the proof needs. Work it through and the constants add to 2, which makes this case come out even as well.",
+            tr("One unit went missing. (2k+1)² contributes a +1 and the +(2k+1) contributes another, so the constants come to 2 rather than to 1.", "È sparita un'unità. (2k+1)² contribuisce con un +1 e +(2k+1) con un altro, quindi le costanti fanno 2 e non 1."),
+            tr("It does not fail: it is the half the proof needs. Work it through and the constants add to 2, which makes this case come out even as well.", "Non fallisce: è la metà che serve alla dimostrazione. Fai i conti e le costanti sommano a 2, il che fa venire pari anche questo caso."),
            ],
-           text:"n = 2k+1. Then n²+n = (2k+1)²+(2k+1) = 4k²+4k+1+2k+1 = 4k²+6k+2 = 2(2k²+3k+1). Even. ✓"},
-          {label:"Conclude",phase:"Conclusion",
-           prompt:"Every integer is even or odd, no third option. What does covering both cases prove?",
-           options:["n²+n is even for every integer n.","n²+n is even only for even n.","We’d still need a case for negative n."],
+           text:tr("n = 2k+1. Then n²+n = (2k+1)²+(2k+1) = 4k²+4k+1+2k+1 = 4k²+6k+2 = 2(2k²+3k+1). Even. ✓", "n = 2k+1. Allora n²+n = (2k+1)²+(2k+1) = 4k²+4k+1+2k+1 = 4k²+6k+2 = 2(2k²+3k+1). Pari. ✓")},
+          {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+           prompt:tr("Every integer is even or odd, no third option. What does covering both cases prove?", "Ogni intero è pari o dispari, nessuna terza possibilità. Che cosa dimostra aver coperto entrambi i casi?"),
+           options:[tr("n²+n is even for every integer n.", "n²+n è pari per ogni intero n."),tr("n²+n is even only for even n.", "n²+n è pari solo per n pari."),tr("We’d still need a case for negative n.", "Servirebbe ancora un caso per n negativo.")],
            correct:0,
            wrongNotes:[
             null,
-            "The odd case was just worked through and came out even as well. Only would mean that half had failed, and it did not.",
-            "k stood for any integer from the first line, negatives included: −7 arrives as 2k+1 with k = −4, and the odd case already covers it.",
+            tr("The odd case was just worked through and came out even as well. Only would mean that half had failed, and it did not.", "Il caso dispari è appena stato svolto ed è venuto pari anche lui. Solo vorrebbe dire che quella metà è fallita, e non è così."),
+            tr("k stood for any integer from the first line, negatives included: −7 arrives as 2k+1 with k = −4, and the odd case already covers it.", "k stava per un intero qualsiasi dalla prima riga, negativi compresi: −7 arriva come 2k+1 con k = −4, e il caso dispari lo copre già."),
            ],
-           text:"Every integer is either even or odd; we have covered all cases. In both, n²+n is even. Therefore n²+n is even for all integers n."},
+           text:tr("Every integer is either even or odd; we have covered all cases. In both, n²+n is even. Therefore n²+n is even for all integers n.", "Ogni intero è pari o dispari; abbiamo coperto tutti i casi. In entrambi, n²+n è pari. Quindi n²+n è pari per ogni intero n.")},
         ]} onAllDone={<>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
             lineHeight:1.72,padding:"0.75rem 0.9rem",borderRadius:9,marginTop:"0.2rem",
-            background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
+            background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>{tr(<>
             There is also a cleaner proof: n² + n = n(n+1), and <strong style={{color:pal.blueT}}>consecutive integers always
             include one even number</strong>, so their product is always even. That is a direct
             proof which avoids cases entirely, and it is worth looking for one before you
             commit to a split: n(n+1) is two facts, while the split above was two proofs.
-          </div>
+          </>, <>C'è anche una dimostrazione più pulita: n² + n = n(n+1), e <strong style={{color:pal.blueT}}>due interi consecutivi comprendono sempre un numero pari</strong>, quindi il loro prodotto è sempre pari. È una dimostrazione diretta che evita del tutto i casi, e vale la pena cercarne una prima di impegnarsi in una divisione: n(n+1) sono due fatti, mentre la divisione qui sopra erano due dimostrazioni.</>)}</div>
           {step===1&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(2)}
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.tealF,color:"#fff",fontFamily:"'Fraunces',serif",
               fontSize:"1.12rem",fontWeight:700,marginTop:"0.3rem"}}>
-            {/* Names the act, not the topic behind it. */}
+            {/* Names the act, not the topic behind it. */}{tr(<>
             See when cases are the only way →
-          </motion.button>}
+          </>, <>Guarda quando i casi sono l'unica strada →</>)}</motion.button>}
         </>}/>
       </div>
     </div>
@@ -5502,9 +5605,9 @@ function PR_S6({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.gold}12`:`${pal.gold}08`,
         borderBottom:`1.5px solid ${pal.gold}30`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>{tr(<>
         The unavoidable case split
-      </div>
+      </>, <>La divisione in casi inevitabile</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {/* The definition that FORCES the split is drawn, one branch per
@@ -5513,18 +5616,18 @@ function PR_S6({next,dark}){
             not have to reconstruct the fork from inside a sentence. */}
         <div style={{textAlign:"center",marginBottom:"0.15rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.4rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.4rem"}}>{tr(<>
             Claim
-          </div>
+          </>, <>Affermazione</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
-            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>
+            color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em"}}>{tr(<>
             |n| <span style={{color:pal.goldT,fontWeight:800}}>≥ 0</span> for all real n
-          </div>
+          </>, <>|n| <span style={{color:pal.goldT,fontWeight:800}}>≥ 0</span> per ogni n reale</>)}</div>
         </div>
         <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
           {[
-            {tag:"Case 1",cond:"n ≥ 0",def:"|n| = n",col:pal.teal},
-            {tag:"Case 2",cond:"n < 0",def:"|n| = −n",col:pal.pur},
+            {tag:tr("Case 1", "Caso 1"),cond:"n ≥ 0",def:"|n| = n",col:pal.teal},
+            {tag:tr("Case 2", "Caso 2"),cond:"n < 0",def:"|n| = −n",col:pal.pur},
           ].map(({tag,cond,def,col})=>(
             <div key={tag} style={{flex:1,minWidth:170,borderRadius:12,overflow:"hidden",
               textAlign:"center",border:`2px solid ${col}55`,
@@ -5541,19 +5644,22 @@ function PR_S6({next,dark}){
             </div>
           ))}
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           That split in the definition forces a split in any proof about |n|. There is no single
           algebraic form for |n| that works for both signs, so <strong style={{color:pal.goldT}}>cases here are not a choice,
           they are a necessity</strong>.
-        </div>
+        </>, <>Quel bivio nella definizione impone un bivio in ogni dimostrazione su |n|. Non c'è nessuna forma algebrica unica per |n| che vada bene per entrambi i segni, quindi <strong style={{color:pal.goldT}}>qui i casi non sono una scelta, sono una necessità</strong>.</>)}</div>
 
         <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",alignItems:"center"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.goldT,
             background:dark?`${pal.gold}22`:`${pal.gold}12`,border:`1.5px solid ${pal.gold}`,
             borderRadius:20,padding:"0.35rem 0.85rem"}}>
             Route a value
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.goldT,
+            background:dark?`${pal.gold}22`:`${pal.gold}12`,border:`1.5px solid ${pal.gold}`,
+            borderRadius:20,padding:"0.35rem 0.85rem"}}>Instrada un valore</span></>)}
           {[-4,-1,0,3,7].map(v=>(
             <motion.button key={v} whileHover={{scale:1.06,y:-1}} whileTap={{scale:0.93}}
               onClick={()=>{setPickedN(v);setRouted(false);setRouteMiss(null)}}
@@ -5572,10 +5678,10 @@ function PR_S6({next,dark}){
             style={{padding:"0.7rem 0.9rem",borderRadius:12,
               border:`1.5px solid ${pal.gold}55`,background:dark?`${pal.gold}0c`:`${pal.gold}07`}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>
+              color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>{tr(<>
               Which branch of the definition does <span style={{color:pal.goldT}}>n = {pickedN}</span>{" "}
               go down?
-            </div>
+            </>, <>Per quale ramo della definizione passa <span style={{color:pal.goldT}}>n = {pickedN}</span>?</>)}</div>
             <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap"}}>
               {/* The buttons name the FORMULA each branch applies, not its
                   condition, so routing −4 means choosing |n| = −n and facing
@@ -5603,7 +5709,7 @@ function PR_S6({next,dark}){
                         :(dark?`${col}12`:`${col}08`),
                       color:TXT(missed?pal.ink2:col, dark),
                       fontFamily:"'DM Mono',monospace",fontWeight:800,fontSize:"1.12rem"}}>
-                    {missed?"✗ ":""}Case {k} · {def}
+                    {missed?"✗ ":""}{tr(<>Case {k} · {def}</>, <>Caso {k} · {def}</>)}
                   </motion.button>
                 )
               })}
@@ -5620,21 +5726,23 @@ function PR_S6({next,dark}){
             style={{display:"flex",alignItems:"center",gap:"0.7rem",flexWrap:"wrap",
               padding:"0.65rem 0.9rem",borderRadius:9,
               background:dark?`${cCol}14`:`${cCol}09`,border:`1.5px solid ${cCol}`}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(cCol, dark)}}>
               Case {pickedN>=0?"1 · n ≥ 0":"2 · n < 0"}
             </span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
               color:TXT(cCol, dark)}}>
               |{pickedN}| = {pickedN>=0?"n":"−n"} = {Math.abs(pickedN)} ≥ 0
-            </span>
+            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+              letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(cCol, dark)}}>Caso {pickedN>=0?"1 · n ≥ 0":"2 · n < 0"}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
+              color:TXT(cCol, dark)}}>|{pickedN}| = {pickedN>=0?"n":"−n"} = {Math.abs(pickedN)} ≥ 0</span></>)}
           </motion.div>
         })()}
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.55,marginTop:"0.15rem"}}>
+          color:pal.ink,lineHeight:1.55,marginTop:"0.15rem"}}>{tr(<>
           Now prove it for every real n at once, one case at a time.
-        </div>
+        </>, <>Ora dimostralo per ogni n reale insieme, un caso alla volta.</>)}</div>
         {/* `prove` because routing values through the branches above settles
             one value at a time, which the first slide of the module taught
             the reader to distrust. */}
@@ -5653,53 +5761,53 @@ function PR_S6({next,dark}){
         directly below says the opposite and is right, since 0 is neither and
         coverage breaks. */}
     {step>=2&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-      topic="Choosing the split"
+      topic={tr("Choosing the split", "Scegliere la divisione")}
       flavour="last"
-      coachTip="A bad split does not give a wrong answer, it gives a proof with a hole. That is why one of these waves through."
-      q="You want to prove: ‘for all integers n, n² − n is always even.’ Which case split actually works, using only what you’ve seen so far?"
+      coachTip={tr("A bad split does not give a wrong answer, it gives a proof with a hole. That is why one of these waves through.", "Una divisione sbagliata non dà una risposta sbagliata, dà una dimostrazione con un buco. È per questo che una di queste passa senza problemi.")}
+      q={tr("You want to prove: ‘for all integers n, n² − n is always even.’ Which case split actually works, using only what you’ve seen so far?", "Vuoi dimostrare: 'per ogni intero n, n² − n è sempre pari.' Quale divisione in casi funziona davvero, usando solo quello che hai visto finora?")}
       options={[
-        "Split into n even and n odd, the same two cases used for n²+n.",
-        "Split into n positive and n negative, since sign is what decides evenness.",
-        "No cases needed, just try n = 1, 2, 3 and read the pattern off them.",
+        tr("Split into n even and n odd, the same two cases used for n²+n.", "Dividi in n pari e n dispari, gli stessi due casi usati per n²+n."),
+        tr("Split into n positive and n negative, since sign is what decides evenness.", "Dividi in n positivo e n negativo, visto che è il segno a decidere la parità."),
+        tr("No cases needed, just try n = 1, 2, 3 and read the pattern off them.", "Niente casi, prova solo n = 1, 2, 3 e leggine lo schema."),
       ]}
       wrongNotes={[
         null,
-        "Sign has nothing to do with being even: −4 and 4 are both even. The conclusion is about divisibility by 2, so that is what the split has to be about.",
-        "Three values out of infinitely many. Reading a pattern off them is how a claim gets guessed, not how it gets proved.",
+        tr("Sign has nothing to do with being even: −4 and 4 are both even. The conclusion is about divisibility by 2, so that is what the split has to be about.", "Il segno non c'entra niente con l'essere pari: −4 e 4 sono entrambi pari. La conclusione riguarda la divisibilità per 2, quindi è su quella che deve basarsi la divisione."),
+        tr("Three values out of infinitely many. Reading a pattern off them is how a claim gets guessed, not how it gets proved.", "Tre valori su infiniti. Leggerci uno schema è il modo in cui un'affermazione si indovina, non il modo in cui si dimostra."),
       ]}
       correct={0}
-      explanation={<>
+      explanation={<>{tr(<>
         n²−n splits exactly the way n²+n did, and both halves land on a multiple of 2.
-        <ExFacts dark={dark} accent={pal.gold} items={[
-          { term:"n even", read:<>means n = 2k, so n²−n = <strong>2k(2k−1)</strong>.</> },
-          { term:"n odd", read:<>means n = 2k+1, so n²−n = <strong>(2k+1)(2k)</strong>.</> },
+        </>, <>n²−n si divide esattamente come n²+n, ed entrambe le metà finiscono su un multiplo di 2.</>)}<ExFacts dark={dark} accent={pal.gold} items={[
+          { term:tr("n even", "n pari"), read:<>{tr(<>means n = 2k, so n²−n = <strong>2k(2k−1)</strong>.</>, <>vuol dire n = 2k, quindi n²−n = <strong>2k(2k−1)</strong>.</>)}</> },
+          { term:tr("n odd", "n dispari"), read:<>{tr(<>means n = 2k+1, so n²−n = <strong>(2k+1)(2k)</strong>.</>, <>vuol dire n = 2k+1, quindi n²−n = <strong>(2k+1)(2k)</strong>.</>)}</> },
         ]}/>
-        <ExNote dark={dark} accent={pal.gold} label="Why the sign split fails both tests">
+        <ExNote dark={dark} accent={pal.gold} label={tr("Why the sign split fails both tests", "Perché la divisione per segno fallisce entrambe le prove")}>{tr(<>
           A split has to cover every integer and let no integer land twice. <strong>0</strong> is
           neither positive nor negative, so the coverage breaks, and evenness never mentions sign
           at all, so the split is not even about the right feature. The three examples are evidence,
           which the first slide already buried.
-        </ExNote>
+        </>, <>Una divisione deve coprire ogni intero e non far cadere nessun intero due volte. <strong>0</strong> non è né positivo né negativo, quindi la copertura si rompe, e la parità non nomina mai il segno, quindi la divisione non riguarda nemmeno la caratteristica giusta. I tre esempi sono indizi, che la prima slide ha già seppellito.</>)}</ExNote>
       </>}
-      takeaway={<>Do not split on whatever feature catches your eye. Split on the feature the conclusion is actually defined in terms of, which here is divisibility by 2, so parity is the split that works. A case split is one route, never the only one: n² − n is n(n−1), two consecutive integers, and one of any two consecutive integers is even, which settles it with no cases at all.</>}
-      hint="Test a split with two questions: does every integer land in one of them, and can any integer land in two of them? Then the one that actually decides it. What is the word even defined in terms of?"
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("If you split on sign, say where n = 0 goes. That split also sorts integers by something the word even never mentions.")}}}
+      takeaway={<>{tr(<>Do not split on whatever feature catches your eye. Split on the feature the conclusion is actually defined in terms of, which here is divisibility by 2, so parity is the split that works. A case split is one route, never the only one: n² − n is n(n−1), two consecutive integers, and one of any two consecutive integers is even, which settles it with no cases at all.</>, <>Non dividere sulla caratteristica che ti salta all'occhio. Dividi sulla caratteristica in termini della quale è definita la conclusione, che qui è la divisibilità per 2, quindi la divisione che funziona è la parità. Una divisione in casi è una strada, mai l'unica: n² − n è n(n−1), due interi consecutivi, e tra due interi consecutivi uno è pari, il che chiude la questione senza nessun caso.</>)}</>}
+      hint={tr("Test a split with two questions: does every integer land in one of them, and can any integer land in two of them? Then the one that actually decides it. What is the word even defined in terms of?", "Metti alla prova una divisione con due domande: ogni intero finisce in uno dei casi, e qualche intero può finire in due? Poi quella che decide davvero. In termini di che cosa è definita la parola pari?")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("If you split on sign, say where n = 0 goes. That split also sorts integers by something the word even never mentions.", "Se dividi per segno, di' dove va n = 0. Quella divisione smista anche gli interi secondo qualcosa che la parola pari non nomina mai."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(68,51,204,0.1)":"rgba(68,51,204,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         Proof by cases: split into <strong style={{color:pal.blueT}}>exhaustive</strong> and{" "}
         <strong style={{color:pal.purT}}>mutually exclusive</strong> cases, prove each separately.
         Reach for it when a <strong style={{color:pal.goldT}}>definition itself forks</strong>, the
         way |n| does, because then no single expression can cover both branches.{" "}
-        <span style={{fontWeight:700}}>Always available, rarely elegant.</span>
+        <span style={{fontWeight:700}}>Always available, rarely elegant.</span></>, <>Dimostrazione per casi: dividi in casi <strong style={{color:pal.blueT}}>esaustivi</strong> e <strong style={{color:pal.purT}}>mutuamente esclusivi</strong>, dimostra ciascuno separatamente. Usala quando una <strong style={{color:pal.goldT}}>definizione stessa ha un bivio</strong>, come |n|, perché allora nessuna espressione unica può coprire entrambi i rami. <span style={{fontWeight:700}}>Sempre disponibile, raramente elegante.</span></>)}
       </div>
-      <Badge dark={dark} label="proof by cases · exhaustive · mutually exclusive · case split"/>
+      <Badge dark={dark} label={tr("proof by cases · exhaustive · mutually exclusive · case split", "dimostrazione per casi · esaustivi · mutuamente esclusivi · divisione in casi")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="What no proof can reach →"/>
+      <Next dark={dark} onClick={next} label={tr("What no proof can reach →", "Dove nessuna dimostrazione arriva →")}/>
     </motion.div>}
   </>
 }
@@ -5726,15 +5834,15 @@ function PR_S7({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Everything so far was what proof can do. This one is the other half."},
+       text:tr("Everything so far was what proof can do. This one is the other half.", "Finora era tutto quello che una dimostrazione sa fare. Questa è l'altra metà.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           What cannot be proven
-        </div>
+        </>, <>Che cosa non si può dimostrare</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
         color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
@@ -5744,9 +5852,9 @@ function PR_S7({next,dark}){
             24-year-old" is true for four months of that year and false for
             the other eight, and a reader who looks it up finds "25" in most
             places. The age now hangs on the finding, which is unambiguous,
-            and the year is still on the card below, where it belongs. */}
+            and the year is still on the card below, where it belongs. */}{tr(<>
         At twenty-four, a mathematician<br/>
-        <span style={{color:pal.blueT}}>broke the dream of perfect mathematics.</span>
+        <span style={{color:pal.blueT}}>broke the dream of perfect mathematics.</span></>, <>A ventiquattro anni, un matematico<br/><span style={{color:pal.blueT}}>ruppe il sogno della matematica perfetta.</span></>)}
       </div>
       {/* THE THREAD: this slide opens from what the last one left behind. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -5754,16 +5862,16 @@ function PR_S7({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        Four techniques, and between them they look like they cover everything. <b style={{color:pal.sandT,fontWeight:800}}>For thirty years the best mathematicians alive assumed they did.</b>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
+        Four techniques, and between them they look like they cover everything. <b style={{color:pal.sandT,fontWeight:800}}>For thirty years the best mathematicians alive assumed they did.</b></>, <>Quattro tecniche, e insieme sembrano coprire tutto. <b style={{color:pal.sandT,fontWeight:800}}>Per trent'anni i migliori matematici viventi hanno dato per scontato che lo facessero.</b></>)}
       </div>
       {/* Two cards, before and after, with the verdict pinned under them at
           body weight, so the collision that makes this slide worth reading is
           not two flat paragraphs. */}
       <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.85rem"}}>
         {[
-          {tag:"The dream",col:pal.gold,icon:"🏗️",
-           t:"Given enough axioms and enough time, every true statement could eventually be proven. Mathematics was a puzzle waiting to be finished."},
+          {tag:tr("The dream", "Il sogno"),col:pal.gold,icon:"🏗️",
+           t:tr("Given enough axioms and enough time, every true statement could eventually be proven. Mathematics was a puzzle waiting to be finished.", "Dati abbastanza assiomi e abbastanza tempo, ogni enunciato vero si sarebbe potuto prima o poi dimostrare. La matematica era un puzzle in attesa di essere finito.")},
           // This card has to keep the word "consistent": an inconsistent
           // system proves everything, so without it the claim is false.
           // It used to carry the word and not the claim. It announced that
@@ -5777,12 +5885,12 @@ function PR_S7({next,dark}){
           // above and the No card under the gold hero both already name the
           // incompleteness. What the fork below holds back is HOW Gödel got
           // there, and that is the part a reader builds.
-          {tag:"And then, 1931",col:pal.pur,icon:"💥",
-           t:<>One paper settled it, and the answer was not the one anybody wanted:{" "}
+          {tag:tr("And then, 1931", "E poi, 1931"),col:pal.pur,icon:"💥",
+           t:<>{tr(<>One paper settled it, and the answer was not the one anybody wanted:{" "}
              <strong>any consistent system big enough to do arithmetic holds true statements it
              cannot prove</strong>. Consistent is doing real work in that sentence. A system that
              contradicts itself proves every statement there is, and proving everything was never
-             what anybody meant by finishing mathematics.</>},
+             what anybody meant by finishing mathematics.</>, <>Un solo articolo chiuse la questione, e la risposta non era quella che chiunque voleva: <strong>ogni sistema coerente abbastanza grande da fare aritmetica contiene enunciati veri che non può dimostrare</strong>. Coerente fa un lavoro vero in quella frase. Un sistema che contraddice se stesso dimostra ogni enunciato che esiste, e dimostrare tutto non è mai stato quello che si intendeva con finire la matematica.</>)}</>},
         ].map(({tag,col,icon,t})=>(
           <div key={tag} style={{flex:1,minWidth:210,borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`}}>
@@ -5801,10 +5909,10 @@ function PR_S7({next,dark}){
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.72,marginBottom:"1.1rem",padding:"0.75rem 1rem",borderRadius:12,
-        background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
+        background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>{tr(<>
         The incompleteness is not a gap waiting to be filled. It is the nature of
         mathematics itself.
-      </div>
+      </>, <>L'incompletezza non è un buco in attesa di essere riempito. È la natura stessa della matematica.</>)}</div>
     </motion.div>
 
     {/* THE SLIDE ASKED THE CENTURY'S QUESTION AND ANSWERED IT IN THE SAME
@@ -5822,24 +5930,24 @@ function PR_S7({next,dark}){
       border:`2px solid ${pal.gold}55`}}>
       <div style={{padding:"0.75rem 1rem",background:dark?`${pal.gold}12`:`${pal.gold}08`,
         borderBottom:`1.5px solid ${pal.gold}30`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.goldT}}>{tr(<>
         Place your bet first
-      </div>
+      </>, <>Prima fai la tua scommessa</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.6rem"}}>
         <div style={{textAlign:"center",padding:"1rem 0.9rem",borderRadius:12,
           border:`2px solid ${pal.gold}50`,background:dark?`${pal.gold}0e`:`${pal.gold}07`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4,fontStyle:"italic"}}>
+            color:pal.ink,lineHeight:1.4,fontStyle:"italic"}}>{tr(<>
             Can axioms be chosen so complete that{" "}
             <span style={{color:pal.goldT,fontStyle:"normal",fontWeight:800}}>every</span>{" "}
             true statement can eventually be proven?
-          </div>
+          </>, <>Si possono scegliere assiomi così completi che <span style={{color:pal.goldT,fontStyle:"normal",fontWeight:800}}>ogni</span> enunciato vero si possa prima o poi dimostrare?</>)}</div>
         </div>
         <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
           {[
-            {k:"yes",label:"Yes",sub:"the right axioms exist, somebody just has to find them",col:pal.teal},
-            {k:"no",label:"No",sub:"something true will always sit outside every finite list of axioms",col:pal.pur},
+            {k:"yes",label:tr("Yes", "Sì"),sub:tr("the right axioms exist, somebody just has to find them", "gli assiomi giusti esistono, qualcuno deve solo trovarli"),col:pal.teal},
+            {k:"no",label:"No",sub:tr("something true will always sit outside every finite list of axioms", "qualcosa di vero resterà sempre fuori da ogni lista finita di assiomi"),col:pal.pur},
           ].map(({k,label,sub,col})=>{
             const decided=bet!==null, mine=bet===k
             return(
@@ -5857,7 +5965,7 @@ function PR_S7({next,dark}){
                   color:TXT(col, dark),lineHeight:1.15}}>{label}
                   {decided&&mine&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                     fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
-                    color:pal.ink2,marginLeft:"0.5rem"}}>your bet</span>}
+                    color:pal.ink2,marginLeft:"0.5rem"}}>{tr(<>your bet</>, <>la tua scommessa</>)}</span>}
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                   lineHeight:1.6,marginTop:"0.2rem"}}>{sub}</div>
@@ -5871,17 +5979,17 @@ function PR_S7({next,dark}){
             lineHeight:1.72,padding:"0.7rem 0.95rem",borderRadius:12,
             background:dark?`${pal.gold}0e`:`${pal.gold}08`,borderLeft:`4px solid ${pal.gold}`}}>
             {bet==="yes"
-              ? <>You are in excellent company: that was the settled view of nearly every
+              ? <>{tr(<>You are in excellent company: that was the settled view of nearly every
                   mathematician alive, and the programme built on it ran for thirty years.
-                  It is also wrong, and the proof came from inside the machinery.</>
-              : <>That is the right answer, and almost nobody alive at the time held it.</>}
+                  It is also wrong, and the proof came from inside the machinery.</>, <>Sei in ottima compagnia: era l'opinione consolidata di quasi ogni matematico vivente, e il programma costruito su di essa è andato avanti per trent'anni. È anche sbagliata, e la dimostrazione è venuta da dentro il meccanismo.</>)}</>
+              : <>{tr(<>That is the right answer, and almost nobody alive at the time held it.</>, <>È la risposta giusta, e all'epoca quasi nessuno la sosteneva.</>)}</>}
           </div>
         <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
           {[
-            {who:"Hilbert, and almost everyone",col:pal.teal,verdict:"Yes",
-             t:"It is only a matter of finding the right axioms and enough patience."},
+            {who:tr("Hilbert, and almost everyone", "Hilbert, e quasi tutti"),col:pal.teal,verdict:tr("Yes", "Sì"),
+             t:tr("It is only a matter of finding the right axioms and enough patience.", "È solo questione di trovare gli assiomi giusti e avere abbastanza pazienza.")},
             {who:"Gödel, 1931",col:pal.pur,verdict:"No",
-             t:"And not as an opinion. He proved it, using the very machinery this chapter has been teaching."},
+             t:tr("And not as an opinion. He proved it, using the very machinery this chapter has been teaching.", "E non come opinione. Lo dimostrò, usando proprio il meccanismo che questo capitolo ti ha insegnato.")},
           ].map(({who,col,verdict,t})=>(
             <div key={who} style={{flex:1,minWidth:210,borderRadius:12,overflow:"hidden",
               border:`2px solid ${col}45`}}>
@@ -5913,9 +6021,9 @@ function PR_S7({next,dark}){
         fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.blueT}}>
         {/* "First: what are axioms?" promised a definition slide 1 already
             gave word for word. What is new here is the regress, which is
-            what the panel actually contains. */}
+            what the panel actually contains. */}{tr(<>
         Why a proof cannot justify everything
-      </div>
+      </>, <>Perché una dimostrazione non può giustificare tutto</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"#0e0c18":"#fafaff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
         {/* The regress is drawn rather than asserted: justify any step and
@@ -5924,16 +6032,16 @@ function PR_S7({next,dark}){
             is not left as a subordinate clause under a paragraph claiming
             axioms simply have to exist. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.55rem"}}>
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.55rem"}}>{tr(<>
           Why any proof at all has to start somewhere.
-        </div>
+        </>, <>Perché qualunque dimostrazione deve partire da qualche parte.</>)}</div>
         <div style={{display:"flex",alignItems:"center",gap:"0.4rem",flexWrap:"wrap",
           padding:"0.85rem 0.95rem",borderRadius:12,marginBottom:"0.15rem",
           border:`2px solid ${pal.blue}45`,background:dark?`${pal.blue}0c`:`${pal.blue}06`}}>
           {[
-            {t:"a step",sub:"why?"},
-            {t:"what justifies it",sub:"why that?"},
-            {t:"what justifies that",sub:"why THAT?"},
+            {t:tr("a step", "un passaggio"),sub:tr("why?", "perché?")},
+            {t:tr("what justifies it", "che cosa lo giustifica"),sub:tr("why that?", "perché quello?")},
+            {t:tr("what justifies that", "che cosa giustifica quello"),sub:tr("why THAT?", "perché QUELLO?")},
           ].map(({t,sub},i)=>(
             <React.Fragment key={i}>
               {i>0&&<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -5956,17 +6064,17 @@ function PR_S7({next,dark}){
             style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,
               color:pal.ink2,flexShrink:0,padding:"0 0.3rem"}}>…</motion.div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           A proof is <b style={{color:pal.blueT}}>finite</b>, so the chain stops somewhere. What
           it stops on is accepted without proof, and those are the{" "}
           <strong style={{color:pal.blueT}}>axioms</strong>. Not obvious truths. Just where a
           field agrees to plant its feet.
-        </div>
+        </>, <>Una dimostrazione è <b style={{color:pal.blueT}}>finita</b>, quindi la catena si ferma da qualche parte. Quello su cui si ferma viene accettato senza dimostrazione, e sono gli <strong style={{color:pal.blueT}}>assiomi</strong>. Non verità ovvie. Solo il punto in cui un campo si accorda a piantare i piedi.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
           {[
-            {ex:"For any two distinct points, there is exactly one straight line through them. (Hilbert’s axioms for plane geometry)"},
-            {ex:"Every whole number has a next one, and no two share it. (Peano’s arithmetic)"},
-            {ex:"If a claim holds for 0 and survives every step, it holds for all of them. (Peano’s induction)"},
+            {ex:tr("For any two distinct points, there is exactly one straight line through them. (Hilbert’s axioms for plane geometry)", "Per due punti distinti qualsiasi, passa esattamente una retta. (Gli assiomi di Hilbert per la geometria piana)")},
+            {ex:tr("Every whole number has a next one, and no two share it. (Peano’s arithmetic)", "Ogni numero intero ha un successivo, e nessuna coppia lo condivide. (L'aritmetica di Peano)")},
+            {ex:tr("If a claim holds for 0 and survives every step, it holds for all of them. (Peano’s induction)", "Se un'affermazione vale per 0 e sopravvive a ogni passo, vale per tutti. (L'induzione di Peano)")},
           ].map(({ex},i)=>(
             <div key={i} style={{padding:"0.45rem 0.85rem",borderRadius:9,
               background:dark?`${pal.blue}0c`:`${pal.blue}07`,
@@ -5987,34 +6095,34 @@ function PR_S7({next,dark}){
           marginBottom:"0.7rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,
-            marginBottom:"0.3rem"}}>Which truths get to be axioms is a choice</div>
+            marginBottom:"0.3rem"}}>{tr(<>Which truths get to be axioms is a choice</>, <>Quali verità diventano assiomi è una scelta</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-            <b>a + b = b + a feels axiomatic and is not</b>: from Peano’s axioms, with addition
+            {tr(<><b>a + b = b + a feels axiomatic and is not</b>: from Peano’s axioms, with addition
             defined recursively on top of them, it is a theorem, proved by induction. Pick a
             different starting set and the roles trade places. A proof is always a proof{" "}
             <i>from</i> somewhere.
-          </div>
+          </>, <><b>a + b = b + a sembra un assioma e non lo è</b>: dagli assiomi di Peano, con l'addizione definita ricorsivamente sopra di essi, è un teorema, dimostrato per induzione. Scegli un altro insieme di partenza e i ruoli si scambiano. Una dimostrazione è sempre una dimostrazione <i>a partire da</i> qualche parte.</>)}</div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           From a small set of axioms, all of mathematics is built by proof, which is why the
           bet you just made was the one that mattered: it is a bet about whether that building
           can ever be finished.
-        </div>
+        </>, <>Da un piccolo insieme di assiomi, tutta la matematica si costruisce con le dimostrazioni, ed è per questo che la scommessa che hai appena fatto era quella che contava: è una scommessa sul fatto che quella costruzione possa mai essere finita.</>)}</div>
         {/* STAYS, MARKED SPENT. This used to be {step===0&&…}, so the control
             vanished the instant it was pressed. */}
         {step>0 ? (
           <div style={{width:"100%",padding:"0.7rem",borderRadius:12,boxSizing:"border-box",
             border:`2px solid ${pal.blue}`,background:dark?`${pal.blue}18`:`${pal.blue}0c`,
             color:TXT(pal.blue, dark),fontFamily:"'Fraunces',serif",textAlign:"center",
-            fontSize:"1.03rem",fontWeight:700,marginTop:"0.2rem"}}>✓ Show how Gödel proved it</div>
+            fontSize:"1.03rem",fontWeight:700,marginTop:"0.2rem"}}>{tr(<>✓ Show how Gödel proved it</>, <>✓ Mostrami come lo dimostrò Gödel</>)}</div>
         ) : (
           <motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
             onClick={()=>setStep(1)}
             style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
               background:pal.blueF,color:"#fff",fontFamily:"'Fraunces',serif",
-              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`,marginTop:"0.2rem"}}>
+              fontSize:"1.12rem",fontWeight:700,boxShadow:`0 4px 14px ${pal.blue}44`,marginTop:"0.2rem"}}>{tr(<>
             Show how Gödel proved it →
-          </motion.button>
+          </>, <>Mostrami come lo dimostrò Gödel →</>)}</motion.button>
         )}
       </div>
     </div>
@@ -6028,48 +6136,48 @@ function PR_S7({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.pur}12`:`${pal.pur}08`,
         borderBottom:`1.5px solid ${pal.pur}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.purT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.purT}}>{tr(<>
         Gödel’s idea, the self-referential sentence
-      </div>
+      </>, <>L'idea di Gödel, la frase che parla di sé</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.55rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           Gödel’s genius was in how he got arithmetic to talk about itself. He gave every
           statement and every proof a number, so that claims about proofs became claims about
           numbers, which arithmetic can already make. With that in place he could build one
           statement that, translated into plain English, says exactly this:
-        </div>
+        </>, <>Il genio di Gödel stava nel modo in cui fece parlare l'aritmetica di se stessa. Diede a ogni enunciato e a ogni dimostrazione un numero, così le affermazioni sulle dimostrazioni diventarono affermazioni sui numeri, che l'aritmetica sa già fare. Con questo in mano poté costruire un enunciato che, tradotto in parole semplici, dice esattamente questo:</>)}</div>
         {/* This sentence is the object the whole slide turns on, so it is the
             hero and not one notch above the paragraph describing it. */}
         <div className="kaus-cardx" style={{padding:"1.3rem 1.1rem",borderRadius:12,
           background:dark?`${pal.pur}14`:`${pal.pur}08`,
           border:`2px solid ${pal.pur}50`,textAlign:"center"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:700,
-            color:pal.purT,fontStyle:"italic",lineHeight:1.35,letterSpacing:"-0.015em"}}>
+            color:pal.purT,fontStyle:"italic",lineHeight:1.35,letterSpacing:"-0.015em"}}>{tr(<>
             “This statement cannot be proven in this system.”
-          </div>
+          </>, <>"Questo enunciato non si può dimostrare in questo sistema."</>)}</div>
         </div>
         {/* The fork is the mechanic, so it gets a question and a pill rather
             than a sentence explaining which buttons to press. */}
         <div style={{textAlign:"center"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.5}}>
+            color:pal.ink,lineHeight:1.5}}>{tr(<>
             So is it true, or false?
-          </div>
+          </>, <>Quindi è vero, o falso?</>)}</div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.5rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.purT,
             background:dark?`${pal.pur}22`:`${pal.pur}12`,border:`1.5px solid ${pal.pur}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{rotate:[0,14,-14,0]}} transition={{duration:1.8,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>⑂</motion.span>
+              style={{display:"inline-block"}}>⑂</motion.span>{tr(<>
             Try both branches
-          </div>
+          </>, <>Prova entrambi i rami</>)}</div>
         </div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[
-            {key:"provable",label:"Try: assume it IS provable",col:pal.red},
-            {key:"not",label:"Try: assume it is NOT provable",col:pal.teal},
+            {key:"provable",label:tr("Try: assume it IS provable", "Prova: assumi che SIA dimostrabile"),col:pal.red},
+            {key:"not",label:tr("Try: assume it is NOT provable", "Prova: assumi che NON sia dimostrabile"),col:pal.teal},
           ].map(({key,label,col})=>(
             <motion.button key={key} whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
               onClick={()=>setBranch(b=>({...b,[key]:true}))}
@@ -6082,21 +6190,21 @@ function PR_S7({next,dark}){
           ))}
         </div>
         {branch.provable&&<motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-          <ForkArm dark={dark} col={pal.red} label="If provable" verdict="Inconsistent"
+          <ForkArm dark={dark} col={pal.red} label={tr("If provable", "Se è dimostrabile")} verdict={tr("Inconsistent", "Incoerente")}
             beats={[
-              <>Then what it claims is false, so it can be proven after all.</>,
-              <>That alone would only make the system <strong>unsound</strong>, which is bad enough.</>,
-              <>Gödel closes it harder: a system that can do arithmetic can also talk about its
+              <>{tr(<>Then what it claims is false, so it can be proven after all.</>, <>Allora quello che afferma è falso, quindi dopotutto si può dimostrare.</>)}</>,
+              <>{tr(<>That alone would only make the system <strong>unsound</strong>, which is bad enough.</>, <>Questo da solo renderebbe il sistema soltanto <strong>non corretto</strong>, il che è già abbastanza grave.</>)}</>,
+              <>{tr(<>Gödel closes it harder: a system that can do arithmetic can also talk about its
                 own proofs, so from a proof of G it can build a proof that G is provable, which
-                is exactly ¬G.</>,
-              <>It would then prove G and ¬G both.</>,
+                is exactly ¬G.</>, <>Gödel la chiude più forte: un sistema che sa fare aritmetica sa anche parlare delle proprie dimostrazioni, quindi da una dimostrazione di G può costruire una dimostrazione che G è dimostrabile, che è esattamente ¬G.</>)}</>,
+              <>{tr(<>It would then prove G and ¬G both.</>, <>Dimostrerebbe allora sia G sia ¬G.</>)}</>,
             ]}/>
         </motion.div>}
         {branch.not&&<motion.div initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}>
-          <ForkArm dark={dark} col={pal.teal} label="If not provable" verdict="Incomplete"
+          <ForkArm dark={dark} col={pal.teal} label={tr("If not provable", "Se non è dimostrabile")} verdict={tr("Incomplete", "Incompleto")}
             beats={[
-              <>Then it correctly claims it cannot be proven, so it is <strong>true</strong>.</>,
-              <>A true statement the system cannot reach is precisely what incomplete means.</>,
+              <>{tr(<>Then it correctly claims it cannot be proven, so it is <strong>true</strong>.</>, <>Allora afferma correttamente di non poter essere dimostrato, quindi è <strong>vero</strong>.</>)}</>,
+              <>{tr(<>A true statement the system cannot reach is precisely what incomplete means.</>, <>Un enunciato vero che il sistema non riesce a raggiungere è esattamente il significato di incompleto.</>)}</>,
             ]}/>
         </motion.div>}
         {/* THE NAME WAS AT THE BOTTOM OF A PARAGRAPH.
@@ -6109,25 +6217,25 @@ function PR_S7({next,dark}){
         {bothBranches&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
           <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
             color:pal.ink,lineHeight:1.72,padding:"0.7rem 0.9rem",borderRadius:9,
-            background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>
+            background:dark?`${pal.blue}0e`:`${pal.blue}07`,borderLeft:`3px solid ${pal.blue}`}}>{tr(<>
             You just tried both branches and neither one is safe: provable breaks consistency,
             unprovable breaks completeness.
-          </div>
+          </>, <>Hai appena provato entrambi i rami e nessuno è sicuro: dimostrabile rompe la coerenza, non dimostrabile rompe la completezza.</>)}</div>
           <div style={{marginTop:"0.7rem",padding:"0.85rem 0.95rem 0.95rem",borderRadius:12,
             background:dark?`${pal.blue}14`:`${pal.blue}0a`,border:`2px solid ${pal.blue}45`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.45rem"}}>
+              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.45rem"}}>{tr(<>
               Gödel’s First Incompleteness Theorem
-            </div>
+            </>, <>Il primo teorema di incompletezza di Gödel</>)}</div>
             <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-              color:pal.ink,lineHeight:1.68}}>
+              color:pal.ink,lineHeight:1.68}}>{tr(<>
               Any consistent formal system that can do basic arithmetic and whose axioms a
               machine could list must be incomplete.
-            </div>
+            </>, <>Ogni sistema formale coerente che sa fare l'aritmetica di base e i cui assiomi una macchina potrebbe elencare dev'essere incompleto.</>)}</div>
             <div style={{marginTop:"0.5rem",paddingTop:"0.5rem",borderTop:`1.5px solid ${pal.blue}2e`,
-              fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.6}}>
+              fontFamily:"'Fraunces',serif",fontSize:"1.22rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
               There will always exist true statements that cannot be proven within it.
-            </div>
+            </>, <>Esisteranno sempre enunciati veri che non si possono dimostrare al suo interno.</>)}</div>
           </div>
         </motion.div>}
         {step===1&&bothBranches&&<motion.button whileHover={{scale:1.02,y:-1}} whileTap={{scale:0.97}}
@@ -6135,9 +6243,9 @@ function PR_S7({next,dark}){
           style={{width:"100%",padding:"0.75rem",borderRadius:12,border:"none",cursor:"pointer",
             background:pal.purF,color:"#fff",fontFamily:"'Fraunces',serif",
             fontSize:"1.12rem",fontWeight:700,marginTop:"0.3rem"}}>
-          {/* Names the act, not the topic behind it. */}
+          {/* Names the act, not the topic behind it. */}{tr(<>
           Show what this means for you →
-        </motion.button>}
+        </>, <>Mostrami che cosa vuol dire per te →</>)}</motion.button>}
       </div>
     </div>
     </motion.div>}
@@ -6149,17 +6257,17 @@ function PR_S7({next,dark}){
       <div style={{padding:"0.75rem 1rem",
         background:dark?`${pal.teal}10`:`${pal.teal}07`,
         borderBottom:`1.5px solid ${pal.teal}28`,
-        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>
+        fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.tealT}}>{tr(<>
         What Gödel means, and what he does not mean
-      </div>
+      </>, <>Che cosa vuol dire Gödel, e che cosa non vuol dire</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
         display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[
-            {label:"He does NOT mean",col:pal.red,
-             items:["Mathematics is unreliable","Proofs are worthless","Anything can be true or false","You cannot trust what has been proven"]},
-            {label:"He DOES mean",col:pal.teal,
-             items:["No axiom system a machine could write down can prove everything","Some true statements will forever resist proof","Mathematical truth is larger than formal proof","The search can never end, mathematics is inexhaustible"]},
+            {label:tr("He does NOT mean", "NON vuol dire"),col:pal.red,
+             items:[tr("Mathematics is unreliable", "La matematica è inaffidabile"),tr("Proofs are worthless", "Le dimostrazioni non valgono niente"),tr("Anything can be true or false", "Qualunque cosa può essere vera o falsa"),tr("You cannot trust what has been proven", "Non puoi fidarti di quello che è stato dimostrato")]},
+            {label:tr("He DOES mean", "VUOL dire"),col:pal.teal,
+             items:[tr("No axiom system a machine could write down can prove everything", "Nessun sistema di assiomi che una macchina potrebbe scrivere può dimostrare tutto"),tr("Some true statements will forever resist proof", "Alcuni enunciati veri resisteranno per sempre alla dimostrazione"),tr("Mathematical truth is larger than formal proof", "La verità matematica è più grande della dimostrazione formale"),tr("The search can never end, mathematics is inexhaustible", "La ricerca non può mai finire, la matematica è inesauribile")]},
           ].map(({label,col,items})=>(
             <div key={label} style={{flex:1,minWidth:160,borderRadius:12,overflow:"hidden",
               border:`1.5px solid ${col}45`}}>
@@ -6183,11 +6291,11 @@ function PR_S7({next,dark}){
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,
           padding:"0.75rem 0.9rem",borderRadius:9,
-          background:dark?`${pal.teal}0e`:`${pal.teal}08`,borderLeft:`3px solid ${pal.teal}`}}>
+          background:dark?`${pal.teal}0e`:`${pal.teal}08`,borderLeft:`3px solid ${pal.teal}`}}>{tr(<>
           Every proof you have learned to build in this module is still perfectly valid.
           Gödel does not make proofs less powerful; <strong style={{color:pal.goldT}}>he makes the mathematical universe
           larger than any single formal system</strong>. That is not a limitation. It is a wonder.
-        </div>
+        </>, <>Ogni dimostrazione che hai imparato a costruire in questo modulo è ancora perfettamente valida. Gödel non rende le dimostrazioni meno potenti; <strong style={{color:pal.goldT}}>rende l'universo matematico più grande di qualunque singolo sistema formale</strong>. Non è un limite. È una meraviglia.</>)}</div>
       </div>
     </div>
     </motion.div>}
@@ -6197,58 +6305,58 @@ function PR_S7({next,dark}){
         over to a system the theorem was never about. The familiar sentence
         is the trap. */}
     {step>=2&&<MCQ dark={dark}
-      topic="The clause that is not fine print"
+      topic={tr("The clause that is not fine print", "La clausola che non è una nota a piè di pagina")}
       flavour="trap"
-      coachTip="Nothing here turns on whether the statements are true. It turns on what a proof is allowed to start from."
-      q="Take as your axioms every true statement about the whole numbers, all of them. No machine could ever write that list down. What does dropping that one condition leave the system free to be?"
+      coachTip={tr("Nothing here turns on whether the statements are true. It turns on what a proof is allowed to start from.", "Qui niente dipende dal fatto che gli enunciati siano veri. Dipende da che cosa può prendere come punto di partenza una dimostrazione.")}
+      q={tr("Take as your axioms every true statement about the whole numbers, all of them. No machine could ever write that list down. What does dropping that one condition leave the system free to be?", "Prendi come assiomi ogni enunciato vero sui numeri interi, tutti. Nessuna macchina potrebbe mai scrivere quella lista. Che cosa lascia libero di essere il sistema, togliere quella sola condizione?")}
       options={[
-        "Consistent and complete at once, with Gödel’s theorem simply not reaching it.",
-        "Still incomplete, because Gödel’s sentence can be built inside any system whatsoever.",
-        "Inconsistent, because a list that long is certain to contradict itself somewhere.",
+        tr("Consistent and complete at once, with Gödel’s theorem simply not reaching it.", "Coerente e completo insieme, con il teorema di Gödel che semplicemente non lo raggiunge."),
+        tr("Still incomplete, because Gödel’s sentence can be built inside any system whatsoever.", "Ancora incompleto, perché la frase di Gödel si può costruire dentro qualunque sistema."),
+        tr("Inconsistent, because a list that long is certain to contradict itself somewhere.", "Incoerente, perché una lista così lunga di sicuro si contraddice da qualche parte."),
       ]}
       wrongNotes={[
         null,
-        "Gödel’s construction needs the axioms to be listable by a machine. Hand it a list no machine could ever write out and the construction has nothing to build on.",
-        "Every statement on that list is TRUE, and true statements cannot contradict one another. The system comes out consistent and complete, and useless.",
+        tr("Gödel’s construction needs the axioms to be listable by a machine. Hand it a list no machine could ever write out and the construction has nothing to build on.", "La costruzione di Gödel ha bisogno che gli assiomi siano elencabili da una macchina. Dagli una lista che nessuna macchina potrebbe mai scrivere e la costruzione non ha niente su cui costruire."),
+        tr("Every statement on that list is TRUE, and true statements cannot contradict one another. The system comes out consistent and complete, and useless.", "Ogni enunciato di quella lista è VERO, e gli enunciati veri non possono contraddirsi a vicenda. Il sistema viene fuori coerente e completo, e inutile."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.gold} items={[
-          { term:"Consistent", read:"because every axiom on the list is true, and true statements cannot contradict each other." },
-          { term:"Complete", read:"because every truth about the whole numbers is already an axiom, so every one of them has a one-line proof." },
-          { term:"Not listable", read:"and that is the condition that has gone. No machine can enumerate the true statements, so nothing here contradicts Gödel." },
+          { term:tr("Consistent", "Coerente"), read:tr("because every axiom on the list is true, and true statements cannot contradict each other.", "perché ogni assioma della lista è vero, e gli enunciati veri non possono contraddirsi a vicenda.") },
+          { term:tr("Complete", "Completo"), read:tr("because every truth about the whole numbers is already an axiom, so every one of them has a one-line proof.", "perché ogni verità sui numeri interi è già un assioma, quindi ognuna ha una dimostrazione di una riga.") },
+          { term:tr("Not listable", "Non elencabile"), read:tr("and that is the condition that has gone. No machine can enumerate the true statements, so nothing here contradicts Gödel.", "ed è quella la condizione che è caduta. Nessuna macchina può enumerare gli enunciati veri, quindi niente qui contraddice Gödel.") },
         ]}/>
-        <div style={{marginTop:"0.7rem"}}>
+        <div style={{marginTop:"0.7rem"}}>{tr(<>
           Gödel’s construction needs a system whose rules a machine can check, because that is what
           lets him write a sentence <em>inside</em> the system that talks about the system’s own
           proofs. Take the checkable rules away and there is no sentence left to build.
-          <div style={{marginTop:"0.55rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          </>, <>La costruzione di Gödel ha bisogno di un sistema le cui regole una macchina sappia controllare, perché è questo che gli permette di scrivere una frase <em>dentro</em> il sistema che parla delle dimostrazioni del sistema stesso. Togli le regole controllabili e non resta nessuna frase da costruire.</>)}<div style={{marginTop:"0.55rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Which is why the theorem is not really a limit on truth. It is a limit on what you can
             get out of a finite set of rules you are able to write down, and that is the only kind
             of mathematics anyone can actually do.
-          </div>
+          </>, <>Ed è per questo che il teorema non è davvero un limite alla verità. È un limite a quello che puoi ottenere da un insieme finito di regole che sei in grado di scrivere, che è l'unico tipo di matematica che chiunque possa davvero fare.</>)}</div>
         </div>
       </>}
-      takeaway={<>Truth and provability are two different properties, and this is the only place in mathematics where the difference has teeth. A system can have all the truths and still be useless, because having them is not the same as being able to find them.</>}
-      hint="The theorem has three conditions and you have just been told which one fails here. Strike it, then ask what is left standing in the way of the system being both things at once."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Count the conditions. Consistent, capable of arithmetic, axioms a machine could list. This system fails the third, so the theorem has nothing to say about it.")}}}
+      takeaway={<>{tr(<>Truth and provability are two different properties, and this is the only place in mathematics where the difference has teeth. A system can have all the truths and still be useless, because having them is not the same as being able to find them.</>, <>Verità e dimostrabilità sono due proprietà diverse, e questo è l'unico posto della matematica in cui la differenza ha i denti. Un sistema può avere tutte le verità ed essere comunque inutile, perché averle non è la stessa cosa che riuscire a trovarle.</>)}</>}
+      hint={tr("The theorem has three conditions and you have just been told which one fails here. Strike it, then ask what is left standing in the way of the system being both things at once.", "Il teorema ha tre condizioni e ti è appena stato detto quale fallisce qui. Cancellala, poi chiediti che cosa resta in piedi a impedire che il sistema sia entrambe le cose insieme.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Count the conditions. Consistent, capable of arithmetic, axioms a machine could list. This system fails the third, so the theorem has nothing to say about it.", "Conta le condizioni. Coerente, capace di aritmetica, assiomi che una macchina potrebbe elencare. Questo sistema non rispetta la terza, quindi il teorema non ha niente da dire su di lui."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(68,51,204,0.1)":"rgba(68,51,204,0.11)",
         border:`1.5px solid ${pal.blue}`,fontFamily:"'Fraunces',serif",
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         Gödel proved that <strong style={{color:pal.purT}}>proof itself has limits</strong>. Every
         formal system that can do arithmetic, and whose axioms a machine could list, contains statements
         that are <strong style={{color:pal.tealT}}>true but unprovable inside it</strong>, so such a system
         can be consistent or complete, never both.{" "}
         <span style={{fontWeight:700}}>Mathematics is not a puzzle to be completed, it is an
-        infinite territory to be explored.</span>
+        infinite territory to be explored.</span></>, <>Gödel dimostrò che <strong style={{color:pal.purT}}>la dimostrazione stessa ha dei limiti</strong>. Ogni sistema formale che sa fare aritmetica, e i cui assiomi una macchina potrebbe elencare, contiene enunciati <strong style={{color:pal.tealT}}>veri ma non dimostrabili al suo interno</strong>, quindi un sistema così può essere coerente o completo, mai entrambe le cose. <span style={{fontWeight:700}}>La matematica non è un puzzle da completare, è un territorio infinito da esplorare.</span></>)}
       </div>
-      <Badge dark={dark} label="Gödel · incompleteness · axioms · formal system · self-reference"/>
+      <Badge dark={dark} label={tr("Gödel · incompleteness · axioms · formal system · self-reference", "Gödel · incompletezza · assiomi · sistema formale · autoriferimento")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Now you prove it →"/>
+      <Next dark={dark} onClick={next} label={tr("Now you prove it →", "Ora dimostralo tu →")}/>
     </motion.div>}
   </>
 }
@@ -6302,195 +6410,195 @@ function PR_S8({next,dark}){
     // reused for all three challenges. `predict` and `listen` are the honest
     // labels: this slide asks for a commitment to a technique before anything
     // opens, using the compass taught directly above it.
-    {id:"A",label:"Challenge A",
-     claim:"For any integer n, n(n+3) is always even.",
-     technique:"Direct proof",
+    {id:"A",label:tr("Challenge A", "Sfida A"),
+     claim:tr("For any integer n, n(n+3) is always even.", "Per ogni intero n, n(n+3) è sempre pari."),
+     technique:tr("Direct proof", "Dimostrazione diretta"),
      flavour:"predict",
      // THE SET-UP AND THE FIRST ASK ARE ONE BLOCK NOW. Simone: "voglio che
      // la compatti alla domanda e che la scrivi come la stessa, cosi
      // organizzi anche meglio lo spazio."
-     hint:"Look at what the expression is already factored into. The two factors are not consecutive, so ask what the gap between them is and whether that is enough.",
+     hint:tr("Look at what the expression is already factored into. The two factors are not consecutive, so ask what the gap between them is and whether that is enough.", "Guarda in che cosa è già scomposta l'espressione. I due fattori non sono consecutivi, quindi chiediti qual è la distanza tra loro e se basta."),
      guided:[
-       {label:"Setup",phase:"Setup",
-        prompt:"This claim turns up already factored, and that is it telling you something about itself. Before any reasoning happens: how should a direct proof of a for-all claim formally open?",
-        options:["Take n = 4, so n(n+3) = 28, which is even.",
-                 "n(n+3) is even, as this proof will now show.",
-                 "Let n be any integer."],
+       {label:tr("Setup", "Impostazione"),phase:"Setup",
+        prompt:tr("This claim turns up already factored, and that is it telling you something about itself. Before any reasoning happens: how should a direct proof of a for-all claim formally open?", "Questa affermazione arriva già scomposta, ed è lei a dirti qualcosa su se stessa. Prima di qualunque ragionamento: come dovrebbe aprirsi formalmente una dimostrazione diretta di un'affermazione per ogni?"),
+        options:[tr("Take n = 4, so n(n+3) = 28, which is even.", "Prendi n = 4, quindi n(n+3) = 28, che è pari."),
+                 tr("n(n+3) is even, as this proof will now show.", "n(n+3) è pari, come questa dimostrazione ora mostrerà."),
+                 tr("Let n be any integer.", "Sia n un intero qualsiasi.")],
         correct:2,
        wrongNotes:[
-        "One value, and the claim is about every integer there is. An example can open an illustration and never a proof.",
-        "That announces the conclusion before anything supports it. A proof opens by naming what it is GIVEN, not what it intends to reach.",
+        tr("One value, and the claim is about every integer there is. An example can open an illustration and never a proof.", "Un valore, e l'affermazione riguarda ogni intero che esiste. Un esempio può aprire un'illustrazione e mai una dimostrazione."),
+        tr("That announces the conclusion before anything supports it. A proof opens by naming what it is GIVEN, not what it intends to reach.", "Quello annuncia la conclusione prima che qualcosa la sostenga. Una dimostrazione si apre nominando quello che le è DATO, non quello a cui intende arrivare."),
         null,
        ],
-        text:"Let n be any integer."},
-       {label:"Observe",phase:"Argument",
-        prompt:"What’s the key structural fact about n(n+3) that you should notice first?",
-        options:["n(n+3) is always positive for n>0.",
-                 "n(n+3) is the product of two integers three apart.",
-                 "n(n+3) equals n²+3n, so expand it and simplify."],
+        text:tr("Let n be any integer.", "Sia n un intero qualsiasi.")},
+       {label:tr("Observe", "Osserva"),phase:"Argument",
+        prompt:tr("What’s the key structural fact about n(n+3) that you should notice first?", "Qual è il fatto strutturale chiave su n(n+3) che dovresti notare per primo?"),
+        options:[tr("n(n+3) is always positive for n>0.", "n(n+3) è sempre positivo per n>0."),
+                 tr("n(n+3) is the product of two integers three apart.", "n(n+3) è il prodotto di due interi a distanza tre."),
+                 tr("n(n+3) equals n²+3n, so expand it and simplify.", "n(n+3) è uguale a n²+3n, quindi sviluppalo e semplifica.")],
         correct:1,
        wrongNotes:[
-        "True, and it says nothing about being even. The claim also covers negative n, which this would leave out entirely.",
+        tr("True, and it says nothing about being even. The claim also covers negative n, which this would leave out entirely.", "Vero, e non dice niente sull'essere pari. L'affermazione copre anche gli n negativi, che questo lascerebbe del tutto fuori."),
         null,
-        "Expanding is legal and it hides the thing doing the work. As a product you can ask about each factor’s parity; as a sum you cannot.",
+        tr("Expanding is legal and it hides the thing doing the work. As a product you can ask about each factor’s parity; as a sum you cannot.", "Sviluppare è lecito e nasconde la cosa che fa il lavoro. Come prodotto puoi chiederti la parità di ciascun fattore; come somma no."),
        ],
-        text:"n(n+3) is the product of two integers that differ by 3."},
-       {label:"Key fact",phase:"Argument",
-        prompt:"Two integers three apart. What guarantees one of them is even?",
-        options:["Three is a factor of one of them, and every multiple of 3 is even.",
-                 "Adding 3 to an integer never changes whether it is even, so both have the same parity.",
-                 "Adding an odd number flips parity, so n and n+3 are never both even and never both odd."],
+        text:tr("n(n+3) is the product of two integers that differ by 3.", "n(n+3) è il prodotto di due interi che differiscono di 3.")},
+       {label:tr("Key fact", "Fatto chiave"),phase:"Argument",
+        prompt:tr("Two integers three apart. What guarantees one of them is even?", "Due interi a distanza tre. Che cosa garantisce che uno dei due sia pari?"),
+        options:[tr("Three is a factor of one of them, and every multiple of 3 is even.", "Il 3 è un fattore di uno dei due, e ogni multiplo di 3 è pari."),
+                 tr("Adding 3 to an integer never changes whether it is even, so both have the same parity.", "Aggiungere 3 a un intero non cambia mai se è pari, quindi entrambi hanno la stessa parità."),
+                 tr("Adding an odd number flips parity, so n and n+3 are never both even and never both odd.", "Aggiungere un numero dispari cambia la parità, quindi n e n+3 non sono mai entrambi pari e mai entrambi dispari.")],
         correct:2,
        wrongNotes:[
-        "6 is a multiple of 3 and 9 is a multiple of 3. Being a multiple of 3 says nothing at all about being even.",
-        "It always changes it. 4 is even and 7 is odd, which is exactly why n and n+3 can never share a parity.",
+        tr("6 is a multiple of 3 and 9 is a multiple of 3. Being a multiple of 3 says nothing at all about being even.", "6 è un multiplo di 3 e anche 9. Essere un multiplo di 3 non dice niente sull'essere pari."),
+        tr("It always changes it. 4 is even and 7 is odd, which is exactly why n and n+3 can never share a parity.", "La cambia sempre. 4 è pari e 7 è dispari, ed è esattamente per questo che n e n+3 non possono mai avere la stessa parità."),
         null,
        ],
-        text:"Adding an odd number flips parity, so exactly one of n and n+3 is even."},
-       {label:"Conclude",phase:"Conclusion",
-        prompt:"How do you close the proof, in the language a mathematician would actually write?",
-        options:["Checking n=1,2,3,4 all give even results, so the claim holds.",
-                 "A product that contains an even factor is itself even. Therefore n(n+3) is even for every integer n.",
-                 "n(n+3) is even, obviously, since it always has been in every case tried."],
+        text:tr("Adding an odd number flips parity, so exactly one of n and n+3 is even.", "Aggiungere un numero dispari cambia la parità, quindi esattamente uno tra n e n+3 è pari.")},
+       {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+        prompt:tr("How do you close the proof, in the language a mathematician would actually write?", "Come chiudi la dimostrazione, nel linguaggio che scriverebbe davvero un matematico?"),
+        options:[tr("Checking n=1,2,3,4 all give even results, so the claim holds.", "Controllare n=1,2,3,4 dà sempre risultati pari, quindi l'affermazione vale."),
+                 tr("A product that contains an even factor is itself even. Therefore n(n+3) is even for every integer n.", "Un prodotto che contiene un fattore pari è pari a sua volta. Quindi n(n+3) è pari per ogni intero n."),
+                 tr("n(n+3) is even, obviously, since it always has been in every case tried.", "n(n+3) è pari, ovviamente, visto che lo è sempre stato in ogni caso provato.")],
         correct:1,
        wrongNotes:[
-        "Four values out of infinitely many. The argument above already covered all of them, and finishing on examples throws that away.",
+        tr("Four values out of infinitely many. The argument above already covered all of them, and finishing on examples throws that away.", "Quattro valori su infiniti. L'argomento qui sopra li aveva già coperti tutti, e finire con degli esempi lo butta via."),
         null,
-        "Obvious is not a step. Every line here was forced, so the closing line should name the fact that forces it.",
+        tr("Obvious is not a step. Every line here was forced, so the closing line should name the fact that forces it.", "Ovvio non è un passaggio. Ogni riga qui era obbligata, quindi la riga di chiusura deve nominare il fatto che la obbliga."),
        ],
-        text:"A product containing an even factor is even. Therefore n(n+3) is even for all integers n. ∎"},
+        text:tr("A product containing an even factor is even. Therefore n(n+3) is even for all integers n. ∎", "Un prodotto che contiene un fattore pari è pari. Quindi n(n+3) è pari per ogni intero n. ∎")},
      ],
-     fun:"Nothing in that argument cared about the 3 in particular, only that it was odd: n(n+k) is even for every odd k. For an even k the parity never flips, so n(n+k) is even exactly when n is, and the whole fact turns out to be one line about parity wearing a product as a disguise."},
-    {id:"B",label:"Challenge B",
-     claim:"There is no largest prime number.",
-     technique:"Proof by contradiction",
+     fun:tr("Nothing in that argument cared about the 3 in particular, only that it was odd: n(n+k) is even for every odd k. For an even k the parity never flips, so n(n+k) is even exactly when n is, and the whole fact turns out to be one line about parity wearing a product as a disguise.", "Niente in quell'argomento si curava del 3 in particolare, solo del fatto che fosse dispari: n(n+k) è pari per ogni k dispari. Per un k pari la parità non cambia mai, quindi n(n+k) è pari esattamente quando lo è n, e tutto il fatto si rivela una riga sulla parità travestita da prodotto.")},
+    {id:"B",label:tr("Challenge B", "Sfida B"),
+     claim:tr("There is no largest prime number.", "Non esiste un numero primo più grande di tutti."),
+     technique:tr("Proof by contradiction", "Dimostrazione per assurdo"),
      flavour:"quick",
      // THE SET-UP AND THE FIRST ASK ARE ONE BLOCK NOW. Simone: "voglio che
      // la compatti alla domanda e che la scrivi come la stessa, cosi
      // organizzi anche meglio lo spazio."
-     hint:"Assume there is a largest prime. Call the complete list p₁, p₂, …, pₙ. Now construct a new number from this list.",
+     hint:tr("Assume there is a largest prime. Call the complete list p₁, p₂, …, pₙ. Now construct a new number from this list.", "Assumi che esista un primo più grande di tutti. Chiama la lista completa p₁, p₂, …, pₙ. Ora costruisci un nuovo numero a partire da questa lista."),
      guided:[
-       {label:"Assume opposite",phase:"Setup",
-        prompt:"A claim that something does not exist gives you nothing to work with until you do one particular thing to it. A proof by contradiction always opens the same formal way: which phrasing correctly sets it up?",
-        options:["List every prime you can find and check whether the list ever ends.",
-                 "Assume there are infinitely many primes, then try to verify it with examples.",
-                 "Suppose, for contradiction, that there are only finitely many primes: p₁, p₂, …, pₙ."],
+       {label:tr("Assume opposite", "Assumi il contrario"),phase:"Setup",
+        prompt:tr("A claim that something does not exist gives you nothing to work with until you do one particular thing to it. A proof by contradiction always opens the same formal way: which phrasing correctly sets it up?", "Un'affermazione che qualcosa non esiste non ti dà niente su cui lavorare finché non le fai una cosa in particolare. Una dimostrazione per assurdo si apre sempre nello stesso modo formale: quale formulazione la imposta correttamente?"),
+        options:[tr("List every prime you can find and check whether the list ever ends.", "Elenca ogni primo che riesci a trovare e controlla se la lista finisce mai."),
+                 tr("Assume there are infinitely many primes, then try to verify it with examples.", "Assumi che i primi siano infiniti, poi prova a verificarlo con degli esempi."),
+                 tr("Suppose, for contradiction, that there are only finitely many primes: p₁, p₂, …, pₙ.", "Supponi, per assurdo, che ci siano solo un numero finito di primi: p₁, p₂, …, pₙ.")],
         correct:2,
        wrongNotes:[
-        "The list never ends, which is the thing being proved, and no amount of listing could ever show it.",
-        "Contradiction assumes the OPPOSITE of the claim. Assuming the claim and then checking it is not an argument at all.",
+        tr("The list never ends, which is the thing being proved, and no amount of listing could ever show it.", "La lista non finisce mai, che è proprio ciò che si sta dimostrando, e nessuna quantità di elenchi potrebbe mai mostrarlo."),
+        tr("Contradiction assumes the OPPOSITE of the claim. Assuming the claim and then checking it is not an argument at all.", "L'assurdo assume il CONTRARIO dell'affermazione. Assumere l'affermazione e poi verificarla non è affatto un argomento."),
         null,
        ],
-        text:"Suppose there are finitely many primes: p₁, p₂, …, pₙ."},
-       {label:"Construct",phase:"Argument",
-        prompt:"You have a complete (assumed) list of every prime. What’s Euclid’s move?",
-        options:["Multiply every prime in the list together and add 1: N = (p₁×p₂×…×pₙ) + 1.",
-                 "Add every prime in the list together: N = p₁+p₂+…+pₙ.",
-                 "Take the largest prime pₙ and add 1 to it: N = pₙ+1."],
+        text:tr("Suppose there are finitely many primes: p₁, p₂, …, pₙ.", "Supponi che ci siano un numero finito di primi: p₁, p₂, …, pₙ.")},
+       {label:tr("Construct", "Costruisci"),phase:"Argument",
+        prompt:tr("You have a complete (assumed) list of every prime. What’s Euclid’s move?", "Hai una lista (che assumi) completa di tutti i primi. Qual è la mossa di Euclide?"),
+        options:[tr("Multiply every prime in the list together and add 1: N = (p₁×p₂×…×pₙ) + 1.", "Moltiplica tra loro tutti i primi della lista e aggiungi 1: N = (p₁×p₂×…×pₙ) + 1."),
+                 tr("Add every prime in the list together: N = p₁+p₂+…+pₙ.", "Somma tutti i primi della lista: N = p₁+p₂+…+pₙ."),
+                 tr("Take the largest prime pₙ and add 1 to it: N = pₙ+1.", "Prendi il primo più grande pₙ e aggiungici 1: N = pₙ+1.")],
         correct:0,
        wrongNotes:[
         null,
-        "A sum gives you no control over divisibility. It is the PRODUCT that makes every prime on the list divide it exactly.",
-        "pₙ + 1 need not avoid the other primes on the list. Take 7 + 1 = 8, which 2 divides.",
+        tr("A sum gives you no control over divisibility. It is the PRODUCT that makes every prime on the list divide it exactly.", "Una somma non ti dà nessun controllo sulla divisibilità. È il PRODOTTO a fare in modo che ogni primo della lista lo divida esattamente."),
+        tr("pₙ + 1 need not avoid the other primes on the list. Take 7 + 1 = 8, which 2 divides.", "pₙ + 1 non evita per forza gli altri primi della lista. Prendi 7 + 1 = 8, che il 2 divide."),
        ],
-        text:"Let N = (p₁ × p₂ × ... × pₙ) + 1."},
-       {label:"Analyse",phase:"Argument",
-        prompt:"Why can’t any prime pᵢ from your list divide N?",
-        options:["N is bigger than every pᵢ, and bigger numbers can’t be divided by smaller ones.",
-                 "Dividing N by any pᵢ always leaves a remainder of 1, by the way N was built.",
-                 "N might be prime itself, so it has no divisors at all."],
+        text:tr("Let N = (p₁ × p₂ × ... × pₙ) + 1.", "Sia N = (p₁ × p₂ × ... × pₙ) + 1.")},
+       {label:tr("Analyse", "Analizza"),phase:"Argument",
+        prompt:tr("Why can’t any prime pᵢ from your list divide N?", "Perché nessun primo pᵢ della tua lista può dividere N?"),
+        options:[tr("N is bigger than every pᵢ, and bigger numbers can’t be divided by smaller ones.", "N è più grande di ogni pᵢ, e i numeri più grandi non si possono dividere per quelli più piccoli."),
+                 tr("Dividing N by any pᵢ always leaves a remainder of 1, by the way N was built.", "Dividere N per qualunque pᵢ lascia sempre resto 1, per come è stato costruito N."),
+                 tr("N might be prime itself, so it has no divisors at all.", "N potrebbe essere primo a sua volta, quindi non ha nessun divisore.")],
         correct:1,
        wrongNotes:[
-        "Bigger numbers are divided by smaller ones constantly: 10 by 2. Size is not what rules the divisors out.",
+        tr("Bigger numbers are divided by smaller ones constantly: 10 by 2. Size is not what rules the divisors out.", "I numeri più grandi si dividono di continuo per quelli più piccoli: 10 per 2. Non è la grandezza a escludere i divisori."),
         null,
-        "It might be prime, and that is a separate branch rather than the reason. A prime also has divisors, 1 and itself.",
+        tr("It might be prime, and that is a separate branch rather than the reason. A prime also has divisors, 1 and itself.", "Potrebbe essere primo, ed è un ramo separato, non la ragione. Anche un primo ha divisori, 1 e se stesso."),
        ],
-        text:"N is not divisible by any pᵢ (dividing leaves remainder 1). So N has no prime factors in our list."},
-       {label:"Contradiction",phase:"Argument",
-        prompt:"What contradiction have you just found?",
-        options:["Every integer greater than 1 has a prime factor, but N has no prime factor in our supposedly complete list.",
-                 "N turns out to be negative, which is impossible for a product of primes.",
-                 "N equals one of the primes already in the list, so the list has a repeat."],
+        text:tr("N is not divisible by any pᵢ (dividing leaves remainder 1). So N has no prime factors in our list.", "N non è divisibile per nessun pᵢ (dividere lascia resto 1). Quindi N non ha fattori primi nella nostra lista.")},
+       {label:tr("Contradiction", "Contraddizione"),phase:"Argument",
+        prompt:tr("What contradiction have you just found?", "Quale contraddizione hai appena trovato?"),
+        options:[tr("Every integer greater than 1 has a prime factor, but N has no prime factor in our supposedly complete list.", "Ogni intero maggiore di 1 ha un fattore primo, ma N non ha nessun fattore primo nella nostra lista che doveva essere completa."),
+                 tr("N turns out to be negative, which is impossible for a product of primes.", "N si rivela negativo, il che è impossibile per un prodotto di primi."),
+                 tr("N equals one of the primes already in the list, so the list has a repeat.", "N è uguale a uno dei primi già nella lista, quindi la lista ha una ripetizione.")],
         correct:0,
        wrongNotes:[
         null,
-        "N is a product of positive numbers with one added, so it is positive and large.",
-        "N is bigger than every prime on the list, since it is all of them multiplied together and then one more.",
+        tr("N is a product of positive numbers with one added, so it is positive and large.", "N è un prodotto di numeri positivi più uno, quindi è positivo e grande."),
+        tr("N is bigger than every prime on the list, since it is all of them multiplied together and then one more.", "N è più grande di ogni primo della lista, visto che è tutti loro moltiplicati insieme e poi uno in più."),
        ],
-        text:"N must have a prime factor (every integer > 1 does). That prime is not in our complete list: contradiction. ↯"},
-       {label:"Conclude",phase:"Conclusion",
-        prompt:"What does this contradiction force you to conclude?",
-        options:["N must not really be an integer.",
-                 "The list was just incomplete by accident, a bigger list would work.",
-                 "The assumption of a finite, complete list of primes must be false, so there are infinitely many primes."],
+        text:tr("N must have a prime factor (every integer > 1 does). That prime is not in our complete list: contradiction. ↯", "N deve avere un fattore primo (ogni intero > 1 ce l'ha). Quel primo non è nella nostra lista completa: contraddizione. ↯")},
+       {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+        prompt:tr("What does this contradiction force you to conclude?", "Che cosa ti obbliga a concludere questa contraddizione?"),
+        options:[tr("N must not really be an integer.", "N non deve essere davvero un intero."),
+                 tr("The list was just incomplete by accident, a bigger list would work.", "La lista era incompleta per caso, una lista più grande funzionerebbe."),
+                 tr("The assumption of a finite, complete list of primes must be false, so there are infinitely many primes.", "L'ipotesi di una lista finita e completa di primi dev'essere falsa, quindi i primi sono infiniti.")],
         correct:2,
        wrongNotes:[
-        "N was built out of integers by multiplying and adding, so an integer is exactly what it is. The clash is elsewhere.",
-        "The list was assumed COMPLETE, and the argument works against any finite list whatever. There is no bigger one that escapes it.",
+        tr("N was built out of integers by multiplying and adding, so an integer is exactly what it is. The clash is elsewhere.", "N è stato costruito con interi moltiplicando e sommando, quindi è esattamente un intero. Lo scontro è altrove."),
+        tr("The list was assumed COMPLETE, and the argument works against any finite list whatever. There is no bigger one that escapes it.", "La lista era assunta COMPLETA, e l'argomento funziona contro qualunque lista finita. Non ce n'è una più grande che gli sfugga."),
         null,
        ],
-        text:"Therefore there is no largest prime: infinitely many primes exist. ∎ (Euclid, c. 300 BC)"},
+        text:tr("Therefore there is no largest prime: infinitely many primes exist. ∎ (Euclid, c. 300 BC)", "Quindi non esiste un primo più grande di tutti: i primi sono infiniti. ∎ (Euclide, circa 300 a.C.)")},
      ],
-     fun:"Euclid built this number, (p₁ × … × pₙ) + 1, around 300 BC, though he wrote it forwards rather than by contradiction: hand him any finite list of primes and he produces a prime that is not on it. Over 2,300 years and millions of pages of mathematics later, nobody has found a way to improve it."},
-    {id:"C",label:"Challenge C",
-     claim:"For all n ≥ 1: 1 + 3 + 5 + … + (2n−1) = n²",
-     technique:"Mathematical induction",
+     fun:tr("Euclid built this number, (p₁ × … × pₙ) + 1, around 300 BC, though he wrote it forwards rather than by contradiction: hand him any finite list of primes and he produces a prime that is not on it. Over 2,300 years and millions of pages of mathematics later, nobody has found a way to improve it.", "Euclide costruì questo numero, (p₁ × … × pₙ) + 1, intorno al 300 a.C., anche se lo scrisse in avanti e non per assurdo: dagli una lista finita qualsiasi di primi e lui produce un primo che non c'è. Più di 2300 anni e milioni di pagine di matematica dopo, nessuno ha trovato un modo per migliorarla.")},
+    {id:"C",label:tr("Challenge C", "Sfida C"),
+     claim:tr("For all n ≥ 1: 1 + 3 + 5 + … + (2n−1) = n²", "Per ogni n ≥ 1: 1 + 3 + 5 + … + (2n−1) = n²"),
+     technique:tr("Mathematical induction", "Induzione matematica"),
      flavour:"listen",
      // THE SET-UP AND THE FIRST ASK ARE ONE BLOCK NOW. Simone: "voglio che
      // la compatti alla domanda e che la scrivi come la stessa, cosi
      // organizzi anche meglio lo spazio."
-     hint:"The left side is the sum of the first n odd numbers. Base case: n=1. Inductive step: assume it holds for k, prove k+1.",
+     hint:tr("The left side is the sum of the first n odd numbers. Base case: n=1. Inductive step: assume it holds for k, prove k+1.", "Il lato sinistro è la somma dei primi n numeri dispari. Caso base: n=1. Passo induttivo: assumi che valga per k, dimostra k+1."),
      guided:[
-       {label:"Base case",phase:"Setup",
-        prompt:"This is a claim indexed by n whose k+1 case has the k case sitting inside it. Every induction proof opens the same way, with two named parts: what is the first one here?",
-        options:["n=0: check that an empty sum equals 0² = 0.",
-                 "n=1: the left side is just 1, and the right side is 1² = 1; they match.",
-                 "Check several small values like n=1,2,3 to be safe."],
+       {label:tr("Base case", "Caso base"),phase:"Setup",
+        prompt:tr("This is a claim indexed by n whose k+1 case has the k case sitting inside it. Every induction proof opens the same way, with two named parts: what is the first one here?", "È un'affermazione indicizzata da n il cui caso k+1 contiene il caso k. Ogni dimostrazione per induzione si apre allo stesso modo, con due parti con un nome: qual è la prima qui?"),
+        options:[tr("n=0: check that an empty sum equals 0² = 0.", "n=0: controlla che una somma vuota sia uguale a 0² = 0."),
+                 tr("n=1: the left side is just 1, and the right side is 1² = 1; they match.", "n=1: il lato sinistro è solo 1, e il lato destro è 1² = 1; coincidono."),
+                 tr("Check several small values like n=1,2,3 to be safe.", "Controlla diversi valori piccoli come n=1,2,3 per sicurezza.")],
         correct:1,
        wrongNotes:[
-        "The claim is stated from n ≥ 1, so the base case is the first value it actually covers.",
+        tr("The claim is stated from n ≥ 1, so the base case is the first value it actually covers.", "L'affermazione è enunciata da n ≥ 1, quindi il caso base è il primo valore che copre davvero."),
         null,
-        "A base case is ONE value, and the inductive step carries it from there. Checking more is not wrong, it is just not the named part.",
+        tr("A base case is ONE value, and the inductive step carries it from there. Checking more is not wrong, it is just not the named part.", "Un caso base è UN valore, e il passo induttivo lo porta avanti da lì. Controllarne di più non è sbagliato, solo che non è la parte con un nome."),
        ],
-        text:"n=1: left side = 1. Right side = 1² = 1. ✓"},
-       {label:"Inductive hyp.",phase:"Setup",
-        prompt:"What’s the second named part: the assumption you formally state before arguing anything?",
-        options:["Assume the formula holds for every n at once.",
-                 "Assume the next odd number after 2k−1 is k+1.",
-                 "Assume the formula holds for one particular value n=k: 1+3+…+(2k−1) = k²."],
+        text:tr("n=1: left side = 1. Right side = 1² = 1. ✓", "n=1: lato sinistro = 1. Lato destro = 1² = 1. ✓")},
+       {label:tr("Inductive hyp.", "Ipotesi induttiva"),phase:"Setup",
+        prompt:tr("What’s the second named part: the assumption you formally state before arguing anything?", "Qual è la seconda parte con un nome: l'ipotesi che enunci formalmente prima di argomentare qualsiasi cosa?"),
+        options:[tr("Assume the formula holds for every n at once.", "Assumi che la formula valga per ogni n insieme."),
+                 tr("Assume the next odd number after 2k−1 is k+1.", "Assumi che il numero dispari dopo 2k−1 sia k+1."),
+                 tr("Assume the formula holds for one particular value n=k: 1+3+…+(2k−1) = k².", "Assumi che la formula valga per un valore particolare n=k: 1+3+…+(2k−1) = k².")],
         correct:2,
        wrongNotes:[
-        "That is the claim itself, so assuming it leaves nothing to prove.",
-        "The next odd number after 2k−1 is 2k+1. k+1 is not generally odd at all.",
+        tr("That is the claim itself, so assuming it leaves nothing to prove.", "Quella è l'affermazione stessa, quindi assumerla non lascia niente da dimostrare."),
+        tr("The next odd number after 2k−1 is 2k+1. k+1 is not generally odd at all.", "Il numero dispari dopo 2k−1 è 2k+1. k+1 in generale non è affatto dispari."),
         null,
        ],
-        text:"Assume: 1+3+…+(2k−1) = k² for some k ≥ 1."},
-       {label:"Prove n=k+1",phase:"Argument",
-        prompt:"Using that assumption, what do you need to show for n=k+1?",
-        options:["Add the next odd number, 2(k+1)−1 = 2k+1, to both sides and show the total equals (k+1)².",
-                 "Multiply both sides of the assumption by (k+1).",
-                 "Just substitute k+1 for k everywhere and assume the equation still holds."],
+        text:tr("Assume: 1+3+…+(2k−1) = k² for some k ≥ 1.", "Assumi: 1+3+…+(2k−1) = k² per un certo k ≥ 1.")},
+       {label:tr("Prove n=k+1", "Dimostra n=k+1"),phase:"Argument",
+        prompt:tr("Using that assumption, what do you need to show for n=k+1?", "Usando quell'ipotesi, che cosa devi mostrare per n=k+1?"),
+        options:[tr("Add the next odd number, 2(k+1)−1 = 2k+1, to both sides and show the total equals (k+1)².", "Aggiungi il prossimo numero dispari, 2(k+1)−1 = 2k+1, a entrambi i lati e mostra che il totale è uguale a (k+1)²."),
+                 tr("Multiply both sides of the assumption by (k+1).", "Moltiplica entrambi i lati dell'ipotesi per (k+1)."),
+                 tr("Just substitute k+1 for k everywhere and assume the equation still holds.", "Sostituisci semplicemente k+1 a k ovunque e assumi che l'equazione valga ancora.")],
         correct:0,
        wrongNotes:[
         null,
-        "The sum grows by ADDING its next term, not by scaling everything already inside it.",
-        "That assumes the k+1 case, which is precisely what the step has to show. The argument would be proving itself.",
+        tr("The sum grows by ADDING its next term, not by scaling everything already inside it.", "La somma cresce AGGIUNGENDO il suo prossimo termine, non riscalando tutto quello che c'è già dentro."),
+        tr("That assumes the k+1 case, which is precisely what the step has to show. The argument would be proving itself.", "Quello assume il caso k+1, che è esattamente quello che il passo deve mostrare. L'argomento dimostrerebbe se stesso."),
        ],
         text:"1+3+...+(2k−1)+(2(k+1)−1) = k² + (2k+1) = (k+1)². ✓"},
-       {label:"Conclude",phase:"Conclusion",
-        prompt:"How do the base case and inductive step combine into a full, formally-stated proof?",
-        options:["Since it worked for n=1 and n=k+1, it must work for all n by pattern-matching.",
-                 "The base case anchors n=1, and the inductive step shows k true forces k+1 true, so by induction, it holds for every n≥1.",
-                 "You’d need to check every value of n individually to be fully sure."],
+       {label:tr("Conclude", "Concludi"),phase:"Conclusion",
+        prompt:tr("How do the base case and inductive step combine into a full, formally-stated proof?", "Come si combinano il caso base e il passo induttivo in una dimostrazione completa, enunciata formalmente?"),
+        options:[tr("Since it worked for n=1 and n=k+1, it must work for all n by pattern-matching.", "Siccome ha funzionato per n=1 e n=k+1, deve funzionare per ogni n per somiglianza di schema."),
+                 tr("The base case anchors n=1, and the inductive step shows k true forces k+1 true, so by induction, it holds for every n≥1.", "Il caso base fissa n=1, e il passo induttivo mostra che k vero obbliga k+1 vero, quindi per induzione vale per ogni n≥1."),
+                 tr("You’d need to check every value of n individually to be fully sure.", "Dovresti controllare ogni valore di n uno per uno per esserne del tutto sicuro.")],
         correct:1,
        wrongNotes:[
-        "Pattern-matching is not what carries it. The step is a conditional, and the base case is what sets it running.",
+        tr("Pattern-matching is not what carries it. The step is a conditional, and the base case is what sets it running.", "Non è la somiglianza di schema a portarla avanti. Il passo è un condizionale, ed è il caso base a farlo partire."),
         null,
-        "That is the work induction exists to avoid, and it could never finish.",
+        tr("That is the work induction exists to avoid, and it could never finish.", "È proprio il lavoro che l'induzione esiste per evitare, e non potrebbe mai finire."),
        ],
-        text:"By induction, 1+3+…+(2n−1) = n² for all n ≥ 1. ∎"},
+        text:tr("By induction, 1+3+…+(2n−1) = n² for all n ≥ 1. ∎", "Per induzione, 1+3+…+(2n−1) = n² per ogni n ≥ 1. ∎")},
      ],
-     fun:"You can see this one, not just prove it: 1, then 1+3=4, then 1+3+5=9, then 1+3+5+7=16. Each odd number is exactly the L-shaped border that grows one square into the next. The Pythagoreans noticed this by staring at dots on the ground 2,500 years ago, more than a thousand years before anyone wrote a line of algebra."},
+     fun:tr("You can see this one, not just prove it: 1, then 1+3=4, then 1+3+5=9, then 1+3+5+7=16. Each odd number is exactly the L-shaped border that grows one square into the next. The Pythagoreans noticed this by staring at dots on the ground 2,500 years ago, more than a thousand years before anyone wrote a line of algebra.", "Questa la puoi vedere, non solo dimostrare: 1, poi 1+3=4, poi 1+3+5=9, poi 1+3+5+7=16. Ogni numero dispari è esattamente il bordo a forma di L che fa crescere un quadrato nel successivo. I pitagorici lo notarono fissando dei punti per terra 2500 anni fa, più di mille anni prima che qualcuno scrivesse una riga di algebra.")},
   ]
 
   const sel=chosen!==null?challenges.find(c=>c.id===chosen):null
@@ -6501,9 +6609,9 @@ function PR_S8({next,dark}){
     if(solvedCount===3&&!celebrated){
       setCelebrated(true)
       coachSay("celebrate",
-        correctGuessCount===3?"Three for three, and the three were different animals: one built forwards, one assumed the opposite, one climbed a ladder. Picking the right one is most of the difficulty and you did it cold.":
-        correctGuessCount>=1?"Three closed. Notice what decided each one: a claim that arrived already factored wanted nothing but the factoring, a claim that something cannot exist wanted contradiction, a claim whose k+1 case has its k case inside it wanted induction. The shape chose the tool, not the topic.":
-        "Three closed. The technique was the part you guessed at, and that is the part worth collecting: a claim that hands you its own structure on line one, a claim that nothing exists, a claim about all n whose cases nest. Each of those has a usual answer.")
+        correctGuessCount===3?tr("Three for three, and the three were different animals: one built forwards, one assumed the opposite, one climbed a ladder. Picking the right one is most of the difficulty and you did it cold.", "Tre su tre, e i tre erano animali diversi: una costruita in avanti, una che assumeva il contrario, una che saliva una scala. Scegliere quella giusta è gran parte della difficoltà e l'hai fatto a freddo."):
+        correctGuessCount>=1?tr("Three closed. Notice what decided each one: a claim that arrived already factored wanted nothing but the factoring, a claim that something cannot exist wanted contradiction, a claim whose k+1 case has its k case inside it wanted induction. The shape chose the tool, not the topic.", "Tre chiuse. Nota che cosa ha deciso ciascuna: un'affermazione arrivata già scomposta voleva solo la scomposizione, un'affermazione che qualcosa non può esistere voleva l'assurdo, un'affermazione il cui caso k+1 contiene il caso k voleva l'induzione. È stata la forma a scegliere lo strumento, non l'argomento."):
+        tr("Three closed. The technique was the part you guessed at, and that is the part worth collecting: a claim that hands you its own structure on line one, a claim that nothing exists, a claim about all n whose cases nest. Each of those has a usual answer.", "Tre chiuse. La tecnica era la parte che hai tirato a indovinare, ed è proprio quella che vale la pena collezionare: un'affermazione che ti dà la propria struttura alla prima riga, un'affermazione che niente esiste, un'affermazione su tutti gli n i cui casi si annidano. Ognuna di queste ha una risposta abituale."))
     }
   },[solvedCount])
 
@@ -6519,11 +6627,11 @@ function PR_S8({next,dark}){
     if(!sel)return
     const step=sel.guided[stepIdx]
     if(oi===step.correct){
-      setGuidedOk(randomVariant(CORRECT_LINES,guidedCorrectRef));setGuidedBad("");setLastGuidedBad(null)
+      setGuidedOk(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),guidedCorrectRef));setGuidedBad("");setLastGuidedBad(null)
       setProgress(p=>({...p,[sel.id]:(p[sel.id]||0)+1}));setWrongIdxs(new Set())
     }
     else{
-      setGuidedBad(randomVariant(WRONG_LINES,guidedWrongRef))
+      setGuidedBad(randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),guidedWrongRef))
       setLastGuidedBad(oi)
       setWrongIdxs(w=>new Set([...w,oi]))
     }
@@ -6538,20 +6646,20 @@ function PR_S8({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       {mood:"challenge",eyebrow:"Coach Pi",
-       text:"You pick the technique this time, and I’m just watching."},
+       text:tr("You pick the technique this time, and I’m just watching.", "Questa volta la tecnica la scegli tu, e io sto solo a guardare.")},
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.blue,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>
+          color:pal.blueT,textTransform:"uppercase",letterSpacing:"0.15em"}}>{tr(<>
           Now you prove it
-        </div>
+        </>, <>Ora dimostralo tu</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.02em",marginBottom:"1rem"}}>{tr(<>
         Three claims. No scaffolding.<br/>
-        <span style={{color:pal.blueT}}>You choose the technique.</span>
+        <span style={{color:pal.blueT}}>You choose the technique.</span></>, <>Tre affermazioni. Nessuna impalcatura.<br/><span style={{color:pal.blueT}}>Scegli tu la tecnica.</span></>)}
       </div>
 
       {/* THE RECAP CAME OUT OF THE TOP OF THIS SLIDE. A line saying this
@@ -6567,12 +6675,12 @@ function PR_S8({next,dark}){
           the thinking, not the speed" are both about the reader rather than
           about the mathematics, and the slide is better without them. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.72,marginBottom:"0.9rem"}}>
+        lineHeight:1.72,marginBottom:"0.9rem"}}>{tr(<>
         Three claims wait below, and no label on any of them says which technique it wants: the
         compass below is the only help there is.
         <strong style={{color:pal.blueT}}> Read the shape, then commit before you open it.</strong>{" "}
         Being wrong costs nothing, and it shows you exactly where the instinct is still soft.
-      </div>
+      </>, <>Tre affermazioni aspettano qui sotto, e nessuna etichetta su nessuna di loro dice quale tecnica vuole: la bussola qui sotto è l'unico aiuto che c'è.<strong style={{color:pal.blueT}}> Leggi la forma, poi impegnati prima di aprirla.</strong> Sbagliare non costa niente, e ti mostra esattamente dove l'istinto è ancora molle.</>)}</div>
 
       <div style={{borderRadius:12,overflow:"hidden",marginBottom:"1.1rem",
         border:`1.5px solid ${pal.bdr}`}}>
@@ -6598,16 +6706,16 @@ function PR_S8({next,dark}){
               fontFamily:"'DM Mono',monospace",
               fontSize:"clamp(0.78rem, 3.3vw, 1.15rem)",fontWeight:800,
               color:TXT(col, dark)}}>
-              {part}
+              {partName(part)}
             </div>
           ))}
         </div>
         <div style={{padding:"0.7rem 0.9rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
-          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
           Every proof has these three parts, in this order. Each decision below is tagged with
           its part, so <strong style={{color:pal.blueT}}>you pick up the shape as well as the
           reasoning</strong>.
-        </div>
+        </>, <>Ogni dimostrazione ha queste tre parti, in quest'ordine. Ogni decisione qui sotto è etichettata con la sua parte, così <strong style={{color:pal.blueT}}>impari la forma oltre al ragionamento</strong>.</>)}</div>
       </div>
 
       {/* THE CHEAT SHEET WAS OPEN ON THE DESK DURING THE EXAM. This slide
@@ -6627,7 +6735,7 @@ function PR_S8({next,dark}){
             borderRadius:12,boxSizing:"border-box",cursor:"pointer",textAlign:"left",
             border:`2px dashed ${pal.gold}70`,background:dark?`${pal.gold}0c`:`${pal.gold}07`,
             display:"flex",alignItems:"center",gap:"0.7rem"}}>
-          <span style={{fontSize:"1.3rem"}}>🧭</span>
+          {tr(<><span style={{fontSize:"1.3rem"}}>🧭</span>
           <span style={{minWidth:0}}>
             <span style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               fontWeight:800,textTransform:"uppercase",letterSpacing:"0.1em",
@@ -6637,7 +6745,10 @@ function PR_S8({next,dark}){
               Which shape of claim calls for which technique, all five in one place. Try reading
               the three claims first.
             </span>
-          </span>
+          </span></>, <><span style={{fontSize:"1.3rem"}}>🧭</span><span style={{minWidth:0}}><span style={{display:"block",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              fontWeight:800,textTransform:"uppercase",letterSpacing:"0.1em",
+              color:TXT(pal.gold, dark)}}>Se vuoi la mappa</span><span style={{display:"block",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
+              color:pal.ink,lineHeight:1.55,marginTop:"0.15rem"}}>Quale forma di affermazione chiede quale tecnica, tutte e cinque in un posto. Prova prima a leggere le tre affermazioni.</span></span></>)}
         </motion.button>
       ) : (
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
@@ -6660,11 +6771,12 @@ function PR_S8({next,dark}){
             measured 3.09:1. */}
         <div style={{padding:"0.8rem 1.1rem",background:`linear-gradient(120deg, ${whiteOn(pal.gold, 5.6)}, ${whiteOn(pal.gold, 4.6)})`,
           display:"flex",alignItems:"center",gap:"0.6rem"}}>
-          <span style={{fontSize:"1.3rem"}}>🧭</span>
+          {tr(<><span style={{fontSize:"1.3rem"}}>🧭</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
             fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>
             How to choose, before you guess
-          </span>
+          </span></>, <><span style={{fontSize:"1.3rem"}}>🧭</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+            fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Come scegliere, prima di tirare a indovinare</span></>)}
         </div>
         <div style={{padding:"1.1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
@@ -6672,28 +6784,28 @@ function PR_S8({next,dark}){
             {/* The list under this line has five rows, because two of them
                 are the same technique run on two shapes of claim, so the
                 count did not survive being read. The point was never the
-                count. */}
+                count. */}{tr(<>
             You are not choosing between techniques.{" "}
-            <span style={{color:pal.goldT}}>You are reading the shape of the claim.</span>
+            <span style={{color:pal.goldT}}>You are reading the shape of the claim.</span></>, <>Non stai scegliendo tra tecniche. <span style={{color:pal.goldT}}>Stai leggendo la forma dell'affermazione.</span></>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-            lineHeight:1.7,marginBottom:"0.9rem"}}>
+            lineHeight:1.7,marginBottom:"0.9rem"}}>{tr(<>
             Each technique exists because one shape of claim makes it the obvious move. Learn the
             shapes and the choice stops being a guess.
-          </div>
+          </>, <>Ogni tecnica esiste perché una forma di affermazione la rende la mossa ovvia. Impara le forme e la scelta smette di essere un tiro a indovinare.</>)}</div>
 
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
-              {shape:'“for every n …”',col:pal.teal,tech:"Induction",
-               why:<>if the n+1 case <b style={{color:pal.tealT}}>contains</b> the n case, the hypothesis is already inside what you are proving</>},
-              {shape:'“no such thing exists”',col:pal.pur,tech:"Contradiction",
-               why:<>there is no object to compute with, so <b style={{color:pal.purT}}>negate it</b> and the object appears</>},
-              {shape:'“if P then Q”, P easy to encode',col:pal.blue,tech:"Direct proof",
-               why:<>write P in algebra and <b style={{color:pal.blueT}}>push forward</b> until Q falls out</>},
-              {shape:'“if P then Q”, but ¬Q is easier',col:pal.blue,tech:"Direct proof of the contrapositive",
-               why:<>prove <b style={{color:pal.blueT}}>¬Q ⟹ ¬P</b> instead: same claim, easier starting material</>},
-              {shape:"a definition in it forks",col:pal.gold,tech:"Cases",
-               why:<>no single expression covers both branches, so <b style={{color:pal.goldT}}>split and cover</b> every one</>},
+              {shape:tr('“for every n …”', "\"per ogni n …\""),col:pal.teal,tech:"Induction",
+               why:<>{tr(<>if the n+1 case <b style={{color:pal.tealT}}>contains</b> the n case, the hypothesis is already inside what you are proving</>, <>se il caso n+1 <b style={{color:pal.tealT}}>contiene</b> il caso n, l'ipotesi è già dentro ciò che stai dimostrando</>)}</>},
+              {shape:tr('“no such thing exists”', "\"una cosa così non esiste\""),col:pal.pur,tech:"Contradiction",
+               why:<>{tr(<>there is no object to compute with, so <b style={{color:pal.purT}}>negate it</b> and the object appears</>, <>non c'è nessun oggetto con cui calcolare, quindi <b style={{color:pal.purT}}>negala</b> e l'oggetto compare</>)}</>},
+              {shape:tr('“if P then Q”, P easy to encode', "\"se P allora Q\", P facile da codificare"),col:pal.blue,tech:tr("Direct proof", "Dimostrazione diretta"),
+               why:<>{tr(<>write P in algebra and <b style={{color:pal.blueT}}>push forward</b> until Q falls out</>, <>scrivi P in algebra e <b style={{color:pal.blueT}}>spingi in avanti</b> finché non viene fuori Q</>)}</>},
+              {shape:tr('“if P then Q”, but ¬Q is easier', "\"se P allora Q\", ma ¬Q è più facile"),col:pal.blue,tech:tr("Direct proof of the contrapositive", "Dimostrazione diretta della contronominale"),
+               why:<>{tr(<>prove <b style={{color:pal.blueT}}>¬Q ⟹ ¬P</b> instead: same claim, easier starting material</>, <>dimostra invece <b style={{color:pal.blueT}}>¬Q ⟹ ¬P</b>: stessa affermazione, materiale di partenza più facile</>)}</>},
+              {shape:tr("a definition in it forks", "una definizione al suo interno ha un bivio"),col:pal.gold,tech:"Cases",
+               why:<>{tr(<>no single expression covers both branches, so <b style={{color:pal.goldT}}>split and cover</b> every one</>, <>nessuna espressione unica copre entrambi i rami, quindi <b style={{color:pal.goldT}}>dividi e copri</b> ciascuno</>)}</>},
             ].map(({shape,col,tech,why},i)=>(
               <motion.div key={i} initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
                 transition={{delay:0.1+i*0.08,type:"spring",stiffness:250}}
@@ -6707,7 +6819,7 @@ function PR_S8({next,dark}){
                   <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
                     fontWeight:800,color:TXT(col, dark)}}>→</span>
                   <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-                    color:TXT(col, dark),letterSpacing:"0.02em"}}>{tech}</span>
+                    color:TXT(col, dark),letterSpacing:"0.02em"}}>{partName(tech)}</span>
                 </div>
                 <div style={{padding:"0.55rem 0.9rem",fontFamily:"'Fraunces',serif",
                   fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>{why}</div>
@@ -6721,12 +6833,12 @@ function PR_S8({next,dark}){
               techniques do instead, which is true on arrival. */}
           <div style={{marginTop:"0.95rem",padding:"0.85rem 1rem",borderRadius:12,
             background:dark?`${pal.blue}10`:`${pal.blue}08`,borderLeft:`4px solid ${pal.blue}`}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
               These overlap on purpose, and more than one usually works. The question is never
               “which is legal”, it is{" "}
               <b style={{color:pal.blueT}}>which one hands you something to hold on line one</b>.
               After that it is the ordinary work of whichever technique does that.
-            </div>
+            </>, <>Queste si sovrappongono apposta, e di solito ne funziona più di una. La domanda non è mai "quale è lecita", è <b style={{color:pal.blueT}}>quale ti dà qualcosa su cui fare presa alla prima riga</b>. Dopo è il lavoro normale della tecnica che lo fa.</>)}</div>
           </div>
         </div>
       </div>
@@ -6754,7 +6866,7 @@ function PR_S8({next,dark}){
         })}
       </div>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>
-        {solvedCount}/3 solved{solvedCount>0?` · instinct ${correctGuessCount}/${solvedCount}`:""}
+        {tr(<>{solvedCount}/3 solved</>, <>{solvedCount}/3 risolte</>)}{solvedCount>0?` · instinct ${correctGuessCount}/${solvedCount}`:""}
       </div>
     </div>
 
@@ -6808,9 +6920,9 @@ function PR_S8({next,dark}){
             {/* Technique selector */}
             {!technique&&<>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-                color:pal.ink,lineHeight:1.55}}>
+                color:pal.ink,lineHeight:1.55}}>{tr(<>
                 Which technique fits this claim? Commit before you see anything.
-              </div>
+              </>, <>Quale tecnica va bene per questa affermazione? Impegnati prima di vedere qualsiasi cosa.</>)}</div>
               <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
                 {/* ALL FIVE, because the compass directly above this card
                     teaches five shapes and a reader who follows it to
@@ -6818,15 +6930,15 @@ function PR_S8({next,dark}){
                     pick that is not the most natural one is already
                     handled kindly below, so widening the list costs
                     nothing and stops the slide contradicting itself. */}
-                {["Direct proof","Direct proof of the contrapositive","Proof by contradiction",
-                  "Mathematical induction","Proof by cases"].map(t=>(
+                {[tr("Direct proof", "Dimostrazione diretta"),tr("Direct proof of the contrapositive", "Dimostrazione diretta della contronominale"),tr("Proof by contradiction", "Dimostrazione per assurdo"),
+                  tr("Mathematical induction", "Induzione matematica"),tr("Proof by cases", "Dimostrazione per casi")].map(t=>(
                   <motion.button key={t} whileHover={{scale:1.03,y:-1,background:dark?"rgba(68,51,204,0.12)":"rgba(68,51,204,0.11)"}} whileTap={{scale:0.95}}
                     onClick={()=>{
                       const right=t===ch.technique
                       setTechniqueBy(m=>({...m,[ch.id]:t}))
                       setProgress(p=>({...p,[ch.id]:0}));setWrongIdxs(new Set());setGuidedOk("");setGuidedBad("")
                       setGuessResults(g=>({...g,[ch.id]:right}))
-                      setTechReaction(right?randomVariant(TECH_CORRECT,techCorrectRef):randomVariant(TECH_WRONG,techWrongRef))
+                      setTechReaction(right?randomVariant(tr(TECH_CORRECT, TECH_CORRECT_IT),techCorrectRef):randomVariant(tr(TECH_WRONG, TECH_WRONG_IT),techWrongRef))
                     }}
                     style={{flex:1,minWidth:140,padding:"0.7rem 0.5rem",borderRadius:9,
                       border:`1.5px solid ${pal.blue}45`,background:"none",cursor:"pointer",
@@ -6846,12 +6958,12 @@ function PR_S8({next,dark}){
                   :(dark?`${pal.gold}12`:`${pal.gold}08`),
                 border:`1.5px solid ${technique===sel.technique?pal.teal:pal.gold}45`}}>
                 <div style={{marginBottom:"0.6rem"}}>
-                  <Coach mood={technique===sel.technique?"correct":"wrong"} message={techReaction||(technique===sel.technique?"Good instinct.":"Interesting choice.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+                  <Coach mood={technique===sel.technique?"correct":"wrong"} message={techReaction||(technique===sel.technique?tr("Good instinct.", "Buon istinto."):tr("Interesting choice.", "Scelta interessante."))} size={36} showBubble={true} autoSpeak dark={dark}/>
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
                   {technique===sel.technique
-                    ?<>That is indeed the right technique for this claim.</>
-                    :<>The most natural technique here is <strong style={{color:pal.blueT}}>{sel.technique}</strong>, though yours may also work. See why below.</>
+                    ?<>{tr(<>That is indeed the right technique for this claim.</>, <>È davvero la tecnica giusta per questa affermazione.</>)}</>
+                    :<>{tr(<>The most natural technique here is <strong style={{color:pal.blueT}}>{sel.technique}</strong>, though yours may also work. See why below.</>, <>La tecnica più naturale qui è <strong style={{color:pal.blueT}}>{sel.technique}</strong>, anche se la tua potrebbe funzionare. Guarda perché qui sotto.</>)}</>
                   }
                 </div>
               </div>
@@ -6869,9 +6981,9 @@ function PR_S8({next,dark}){
                     background:dark?`${pal.blue}22`:`${pal.blue}12`,border:`1.5px solid ${pal.blue}`,
                     borderRadius:20,padding:"0.42rem 1rem"}}>
                     <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-                      style={{display:"inline-block"}}>▸</motion.span>
+                      style={{display:"inline-block"}}>▸</motion.span>{tr(<>
                     Build it yourself
-                  </div>
+                  </>, <>Costruiscila tu</>)}</div>
                 </div>
 
                 {/* Confirmed steps so far */}
@@ -6902,7 +7014,7 @@ function PR_S8({next,dark}){
                           fontWeight:700,color:TXT(phaseColor(pal,step.phase), dark),
                           border:`1px solid ${phaseColor(pal,step.phase)}55`,borderRadius:6,
                           padding:"0.12rem 0.4rem",textTransform:"uppercase",letterSpacing:"0.06em"}}>
-                          {step.phase}
+                          {partName(step.phase)}
                         </span>}
                       </div>
                       <div style={{padding:"0.8rem 0.9rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
@@ -6930,7 +7042,7 @@ function PR_S8({next,dark}){
                           })}
                         </div>
                         {wrongIdxs.size>0&&<div>
-                          <Coach mood="wrong" message={guidedBad||"Not that one. Look at the step before it."} size={36} showBubble={true} autoSpeak dark={dark}/>
+                          <Coach mood="wrong" message={guidedBad||tr("Not that one. Look at the step before it.", "Non quello. Guarda il passaggio prima.")} size={36} showBubble={true} autoSpeak dark={dark}/>
                           {/* The line written for THIS wrong step. These three
                               challenges are where the chapter hands the work
                               over, so a miss here deserves better than a line
@@ -6950,8 +7062,8 @@ function PR_S8({next,dark}){
               {revealed[ch.id]&&<>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                   color:pal.blueT,letterSpacing:"0.1em",marginBottom:"0.3rem"}}>
-                  {sel.technique}, built by you, step by step
-                </div>
+                  {tr(<>{sel.technique}, built by you, step by step
+                </>, <>{sel.technique}, costruita da te, passo per passo</>)}</div>
                 {sel.guided.map(({label,text,phase},i)=>(
                   <ProofStep key={i} step={i+1} label={label} phase={phase} dark={dark} col={pal.blue}>
                     {text}
@@ -6980,17 +7092,17 @@ function PR_S8({next,dark}){
         border:`2px dashed ${pal.pur}55`}}>
       <div style={{padding:"0.7rem 1rem",background:dark?`${pal.pur}12`:`${pal.pur}08`,
         fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,color:pal.purT,
-        textTransform:"uppercase",letterSpacing:"0.08em"}}>
+        textTransform:"uppercase",letterSpacing:"0.08em"}}>{tr(<>
         🎁 Bonus, for the curious
-      </div>
+      </>, <>🎁 Bonus, per i curiosi</>)}</div>
       <div style={{padding:"0.9rem 1rem",background:dark?"rgba(0,0,0,0.12)":"#fff",
-        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
         Here is one nobody has ever proved. Take any positive whole number. If it’s even, halve it.
         If it’s odd, triple it and add 1. Repeat. The <strong style={{color:pal.purT}}>Collatz conjecture</strong>{" "}
         claims you always land on 1. Every number anyone has tried, by hand or by supercomputer,
         does. Nobody has proved it always happens, and nobody has found one where it fails.
         The three techniques you just used are the ones still being thrown at it.
-      </div>
+      </>, <>Eccone una che nessuno ha mai dimostrato. Prendi un numero intero positivo qualsiasi. Se è pari, dimezzalo. Se è dispari, triplicalo e aggiungi 1. Ripeti. La <strong style={{color:pal.purT}}>congettura di Collatz</strong> sostiene che arrivi sempre a 1. Ogni numero che qualcuno abbia provato, a mano o con un supercomputer, ci arriva. Nessuno ha dimostrato che succeda sempre, e nessuno ne ha trovato uno per cui fallisce. Le tre tecniche che hai appena usato sono quelle che le si stanno ancora lanciando contro.</>)}</div>
     </motion.div>}
 
     {/* THE BRIDGE USED TO HAND OVER THE ANSWER. It read "it was the shape of
@@ -7003,38 +7115,38 @@ function PR_S8({next,dark}){
         instead: all three options name a real technique and only the claim
         decides. */}
     {solvedCount===3&&<MCQ dark={dark} correctMsgRef={sharedCorrectRef} wrongMsgRef={sharedWrongRef}
-      topic="Reading the shape"
+      topic={tr("Reading the shape", "Leggere la forma")}
       flavour="last"
-      coachTip="All three techniques are on the table. Ask which one the claim actually hands something to."
-      q={<>For every integer n ≥ 1: <b>2<sup>n</sup> &gt; n</b>. Which technique does the shape of that claim call for?</>}
+      coachTip={tr("All three techniques are on the table. Ask which one the claim actually hands something to.", "Tutte e tre le tecniche sono sul tavolo. Chiediti a quale l'affermazione dà davvero qualcosa.")}
+      q={<>{tr(<>For every integer n ≥ 1: <b>2<sup>n</sup> &gt; n</b>. Which technique does the shape of that claim call for?</>, <>Per ogni intero n ≥ 1: <b>2<sup>n</sup> {">"} n</b>. Quale tecnica chiede la forma di questa affermazione?</>)}</>}
       options={[
-        "Induction: it is indexed by n, and the n+1 case has the n case sitting inside it.",
-        "Contradiction: assume some n breaks it, and derive something impossible.",
-        "A direct proof: the claim hands you algebra, and you compute your way to the inequality.",
+        tr("Induction: it is indexed by n, and the n+1 case has the n case sitting inside it.", "Induzione: è indicizzata da n, e il caso n+1 contiene il caso n."),
+        tr("Contradiction: assume some n breaks it, and derive something impossible.", "Assurdo: assumi che qualche n la rompa, e ricava qualcosa di impossibile."),
+        tr("A direct proof: the claim hands you algebra, and you compute your way to the inequality.", "Una dimostrazione diretta: l'affermazione ti dà dell'algebra, e calcoli fino alla disuguaglianza."),
       ]}
       wrongNotes={[
         null,
-        "Contradiction is what a claim that NOTHING EXISTS asks for, because negating it is the only way to get an object in your hands. This one claims an inequality holds everywhere, and negating it hands you a single n with no structure attached to it.",
-        "A direct proof needs a hypothesis to encode, and the only thing given here is the range n ≥ 1, which is not an object you can compute with. Write the claim one step up and the giveaway appears: 2ⁿ⁺¹ is 2·2ⁿ, so the case you want contains the case you have.",
+        tr("Contradiction is what a claim that NOTHING EXISTS asks for, because negating it is the only way to get an object in your hands. This one claims an inequality holds everywhere, and negating it hands you a single n with no structure attached to it.", "L'assurdo è quello che chiede un'affermazione che NIENTE ESISTE, perché negarla è l'unico modo per avere un oggetto in mano. Questa sostiene che una disuguaglianza vale ovunque, e negarla ti dà un singolo n senza nessuna struttura attaccata."),
+        tr("A direct proof needs a hypothesis to encode, and the only thing given here is the range n ≥ 1, which is not an object you can compute with. Write the claim one step up and the giveaway appears: 2ⁿ⁺¹ is 2·2ⁿ, so the case you want contains the case you have.", "Una dimostrazione diretta ha bisogno di un'ipotesi da codificare, e qui l'unica cosa data è l'intervallo n ≥ 1, che non è un oggetto con cui calcolare. Scrivi l'affermazione un passo più su e l'indizio compare: 2ⁿ⁺¹ è 2·2ⁿ, quindi il caso che vuoi contiene il caso che hai."),
       ]}
       correct={0}
-      explanation={<>
+      explanation={<>{tr(<>
         2<sup>n+1</sup> = 2·2<sup>n</sup>, so the n+1 case is the n case doubled, and a claim that
         carries its own previous case inside it is asking for induction. Choosing is reading, not
         recalling: you look at the claim and ask what shape it has.
-        <ExFacts dark={dark} accent={pal.gold} items={[
-          { term:"Indexed by n", read:"wants induction, because the k+1 case contains the k case inside it." },
-          { term:"Nothing exists", read:"wants contradiction, because negating it is the only way to get an object in your hands." },
-          { term:"Encodes in algebra", read:"wants a direct proof, because the hypothesis already hands you something to compute with." },
+        </>, <>2<sup>n+1</sup> = 2·2<sup>n</sup>, quindi il caso n+1 è il caso n raddoppiato, e un'affermazione che porta dentro di sé il proprio caso precedente sta chiedendo l'induzione. Scegliere è leggere, non ricordare: guardi l'affermazione e ti chiedi che forma ha.</>)}<ExFacts dark={dark} accent={pal.gold} items={[
+          { term:tr("Indexed by n", "Indicizzata da n"), read:tr("wants induction, because the k+1 case contains the k case inside it.", "vuole l'induzione, perché il caso k+1 contiene il caso k.") },
+          { term:tr("Nothing exists", "Niente esiste"), read:tr("wants contradiction, because negating it is the only way to get an object in your hands.", "vuole l'assurdo, perché negarla è l'unico modo per avere un oggetto in mano.") },
+          { term:tr("Encodes in algebra", "Si codifica in algebra"), read:tr("wants a direct proof, because the hypothesis already hands you something to compute with.", "vuole una dimostrazione diretta, perché l'ipotesi ti dà già qualcosa con cui calcolare.") },
         ]}/>
-        <div style={{marginTop:"0.7rem"}}>
+        <div style={{marginTop:"0.7rem"}}>{tr(<>
           Memorising pairs fails on the first unfamiliar claim, and trying everything is what you do
           when you have not read the claim yet.
-        </div>
+        </>, <>Imparare a memoria le coppie fallisce alla prima affermazione sconosciuta, e provare tutto è quello che fai quando non hai ancora letto l'affermazione.</>)}</div>
       </>}
-      takeaway={<>The first line of a proof is decided by the claim, not by you. Find what the claim hands you to hold, and the technique is whichever one accepts it.</>}
-      hint="Write the claim out at n+1 and look at it for a moment. If the thing you are trying to prove contains the thing you already have, one technique is built for exactly that."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Write 2ⁿ⁺¹ as 2·2ⁿ and look at what is standing on the right. The claim is holding its own previous case out to you.")}}}
+      takeaway={<>{tr(<>The first line of a proof is decided by the claim, not by you. Find what the claim hands you to hold, and the technique is whichever one accepts it.</>, <>La prima riga di una dimostrazione la decide l'affermazione, non tu. Trova che cosa ti dà in mano l'affermazione, e la tecnica è quella che la accetta.</>)}</>}
+      hint={tr("Write the claim out at n+1 and look at it for a moment. If the thing you are trying to prove contains the thing you already have, one technique is built for exactly that.", "Scrivi l'affermazione per n+1 e guardala un momento. Se la cosa che stai cercando di dimostrare contiene quella che hai già, c'è una tecnica costruita esattamente per questo.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Write 2ⁿ⁺¹ as 2·2ⁿ and look at what is standing on the right. The claim is holding its own previous case out to you.", "Scrivi 2ⁿ⁺¹ come 2·2ⁿ e guarda che cosa sta a destra. L'affermazione ti sta porgendo il proprio caso precedente."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -7047,24 +7159,24 @@ function PR_S8({next,dark}){
           background:dark?"rgba(68,51,204,0.14)":"rgba(68,51,204,0.11)",
           borderBottom:`1.5px solid ${pal.blue}35`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.3rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.blueT,marginBottom:"0.3rem"}}>{tr(<>
             Your instinct today
-          </div>
+          </>, <>Il tuo istinto oggi</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
             color:pal.blueT,lineHeight:1.15}}>
             {correctGuessCount} <span style={{color:pal.ink2,fontSize:"1.7rem"}}>/ 3</span>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,
-            lineHeight:1.6,marginTop:"0.25rem"}}>
+            lineHeight:1.6,marginTop:"0.25rem"}}>{tr(<>
             and that number climbs with every proof you read or write
-          </div>
+          </>, <>e quel numero sale con ogni dimostrazione che leggi o scrivi</>)}</div>
         </div>
         <div className="kaus-cardx" style={{padding:"0.95rem 1.1rem",background:dark?"rgba(0,0,0,0.15)":"#fff"}}>
           <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",marginBottom:"0.8rem"}}>
             {[
-              {icon:"🔎",t:"What a proof is"},
-              {icon:"∀",t:"How to read its language"},
-              {icon:"🧭",t:"How to choose a technique"},
+              {icon:"🔎",t:tr("What a proof is", "Che cos'è una dimostrazione")},
+              {icon:"∀",t:tr("How to read its language", "Come leggerne il linguaggio")},
+              {icon:"🧭",t:tr("How to choose a technique", "Come scegliere una tecnica")},
             ].map(({icon,t},i)=>(
               <motion.span key={i} initial={{opacity:0,scale:0.9}} animate={{opacity:1,scale:1}}
                 transition={{delay:0.35+i*0.09,type:"spring",stiffness:300}}
@@ -7077,20 +7189,20 @@ function PR_S8({next,dark}){
             ))}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.6}}>
+            color:pal.ink,lineHeight:1.6}}>{tr(<>
             More than that, you have felt what{" "}
             <span style={{color:pal.blueT}}>mathematical certainty</span> feels like: the moment a
             chain of logic closes and leaves no doubt.
-          </div>
+          </>, <>Più di questo, hai sentito che cosa si prova con la <span style={{color:pal.blueT}}>certezza matematica</span>: il momento in cui una catena di logica si chiude e non lascia nessun dubbio.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-            lineHeight:1.7,marginTop:"0.4rem"}}>
+            lineHeight:1.7,marginTop:"0.4rem"}}>{tr(<>
             That feeling does not diminish. Mathematics has given you a way to know things forever.
-          </div>
+          </>, <>Quella sensazione non si attenua. La matematica ti ha dato un modo per sapere le cose per sempre.</>)}</div>
         </div>
       </div>
-      <Badge dark={dark} label="direct · contradiction · induction · technique selection · mathematical proof"/>
+      <Badge dark={dark} label={tr("direct · contradiction · induction · technique selection · mathematical proof", "diretta · per assurdo · induzione · scelta della tecnica · dimostrazione matematica")}/>
       <SlideVerdict dark={dark}/>
-      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
+      <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>
     </motion.div>}
   </>
 }
@@ -7204,16 +7316,16 @@ export default function ProofsModule({sent,mode,darkMode,onComplete,onGoToPracti
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>Learn to prove.</>}
-        blurb={<>Reading a proof and building one are different sports, and school only ever
+        title={<>{tr(<>Learn to prove.</>, <>Impara a dimostrare.</>)}</>}
+        blurb={<>{tr(<>Reading a proof and building one are different sports, and school only ever
         drilled the first. What a proof actually is, the language it runs on, four
         techniques that cover most of mathematics, and then the place where proof
-        itself runs out. <strong style={{color:pal.goldT}}>By the end you prove claims you have never seen before</strong>.</>}/>
+        itself runs out. <strong style={{color:pal.goldT}}>By the end you prove claims you have never seen before</strong>.</>, <>Leggere una dimostrazione e costruirne una sono sport diversi, e la scuola ha allenato solo il primo. Che cos'è davvero una dimostrazione, il linguaggio su cui gira, quattro tecniche che coprono gran parte della matematica, e poi il punto in cui la dimostrazione stessa finisce. <strong style={{color:pal.goldT}}>Alla fine dimostri affermazioni che non hai mai visto prima</strong>.</>)}</>}/>
 
 
 <ChapterDoors n={19} dark={darkMode} pal={pal} learnCol={pal.blue} practiceCol={pal.teal}
-        learnDesc={"What a proof even is, the language it runs on, four techniques that cover most of mathematics, and three claims you close with nobody telling you how."}
-        practiceDesc={"No clock, so take as long as a proof deserves."}
+        learnDesc={tr("What a proof even is, the language it runs on, four techniques that cover most of mathematics, and three claims you close with nobody telling you how.", "Che cos'è una dimostrazione, il linguaggio su cui gira, quattro tecniche che coprono gran parte della matematica, e tre affermazioni che chiudi senza che nessuno ti dica come.")}
+        practiceDesc={tr("No clock, so take as long as a proof deserves.", "Niente orologio, quindi prenditi il tempo che una dimostrazione merita.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -7257,8 +7369,8 @@ export default function ProofsModule({sent,mode,darkMode,onComplete,onGoToPracti
             fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",
             cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",
             boxShadow:`0 2px 8px ${pal.gold}14`}}>
-          <span aria-hidden="true">←</span> Previous
-        </motion.button>
+          {tr(<><span aria-hidden="true">←</span> Previous
+        </>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>
         {!isIntro&&<>
         <div style={{flex:1,minWidth:0}}/>
         <div style={{display:"flex",alignItems:"baseline",gap:"0.25rem",flexShrink:0,

@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, createContext, useContext } from "react"
 import Path from "../SlidePath"
 import { scrollPageToTop } from "../pageTop"
@@ -294,7 +295,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -455,7 +456,7 @@ function HintButton({hint,dark,accent, onOpen}){
           <motion.span animate={{rotate:[0,-14,12,-8,0]}}
             transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
             style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-          <span>Need a hint?</span>
+          {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
         </motion.button>
       ):(
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -475,8 +476,9 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             {/* Three fixes, all of which work on hints that are plain strings
                 so no call site has to change: the text steps up to 1.25rem,
@@ -692,6 +694,21 @@ const TRIG_CORRECT_LINES = [
   "That one. An angle is a position on a circle before it is a number in a table.",
   "Got it. The same circle answers every question in this chapter, which is why it is worth the trouble.",
 ]
+// The same, in Italian.
+const TRIG_CORRECT_LINES_IT = [
+  markItalian("Questo è venuto dalla circonferenza, non da una tabella. Tutta un'altra cosa."),
+  markItalian("Hai guardato dove va davvero il punto. È questo il metodo."),
+  markItalian("È l'angolo che parla, e tu l'hai sentito."),
+  markItalian("Hai guardato la circonferenza invece della formula. È quello il cambio."),
+  markItalian("Quell'istinto è tutto il motivo per cui la circonferenza batte il memorizzare."),
+  markItalian("Centrato. Hai letto la forma dell'onda, non una regola su di essa."),
+  markItalian("Geometria, non tentativi."),
+  markItalian("Sì. Seno e coseno sono due letture di un solo punto, e tu le hai tenute attaccate a lui."),
+  markItalian("Giusto. Hai tenuto l'angolo attaccato al posto a cui punta, che è l'abitudine."),
+  markItalian("Corretto, e non ti è servito nemmeno un valore memorizzato per arrivarci."),
+  markItalian("Quella. Un angolo è una posizione su una circonferenza prima di essere un numero in una tabella."),
+  markItalian("Esatto. La stessa circonferenza risponde a ogni domanda di questo capitolo, ed è per questo che vale la fatica."),
+]
 
 // Encouraging, never-scolding wrong-answer lines for the same panel.
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
@@ -714,6 +731,19 @@ const TRIG_WRONG_LINES = [
   "No. An equation on a circle has more than one answer per lap. How many did the question want.",
   "Not it. Go back to what the slide established and check your answer against it.",
 ]
+// The same, in Italian.
+const TRIG_WRONG_LINES_IT = [
+  markItalian("No. Vai a metterti dove sta il punto con quell'angolo."),
+  markItalian("Non quella. Quale asse sta misurando quel numero?"),
+  markItalian("Non è questa. Seno e coseno sono le due coordinate di un solo punto, quindi se una delle due è sbagliata il punto è da tutt'altra parte."),
+  markItalian("Ci sei quasi. In quale quadrante cade quell'angolo?"),
+  markItalian("Sbagliato, e non ti succede niente di male. Guarda il punto mentre l'angolo cresce."),
+  markItalian("Non quella. Guarda la rotazione, non andare a caccia di una regola."),
+  markItalian("No. Gradi o radianti? Di' in quali è la domanda prima di scegliere."),
+  markItalian("Ci sei quasi. Disegna l'angolo a grandi linee e controlla il segno che dovrebbe avere la tua risposta."),
+  markItalian("No. Un'equazione su una circonferenza ha più di una risposta per giro. Quante ne voleva la domanda?"),
+  markItalian("Non è questa. Torna a quello che la slide ha stabilito e controlla la tua risposta."),
+]
 
 // ── The challenge system ─────────────────────────────────────────────────────
 // A question that announces itself with the same banner every time and then a
@@ -734,6 +764,16 @@ const CHALLENGE_FLAVOURS = {
   listen:  { icon:"👂",  label:"Were you listening?",     rule:"dotted" },
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
+}
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT = {
+  work:    { icon:"🛠",  label:markItalian("Mettila al lavoro"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Attento alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
 }
 
 // THE SET-UP IS THE FIRST LINE OF THE QUESTION, NOT A SPEECH ABOVE IT.
@@ -913,14 +953,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,coachTip,
   flavour="work",bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
@@ -950,7 +990,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
     setSel(i)
     const right = i===newCorrect
     playSound(right?"correct":"wrong")
-    setReaction(right?randomVariant(TRIG_CORRECT_LINES,correctMsgRef):randomVariant(TRIG_WRONG_LINES,wrongMsgRef))
+    setReaction(right?randomVariant(tr(TRIG_CORRECT_LINES, TRIG_CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(TRIG_WRONG_LINES, TRIG_WRONG_LINES_IT),wrongMsgRef))
     onAnswer(right)
   }
 
@@ -988,7 +1028,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-          {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
+          {sel===null?tr(`Pick one of ${options.length}`, `Scegline una su ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}
         </span>
         <span style={{flex:1,height:1,background:pal.bdr}}/>
       </div>
@@ -1036,7 +1076,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
           {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
           back through the order before it can index a source-ordered list. */}
       {!ok && <WrongNote dark={dark}>
@@ -1073,9 +1113,10 @@ function ExplainPanel({dark, children}) {
     <div className="mcq-explain">
       <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-        <span style={{fontSize:"1.12rem"}}>📐</span>
+        {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
         {children}
@@ -1094,7 +1135,7 @@ function ExplainPanel({dark, children}) {
 // exactly as it did before the prop existed.
 function TrigChallengeHead({dark,col,topic,flavour="work"}){
   const c=col||P(dark).sand
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return (<>
     <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
@@ -1140,9 +1181,9 @@ function TrigKeep({dark,children}){
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -1190,22 +1231,22 @@ function Trig_S0({next,dark}){
     setHeld(true)
   }
   const MARKERS=[
-    {icon:"🎡",label:"A Ferris wheel",angle:-90},
-    {icon:"🕰️",label:"A clock’s hands",angle:30},
-    {icon:"🎵",label:"A sound wave",angle:150},
+    {icon:"🎡",label:tr("A Ferris wheel", "Una ruota panoramica"),angle:-90},
+    {icon:"🕰️",label:tr("A clock’s hands", "Le lancette di un orologio"),angle:30},
+    {icon:"🎵",label:tr("A sound wave", "Un'onda sonora"),angle:150},
   ]
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"All of this is one point going round a circle. That is the chapter." },
+        text:tr("All of this is one point going round a circle. That is the chapter.", "Tutto questo è un punto che gira su una circonferenza. Il capitolo è questo.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.warm} center>Take hold of it</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm} center>{tr(<>Take hold of it</>, <>Prendilo in mano</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.25,marginBottom:"1.35rem",textAlign:"center"}}>
+        color:pal.ink,lineHeight:1.25,marginBottom:"1.35rem",textAlign:"center"}}>{tr(<>
         What do a wheel, a clock, and a sound wave have in common?
-      </div>
+      </>, <>Che cosa hanno in comune una ruota, un orologio e un'onda sonora?</>)}</div>
     </motion.div>
 
     {/* The dial, one hero visual. Real-world examples sit on its rim like
@@ -1223,7 +1264,7 @@ function Trig_S0({next,dark}){
           left for the drawing to say is the one thing the slide is built on
           and the words never state: there is a hand going round, and it
           never stops. */}
-      <svg role="img" aria-label="A clock face with twelve tick marks round its rim and a dashed circle just inside it. A single hand sweeps round the face from the centre, carrying one dot at its tip, turning continuously and never stopping."
+      <svg role="img" aria-label={tr("A clock face with twelve tick marks round its rim and a dashed circle just inside it. A single hand sweeps round the face from the centre, carrying one dot at its tip, turning continuously and never stopping.", "Il quadrante di un orologio con dodici tacche sul bordo e una circonferenza tratteggiata appena dentro. Una sola lancetta gira sul quadrante a partire dal centro, con un punto sulla punta, e ruota di continuo senza mai fermarsi.")}
         viewBox="0 0 200 200" width="100%" height="100%" style={{position:"absolute",inset:0}}>
         <circle cx="100" cy="100" r="82" fill="none" stroke={pal.bdr} strokeWidth={2}/>
         <circle cx="100" cy="100" r="82" fill="none" stroke={pal.warm} strokeWidth={2} strokeDasharray="2,7" opacity={0.6}/>
@@ -1252,13 +1293,13 @@ function Trig_S0({next,dark}){
             module, so it gets hero weight at the centre of the dial instead
             of sitting at caption size. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,6.4vw,2.05rem)",
-          color:pal.ink,fontWeight:800,letterSpacing:"-0.02em",lineHeight:1.12}}>
+          color:pal.ink,fontWeight:800,letterSpacing:"-0.02em",lineHeight:1.12}}>{tr(<>
           (<span style={{color:pal.warmT}}>cos θ</span>, <span style={{color:pal.sageT}}>sin θ</span>)
-        </div>
+        </>, <>(<span style={{color:pal.warmT}}>cos θ</span>, <span style={{color:pal.sageT}}>sin θ</span>)</>)}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2,
-          marginTop:"0.45rem",letterSpacing:"0.02em",lineHeight:1.4}}>
+          marginTop:"0.45rem",letterSpacing:"0.02em",lineHeight:1.4}}>{tr(<>
           where that point is
-        </div>
+        </>, <>dove sta quel punto</>)}</div>
       </div>
 
       {/* the three real-world examples, planted around the rim like hour
@@ -1300,10 +1341,10 @@ function Trig_S0({next,dark}){
           target on the slide. Anywhere inside the circle sets the angle, so
           a reader who grabs at it anywhere gets what they reached for. */}
       <div role="slider" tabIndex={0}
-        aria-label="Turn the dial"
+        aria-label={tr("Turn the dial", "Gira la manopola")}
         aria-valuemin={-180} aria-valuemax={180}
         aria-valuenow={Math.round(norm(theta))}
-        aria-valuetext={`${Math.round(((norm(theta))+360)%360)} degrees round`}
+        aria-valuetext={tr(`${Math.round(((norm(theta))+360)%360)} degrees round`, `${Math.round(((norm(theta))+360)%360)} gradi di rotazione`)}
         onPointerDown={e=>{setDrag(true); try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}; fromPointer(e)}}
         onPointerMove={e=>{ if(drag) fromPointer(e) }}
         onPointerUp={e=>{setDrag(false); try{e.currentTarget.releasePointerCapture(e.pointerId)}catch{}}}
@@ -1324,15 +1365,15 @@ function Trig_S0({next,dark}){
       style={{textAlign:"center",fontSize:"1.3rem",color:pal.ink2,marginBottom:"0.5rem",
         lineHeight:1.6,minHeight:"3.2em"}}>
       {!held
-        ? <>Take hold of the hand and turn it. It is the only moving part here. Nothing
-            else in this chapter moves without it.</>
+        ? <>{tr(<>Take hold of the hand and turn it. It is the only moving part here. Nothing
+            else in this chapter moves without it.</>, <>Prendi la lancetta e girala. È l'unica parte che si muove qui. Niente in questo capitolo si muove senza di lei.</>)}</>
         : (() => {
             const pointing=MARKERS.find(m=>Math.abs(norm((theta-90)-m.angle))<26)
             return pointing
-              ? <>Pointing at <strong style={{color:pal.warmT}}>{pointing.label.toLowerCase()}</strong>.
-                  Same hand, same turn, and all you changed was what you read off it.</>
-              : <>Keep going. There are three things on this rim and one hand, and it
-                  reaches every one of them.</>
+              ? <>{tr(<>Pointing at <strong style={{color:pal.warmT}}>{pointing.label.toLowerCase()}</strong>.
+                  Same hand, same turn, and all you changed was what you read off it.</>, <>Punta su <strong style={{color:pal.warmT}}>{pointing.label.toLowerCase()}</strong>. Stessa lancetta, stessa rotazione, e hai cambiato solo quello che ci leggi.</>)}</>
+              : <>{tr(<>Keep going. There are three things on this rim and one hand, and it
+                  reaches every one of them.</>, <>Continua. Su questo bordo ci sono tre cose e una lancetta, e le raggiunge tutte.</>)}</>
           })()}
     </motion.div>
 
@@ -1353,10 +1394,10 @@ function Trig_S0({next,dark}){
       style={{marginBottom:"1.3rem"}}>
       {/* CUT FROM THREE PARAGRAPHS TO TWO. The dial directly above is the
           figure for all of this, so the words only have to point at it. */}
-      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:"0 0 0.7rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:"0 0 0.7rem"}}>{tr(<>
         Here is what they have in common. Put yourself in a Ferris wheel cabin. The wheel turns
         at a dead steady speed, and you do not rise at a steady speed at all.
-      </p>
+      </>, <>Ecco che cosa hanno in comune. Mettiti in una cabina della ruota panoramica. La ruota gira a velocità perfettamente costante, e tu non sali affatto a velocità costante.</>)}</p>
       {/* THE THREE POSITIONS WERE A LIST INSIDE A SENTENCE.
           Fifteen rendered lines on a phone, and the three places on the wheel
           that the whole idea rests on were three clauses after a colon. They
@@ -1366,27 +1407,27 @@ function Trig_S0({next,dark}){
       <div style={{display:"grid",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(210px,100%),1fr))",
         gap:"0.8rem 1rem",marginBottom:"0.85rem"}}>
-        <WheelSpot dark={dark} col={pal.warm} at="bottom" label="Down at the bottom">
+        <WheelSpot dark={dark} col={pal.warm} at="bottom" label={tr("Down at the bottom", "Giù in fondo")}>{tr(<>
           You are carried sideways more than up.
-        </WheelSpot>
-        <WheelSpot dark={dark} col={pal.warm} at="side" label="Halfway round">
+        </>, <>Vieni portato di lato più che in alto.</>)}</WheelSpot>
+        <WheelSpot dark={dark} col={pal.warm} at="side" label={tr("Halfway round", "A metà giro")}>{tr(<>
           You are climbing as fast as you ever will.
-        </WheelSpot>
-        <WheelSpot dark={dark} col={pal.warm} at="top" label="Over the top">
+        </>, <>Sali più in fretta che mai.</>)}</WheelSpot>
+        <WheelSpot dark={dark} col={pal.warm} at="top" label={tr("Over the top", "Oltre la cima")}>{tr(<>
           You hang almost level.
-        </WheelSpot>
+        </>, <>Resti quasi in piano.</>)}</WheelSpot>
       </div>
-      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:"0 0 0.85rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:"0 0 0.85rem"}}>{tr(<>
         Steady turning, <b style={{color:pal.warmT}}>uneven climbing</b>, which is exactly what
         the dot on the dial above does when you turn the hand by equal steps.
-      </p>
-      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:0}}>
+      </>, <>Rotazione costante, <b style={{color:pal.warmT}}>salita irregolare</b>, che è esattamente quello che fa il punto sulla manopola qui sopra quando giri la lancetta a passi uguali.</>)}</p>
+      <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:0}}>{tr(<>
         Your cabin&rsquo;s height <b>is</b> that dot&rsquo;s height, the same number twice. A
         clock is the same wheel with the cabins taken out; a sound wave is that height written
         down again and again as the turning goes on, which is why it comes out as a row of
         hills. One point, going round, and the whole chapter is asking where it is now and how
         high.
-      </p>
+      </>, <>L'altezza della tua cabina <b>è</b> l'altezza di quel punto, lo stesso numero due volte. Un orologio è la stessa ruota senza le cabine; un'onda sonora è quell'altezza scritta più e più volte mentre la rotazione continua, ed è per questo che viene fuori come una fila di colline. Un punto, che gira, e tutto il capitolo chiede dove è adesso e quanto è alto.</>)}</p>
     </motion.div>
 
     {/* THE "ONCE THE DIAL READS EASILY" LIST IS GONE. Three promises about
@@ -1400,7 +1441,7 @@ function Trig_S0({next,dark}){
         The closing slogan went with it ("Nothing here gets explained at
         you. You drag it first."). The slide has just been dragged; saying
         so afterwards is a claim about itself, not teaching. */}
-    <Next dark={dark} onClick={next} label="Off the triangle, onto the circle →"/>
+    <Next dark={dark} onClick={next} label={tr("Off the triangle, onto the circle →", "Via dal triangolo, sulla circonferenza →")}/>
   </>
 }
 
@@ -1507,19 +1548,19 @@ function Trig_S1({next,dark}){
         // answering it before it had been asked, so the reversal landed on a
         // reader who already knew. It now sends them to the dial, which is
         // where the answer is meant to come from.
-        text:"Turn the hand yourself before you read a word. The slide only works in that order." },
+        text:tr("Turn the hand yourself before you read a word. The slide only works in that order.", "Gira tu la lancetta prima di leggere una parola. La slide funziona solo in quest'ordine.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.warm} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Trigonometry</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Trigonometry</>, <>Trigonometria</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           They taught you sin and cos using triangles.
-          <span style={{color:pal.warmT}}> That’s not what they are.</span>
+          <span style={{color:pal.warmT}}> That’s not what they are.</span></>, <>Ti hanno insegnato sin e cos con i triangoli.<span style={{color:pal.warmT}}> Non è questo che sono.</span></>)}
         </div>
         {/* THE THREAD: the slide opens from what the last one left in the
             reader's hands, so the chapter reads as one lesson. */}
@@ -1528,28 +1569,28 @@ function Trig_S1({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           You turned the hand and watched how high the dot sat. Those two readings, how far
           across and how far up, <b style={{color:pal.warmT}}>are</b> cos and sin. Nothing is
           about to be added to that; the rest of this slide is just you catching the dot in the
           act.
-        </div>
+        </>, <>Hai girato la lancetta e guardato a che altezza stava il punto. Quelle due letture, quanto di lato e quanto in alto, <b style={{color:pal.warmT}}>sono</b> cos e sin. Non sta per aggiungersi niente; il resto di questa slide sei solo tu che cogli il punto sul fatto.</>)}</div>
         {/* One paragraph here would carry four beats, a triangle metaphor,
             the definition and a list of applications. Lead line plus two
             chips: same substance, one idea at a time. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
           A triangle is a frozen moment. sin and cos describe{" "}
           <strong style={{color:pal.warmT}}>rotation</strong>: where a point ends up
           after spinning around a circle.
-        </div>
+        </>, <>Un triangolo è un istante congelato. sin e cos descrivono la <strong style={{color:pal.warmT}}>rotazione</strong>: dove finisce un punto dopo aver girato attorno a una circonferenza.</>)}</div>
         <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap"}}>
-          {["waves","sound","electricity","light","orbits"].map(w=>(
+          {[tr("waves", "onde"),tr("sound", "suono"),tr("electricity", "elettricità"),tr("light", "luce"),tr("orbits", "orbite")].map(w=>(
             <span key={w} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               color:pal.warmT,background:dark?`${pal.warm}1c`:`${pal.warm}12`,
               border:`1px solid ${pal.warm}66`,borderRadius:16,padding:"0.2rem 0.62rem"}}>{w}</span>
           ))}
-          <span style={{fontSize:"1.12rem",color:pal.ink2,alignSelf:"center"}}>all come from this one idea</span>
+          {tr(<><span style={{fontSize:"1.12rem",color:pal.ink2,alignSelf:"center"}}>all come from this one idea</span></>, <><span style={{fontSize:"1.12rem",color:pal.ink2,alignSelf:"center"}}>vengono tutti da questa sola idea</span></>)}
         </div>
       </div>
     </motion.div>
@@ -1569,10 +1610,10 @@ function Trig_S1({next,dark}){
           transition={{type:"spring",stiffness:420,damping:18}}
           style={{display:"inline-block",color:pal.sageT}}>{num2(sinV)}</motion.span>)
       </div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.25rem"}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.25rem"}}>{tr(<>
         = (<span style={{color:pal.warmT}}>cos</span> <span style={{color:TXT(qCol, dark),fontWeight:700}}>{thetaDeg}°</span>,{" "}
         <span style={{color:pal.sageT}}>sin</span> <span style={{color:TXT(qCol, dark),fontWeight:700}}>{thetaDeg}°</span>)
-      </div>
+      </>, <>= (<span style={{color:pal.warmT}}>cos</span> <span style={{color:TXT(qCol, dark),fontWeight:700}}>{thetaDeg}°</span>, <span style={{color:pal.sageT}}>sin</span> <span style={{color:TXT(qCol, dark),fontWeight:700}}>{thetaDeg}°</span>)</>)}</div>
       {!hasDragged&&(
         <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.7rem",
           fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
@@ -1580,9 +1621,9 @@ function Trig_S1({next,dark}){
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{rotate:[0,360]}} transition={{duration:2.6,repeat:Infinity,ease:"linear"}}
-            style={{display:"inline-block"}}>↻</motion.span>
+            style={{display:"inline-block"}}>↻</motion.span>{tr(<>
           Spin the point
-        </div>
+        </>, <>Fai girare il punto</>)}</div>
       )}
     </motion.div>
 
@@ -1606,16 +1647,16 @@ function Trig_S1({next,dark}){
           display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            color:"rgba(255,255,255,0.7)",marginBottom:"0.12rem"}}>
+            color:"rgba(255,255,255,0.7)",marginBottom:"0.12rem"}}>{tr(<>
             Unit circle · θ = {thetaDeg}°
-          </div>
+          </>, <>Circonferenza goniometrica · θ = {thetaDeg}°</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:"#fff",fontWeight:700}}>
-            {(thetaDeg%90===0)?"On an axis: one coordinate is exactly 0":
-             thetaDeg<90?"Quadrant 1: both positive":
-             thetaDeg<180?"Quadrant 2: cos negative":
-             thetaDeg<270?"Quadrant 3: both negative":
-             "Quadrant 4: sin negative"}
+            {(thetaDeg%90===0)?tr("On an axis: one coordinate is exactly 0", "Su un asse: una coordinata è esattamente 0"):
+             thetaDeg<90?tr("Quadrant 1: both positive", "Quadrante 1: entrambi positivi"):
+             thetaDeg<180?tr("Quadrant 2: cos negative", "Quadrante 2: cos negativo"):
+             thetaDeg<270?tr("Quadrant 3: both negative", "Quadrante 3: entrambi negativi"):
+             tr("Quadrant 4: sin negative", "Quadrante 4: sin negativo")}
           </div>
         </div>
         {/* These two readouts carry one colour per function, matching each
@@ -1657,7 +1698,7 @@ function Trig_S1({next,dark}){
             separate slider is needed */}
         <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%"
           style={{display:"block",cursor:dragging?"grabbing":"grab",touchAction:"none"}}
-          tabIndex={0} role="slider" aria-label="the angle round the circle, in degrees"
+          tabIndex={0} role="slider" aria-label={tr("the angle round the circle, in degrees", "l'angolo lungo la circonferenza, in gradi")}
           aria-valuemin={0} aria-valuemax={360} aria-valuenow={Math.round(theta*180/Math.PI)}
           aria-valuetext={`${Math.round(theta*180/Math.PI)} degrees`} onKeyDown={onDragKey}
           onPointerDown={onDragDown} onPointerMove={onDragMove}
@@ -1774,18 +1815,18 @@ function Trig_S1({next,dark}){
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink2,lineHeight:1.6}}>
-            {!hasDragged&&!auto&&<span style={{color:TXT(qCol, dark),fontWeight:700}}>Where does the point land?</span>}
+            {!hasDragged&&!auto&&<span style={{color:TXT(qCol, dark),fontWeight:700}}>{tr(<>Where does the point land?</>, <>Dove cade il punto?</>)}</span>}
             {/* The bands are the value's own precision, not a loose 5°:
                 at 5° the readout beside this line already prints cos 0.996
                 and sin 0.087, and on an axis the point is in no quadrant
                 at all. */}
-            {hasDragged&&!auto&&thetaDeg===0&&"Right at the start, (1,0): cos = 1, sin = 0."}
-            {hasDragged&&!auto&&(thetaDeg===90||thetaDeg===180||thetaDeg===270||thetaDeg===360)&&"On an axis: one of the two coordinates is exactly 0."}
-            {hasDragged&&!auto&&thetaDeg>0&&thetaDeg<90&&`Q1: both positive. x=${num2(cosV)}, y=${num2(sinV)}.`}
-            {hasDragged&&!auto&&thetaDeg>90&&thetaDeg<180&&"Q2: x goes negative, so cos is negative."}
-            {hasDragged&&!auto&&thetaDeg>180&&thetaDeg<270&&"Q3: both negative, below and left."}
-            {hasDragged&&!auto&&thetaDeg>270&&thetaDeg<360&&"Q4: x positive again, y still negative."}
-            {auto&&<span style={{color:TXT(qCol, dark),fontWeight:700}}>Rotating on its own. Drag to take control.</span>}
+            {hasDragged&&!auto&&thetaDeg===0&&tr("Right at the start, (1,0): cos = 1, sin = 0.", "Proprio all'inizio, (1,0): cos = 1, sin = 0.")}
+            {hasDragged&&!auto&&(thetaDeg===90||thetaDeg===180||thetaDeg===270||thetaDeg===360)&&tr("On an axis: one of the two coordinates is exactly 0.", "Su un asse: una delle due coordinate è esattamente 0.")}
+            {hasDragged&&!auto&&thetaDeg>0&&thetaDeg<90&&tr(`Q1: both positive. x=${num2(cosV)}, y=${num2(sinV)}.`, `Q1: entrambi positivi. x=${num2(cosV)}, y=${num2(sinV)}.`)}
+            {hasDragged&&!auto&&thetaDeg>90&&thetaDeg<180&&tr("Q2: x goes negative, so cos is negative.", "Q2: x diventa negativa, quindi cos è negativo.")}
+            {hasDragged&&!auto&&thetaDeg>180&&thetaDeg<270&&tr("Q3: both negative, below and left.", "Q3: entrambi negativi, sotto e a sinistra.")}
+            {hasDragged&&!auto&&thetaDeg>270&&thetaDeg<360&&tr("Q4: x positive again, y still negative.", "Q4: x di nuovo positiva, y ancora negativa.")}
+            {auto&&<span style={{color:TXT(qCol, dark),fontWeight:700}}>{tr(<>Rotating on its own. Drag to take control.</>, <>Gira da solo. Trascina per prendere il controllo.</>)}</span>}
           </div>
           {/* "Auto" names a mode, not an action, so the only way to find out
               what the control does is to press it. The label says what it
@@ -1795,9 +1836,9 @@ function Trig_S1({next,dark}){
             onClick={()=>setAuto(true)}
             style={{minHeight:44,background:"none",border:`1.5px solid ${pal.bdr}`,borderRadius:6,
               padding:"0.3rem 0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-              color:pal.ink2,cursor:"pointer",flexShrink:0,marginLeft:"0.8rem"}}>
+              color:pal.ink2,cursor:"pointer",flexShrink:0,marginLeft:"0.8rem"}}>{tr(<>
             Spin it for me
-          </motion.button>}
+          </>, <>Fallo girare tu per me</>)}</motion.button>}
         </div>
 
         {/* The card under this slide claims cos²θ+sin²θ=1 is "just
@@ -1823,26 +1864,26 @@ function Trig_S1({next,dark}){
               fontWeight:800,color:pal.sageT}}>
             {(sinV*sinV).toFixed(3)}
           </motion.span>
-          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span>
+          {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sandT}}>
             {(cosV*cosV+sinV*sinV).toFixed(3)}
           </span>
           <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,color:pal.sandT}}>
             always
-          </span>
+          </span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sandT}}>{(cosV*cosV+sinV*sinV).toFixed(3)}</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,color:pal.sandT}}>sempre</span></>)}
         </div>
         {/* A playground states what it PROVES, not just what it does. One
             line, and it names the thing to keep an eye on. */}
         <div style={{marginTop:"0.5rem",textAlign:"center",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.6}}>
+          color:pal.ink,lineHeight:1.6}}>{tr(<>
           Spin anywhere you like: <b style={{color:pal.warmT,fontWeight:800}}>both squares</b> swing,
           the <b style={{color:pal.sandT,fontWeight:800}}>total</b> never leaves 1.000.
-        </div>
+        </>, <>Gira dove vuoi: <b style={{color:pal.warmT,fontWeight:800}}>entrambi i quadrati</b> oscillano, il <b style={{color:pal.sandT,fontWeight:800}}>totale</b> non si stacca mai da 1,000.</>)}</div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"The definition the circle has just drawn", node:<>
+      {cue:tr("The definition the circle has just drawn", "La definizione che la circonferenza ha appena disegnato"), node:<>
     {/* This slide's load-bearing idea is a DEFINITION, and as a small caption
         under the live pair, or as the LevelBadge at the very bottom after the
         question is already answered, it is barely readable. It gets hero
@@ -1860,16 +1901,16 @@ function Trig_S1({next,dark}){
           claim the card is actually making instead. */}
       <div style={{background:`linear-gradient(120deg, ${pal.sandF}, ${pal.sandF}bb)`,
         padding:"0.6rem 1.2rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>
+        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
         Coordinates, not ratios
-      </div>
+      </>, <>Coordinate, non rapporti</>)}</div>
       <div className="kaus-cardx" style={{padding:"1.1rem 1.25rem",background:dark?`${pal.sand}12`:`${pal.sand}08`}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(190px, 100%), 1fr))",gap:"0.7rem"}}>
           {[
-            {col:pal.warm,eq:<>cos θ = <em style={{fontStyle:"normal"}}>x</em></>,
-             say:<>how far <b style={{color:pal.warmT,fontWeight:800}}>across</b> the point sits</>},
-            {col:pal.sage,eq:<>sin θ = <em style={{fontStyle:"normal"}}>y</em></>,
-             say:<>how far <b style={{color:pal.sageT,fontWeight:800}}>up</b> the point sits</>},
+            {col:pal.warm,eq:<>{tr(<>cos θ = <em style={{fontStyle:"normal"}}>x</em></>, <>cos θ = <em style={{fontStyle:"normal"}}>x</em></>)}</>,
+             say:<>{tr(<>how far <b style={{color:pal.warmT,fontWeight:800}}>across</b> the point sits</>, <>quanto <b style={{color:pal.warmT,fontWeight:800}}>di lato</b> sta il punto</>)}</>},
+            {col:pal.sage,eq:<>{tr(<>sin θ = <em style={{fontStyle:"normal"}}>y</em></>, <>sin θ = <em style={{fontStyle:"normal"}}>y</em></>)}</>,
+             say:<>{tr(<>how far <b style={{color:pal.sageT,fontWeight:800}}>up</b> the point sits</>, <>quanto <b style={{color:pal.sageT,fontWeight:800}}>in alto</b> sta il punto</>)}</>},
           ].map(({col,eq,say},i)=>(
             <div key={i} style={{borderRadius:12,padding:"0.85rem 1rem",textAlign:"center",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -1879,24 +1920,25 @@ function Trig_S1({next,dark}){
             </div>
           ))}
         </div>
-        <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{marginTop:"0.9rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Not a ratio you look up. A <b style={{color:pal.sandT,fontWeight:800}}>pair of coordinates</b> you
           read off a picture.
-        </div>
+        </>, <>Non un rapporto da cercare in una tabella. Una <b style={{color:pal.sandT,fontWeight:800}}>coppia di coordinate</b> che leggi su un disegno.</>)}</div>
         <div style={{marginTop:"0.5rem",padding:"0.7rem 0.95rem",borderRadius:12,
           borderLeft:`5px solid ${pal.sand}`,background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.7)"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT}}>Reach for it when</span>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.25rem"}}>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT}}>Reach for it when</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT}}>Usala quando</span></>)}
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.25rem"}}>{tr(<>
             an angle is past 90°, where no triangle exists any more. The circle still has a point
             there, so cos and sin still have values, and <strong style={{color:pal.sageT}}>their signs come free with the quadrant</strong>.
-          </div>
+          </>, <>un angolo supera i 90°, dove non esiste più nessun triangolo. La circonferenza lì ha ancora un punto, quindi cos e sin hanno ancora dei valori, e <strong style={{color:pal.sageT}}>i loro segni arrivano gratis con il quadrante</strong>.</>)}</div>
         </div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Three things that follow from it", node:<>
+      {cue:tr("Three things that follow from it", "Tre cose che ne seguono"), node:<>
     {/* ── Three consequences, typographic ── */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
       transition={{delay:0.35,duration:0.5}}>
@@ -1908,25 +1950,25 @@ function Trig_S1({next,dark}){
               restructured: a hero claim, the substitution on its own tinted
               line, and the punchline set apart. */
            idea:<>
-             <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>
+             <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>{tr(<>
                The total you just watched <b style={{color:pal.warmT,fontWeight:800}}>refuse to move</b> is this identity.
-             </div>
-             <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.65,marginBottom:"0.5rem"}}>
+             </>, <>Il totale che hai appena visto <b style={{color:pal.warmT,fontWeight:800}}>rifiutarsi di muoversi</b> è questa identità.</>)}</div>
+             <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.65,marginBottom:"0.5rem"}}>{tr(<>
                The point sits on a circle of radius 1, and that circle <em>is</em> x² + y² = 1.
-             </div>
+             </>, <>Il punto sta su una circonferenza di raggio 1, e quella circonferenza <em>è</em> x² + y² = 1.</>)}</div>
              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
                color:pal.warmT,padding:"0.55rem 0.8rem",borderRadius:9,
-               background:dark?`${pal.warm}18`:`${pal.warm}0c`,border:`1px solid ${pal.warm}44`}}>
+               background:dark?`${pal.warm}18`:`${pal.warm}0c`,border:`1px solid ${pal.warm}44`}}>{tr(<>
                x = cos θ, y = sin θ → (cos θ)² + (sin θ)² = 1 ✓
-             </div>
-             <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.5rem"}}>
+             </>, <>x = cos θ, y = sin θ → (cos θ)² + (sin θ)² = 1 ✓</>)}</div>
+             <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.5rem"}}>{tr(<>
                Not a mysterious trig fact: <b style={{color:pal.warmT,fontWeight:800}}>Pythagoras</b> on a radius-1 circle.
-             </div>
+             </>, <>Non un misterioso fatto trigonometrico: è <b style={{color:pal.warmT,fontWeight:800}}>Pitagora</b> su una circonferenza di raggio 1.</>)}</div>
            </>},
           {col:pal.sage,sym:"Period = 2π",
-           idea:"One full turn puts the point back where it started, so sine and cosine repeat every 2π: 2π radians is exactly one turn. Tangent is the exception, and for a reason you can see on the circle: it repeats after only π, because half a turn flips the sign of both coordinates and their ratio does not notice."},
-          {col:"#7050d0",sym:"Every wave ↔ this circle",
-           idea:"Sound, light, AC current. Every one of them is a point tracing this circle at some speed. Different frequency, same circle."},
+           idea:tr("One full turn puts the point back where it started, so sine and cosine repeat every 2π: 2π radians is exactly one turn. Tangent is the exception, and for a reason you can see on the circle: it repeats after only π, because half a turn flips the sign of both coordinates and their ratio does not notice.", "Un giro completo riporta il punto dove era partito, quindi seno e coseno si ripetono ogni 2π: 2π radianti è esattamente un giro. La tangente è l'eccezione, per un motivo che si vede sulla circonferenza: si ripete già dopo π, perché mezzo giro cambia il segno di entrambe le coordinate e il loro rapporto non se ne accorge.")},
+          {col:"#7050d0",sym:tr("Every wave ↔ this circle", "Ogni onda ↔ questa circonferenza"),
+           idea:tr("Sound, light, AC current. Every one of them is a point tracing this circle at some speed. Different frequency, same circle.", "Suono, luce, corrente alternata. Ognuno di loro è un punto che percorre questa circonferenza a una certa velocità. Frequenza diversa, stessa circonferenza.")},
         ].map(({col,sym,idea},i)=>(
           <motion.div key={i}
             initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
@@ -1962,50 +2004,50 @@ function Trig_S1({next,dark}){
     {/* A first sentence narrating the drag the reader has just done spends the
         line on describing the screen back to the person looking at it; the
         callback survives as a clause. */}
-    <MCQ dark={dark} topic="Naming the coordinates" accent={pal.warm} flavour="trap"
-      coachTip="There is no triangle down there. The definition only ever wanted coordinates."
-      q={<>At <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>θ = 270°</b> the point sits at the bottom of the
+    <MCQ dark={dark} topic={tr("Naming the coordinates", "Dare un nome alle coordinate")} accent={pal.warm} flavour="trap"
+      coachTip={tr("There is no triangle down there. The definition only ever wanted coordinates.", "Laggiù non c'è nessun triangolo. La definizione ha sempre voluto solo coordinate.")}
+      q={<>{tr(<>At <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>θ = 270°</b> the point sits at the bottom of the
         circle: <b style={{color:pal.ink,fontWeight:800}}>(0, −1)</b>. What are <b style={{color:pal.warmT,fontWeight:800}}>cos θ</b> and{" "}
-        <b style={{color:pal.sageT,fontWeight:800}}>sin θ</b>?</>}
+        <b style={{color:pal.sageT,fontWeight:800}}>sin θ</b>?</>, <>A <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>θ = 270°</b> il punto sta in fondo alla circonferenza: <b style={{color:pal.ink,fontWeight:800}}>(0, −1)</b>. Quanto valgono <b style={{color:pal.warmT,fontWeight:800}}>cos θ</b> e <b style={{color:pal.sageT,fontWeight:800}}>sin θ</b>?</>)}</>}
       options={[
-        "cos = 0, sin = −1",
-        "cos = −1, sin = 0",
-        "cos = 0, sin = 1",
-        "cos = −1, sin = −1",
+        tr("cos = 0, sin = −1", "cos = 0, sin = −1"),
+        tr("cos = −1, sin = 0", "cos = −1, sin = 0"),
+        tr("cos = 0, sin = 1", "cos = 0, sin = 1"),
+        tr("cos = −1, sin = −1", "cos = −1, sin = −1"),
       ]}
       wrongNotes={[
         null,
-        "The two coordinates were read the wrong way round. cos is the ACROSS reading and sin the UP one, and at the bottom of the circle the point has gone nowhere across.",
-        "That is the TOP of the circle. At 270° the point hangs below the centre, so the up reading comes out negative.",
-        "No point on a unit circle can read −1 both ways: that would put it √2 from the centre, and every point on the circle sits exactly 1 away.",
+        tr("The two coordinates were read the wrong way round. cos is the ACROSS reading and sin the UP one, and at the bottom of the circle the point has gone nowhere across.", "Le due coordinate sono state lette al contrario. cos è la lettura DI LATO e sin quella IN ALTO, e in fondo alla circonferenza il punto non si è spostato per niente di lato."),
+        tr("That is the TOP of the circle. At 270° the point hangs below the centre, so the up reading comes out negative.", "Quella è la CIMA della circonferenza. A 270° il punto pende sotto il centro, quindi la lettura in alto viene negativa."),
+        tr("No point on a unit circle can read −1 both ways: that would put it √2 from the centre, and every point on the circle sits exactly 1 away.", "Nessun punto di una circonferenza goniometrica può leggere −1 in entrambi i modi: starebbe a √2 dal centro, e ogni punto della circonferenza sta esattamente a 1."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.warm} items={[
-          { term:"cos 270° = 0", read:"is the x, the across number in the pair (0, −1)." },
-          { term:"sin 270° = −1", read:"is the y, the up number, a full unit below centre.", color:pal.sageT },
+          { term:"cos 270° = 0", read:tr("is the x, the across number in the pair (0, −1).", "è la x, il numero di lato nella coppia (0, −1).") },
+          { term:"sin 270° = −1", read:tr("is the y, the up number, a full unit below centre.", "è la y, il numero in alto, un'unità intera sotto il centro."), color:pal.sageT },
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Notice what you did not do">
+        <ExNote dark={dark} accent={pal.warm} label={tr("Notice what you did not do", "Nota che cosa non hai fatto")}>{tr(<>
           There is <strong>no triangle</strong> at 270°, and none was needed. The point still has
           coordinates, and coordinates are all the definition ever asked for.
-        </ExNote>
+        </>, <>A 270° <strong>non c'è nessun triangolo</strong>, e non ne serviva nessuno. Il punto ha comunque delle coordinate, e le coordinate sono tutto quello che la definizione abbia mai chiesto.</>)}</ExNote>
       </>}
-      takeaway={<>Any angle at all, however large or negative, has a cos and a sin, because the point always has an x and a y.</>}
+      takeaway={<>{tr(<>Any angle at all, however large or negative, has a cos and a sin, because the point always has an x and a y.</>, <>Ogni angolo, per quanto grande o negativo, ha un cos e un sin, perché il punto ha sempre una x e una y.</>)}</>}
       hint={[
-        <>Nothing here has to be calculated. The prompt already hands you the point.</>,
-        <>All that is left is matching two numbers to two names, so decide which <strong>axis</strong> each name belongs to first.</>,
+        <>{tr(<>Nothing here has to be calculated. The prompt already hands you the point.</>, <>Qui non c'è niente da calcolare. La domanda ti dà già il punto.</>)}</>,
+        <>{tr(<>All that is left is matching two numbers to two names, so decide which <strong>axis</strong> each name belongs to first.</>, <>Resta solo da abbinare due numeri a due nomi, quindi decidi prima a quale <strong>asse</strong> appartiene ciascun nome.</>)}</>,
       ]}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Nothing here has to be recalled. The prompt already gives you the point, and cos and sin are its two coordinates, in the order coordinates are always written.")}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Nothing here has to be recalled. The prompt already gives you the point, and cos and sin are its two coordinates, in the order coordinates are always written.", "Qui non c'è niente da ricordare. La domanda ti dà già il punto, e cos e sin sono le sue due coordinate, nell'ordine in cui le coordinate si scrivono sempre."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         The circle is the definition. Trig values are coordinates: geometry, not memorisation.
-      </div>
+      </>, <>La circonferenza è la definizione. I valori trigonometrici sono coordinate: geometria, non memoria.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="cos θ = x · sin θ = y · on the unit circle · period 2π"/>
-      <Next dark={dark} onClick={next} label="The angles you can get exactly →"/>
+      <LevelBadge dark={dark} label={tr("cos θ = x · sin θ = y · on the unit circle · period 2π", "cos θ = x · sin θ = y · sulla circonferenza goniometrica · periodo 2π")}/>
+      <Next dark={dark} onClick={next} label={tr("The angles you can get exactly →", "Gli angoli che si ottengono esatti →")}/>
     </motion.div>}
     </>)}
   </>
@@ -2042,7 +2084,7 @@ function Trig_S2({next,dark}){
   // These values are written the way they are printed: a root sign and a
   // slash. Handed to a screen reader as characters they come out as a pause
   // and a stroke, so the spoken layer says the words.
-  const sayVal = v => String(v).replace(/\u221a/g,"root ").replace(/\//g," over ")
+  const sayVal = v => String(v).replace(/\u221a/g,tr("root ", "radice di ")).replace(/\//g,tr(" over ", " fratto "))
   const specials=[
     {deg:0,   rad:"0",      cos:"1",     sin:"0",     col:pal.warm,   label:"0°"},
     {deg:30,  rad:"π/6",    cos:"√3/2",  sin:"1/2",   col:"#d04808",  label:"30°"},
@@ -2055,11 +2097,11 @@ function Trig_S2({next,dark}){
   // the triangle rather than with the triangle's NAME: the name is the one
   // part a reader cannot use, while the cut is what makes the values obvious.
   const insights=[
-    "You have not moved yet. Still parked at (1,0), so cos is the whole width and sin has nothing to report.",
-    "Fold an equilateral triangle down the middle: the base is cut to 1, the hypotenuse is still 2, so Pythagoras gives the height √(2²−1²) = √3. Sides 1, √3, 2, and dividing through by 2 stands it on the unit circle. That one fold settles two rows at once: this one, and 60° read from the other corner.",
-    "A square, cut corner to corner: sides 1, 1, √2. Divide by √2 and both legs come back the same, which is the one angle where cos and sin stop arguing.",
-    "Same triangle, other corner. Walk from 30° round to 60° and cos and sin just swap jobs.",
-    "A quarter turn and you are straight up at (0,1). Nothing across, everything up.",
+    tr("You have not moved yet. Still parked at (1,0), so cos is the whole width and sin has nothing to report.", "Non ti sei ancora mosso. Sei ancora fermo in (1,0), quindi cos è tutta la larghezza e sin non ha niente da riferire."),
+    tr("Fold an equilateral triangle down the middle: the base is cut to 1, the hypotenuse is still 2, so Pythagoras gives the height √(2²−1²) = √3. Sides 1, √3, 2, and dividing through by 2 stands it on the unit circle. That one fold settles two rows at once: this one, and 60° read from the other corner.", "Piega a metà un triangolo equilatero: la base viene tagliata a 1, l'ipotenusa è ancora 2, quindi Pitagora dà l'altezza √(2²−1²) = √3. Lati 1, √3, 2, e dividendo tutto per 2 lo metti in piedi sulla circonferenza goniometrica. Quella sola piega sistema due righe insieme: questa, e 60° letto dall'altro angolo."),
+    tr("A square, cut corner to corner: sides 1, 1, √2. Divide by √2 and both legs come back the same, which is the one angle where cos and sin stop arguing.", "Un quadrato, tagliato da un angolo all'altro: lati 1, 1, √2. Dividi per √2 e i due cateti tornano uguali, che è l'unico angolo in cui cos e sin smettono di litigare."),
+    tr("Same triangle, other corner. Walk from 30° round to 60° and cos and sin just swap jobs.", "Stesso triangolo, altro angolo. Passa da 30° a 60° e cos e sin si scambiano semplicemente il lavoro."),
+    tr("A quarter turn and you are straight up at (0,1). Nothing across, everything up.", "Un quarto di giro e sei dritto in alto in (0,1). Niente di lato, tutto in alto."),
   ]
 
   const cur = picked!==null ? specials[picked] : null
@@ -2073,19 +2115,19 @@ function Trig_S2({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Five rows in the table. Two of them you can see without lifting a pen, and the other three fall out of a folded triangle and a halved square." },
+        text:tr("Five rows in the table. Two of them you can see without lifting a pen, and the other three fall out of a folded triangle and a halved square.", "Cinque righe nella tabella. Due le vedi senza alzare la penna, e le altre tre vengono fuori da un triangolo piegato e da un quadrato dimezzato.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sage} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Special Angles</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Special Angles</>, <>Angoli notevoli</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           Don’t memorise the table.<br/>
-          <span style={{color:TXT(pal.sage, dark)}}>Understand two triangles.</span>
+          <span style={{color:TXT(pal.sage, dark)}}>Understand two triangles.</span></>, <>Non memorizzare la tabella.<br/><span style={{color:TXT(pal.sage, dark)}}>Capisci due triangoli.</span></>)}
         </div>
         {/* THE THREAD: the slide opens from what the last one left in the
             reader's hands, so the chapter reads as one lesson. */}
@@ -2094,14 +2136,14 @@ function Trig_S2({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Reading the dot off the circle works at any angle you like, and gives you a decimal.
           At a handful of angles you can do better than read: you can work the value out{" "}
           <b style={{color:TXT(pal.sage, dark)}}>exactly</b>, with no calculator anywhere near
           it. Two of them, 0° and 90°, are free, because the point is sitting on an axis
           and you can see both readings. The three in between come out of two triangles you
           could draw from memory.
-        </div>
+        </>, <>Leggere il punto sulla circonferenza funziona con qualunque angolo, e ti dà un decimale. Per una manciata di angoli puoi fare meglio che leggere: puoi calcolare il valore <b style={{color:TXT(pal.sage, dark)}}>esatto</b>, senza nessuna calcolatrice nei paraggi. Due di loro, 0° e 90°, sono gratis, perché il punto sta su un asse e vedi entrambe le letture. I tre in mezzo vengono da due triangoli che potresti disegnare a memoria.</>)}</div>
         {/* The two triangles are the substance, so they become two cards, and
             the instruction moves to the pill below rather than sharing a
             paragraph with them. */}
@@ -2116,9 +2158,9 @@ function Trig_S2({next,dark}){
             // “don’t memorise the table”. One line of Pythagoras each and the
             // numbers are the reader’s.
             {col:pal.warm,name:"30-60-90",sides:"1 : √3 : 2",
-             from:"half an equilateral triangle of side 2: the base halves to 1, so the height is √(4−1)"},
+             from:tr("half an equilateral triangle of side 2: the base halves to 1, so the height is √(4−1)", "metà di un triangolo equilatero di lato 2: la base si dimezza a 1, quindi l'altezza è √(4−1)")},
             {col:pal.sage,name:"45-45-90",sides:"1 : 1 : √2",
-             from:"a unit square cut corner to corner: the diagonal is √(1+1)"},
+             from:tr("a unit square cut corner to corner: the diagonal is √(1+1)", "un quadrato unitario tagliato da un angolo all'altro: la diagonale è √(1+1)")},
           ].map(({col,name,sides,from})=>(
             <div key={name} style={{borderRadius:12,padding:"0.7rem 0.8rem",textAlign:"center",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -2141,9 +2183,9 @@ function Trig_S2({next,dark}){
           background:dark?`${pal.sage}22`:`${pal.sage}12`,border:`1.5px solid ${pal.sage}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{scale:[1,1.25,1]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>◎</motion.span>
+            style={{display:"inline-block"}}>◎</motion.span>{tr(<>
           Tap an angle
-        </div>
+        </>, <>Tocca un angolo</>)}</div>
       </div>
     )}
 
@@ -2154,7 +2196,7 @@ function Trig_S2({next,dark}){
       <div style={{background:dark?"linear-gradient(135deg,#0e1a12,#1a3020)":"linear-gradient(135deg,#1a4030,#2a6048)",
         padding:"0.75rem 1.3rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
-          {cur?`${cur.label} = ${cur.rad} rad`:"Where do the values come from?"}
+          {cur?`${cur.label} = ${cur.rad} rad`:tr("Where do the values come from?", "Da dove vengono i valori?")}
         </div>
       </div>
       <div style={{background:dark?"#0e1208":"#f4f8f0",display:"flex",justifyContent:"center"}}>
@@ -2163,9 +2205,10 @@ function Trig_S2({next,dark}){
             open, that the triangle under it has been drawn: the cards below
             print the two values, but only the picture says they are the two
             legs of one triangle, which is the entire claim of the slide. */}
-        <svg role="group" aria-label={`A quarter of a circle of radius 1, with five dots on the rim at 0, 30, 45, 60 and 90 degrees. ${
+        <svg role="group" aria-label={tr(`A quarter of a circle of radius 1, with five dots on the rim at 0, 30, 45, 60 and 90 degrees. ${
             cur?`The dot at ${cur.label} is open, and the right triangle beneath it is drawn and shaded, its horizontal leg ${sayVal(cur.cos)}, its vertical leg ${sayVal(cur.sin)} and the radius itself as the slanted side.`
-              :"No angle is open yet, so no triangle is drawn."}`}
+              :"No angle is open yet, so no triangle is drawn."}`, `Un quarto di una circonferenza di raggio 1, con cinque punti sul bordo a 0, 30, 45, 60 e 90 gradi. ${cur?`Il punto a ${cur.label} è aperto, e il triangolo rettangolo sotto è disegnato e ombreggiato, con il cateto orizzontale ${sayVal(cur.cos)}, quello verticale ${sayVal(cur.sin)} e il raggio stesso come lato obliquo.`
+              :"Non è ancora aperto nessun angolo, quindi non è disegnato nessun triangolo."}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",maxWidth:300}}>
           <line x1={20} y1={cy} x2={W-20} y2={cy} stroke={dark?"#5a4a38":"#b0a080"} strokeWidth={1.5}/>
           <line x1={cx} y1={20} x2={cx} y2={H-20} stroke={dark?"#5a4a38":"#b0a080"} strokeWidth={1.5}/>
@@ -2229,7 +2272,7 @@ function Trig_S2({next,dark}){
                 fill={col} stroke={dark?"#0e1208":"#f4f8f0"} strokeWidth={isSel?3:2}
                 style={{cursor:"pointer",outlineOffset:3}}
                 role="radio" aria-checked={isSel} tabIndex={0}
-                aria-label={`${deg} degrees on the circle`}
+                aria-label={tr(`${deg} degrees on the circle`, `${deg} gradi sulla circonferenza`)}
                 onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setPicked(picked===i?null:i)}}}
                 animate={{r:isSel?13:10}}
                 transition={{type:"tween",duration:0.18,ease:"easeOut"}}
@@ -2254,7 +2297,7 @@ function Trig_S2({next,dark}){
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",
               gap:"0.6rem",marginBottom:"0.7rem"}}>
               {[
-                {label:"angle",val:`${cur.deg}° = ${cur.rad}`,col:dark?"rgba(255,255,255,0.7)":pal.ink},
+                {label:tr("angle", "angolo"),val:`${cur.deg}° = ${cur.rad}`,col:dark?"rgba(255,255,255,0.7)":pal.ink},
                 {label:"cos",val:cur.cos,col:pal.warm},
                 {label:"sin",val:cur.sin,col:pal.sage},
               ].map(({label,val,col})=>(
@@ -2278,15 +2321,15 @@ function Trig_S2({next,dark}){
           </motion.div>
         ):(
           <div style={{padding:"0.75rem 1.2rem",borderTop:`1px solid ${pal.bdr}`,
-            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,textAlign:"center"}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,textAlign:"center"}}>{tr(<>
             Tap a dot and the triangle behind that angle turns up here.
-          </div>
+          </>, <>Tocca un punto e qui compare il triangolo dietro quell'angolo.</>)}</div>
         )}
       </AnimatePresence>
     </motion.div>
 
       </>},
-      {cue:"The other twelve angles, for free", node:<>
+      {cue:tr("The other twelve angles, for free", "Gli altri dodici angoli, gratis"), node:<>
     {/* ── Reflections build the rest of the table ─────────────────────
         Five angles is a quarter of the standard table. The other twelve are
         not twelve more facts: they are these five reflected, with the two
@@ -2298,10 +2341,10 @@ function Trig_S2({next,dark}){
       const base=specials[baseIdx]
       const rd=base.deg
       const QUADS=[
-        {q:"Q1",deg:rd,        cs:"+",ss:"+",col:"#d04808",why:"right and up"},
-        {q:"Q2",deg:180-rd,    cs:"−",ss:"+",col:pal.sage,  why:"left and up"},
-        {q:"Q3",deg:180+rd,    cs:"−",ss:"−",col:"#7050d0", why:"left and down"},
-        {q:"Q4",deg:360-rd,    cs:"+",ss:"−",col:"#2060c0", why:"right and down"},
+        {q:"Q1",deg:rd,        cs:"+",ss:"+",col:"#d04808",why:tr("right and up", "a destra e in alto")},
+        {q:"Q2",deg:180-rd,    cs:"−",ss:"+",col:pal.sage,  why:tr("left and up", "a sinistra e in alto")},
+        {q:"Q3",deg:180+rd,    cs:"−",ss:"−",col:"#7050d0", why:tr("left and down", "a sinistra e in basso")},
+        {q:"Q4",deg:360-rd,    cs:"+",ss:"−",col:"#2060c0", why:tr("right and down", "a destra e in basso")},
       ]
       const cur=QUADS[refQ]
       const RW=300,RH=200,rcx=150,rcy=100,rr=74
@@ -2320,23 +2363,23 @@ function Trig_S2({next,dark}){
             transition:"background 0.35s"}}>
             {/* The cue that opens this beat reads "the other twelve angles,
                 for free", so this banner was the same sentence with a
-                different noun in it. */}
+                different noun in it. */}{tr(<>
             One angle learned, four angles known
-          </div>
+          </>, <>Un angolo imparato, quattro angoli noti</>)}</div>
 
           <div className="kaus-cardx" style={{padding:"1.05rem 1.2rem 0.9rem",background:dark?`${cur.col}0d`:`${cur.col}07`}}>
             {/* The hero claim: one sentence, and it is the whole slide's
                 payoff. */}
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.45,marginBottom:"0.8rem"}}>
+              color:pal.ink,lineHeight:1.45,marginBottom:"0.8rem"}}>{tr(<>
               Sixteen table entries, or <b style={{color:TXT(cur.col, dark),fontWeight:800}}>four angles and one mirror</b>.
-            </div>
+            </>, <>Sedici voci di tabella, oppure <b style={{color:TXT(cur.col, dark),fontWeight:800}}>quattro angoli e uno specchio</b>.</>)}</div>
 
-            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem"}}>{tr(<>
               Reflecting a point across an axis <b style={{color:pal.ink,fontWeight:800}}>never changes how far</b> it
               is from either axis. Only the <b style={{color:TXT(cur.col, dark),fontWeight:800}}>direction</b> changes, so only
               the signs do.
-            </div>
+            </>, <>Riflettere un punto rispetto a un asse <b style={{color:pal.ink,fontWeight:800}}>non cambia mai quanto dista</b> da ciascun asse. Cambia solo la <b style={{color:TXT(cur.col, dark),fontWeight:800}}>direzione</b>, quindi cambiano solo i segni.</>)}</div>
 
             {!touchedRef&&(
               <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
@@ -2346,9 +2389,9 @@ function Trig_S2({next,dark}){
                   background:dark?`${cur.col}22`:`${cur.col}12`,border:`1.5px solid ${cur.col}`,
                   borderRadius:20,padding:"0.42rem 1rem"}}>
                   <motion.span animate={{x:[0,5,0]}} transition={{duration:1.4,repeat:Infinity,ease:"easeInOut"}}
-                    style={{display:"inline-block"}}>⇄</motion.span>
+                    style={{display:"inline-block"}}>⇄</motion.span>{tr(<>
                   Mirror it
-                </span>
+                </>, <>Riflettilo</>)}</span>
               </div>
             )}
 
@@ -2378,7 +2421,7 @@ function Trig_S2({next,dark}){
                   stands on, which is exactly what a reader looking at it
                   works from. The signs themselves appear here only once they
                   have been called, the same moment they appear on the legs. */}
-              <svg role="img" aria-label={`A circle of radius 1 with both axes through its centre and four points on the rim, one in each quarter, every one of them ${rd} degrees away from the horizontal. The point in ${cur.q} is lit with its radius drawn solid and the other three are faint; it stands ${cur.cs==="+"?"to the right of centre":"to the left of centre"} and ${cur.ss==="+"?"above the horizontal axis":"below the horizontal axis"}. Two dashed legs run from it back to the axes, measuring ${sayVal(base.cos)} across and ${sayVal(base.sin)} up and down${(sgn.cos||sgn.sin)?", now carrying the signs you called":", with no sign written on either of them yet"}.`}
+              <svg role="img" aria-label={tr(`A circle of radius 1 with both axes through its centre and four points on the rim, one in each quarter, every one of them ${rd} degrees away from the horizontal. The point in ${cur.q} is lit with its radius drawn solid and the other three are faint; it stands ${cur.cs==="+"?"to the right of centre":"to the left of centre"} and ${cur.ss==="+"?"above the horizontal axis":"below the horizontal axis"}. Two dashed legs run from it back to the axes, measuring ${sayVal(base.cos)} across and ${sayVal(base.sin)} up and down${(sgn.cos||sgn.sin)?", now carrying the signs you called":", with no sign written on either of them yet"}.`, `Una circonferenza di raggio 1 con entrambi gli assi per il centro e quattro punti sul bordo, uno per quarto, ognuno a ${rd} gradi dall'orizzontale. Il punto in ${cur.q} è acceso con il suo raggio disegnato pieno e gli altri tre sono tenui; sta ${cur.cs==="+"?"a destra del centro":"a sinistra del centro"} e ${cur.ss==="+"?"sopra l'asse orizzontale":"sotto l'asse orizzontale"}. Due cateti tratteggiati vanno da lui agli assi, e misurano ${sayVal(base.cos)} di lato e ${sayVal(base.sin)} in alto e in basso${(sgn.cos||sgn.sin)?", ora con i segni che hai detto":", senza ancora nessun segno scritto su nessuno dei due"}.`)}
                 viewBox={`0 0 ${RW} ${RH}`} width="100%" style={{display:"block"}}>
                 <line x1={20} y1={rcy} x2={RW-20} y2={rcy} stroke={dark?"#5a4a38":"#c0b098"} strokeWidth={1.5}/>
                 <line x1={rcx} y1={16} x2={rcx} y2={RH-34} stroke={dark?"#5a4a38":"#c0b098"} strokeWidth={1.5}/>
@@ -2430,9 +2473,9 @@ function Trig_S2({next,dark}){
                     the one thing that matters: the gap to the horizontal axis
                     never changes. */}
                 <text x={rcx} y={RH-12} fontSize={12} fontFamily="DM Mono" textAnchor="middle"
-                  fill={cur.col} fontWeight="bold">
+                  fill={cur.col} fontWeight="bold">{tr(<>
                   every arm: {rd}° off the horizontal
-                </text>
+                </>, <>ogni braccio: {rd}° dall'orizzontale</>)}</text>
               </svg>
             </div>
 
@@ -2442,12 +2485,12 @@ function Trig_S2({next,dark}){
                 the half of the circle that decided it. */}
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem",marginBottom:"0.8rem"}}>
               {[
-                {lab:"cos",col:pal.warm,sign:cur.cs,mag:base.cos,ask:"Right of centre, or left?",
-                 where:cur.cs==="+"?"the right half, and across counts as positive there"
-                                   :"the left half, so across counts as negative"},
-                {lab:"sin",col:pal.sage,sign:cur.ss,mag:base.sin,ask:"Above centre, or below?",
-                 where:cur.ss==="+"?"the top half, and up counts as positive there"
-                                   :"the bottom half, so up counts as negative"},
+                {lab:"cos",col:pal.warm,sign:cur.cs,mag:base.cos,ask:tr("Right of centre, or left?", "A destra del centro, o a sinistra?"),
+                 where:cur.cs==="+"?tr("the right half, and across counts as positive there", "la metà destra, e lì di lato conta come positivo")
+                                   :tr("the left half, so across counts as negative", "la metà sinistra, quindi di lato conta come negativo")},
+                {lab:"sin",col:pal.sage,sign:cur.ss,mag:base.sin,ask:tr("Above centre, or below?", "Sopra il centro, o sotto?"),
+                 where:cur.ss==="+"?tr("the top half, and up counts as positive there", "la metà alta, e lì in alto conta come positivo")
+                                   :tr("the bottom half, so up counts as negative", "la metà bassa, quindi in alto conta come negativo")},
               ].map(({lab,col,sign,mag,where,ask})=>{
                 const said=sgn[lab]
                 const right=said===sign
@@ -2495,8 +2538,8 @@ function Trig_S2({next,dark}){
                         </div>
                         <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.45,marginTop:"0.2rem"}}>
                           {right
-                            ? <>Yes. The point sits on {where}.</>
-                            : <>It is <b style={{color:TXT("#A32D2D", dark),fontWeight:800}}>{sign}</b>. The point sits on {where}.</>}
+                            ? <>{tr(<>Yes. The point sits on {where}.</>, <>Sì. Il punto sta su {where}.</>)}</>
+                            : <>{tr(<>It is <b style={{color:TXT("#A32D2D", dark),fontWeight:800}}>{sign}</b>. The point sits on {where}.</>, <>È <b style={{color:TXT("#A32D2D", dark),fontWeight:800}}>{sign}</b>. Il punto sta su {where}.</>)}</>}
                         </div>
                       </>
                     )}
@@ -2509,18 +2552,18 @@ function Trig_S2({next,dark}){
             <div style={{borderRadius:12,padding:"0.85rem 1rem",
               borderLeft:`5px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>
+                letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>{tr(<>
                 The reference angle
-              </div>
+              </>, <>L'angolo di riferimento</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-                color:pal.ink,lineHeight:1.45,marginBottom:"0.45rem"}}>
+                color:pal.ink,lineHeight:1.45,marginBottom:"0.45rem"}}>{tr(<>
                 Measure the gap to the <b style={{color:pal.sandT,fontWeight:800}}>horizontal axis</b>, not to zero.
-              </div>
-              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+              </>, <>Misura lo spazio fino all'<b style={{color:pal.sandT,fontWeight:800}}>asse orizzontale</b>, non fino allo zero.</>)}</div>
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
                 That acute gap is the reference angle. It gives you both <b style={{color:pal.warmT,fontWeight:800}}>sizes</b>,
                 and the quadrant gives you both <b style={{color:TXT(cur.col, dark),fontWeight:800}}>signs</b>. Two things to
                 decide instead of a row to recall.
-              </div>
+              </>, <>Quello spazio acuto è l'angolo di riferimento. Ti dà entrambe le <b style={{color:pal.warmT,fontWeight:800}}>grandezze</b>, e il quadrante ti dà entrambi i <b style={{color:TXT(cur.col, dark),fontWeight:800}}>segni</b>. Due cose da decidere invece di una riga da ricordare.</>)}</div>
             </div>
           </div>
         </motion.div>
@@ -2543,36 +2586,36 @@ function Trig_S2({next,dark}){
         on the thing wanted rather than on the method; S7's prompt has the
         same shape. The options carry no parenthetical, which would otherwise
         make the correct answer the only annotated line on the grid. */}
-    <MCQ dark={dark} topic="Why the table folds in half" accent={pal.sage} flavour="predict"
-      coachTip="This is a question about every pair of angles that behaves like that, not about the two in front of you."
-      q={<><b style={{color:pal.warmT,fontWeight:800}}>cos 30°</b> and{" "}
+    <MCQ dark={dark} topic={tr("Why the table folds in half", "Perché la tabella si piega a metà")} accent={pal.sage} flavour="predict"
+      coachTip={tr("This is a question about every pair of angles that behaves like that, not about the two in front of you.", "Questa è una domanda su ogni coppia di angoli che si comporta così, non sui due che hai davanti.")}
+      q={<>{tr(<><b style={{color:pal.warmT,fontWeight:800}}>cos 30°</b> and{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>sin 60°</b> are the same number, and so are
         cos 20° and sin 70°.{" "}
-        <b style={{color:pal.sageT,fontWeight:800}}>Which pairs of angles always do that, and why?</b></>}
+        <b style={{color:pal.sageT,fontWeight:800}}>Which pairs of angles always do that, and why?</b></>, <><b style={{color:pal.warmT,fontWeight:800}}>cos 30°</b> e <b style={{color:pal.sageT,fontWeight:800}}>sin 60°</b> sono lo stesso numero, e così cos 20° e sin 70°. <b style={{color:pal.sageT,fontWeight:800}}>Quali coppie di angoli lo fanno sempre, e perché?</b></>)}</>}
       options={[
-        "Any two that add to 90°: one triangle, read from each of its two corners",
-        "Any two that add to 180°, because the circle is symmetric about the vertical axis",
-        "Only 30° and 60°, because that is the one triangle with a √3 in it",
-        "Any two angles at all: cos and sin always agree somewhere",
+        tr("Any two that add to 90°: one triangle, read from each of its two corners", "Due qualsiasi che sommano a 90°: un triangolo, letto da ciascuno dei suoi due angoli"),
+        tr("Any two that add to 180°, because the circle is symmetric about the vertical axis", "Due qualsiasi che sommano a 180°, perché la circonferenza è simmetrica rispetto all'asse verticale"),
+        tr("Only 30° and 60°, because that is the one triangle with a √3 in it", "Solo 30° e 60°, perché è l'unico triangolo con dentro un √3"),
+        tr("Any two angles at all: cos and sin always agree somewhere", "Due angoli qualsiasi: cos e sin vanno sempre d'accordo da qualche parte"),
       ]}
       wrongNotes={[
         null,
-        "Two angles adding to 180° sit on opposite sides of the vertical axis, and their cosines come out opposite rather than matching anybody’s sine.",
-        "20° and 70° do it too, and they are in the question. The √3 is not what makes it work: adding to a right angle is.",
-        "Try 10° and 10°: cos is near 0.98 and sin near 0.17. The agreement needs the pair to add to 90°.",
+        tr("Two angles adding to 180° sit on opposite sides of the vertical axis, and their cosines come out opposite rather than matching anybody’s sine.", "Due angoli che sommano a 180° stanno da parti opposte dell'asse verticale, e i loro coseni vengono opposti invece di coincidere con il seno di qualcuno."),
+        tr("20° and 70° do it too, and they are in the question. The √3 is not what makes it work: adding to a right angle is.", "Lo fanno anche 20° e 70°, e sono nella domanda. Non è il √3 a farlo funzionare: è sommare a un angolo retto."),
+        tr("Try 10° and 10°: cos is near 0.98 and sin near 0.17. The agreement needs the pair to add to 90°.", "Prova 10° e 10°: cos è vicino a 0,98 e sin vicino a 0,17. L'accordo vuole che la coppia sommi a 90°."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Stand the 30-60-90 triangle on the circle with its <strong>30°</strong> corner at the centre: across reads √3/2 and up reads 1/2.</>,
-          <>Turn the same triangle so its <strong>60°</strong> corner is at the centre. Nothing about the triangle changed, but across and up have swapped places: 1/2 across, √3/2 up.</>,
-          <>The two non-right corners of any right triangle add to <strong>90°</strong>, so that swap is not special to this one: <strong>cos θ = sin(90° − θ)</strong> for every θ.</>,
+          <>{tr(<>Stand the 30-60-90 triangle on the circle with its <strong>30°</strong> corner at the centre: across reads √3/2 and up reads 1/2.</>, <>Metti in piedi il triangolo 30-60-90 sulla circonferenza con l'angolo di <strong>30°</strong> nel centro: di lato si legge √3/2 e in alto 1/2.</>)}</>,
+          <>{tr(<>Turn the same triangle so its <strong>60°</strong> corner is at the centre. Nothing about the triangle changed, but across and up have swapped places: 1/2 across, √3/2 up.</>, <>Gira lo stesso triangolo in modo che il suo angolo di <strong>60°</strong> sia nel centro. Del triangolo non è cambiato niente, ma di lato e in alto si sono scambiati di posto: 1/2 di lato, √3/2 in alto.</>)}</>,
+          <>{tr(<>The two non-right corners of any right triangle add to <strong>90°</strong>, so that swap is not special to this one: <strong>cos θ = sin(90° − θ)</strong> for every θ.</>, <>I due angoli non retti di qualunque triangolo rettangolo sommano a <strong>90°</strong>, quindi quello scambio non è speciale per questo: <strong>cos θ = sin(90° − θ)</strong> per ogni θ.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Which is where the name came from">
+        <ExNote dark={dark} accent={pal.sage} label={tr("Which is where the name came from", "Ed è da lì che viene il nome")}>{tr(<>
           Cosine is short for the <strong>sine of the complement</strong>. It also halves the work:
           every value for an angle above 45° is a value you already have for one below it, stood
           the other way up.
-          {/* AND WHERE THE OTHER HALF OF THE NAME CAME FROM. This card already
+          </>, <>Coseno è l'abbreviazione di <strong>seno del complementare</strong>. Dimezza anche il lavoro: ogni valore per un angolo sopra i 45° è un valore che hai già per uno sotto, messo in piedi al contrario.</>)}{/* AND WHERE THE OTHER HALF OF THE NAME CAME FROM. This card already
               takes the trouble to say that "cosine" means something, which
               leaves the reader holding the obvious follow-up: then what on
               earth does "sine" mean? It is a meaningless syllable they have
@@ -2581,7 +2624,7 @@ function Trig_S2({next,dark}){
               bowstring, which is the CHORD OF A CIRCLE, so the original name
               agreed with the previous slide's whole argument and the triangle
               was never in it. _TEACHING_STANDARD rule 13. */}
-          <div style={{marginTop:"0.55rem"}}>
+          <div style={{marginTop:"0.55rem"}}>{tr(<>
             That leaves <i>sine</i>, and it is an accident.{" "}
             <strong>The Sanskrit word was jyā, the bowstring</strong>, because what the Indian
             astronomers were measuring was the chord a circle’s arc pulls taut. It went into
@@ -2591,22 +2634,22 @@ function Trig_S2({next,dark}){
             anything, while the name it lost was the better one. <strong>A bowstring is a line across a circle</strong>, which is
             exactly what the last slide spent its time arguing, and there was never a triangle in
             the name at all.
-          </div>
+          </>, <>Resta il <i>seno</i>, ed è un incidente. <strong>La parola sanscrita era jyā, la corda dell'arco</strong>, perché quello che misuravano gli astronomi indiani era la corda che l'arco di una circonferenza tende. In arabo divenne jiba, e i traduttori latini lessero le consonanti senza vocali come jaib, che vuol dire piega o insenatura, così scrissero <i>sinus</i>: un'insenatura. La traduzione è di circa il 1150, e da allora tutti hanno detto seno senza che una sola parola volesse dire qualcosa, mentre il nome che aveva perso era quello migliore. <strong>Una corda d'arco è un segmento attraverso una circonferenza</strong>, che è esattamente quello che l'ultima slide ha passato il tempo a sostenere, e nel nome non c'è mai stato nessun triangolo.</>)}</div>
         </ExNote>
       </>}
-      takeaway={<>cos θ = sin(90° − θ), always, because the two readings are one triangle stood two ways. Half of any table of standard values is the other half upside down.</>}
-      hint="Stand one right triangle on the circle twice, once with each of its two non-right corners at the centre. The across-reading and the up-reading change places. Then ask what those two corners always add up to."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Take one right triangle and stand it on the circle twice, once on each of its two non-right corners. The two readings swap. Then ask what those two corners add up to, in any right triangle at all.")}}}
+      takeaway={<>{tr(<>cos θ = sin(90° − θ), always, because the two readings are one triangle stood two ways. Half of any table of standard values is the other half upside down.</>, <>cos θ = sin(90° − θ), sempre, perché le due letture sono un solo triangolo messo in piedi in due modi. Metà di qualunque tabella di valori notevoli è l'altra metà capovolta.</>)}</>}
+      hint={tr("Stand one right triangle on the circle twice, once with each of its two non-right corners at the centre. The across-reading and the up-reading change places. Then ask what those two corners always add up to.", "Metti in piedi un triangolo rettangolo sulla circonferenza due volte, una con ciascuno dei suoi due angoli non retti nel centro. La lettura di lato e quella in alto si scambiano di posto. Poi chiediti a quanto sommano sempre quei due angoli.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Take one right triangle and stand it on the circle twice, once on each of its two non-right corners. The two readings swap. Then ask what those two corners add up to, in any right triangle at all.", "Prendi un triangolo rettangolo e mettilo in piedi sulla circonferenza due volte, una su ciascuno dei suoi due angoli non retti. Le due letture si scambiano. Poi chiediti a quanto sommano quei due angoli, in qualunque triangolo rettangolo."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Know the two triangles and the three awkward rows take seconds each. The other two you can read off the axes. Nothing here is worth memorising.
-      </div>
+      </>, <>Conosci i due triangoli e le tre righe scomode richiedono pochi secondi ciascuna. Le altre due le leggi sugli assi. Qui non c'è niente che valga la pena memorizzare.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="30-60-90: sides 1,√3,2 · 45-45-90: sides 1,1,√2"/>
-      <Next dark={dark} onClick={next} label="Three identities, and why they exist →"/>
+      <LevelBadge dark={dark} label={tr("30-60-90: sides 1,√3,2 · 45-45-90: sides 1,1,√2", "30-60-90: lati 1,√3,2 · 45-45-90: lati 1,1,√2")}/>
+      <Next dark={dark} onClick={next} label={tr("Three identities, and why they exist →", "Tre identità, e perché esistono →")}/>
     </motion.div>}
     </>)}
   </>
@@ -2628,24 +2671,24 @@ function Trig_S3({next,dark}){
   useEffect(()=>{return piPresence("exploring",7000)},[])
 
   const identities=[
-    {key:"pyth",col:pal.warm,label:"Pythagorean",formula:"sin²θ + cos²θ = 1",
+    {key:"pyth",col:pal.warm,label:tr("Pythagorean", "Pitagorica"),formula:"sin²θ + cos²θ = 1",
      content:<>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
          The point (cosθ, sinθ) lives on the unit circle, and that circle is x²+y²=1.
          So substitute x=cosθ and y=sinθ and read what falls out:
-       </div>
+       </>, <>Il punto (cosθ, sinθ) vive sulla circonferenza goniometrica, e quella circonferenza è x²+y²=1. Quindi sostituisci x=cosθ e y=sinθ e leggi che cosa viene fuori:</>)}</div>
        <div style={{background:dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.04)",borderRadius:12,
          padding:"0.8rem 1rem",marginBottom:"0.8rem",
          display:"flex",flexDirection:"column",gap:"0.35rem"}}>
-         {["x² + y² = 1","(cosθ)² + (sinθ)² = 1","sin²θ + cos²θ = 1  ✓"].map((s,i)=>(
+         {["x² + y² = 1",tr("(cosθ)² + (sinθ)² = 1", "(cosθ)² + (sinθ)² = 1"),tr("sin²θ + cos²θ = 1  ✓", "sin²θ + cos²θ = 1  ✓")].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
              color:TXT(i===2?pal.warmT:pal.ink, dark),fontWeight:i===2?700:400}}>{s}</div>
          ))}
        </div>
        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.warmT,
-         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
          Also gives you:
-       </div>
+       </>, <>Ti dà anche:</>)}</div>
        {/* FOUR NAMES ARRIVE IN TWO LINES AND NOT ONE OF THEM IS DEFINED.
            tan, sec, cot and csc are all new here, and a reader who does not
            know what tan is reads "tan²θ + 1 = sec²θ" as two pieces of
@@ -2654,7 +2697,7 @@ function Trig_S3({next,dark}){
            is built on, so the line also keeps the slide's own argument
            intact. _TEACHING_STANDARD rule 13. */}
        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.18rem",color:pal.ink,
-         lineHeight:1.68,marginBottom:"0.55rem"}}>
+         lineHeight:1.68,marginBottom:"0.55rem"}}>{tr(<>
          Four names turn up in those two lines, and each one is a single division on the same
          circle: <b style={{fontFamily:"'DM Mono',monospace"}}>tan θ = sin/cos</b>, which on the
          circle is up over across, and{" "}
@@ -2663,11 +2706,11 @@ function Trig_S3({next,dark}){
          <b style={{fontFamily:"'DM Mono',monospace"}}>csc θ = 1/sin</b>. Nothing new is being
          measured. The two lines below are this one identity divided through by cos²θ and then
          by sin²θ, which is why they are not two more things to carry.
-       </div>
+       </>, <>In quelle due righe compaiono quattro nomi, e ognuno è una sola divisione sulla stessa circonferenza: <b style={{fontFamily:"'DM Mono',monospace"}}>tan θ = sin/cos</b>, che sulla circonferenza è in alto su di lato, e <b style={{fontFamily:"'DM Mono',monospace"}}>sec θ = 1/cos</b>. Capovolgili entrambi e hai l'altra coppia, <b style={{fontFamily:"'DM Mono',monospace"}}>cot θ = cos/sin</b> e <b style={{fontFamily:"'DM Mono',monospace"}}>csc θ = 1/sin</b>. Non si sta misurando niente di nuovo. Le due righe qui sotto sono questa stessa identità divisa per cos²θ e poi per sin²θ, ed è per questo che non sono altre due cose da portarsi dietro.</>)}</div>
        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.8rem"}}>
          {[
-           "÷ cos²θ  →  tan²θ + 1 = sec²θ   (wherever cos θ ≠ 0)",
-           "÷ sin²θ  →  1 + cot²θ = csc²θ   (wherever sin θ ≠ 0)",
+           tr("÷ cos²θ  →  tan²θ + 1 = sec²θ   (wherever cos θ ≠ 0)", "÷ cos²θ  →  tan²θ + 1 = sec²θ   (dove cos θ ≠ 0)"),
+           tr("÷ sin²θ  →  1 + cot²θ = csc²θ   (wherever sin θ ≠ 0)", "÷ sin²θ  →  1 + cot²θ = csc²θ   (dove sin θ ≠ 0)"),
          ].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
              color:pal.ink,padding:"0.35rem 0.7rem",borderRadius:6,
@@ -2676,13 +2719,13 @@ function Trig_S3({next,dark}){
          ))}
        </div>
        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.warmT,
-         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
          Worked example:
-       </div>
+       </>, <>Esempio svolto:</>)}</div>
        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-         {["sinθ = 3/5  →  sin²θ = 9/25",
+         {[tr("sinθ = 3/5  →  sin²θ = 9/25", "sinθ = 3/5  →  sin²θ = 9/25"),
            "cos²θ = 1 − 9/25 = 16/25",
-           "cosθ = ±4/5, and the quadrant picks the sign  ✓"].map((s,i)=>(
+           tr("cosθ = ±4/5, and the quadrant picks the sign  ✓", "cosθ = ±4/5, e il quadrante sceglie il segno  ✓")].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
              color:TXT(i===2?pal.warmT:pal.ink, dark),fontWeight:i===2?700:400,
              borderLeft:i===2?`3px solid ${pal.warm}`:"none",
@@ -2691,29 +2734,29 @@ function Trig_S3({next,dark}){
        </div>
      </>,
     },
-    {key:"dbl",col:pal.sage,label:"Double angle",formula:"sin(2θ) = 2 sinθ cosθ",
+    {key:"dbl",col:pal.sage,label:tr("Double angle", "Angolo doppio"),formula:"sin(2θ) = 2 sinθ cosθ",
      content:<>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
          Take the addition formula sin(A+B) = sinA cosB + cosA sinB and feed it the same
          angle twice. Set A = B = θ:
-       </div>
+       </>, <>Prendi la formula di addizione sin(A+B) = sinA cosB + cosA sinB e dalle lo stesso angolo due volte. Poni A = B = θ:</>)}</div>
        <div style={{background:dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.04)",borderRadius:12,
          padding:"0.8rem 1rem",marginBottom:"0.8rem",
          display:"flex",flexDirection:"column",gap:"0.35rem"}}>
-         {["sin(θ+θ) = sinθ cosθ + cosθ sinθ",
-           "sin(2θ)  = 2 sinθ cosθ  ✓"].map((s,i)=>(
+         {[tr("sin(θ+θ) = sinθ cosθ + cosθ sinθ", "sin(θ+θ) = sinθ cosθ + cosθ sinθ"),
+           tr("sin(2θ)  = 2 sinθ cosθ  ✓", "sin(2θ)  = 2 sinθ cosθ  ✓")].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
              color:TXT(i===1?pal.sageT:pal.ink, dark),fontWeight:i===1?700:400}}>{s}</div>
          ))}
        </div>
        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,
-         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
          Also gives you:
-       </div>
+       </>, <>Ti dà anche:</>)}</div>
        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.8rem"}}>
-         {["cos(2θ) = cos²θ − sin²θ",
-           "cos(2θ) = 2cos²θ − 1",
-           "cos(2θ) = 1 − 2sin²θ"].map((s,i)=>(
+         {[tr("cos(2θ) = cos²θ − sin²θ", "cos(2θ) = cos²θ − sin²θ"),
+           tr("cos(2θ) = 2cos²θ − 1", "cos(2θ) = 2cos²θ − 1"),
+           tr("cos(2θ) = 1 − 2sin²θ", "cos(2θ) = 1 − 2sin²θ")].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
              color:pal.ink,padding:"0.35rem 0.7rem",borderRadius:6,
              background:dark?`${pal.sage}10`:`${pal.sage}08`,
@@ -2721,11 +2764,11 @@ function Trig_S3({next,dark}){
          ))}
        </div>
        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,
-         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
          Worked example:
-       </div>
+       </>, <>Esempio svolto:</>)}</div>
        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-         {["sin(2 · 30°) = 2 · sin30° · cos30°",
+         {[tr("sin(2 · 30°) = 2 · sin30° · cos30°", "sin(2 · 30°) = 2 · sin30° · cos30°"),
            "           = 2 · (1/2) · (√3/2)",
            "           = √3/2 = sin(60°)  ✓"].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -2736,40 +2779,40 @@ function Trig_S3({next,dark}){
        </div>
      </>,
     },
-    {key:"add",col:"#7050d0",label:"Addition formula",formula:"sin(A+B) = sinA cosB + cosA sinB",
+    {key:"add",col:"#7050d0",label:tr("Addition formula", "Formula di addizione"),formula:"sin(A+B) = sinA cosB + cosA sinB",
      content:<>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
          This one looks like pure memorisation and it is not. It falls straight out of the rotation idea from slide one.
          The point at angle B is (cosB, sinB). Rotate that point by another angle A and it lands exactly on angle A+B,
          so <strong style={{color:pal.warmT}}>if you can rotate a point by A, the formula is already yours</strong>.
-       </div>
+       </>, <>Questa sembra pura memoria e non lo è. Viene dritta dall'idea di rotazione della prima slide. Il punto all'angolo B è (cosB, sinB). Ruota quel punto di un altro angolo A e cade esattamente sull'angolo A+B, quindi <strong style={{color:pal.warmT}}>se sai ruotare un punto di A, la formula è già tua</strong>.</>)}</div>
        <div style={{background:dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.04)",borderRadius:12,
          padding:"0.8rem 1rem",marginBottom:"0.8rem",
          display:"flex",flexDirection:"column",gap:"0.35rem"}}>
-         {["start at (cosB, sinB), the point at angle B",
-           "rotating (1,0) by A lands at (cosA, sinA), which is what cos and sin mean",
-           "(0,1) sits a quarter turn ahead of (1,0), and rotating keeps it a quarter turn ahead",
-           "a quarter turn sends (x, y) to (−y, x), so (0,1) lands at (−sinA, cosA)",
-           "(cosB, sinB) = cosB·(1,0) + sinB·(0,1)",
-           "rotate both pieces by A and add them back together:",
-           "x = cosB·cosA − sinB·sinA        y = cosB·sinA + sinB·cosA",
-           "and that point is, by definition, (cos(A+B), sin(A+B))  ✓"].map((s,i)=>(
+         {[tr("start at (cosB, sinB), the point at angle B", "parti da (cosB, sinB), il punto all'angolo B"),
+           tr("rotating (1,0) by A lands at (cosA, sinA), which is what cos and sin mean", "ruotare (1,0) di A porta in (cosA, sinA), che è quello che vogliono dire cos e sin"),
+           tr("(0,1) sits a quarter turn ahead of (1,0), and rotating keeps it a quarter turn ahead", "(0,1) sta un quarto di giro davanti a (1,0), e ruotare lo tiene un quarto di giro davanti"),
+           tr("a quarter turn sends (x, y) to (−y, x), so (0,1) lands at (−sinA, cosA)", "un quarto di giro manda (x, y) in (−y, x), quindi (0,1) finisce in (−sinA, cosA)"),
+           tr("(cosB, sinB) = cosB·(1,0) + sinB·(0,1)", "(cosB, sinB) = cosB·(1,0) + sinB·(0,1)"),
+           tr("rotate both pieces by A and add them back together:", "ruota entrambi i pezzi di A e risommali:"),
+           tr("x = cosB·cosA − sinB·sinA        y = cosB·sinA + sinB·cosA", "x = cosB·cosA − sinB·sinA        y = cosB·sinA + sinB·cosA"),
+           tr("and that point is, by definition, (cos(A+B), sin(A+B))  ✓", "e quel punto è, per definizione, (cos(A+B), sin(A+B))  ✓")].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:i===4?"1rem":"1.06rem",
              color:TXT(i===5?"#7050d0":pal.ink, dark),fontWeight:i===5?700:400,lineHeight:1.6}}>{s}</div>
          ))}
        </div>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
          Match the components: the x-coordinate is cos(A+B), the y-coordinate is sin(A+B).
          Both formulas at once, read off one picture, and nothing memorised.
-       </div>
+       </>, <>Confronta le componenti: la coordinata x è cos(A+B), la coordinata y è sin(A+B). Entrambe le formule insieme, lette su un solo disegno, e niente di memorizzato.</>)}</div>
        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#7050d0", dark),
-         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
          Companion identities (same rotation, sign flipped or swapped):
-       </div>
+       </>, <>Identità compagne (stessa rotazione, segno cambiato o scambiato):</>)}</div>
        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.8rem"}}>
-         {["sin(A−B) = sinA cosB − cosA sinB",
-           "cos(A+B) = cosA cosB − sinA sinB",
-           "cos(A−B) = cosA cosB + sinA sinB"].map((s,i)=>(
+         {[tr("sin(A−B) = sinA cosB − cosA sinB", "sin(A−B) = sinA cosB − cosA sinB"),
+           tr("cos(A+B) = cosA cosB − sinA sinB", "cos(A+B) = cosA cosB − sinA sinB"),
+           tr("cos(A−B) = cosA cosB + sinA sinB", "cos(A−B) = cosA cosB + sinA sinB")].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
              color:pal.ink,padding:"0.35rem 0.7rem",borderRadius:6,
              background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.11)",
@@ -2777,12 +2820,12 @@ function Trig_S3({next,dark}){
          ))}
        </div>
        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#7050d0", dark),
-         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>
+         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.4rem"}}>{tr(<>
          Worked example, sin(75°):
-       </div>
+       </>, <>Esempio svolto, sin(75°):</>)}</div>
        <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-         {["sin(75°) = sin(45° + 30°)",
-           "= sin45°·cos30° + cos45°·sin30°",
+         {[tr("sin(75°) = sin(45° + 30°)", "sin(75°) = sin(45° + 30°)"),
+           tr("= sin45°·cos30° + cos45°·sin30°", "= sin45°·cos30° + cos45°·sin30°"),
            "= (√2/2)(√3/2) + (√2/2)(1/2)",
            "= (√6 + √2) / 4  ✓"].map((s,i)=>(
            <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -2798,15 +2841,15 @@ function Trig_S3({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"You need three identities, not twenty; the rest fall out of them." },
+        text:tr("You need three identities, not twenty; the rest fall out of them.", "Ti servono tre identità, non venti; le altre vengono fuori da quelle.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"}>Trig Identities</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"}>{tr(<>Trig Identities</>, <>Identità trigonometriche</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           Three identities generate all the others.
-        </div>
+        </>, <>Tre identità generano tutte le altre.</>)}</div>
         {/* Lead line kept, instruction moved to the pill below. A third
             sentence of stage direction and a second one restating the first
             both earn nothing here. */}
@@ -2815,12 +2858,12 @@ function Trig_S3({next,dark}){
             kind of thing is about to be shown. The heading above and Pi's
             arrival line already state the claim itself twice. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           Open one and you get its derivation, not its statement. Everything else on the formula
           sheet is one of these three{" "}
           <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>divided through, fed the same angle twice, or
           run with one sign flipped</b>.
-        </div>
+        </>, <>Aprine una e ottieni la sua derivazione, non il suo enunciato. Tutto il resto del formulario è una di queste tre <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>divisa per qualcosa, nutrita due volte con lo stesso angolo, o usata con un segno cambiato</b>.</>)}</div>
       </div>
 
       {/* WHY THERE ARE IDENTITIES AT ALL. This slide used to open straight
@@ -2833,24 +2876,24 @@ function Trig_S3({next,dark}){
           before accepting what it says. */}
       <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.15}}
         style={{marginBottom:"1.1rem"}}>
-        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.8rem"}}>
+        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.8rem"}}>{tr(<>
           First, why anybody needed these. In algebra you take things apart freely:{" "}
           <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace"}}>3(A + B) = 3A + 3B</span>. Try the
           same move on sin.
-        </p>
+        </>, <>Prima di tutto, perché qualcuno ne avesse bisogno. In algebra smonti le cose liberamente: <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace"}}>3(A + B) = 3A + 3B</span>. Prova la stessa mossa con sin.</>)}</p>
         <div style={{borderLeft:`4px solid ${pal.warm}`,paddingLeft:"0.9rem",
           margin:"0 0 0.9rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-            color:pal.warmT,lineHeight:1.6,overflowWrap:"anywhere"}}>
+            color:pal.warmT,lineHeight:1.6,overflowWrap:"anywhere"}}>{tr(<>
             sin(30° + 30°) =? sin 30° + sin 30° = 0.5 + 0.5 = 1
-          </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62,marginTop:"0.35rem"}}>
+          </>, <>sin(30° + 30°) =? sin 30° + sin 30° = 0,5 + 0,5 = 1</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62,marginTop:"0.35rem"}}>{tr(<>
             But 30° + 30° is 60°, and sin 60° is <b style={{color:pal.warmT}}>0.866</b>. Not
             close. Not a rounding slip. The move is{" "}
             <b style={{color:pal.warmT}}>not allowed</b>, and the circle says why: sin is a
             height on it, not a quantity you are multiplying into a bracket. Turn twice
             as far and the dot does not rise twice as high. It never did.
-          </div>
+          </>, <>Ma 30° + 30° fa 60°, e sin 60° vale <b style={{color:pal.warmT}}>0,866</b>. Neanche vicino. Non è un errore di arrotondamento. La mossa <b style={{color:pal.warmT}}>non è permessa</b>, e la circonferenza dice perché: sin è un'altezza su di essa, non una quantità che moltiplichi dentro una parentesi. Gira il doppio e il punto non sale al doppio. Non l'ha mai fatto.</>)}</div>
           {/* THE SENTENCE POINTED AT "THE DIAL", WHICH IS ON ANOTHER SLIDE.
               A reader here had nothing to look at while being told that
               looking would explain it. The three heights are the whole
@@ -2858,7 +2901,7 @@ function Trig_S3({next,dark}){
               the sum of the two heights is the very top of the circle,
               which is 90° and not 60°. */}
           <svg viewBox="0 0 330 150" role="img"
-            aria-label="A quarter of the unit circle. At 30 degrees the dot is halfway up. At 60 degrees it is not twice as high, it is at 0.866. The height 1, which is what adding the two halves would give, is the very top of the circle, at 90 degrees."
+            aria-label={tr("A quarter of the unit circle. At 30 degrees the dot is halfway up. At 60 degrees it is not twice as high, it is at 0.866. The height 1, which is what adding the two halves would give, is the very top of the circle, at 90 degrees.", "Un quarto della circonferenza goniometrica. A 30 gradi il punto è a metà altezza. A 60 gradi non è alto il doppio, sta a 0,866. L'altezza 1, che è quello che darebbe sommare le due metà, è la cima della circonferenza, a 90 gradi.")}
             style={{width:"100%",maxWidth:330,display:"block",margin:"0.7rem auto 0"}}>
             <line x1="52" y1="124" x2="196" y2="124" stroke={pal.bdr} strokeWidth="1.5"/>
             <line x1="56" y1="14" x2="56" y2="134" stroke={pal.bdr} strokeWidth="1.5"/>
@@ -2878,30 +2921,31 @@ function Trig_S3({next,dark}){
                 inside a figure. 17 lands all four on 12.1, and the longest
                 of them still ends 7 units inside the box. */}
             <text x="200" y="28" fontSize="17" fontWeight="800" fontFamily="'DM Mono',monospace"
-              fill={TXT(pal.sandT, dark)}>1 is the top</text>
+              fill={TXT(pal.sandT, dark)}>{tr(<>1 is the top</>, <>1 è la cima</>)}</text>
             <text x="200" y="52" fontSize="17" fontWeight="800" fontFamily="'DM Mono',monospace"
               fill={TXT(pal.sage, dark)}>60° → 0.866</text>
             <text x="200" y="88" fontSize="17" fontWeight="800" fontFamily="'DM Mono',monospace"
               fill={TXT(pal.warm, dark)}>30° → 0.5</text>
             <text x="124" y="146" textAnchor="middle" fontSize="17" fontWeight="700"
-              fontFamily="'DM Mono',monospace" fill={pal.ink2}>turn twice as far</text>
+              fontFamily="'DM Mono',monospace" fill={pal.ink2}>{tr(<>turn twice as far</>, <>gira il doppio</>)}</text>
           </svg>
         </div>
         <ExBeats dark={dark} accent={"#7050d0"} beats={[
-          {k:"The problem you are stuck with", read:<>You constantly need to break an angle into pieces: 75° is a sum of two angles you know, a wave is a sum of two waves, and <b style={{color:pal.sandT,fontWeight:800}}>the obvious way of doing it is forbidden</b>.</>},
-          {k:"So that is what an identity is for", read:<><strong>The correct way, worked out once
+          {k:tr("The problem you are stuck with", "Il problema con cui sei bloccato"), read:<>{tr(<>You constantly need to break an angle into pieces: 75° is a sum of two angles you know, a wave is a sum of two waves, and <b style={{color:pal.sandT,fontWeight:800}}>the obvious way of doing it is forbidden</b>.</>, <>Hai continuamente bisogno di spezzare un angolo in pezzi: 75° è la somma di due angoli che conosci, un'onda è la somma di due onde, e <b style={{color:pal.sandT,fontWeight:800}}>il modo ovvio di farlo è vietato</b>.</>)}</>},
+          {k:tr("So that is what an identity is for", "Quindi è a questo che serve un'identità"), read:<>{tr(<><strong>The correct way, worked out once
             by somebody so that nobody has to work it out again.</strong> The replacement for a
-            step algebra would have given you free.</>},
+            step algebra would have given you free.</>, <><strong>Il modo corretto, ricavato una volta da qualcuno perché nessuno debba ricavarlo di nuovo.</strong> Il sostituto di un passaggio che l'algebra ti avrebbe dato gratis.</>)}</>},
         ]}/>
         <div style={{height:"0.9rem"}}/>
-        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>
+        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>{tr(<>
           One of the three below is not even new. <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace",
           color:TXT("#7050d0", dark),fontWeight:700}}>sin²θ + cos²θ = 1</span> says that the
           point <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>(cos θ, sin θ)</span> sits at
           distance 1 from the centre, which is what being on the unit circle means. It is the
           circle, written in this chapter&rsquo;s names. The other two are the ones somebody
           had to go and find.
-        </p>
+        </>, <>Una delle tre qui sotto non è nemmeno nuova. <span className="kaus-nowrap" style={{fontFamily:"'DM Mono',monospace",
+          color:TXT("#7050d0", dark),fontWeight:700}}>sin²θ + cos²θ = 1</span> dice che il punto <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>(cos θ, sin θ)</span> sta a distanza 1 dal centro, che è quello che vuol dire stare sulla circonferenza goniometrica. È la circonferenza, scritta con i nomi di questo capitolo. Le altre due sono quelle che qualcuno è dovuto andare a trovare.</>)}</p>
       </motion.div>
 
       {picked.size===0&&(
@@ -2912,9 +2956,9 @@ function Trig_S3({next,dark}){
             background:dark?"rgba(112,80,208,0.2)":"rgba(112,80,208,0.1)",
             border:"1.5px solid #7050d0",borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{y:[0,3,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>▼</motion.span>
+              style={{display:"inline-block"}}>▼</motion.span>{tr(<>
             Open a card
-          </div>
+          </>, <>Apri una scheda</>)}</div>
         </div>
       )}
 
@@ -2940,9 +2984,9 @@ function Trig_S3({next,dark}){
                 // COMES FROM, which is the thing three formulas side by side
                 // cannot show.
                 if(opening) coachSay(key==="pyth"?"idle":"exploring",
-                  key==="pyth" ? "This one is not a trig fact at all. It is Pythagoras on a triangle whose hypotenuse happens to be 1."
-                  : key==="dbl" ? "Watch what this does: it turns an angle you cannot look up into two you can. That is most of what trig manipulation ever is."
-                  :               "This is the parent of the other one. Put A = B into it and the double angle formula falls straight out, which is why there are three identities here and not twenty.")
+                  key==="pyth" ? tr("This one is not a trig fact at all. It is Pythagoras on a triangle whose hypotenuse happens to be 1.", "Questa non è affatto un fatto trigonometrico. È Pitagora su un triangolo la cui ipotenusa vale per caso 1.")
+                  : key==="dbl" ? tr("Watch what this does: it turns an angle you cannot look up into two you can. That is most of what trig manipulation ever is.", "Guarda che cosa fa: trasforma un angolo che non puoi cercare in tabella in due che puoi. È quasi tutto quello che la manipolazione trigonometrica sia mai.")
+                  :               tr("This is the parent of the other one. Put A = B into it and the double angle formula falls straight out, which is why there are three identities here and not twenty.", "Questa è la madre dell'altra. Metti A = B e ne viene fuori dritta la formula dell'angolo doppio, ed è per questo che qui le identità sono tre e non venti."))
               }}
               className="kaus-cardx" style={{width:"100%",textAlign:"left",border:"none",
                 cursor:"pointer",padding:"0.85rem 1.1rem",
@@ -2987,25 +3031,25 @@ function Trig_S3({next,dark}){
         boxShadow:dark?`0 5px 22px ${pal.sand}2a`:`0 5px 18px ${pal.sand}1e`}}>
         <div style={{background:`linear-gradient(120deg, ${pal.sandF}, ${pal.sandF}bb)`,
           padding:"0.6rem 1.2rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-          fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>
+          fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
           Which one to reach for
-        </div>
+        </>, <>Quale usare</>)}</div>
         <div className="kaus-cardx" style={{padding:"1rem 1.2rem",background:dark?`${pal.sand}10`:`${pal.sand}07`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem"}}>{tr(<>
             Each one answers a <b style={{color:pal.sandT,fontWeight:800}}>different question</b>.
-          </div>
+          </>, <>Ognuna risponde a una <b style={{color:pal.sandT,fontWeight:800}}>domanda diversa</b>.</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.55rem"}}>
             {[
-              {col:pal.warm,name:"Pythagorean",
-               when:<>You know <b style={{color:pal.warmT,fontWeight:800}}>one</b> of sin or cos and want the other.</>,
-               buys:"Trades a known value for its partner, up to a sign the quadrant settles."},
-              {col:pal.sage,name:"Double angle",
-               when:<>An angle appears <b style={{color:pal.sageT,fontWeight:800}}>twice over</b>, as 2θ next to θ.</>,
-               buys:"Collapses two different angles into one, which is what makes an equation solvable."},
-              {col:"#7050d0",name:"Addition",
-               when:<>An awkward angle is a <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>sum</b> of two friendly ones.</>,
-               buys:"75° becomes 45° + 30°, so a value you never learned comes out of two you did."},
+              {col:pal.warm,name:tr("Pythagorean", "Pitagorica"),
+               when:<>{tr(<>You know <b style={{color:pal.warmT,fontWeight:800}}>one</b> of sin or cos and want the other.</>, <>Conosci <b style={{color:pal.warmT,fontWeight:800}}>uno</b> tra sin e cos e vuoi l'altro.</>)}</>,
+               buys:tr("Trades a known value for its partner, up to a sign the quadrant settles.", "Scambia un valore noto con il suo compagno, a meno di un segno che decide il quadrante.")},
+              {col:pal.sage,name:tr("Double angle", "Angolo doppio"),
+               when:<>{tr(<>An angle appears <b style={{color:pal.sageT,fontWeight:800}}>twice over</b>, as 2θ next to θ.</>, <>Un angolo compare <b style={{color:pal.sageT,fontWeight:800}}>due volte</b>, come 2θ accanto a θ.</>)}</>,
+               buys:tr("Collapses two different angles into one, which is what makes an equation solvable.", "Riduce due angoli diversi a uno solo, che è quello che rende risolvibile un'equazione.")},
+              {col:"#7050d0",name:tr("Addition", "Addizione"),
+               when:<>{tr(<>An awkward angle is a <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>sum</b> of two friendly ones.</>, <>Un angolo scomodo è la <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>somma</b> di due amichevoli.</>)}</>,
+               buys:tr("75° becomes 45° + 30°, so a value you never learned comes out of two you did.", "75° diventa 45° + 30°, così un valore che non hai mai imparato viene fuori da due che conosci.")},
             ].map(({col,name,when,buys})=>(
               <div key={name} style={{borderRadius:12,padding:"0.8rem 0.95rem",
                 border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -3027,51 +3071,51 @@ function Trig_S3({next,dark}){
         answer instead: two of the four options are not a sign at all, so a
         reader who trusts the badge is down to a two-way choice before
         reaching them. */}
-    <MCQ dark={dark} topic="From sin to cos" accent={pal.warm} flavour="prove"
-      coachTip="The identity is blind to direction: it squares everything. Whatever tells you the sign has to come from outside it."
+    <MCQ dark={dark} topic={tr("From sin to cos", "Da sin a cos")} accent={pal.warm} flavour="prove"
+      coachTip={tr("The identity is blind to direction: it squares everything. Whatever tells you the sign has to come from outside it.", "L'identità è cieca alla direzione: eleva tutto al quadrato. Qualunque cosa ti dica il segno deve venire da fuori.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-          {["sin θ = 3/5","θ in the second quadrant"].map(t=>(
+          {["sin θ = 3/5",tr("θ in the second quadrant", "θ nel secondo quadrante")].map(t=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What is <b style={{color:pal.warmT}}>cos θ</b>?
-        </div>
+        </>, <>Quanto vale <b style={{color:pal.warmT}}>cos θ</b>?</>)}</div>
       </>}
-      options={["−4/5","4/5","±4/5, the identity cannot tell","16/25"]}
+      options={["−4/5","4/5",tr("±4/5, the identity cannot tell", "±4/5, l'identità non lo sa dire"),"16/25"]}
       wrongNotes={[
         null,
-        "The size is right and the sign is not. In the second quadrant the point sits to the LEFT of the vertical axis, so its across reading is negative.",
-        "The identity cannot tell, and you were handed something that can. Second quadrant means left of centre, and that settles the sign on its own.",
-        "That is cos²θ, one step short. The identity hands back the square, and the square root still has to be taken.",
+        tr("The size is right and the sign is not. In the second quadrant the point sits to the LEFT of the vertical axis, so its across reading is negative.", "La grandezza è giusta e il segno no. Nel secondo quadrante il punto sta a SINISTRA dell'asse verticale, quindi la sua lettura di lato è negativa."),
+        tr("The identity cannot tell, and you were handed something that can. Second quadrant means left of centre, and that settles the sign on its own.", "L'identità non lo sa dire, e ti è stato dato qualcosa che lo sa. Secondo quadrante vuol dire a sinistra del centro, e questo decide il segno da solo."),
+        tr("That is cos²θ, one step short. The identity hands back the square, and the square root still has to be taken.", "Quello è cos²θ, un passo prima. L'identità restituisce il quadrato, e la radice quadrata va ancora estratta."),
       ]}
       correct={0}
       explanation={<>
-        <ExFormula dark={dark} accent={pal.warm} formula="cos²θ = 1 − 9/25 = 16/25  →  cos θ = ±4/5"
-          caption={<>The identity squares both coordinates, so it loses every sign it was given and
-            hands back a pair.</>}/>
-        <ExNote dark={dark} accent={pal.warm} label="Where the sign comes from">
+        <ExFormula dark={dark} accent={pal.warm} formula={tr("cos²θ = 1 − 9/25 = 16/25  →  cos θ = ±4/5", "cos²θ = 1 − 9/25 = 16/25  →  cos θ = ±4/5")}
+          caption={<>{tr(<>The identity squares both coordinates, so it loses every sign it was given and
+            hands back a pair.</>, <>L'identità eleva al quadrato entrambe le coordinate, quindi perde ogni segno che le è stato dato e restituisce una coppia.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.warm} label={tr("Where the sign comes from", "Da dove viene il segno")}>{tr(<>
           In the second quadrant x is negative and y is positive, and x is exactly cos θ. So the
           quadrant is not extra information bolted on, it is the only thing left that still knows
           a direction after the squaring threw it away. <strong>cos θ = −4/5</strong>.
-        </ExNote>
+        </>, <>Nel secondo quadrante x è negativa e y è positiva, e x è esattamente cos θ. Quindi il quadrante non è un'informazione extra attaccata dopo, è l'unica cosa rimasta che conosce ancora una direzione dopo che il quadrato l'ha buttata via. <strong>cos θ = −4/5</strong>.</>)}</ExNote>
       </>}
-      takeaway={<>An identity built out of squares can never return a sign. It narrows the answer to two and then stops, and something that still knows direction, here the quadrant, has to finish the job.</>}
-      hint="Work the identity first and you will have two candidates. Then ask which coordinate cos θ actually is on the unit circle, and what that coordinate does in the second quadrant."
+      takeaway={<>{tr(<>An identity built out of squares can never return a sign. It narrows the answer to two and then stops, and something that still knows direction, here the quadrant, has to finish the job.</>, <>Un'identità costruita con i quadrati non può mai restituire un segno. Restringe la risposta a due e poi si ferma, e qualcosa che conosce ancora la direzione, qui il quadrante, deve finire il lavoro.</>)}</>}
+      hint={tr("Work the identity first and you will have two candidates. Then ask which coordinate cos θ actually is on the unit circle, and what that coordinate does in the second quadrant.", "Usa prima l'identità e avrai due candidati. Poi chiediti quale coordinata è davvero cos θ sulla circonferenza goniometrica, e che cosa fa quella coordinata nel secondo quadrante.")}
       onAnswer={v=>{if(v){setAns(true)}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-          border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           One identity, and an unknown trig value turns into the other one. Two quantities on one string.
-        </div>
+        </>, <>Un'identità, e un valore trigonometrico sconosciuto si trasforma nell'altro. Due quantità sullo stesso filo.</>)}</div>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="sin²+cos²=1 · sin(2θ)=2sinθcosθ · sin(A+B)=sinAcosB+cosAsinB"/>
-        <Next dark={dark} onClick={next} label="First, the unit on that axis →"/>
+        <LevelBadge dark={dark} label={tr("sin²+cos²=1 · sin(2θ)=2sinθcosθ · sin(A+B)=sinAcosB+cosAsinB", "sin²+cos²=1 · sin(2θ)=2sinθcosθ · sin(A+B)=sinAcosB+cosAsinB")}/>
+        <Next dark={dark} onClick={next} label={tr("First, the unit on that axis →", "Prima, l'unità su quell'asse →")}/>
       </motion.div>}
   </>
 }
@@ -3083,7 +3127,7 @@ function Trig_S4A({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Nobody ever voted for 360. A radian is the circle measuring itself with its own radius, which is a rather better idea."},
+       text:tr("Nobody ever voted for 360. A radian is the circle measuring itself with its own radius, which is a rather better idea.", "Nessuno ha mai votato per il 360. Un radiante è la circonferenza che si misura con il proprio raggio, che è un'idea un po' migliore.")},
     ]}/>
     {/* TWO EYEBROWS AND NO HEADING. The slide opened with a mono caps line
         of mine and then, one line below, the card's own mono caps line
@@ -3091,10 +3135,10 @@ function Trig_S4A({next, dark}) {
         the serif heading every other slide in the chapter opens with. One
         eyebrow, one heading, and the card below keeps its border and loses
         the label the slide now carries. */}
-    <SlideEyebrow dark={dark} color={pal.sand}>The unit on that axis</SlideEyebrow>
+    <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>The unit on that axis</>, <>L'unità su quell'asse</>)}</SlideEyebrow>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.6vw,1.72rem)",fontWeight:800,
-      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>
-      Degrees were a choice. <span style={{color:pal.sandT}}>A radian is a better ruler.</span>
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>{tr(<>
+      Degrees were a choice. <span style={{color:pal.sandT}}>A radian is a better ruler.</span></>, <>I gradi erano una scelta. <span style={{color:pal.sandT}}>Il radiante è un righello migliore.</span></>)}
     </div>
       {/* THE UNIT ARRIVES HERE, NOT TWO SLIDES LATER. The live equation
           under this reads sin(1.00πx) the moment the slide opens, and the
@@ -3106,14 +3150,14 @@ function Trig_S4A({next, dark}) {
           warning stay where they are used, on the next slide. */}
       <div style={{borderRadius:12,padding:"0.85rem 1rem",marginBottom:"0.9rem",
         border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           Every angle so far has been a number of degrees. From here they are written with{" "}
           <b style={{color:TXT(pal.sandT, dark)}}>π</b> in them, and that is not a new kind of
           angle, it is a better ruler: instead of cutting the full turn into 360 parts you
           measure <b style={{color:TXT(pal.sandT, dark)}}>how far you have actually walked</b>{" "}
           around a circle of radius 1, so the angle and the distance walked come out as{" "}
           <b style={{color:pal.warmT}}>the same number</b>.
-        </div>
+        </>, <>Ogni angolo finora è stato un numero di gradi. Da qui in poi si scrivono con dentro <b style={{color:TXT(pal.sandT, dark)}}>π</b>, e non è un nuovo tipo di angolo, è un righello migliore: invece di tagliare il giro completo in 360 parti misuri <b style={{color:TXT(pal.sandT, dark)}}>quanta strada hai fatto davvero</b> lungo una circonferenza di raggio 1, così l'angolo e la distanza percorsa vengono <b style={{color:pal.warmT}}>lo stesso numero</b>.</>)}</div>
         {/* MEASURED AT 320, WHERE THIS CARD GIVES THE FIGURE 218px.
             The viewBox was 330 wide, so everything in it rendered at 0.66
             of its written size: three labels at 16 came out at 10.6, under
@@ -3126,7 +3170,7 @@ function Trig_S4A({next, dark}) {
             rendered size is 11.5, and the longest label ends at 357 of
             360. Nothing about the drawing itself moved. */}
         <svg viewBox="0 0 360 148" role="img"
-          aria-label="A circle of radius 1. The radius is drawn along the bottom, and an equal length of the rim is picked out from the same starting point. The angle those two make at the centre is one radian."
+          aria-label={tr("A circle of radius 1. The radius is drawn along the bottom, and an equal length of the rim is picked out from the same starting point. The angle those two make at the centre is one radian.", "Una circonferenza di raggio 1. Il raggio è disegnato lungo il fondo, e una lunghezza uguale del bordo è evidenziata dallo stesso punto di partenza. L'angolo che formano nel centro è un radiante.")}
           style={{width:"100%",maxWidth:360,display:"block",margin:"0.6rem auto 0.2rem"}}>
           <circle cx="120" cy="76" r="56" fill="none" stroke={pal.bdr} strokeWidth="2"/>
           <line x1="120" y1="76" x2="176" y2="76" stroke={pal.sand} strokeWidth="4"
@@ -3139,19 +3183,19 @@ function Trig_S4A({next, dark}) {
           <path d="M 142 76 A 22 22 0 0 0 131.9 57.4" fill="none" stroke={pal.ink2}
             strokeWidth="1.5"/>
           <text x="186" y="40" fontSize="19" fontWeight="800" fontFamily="'DM Mono',monospace"
-            fill={TXT(pal.warm, dark)}>a walk of 1</text>
+            fill={TXT(pal.warm, dark)}>{tr(<>a walk of 1</>, <>una camminata di 1</>)}</text>
           <text x="186" y="64" fontSize="19" fontWeight="700" fontFamily="'DM Mono',monospace"
-            fill={pal.ink2}>= an angle of 1</text>
+            fill={pal.ink2}>{tr(<>= an angle of 1</>, <>= un angolo di 1</>)}</text>
           <text x="186" y="88" fontSize="19" fontWeight="700" fontFamily="'DM Mono',monospace"
-            fill={pal.ink2}>one radian</text>
+            fill={pal.ink2}>{tr(<>one radian</>, <>un radiante</>)}</text>
         </svg>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.3rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.3rem"}}>{tr(<>
           One whole turn is <b style={{color:TXT(pal.sandT, dark)}}>2π</b> of them, half a turn
           is π, a right angle is π/2. Which is why a wave that comes from a circle repeats
           every 2π, and why the period below is written the way it is.
-        </div>
+        </>, <>Un giro intero ne fa <b style={{color:TXT(pal.sandT, dark)}}>2π</b>, mezzo giro π, un angolo retto π/2. Ed è per questo che un'onda che viene da una circonferenza si ripete ogni 2π, e perché il periodo qui sotto è scritto così.</>)}</div>
       </div>
-    <Next dark={dark} onClick={next} label="Now drive the four numbers →"/>
+    <Next dark={dark} onClick={next} label={tr("Now drive the four numbers →", "Ora guida i quattro numeri →")}/>
   </>
 }
 
@@ -3221,17 +3265,17 @@ function Trig_S4({next,dark}){
 
   const params=[
     {key:"A",val:A,set:setA,min:0.2,max:3,step:0.1,col:pal.warm,
-     label:"A",desc:`Amplitude = ${amplitude}`},
+     label:"A",desc:tr(`Amplitude = ${amplitude}`, `Ampiezza = ${amplitude}`)},
     {key:"B",val:B,set:setB,min:0.25,max:3,step:0.25,col:pal.sage,
-     label:"B",desc:`Period = ${period}`},
+     label:"B",desc:tr(`Period = ${period}`, `Periodo = ${period}`)},
     {key:"C",val:C,set:setC,min:-3.14,max:3.14,step:0.1,col:pal.sand,
      // This readout is ALREADY in plot units (−C/(Bπ)), so it carries no "π"
      // suffix: appending one labels a shift the graph draws one unit wide as
      // "1.00π", and the SVG marker beside it has no suffix, so the two would
      // disagree on screen. Both report the same distance in the same units.
-     label:"C",desc:`Phase shift = ${num2(-C/(B*Math.PI))}`},
+     label:"C",desc:tr(`Phase shift = ${num2(-C/(B*Math.PI))}`, `Sfasamento = ${num2(-C/(B*Math.PI))}`)},
     {key:"D",val:D,set:setD,min:-2,max:2,step:0.25,col:"#7050d0",
-     label:"D",desc:`Vertical shift = ${num2(D)}`},
+     label:"D",desc:tr(`Vertical shift = ${num2(D)}`, `Traslazione verticale = ${num2(D)}`)},
   ]
 
 
@@ -3243,15 +3287,15 @@ function Trig_S4({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"The grey wave underneath never moves. Change one number and you can see exactly what that number owns." },
+        text:tr("The grey wave underneath never moves. Change one number and you can see exactly what that number owns.", "L'onda grigia sotto non si muove mai. Cambia un numero e vedi esattamente che cosa possiede quel numero.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Sinusoidal Graphs</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Sinusoidal Graphs</>, <>Grafici sinusoidali</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           Four numbers control one pure wave, and every other wave is a sum of these.
-        </div>
+        </>, <>Quattro numeri controllano un'onda pura, e ogni altra onda è una somma di queste.</>)}</div>
         {/* THE THREAD: the slide opens from what the last one left in the
             reader's hands, so the chapter reads as one lesson. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -3259,21 +3303,21 @@ function Trig_S4({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           One point going round gives a height that rises and falls and never stops. Stop
           watching the circle and draw that height against time instead, and you have a{" "}
           <b style={{color:pal.warmT}}>wave</b>, the same object, unrolled. Four numbers are
           enough to describe any of them, which is a surprisingly small bill.
-        </div>
+        </>, <>Un punto che gira dà un'altezza che sale e scende e non si ferma mai. Smetti di guardare la circonferenza e disegna invece quell'altezza in funzione del tempo, e hai un'<b style={{color:pal.warmT}}>onda</b>, lo stesso oggetto, srotolato. Quattro numeri bastano per descriverne una qualsiasi, che è un conto sorprendentemente piccolo.</>)}</div>
         {/* The list of phenomena and the equation are two beats, and an
             instruction is not a beat at all. Chips, hero, pill. */}
         <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginBottom:"0.2rem"}}>
-          {["sound","light","radio","tides","AC current"].map(w=>(
+          {[tr("sound", "suono"),tr("light", "luce"),"radio",tr("tides", "maree"),tr("AC current", "Corrente alternata")].map(w=>(
             <span key={w} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
               color:pal.sandT,background:dark?`${pal.sand}1c`:`${pal.sand}12`,
               border:`1px solid ${pal.sand}66`,borderRadius:16,padding:"0.2rem 0.62rem"}}>{w}</span>
           ))}
-          <span style={{fontSize:"1.12rem",color:pal.ink2,alignSelf:"center"}}>all one equation</span>
+          {tr(<><span style={{fontSize:"1.12rem",color:pal.ink2,alignSelf:"center"}}>all one equation</span></>, <><span style={{fontSize:"1.12rem",color:pal.ink2,alignSelf:"center"}}>tutte una sola equazione</span></>)}
         </div>
       </div>
 
@@ -3314,9 +3358,9 @@ function Trig_S4({next,dark}){
             background:dark?`${pal.sand}22`:`${pal.sand}12`,border:`1.5px solid ${pal.sand}`,
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>↔</motion.span>
+              style={{display:"inline-block"}}>↔</motion.span>{tr(<>
             Drag a number
-          </div>
+          </>, <>Trascina un numero</>)}</div>
         )}
       </div>
 
@@ -3331,9 +3375,12 @@ function Trig_S4({next,dark}){
               rather than the four numbers: how tall, how often, how far
               along, how high up. The control already said which letter
               moved and to what. */}
-          <svg role="img" aria-label={`A sine wave against a numbered frame. It reaches ${say(Math.abs(A))} above and below its middle line, repeats ${say(B)} ${Math.abs(B)===1?"time":"times"} across the same span as the plain sine, ${
+          <svg role="img" aria-label={tr(`A sine wave against a numbered frame. It reaches ${say(Math.abs(A))} above and below its middle line, repeats ${say(B)} ${Math.abs(B)===1?"time":"times"} across the same span as the plain sine, ${
               C === 0 ? "starts where the plain sine starts" : (sh => `starts ${say(Math.abs(sh))} ${sh > 0 ? "later" : "earlier"} than the plain sine`)(-C/(B*Math.PI))
-            }, and runs about the line y = ${say(D)}.${A < 0 ? " It is flipped upside down." : ""}`}
+            }, and runs about the line y = ${say(D)}.${A < 0 ? " It is flipped upside down." : ""}`,
+            `Un'onda sinusoidale su una griglia numerata. Arriva a ${say(Math.abs(A))} sopra e sotto la sua linea media, si ripete ${say(B)} ${Math.abs(B)===1?"volta":"volte"} nello stesso tratto del seno semplice, ${
+              C === 0 ? "comincia dove comincia il seno semplice" : (sh => `comincia ${say(Math.abs(sh))} ${sh > 0 ? "più tardi" : "prima"} del seno semplice`)(-C/(B*Math.PI))
+            }, e corre attorno alla retta y = ${say(D)}.${A < 0 ? " È capovolta." : ""}`)}
             viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
             {[-2,-1,0,1,2].map(y=>(
               <line key={y} x1={X0} y1={sy(y)} x2={X4} y2={sy(y)}
@@ -3369,7 +3416,7 @@ function Trig_S4({next,dark}){
               <line x1={X0} y1={YM3} x2={X4} y2={YM3} stroke={pal.warm} strokeWidth={1}
                 strokeDasharray="3,4" opacity={0.5}/>
               <text x={X4-4} y={Y3-5} fontSize={11} fontFamily="DM Mono" textAnchor="end"
-                fill={TXT(pal.warm, dark)} opacity={0.75}>cut at ±3</text>
+                fill={TXT(pal.warm, dark)} opacity={0.75}>{tr(<>cut at ±3</>, <>tagliato a ±3</>)}</text>
             </>}
             {/* Each parameter owns a marker in its own colour, so dragging a
                 gauge visibly moves the thing its card names. Without them
@@ -3386,8 +3433,8 @@ function Trig_S4({next,dark}){
                 stroke="#7050d0" strokeWidth={1.8} strokeDasharray="7,4" opacity={0.85}/>
               <text x={X4-4} y={sy(D)-6} fontSize={14} fontFamily="DM Mono" textAnchor="end"
                 fill="#7050d0" fontWeight="bold"
-                stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">
-                midline {num2(D)}
+                stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">{tr(<>
+                midline </>, <>linea media </>)}{num2(D)}
               </text>
             </>}
             {/* Amplitude markers. Each line is drawn only while its own value
@@ -3433,8 +3480,8 @@ function Trig_S4({next,dark}){
                 <line x1={xe} y1={H-14} x2={xe} y2={H-2} stroke={pal.sage} strokeWidth={2.5}/>
                 <text x={tx} y={H-16} fontSize={15} fontFamily="DM Mono" textAnchor="middle"
                   fill={TXT(pal.sage, dark)} fontWeight="bold"
-                  stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">
-                  one period = {period}
+                  stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">{tr(<>
+                  one period = {period}</>, <>un periodo = {period}</>)}
                 </text>
               </>
             })()}
@@ -3456,8 +3503,8 @@ function Trig_S4({next,dark}){
                 <text x={flip?mx-6:mx+6} y={sy(D)+20} fontSize={14} fontFamily="DM Mono"
                   textAnchor={flip?"end":"start"}
                   fill={TXT(pal.sand, dark)} fontWeight="bold"
-                  stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">
-                  shifted {num2(shift)}
+                  stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">{tr(<>
+                  shifted </>, <>traslata </>)}{num2(shift)}
                 </text>
               </>
             })()}
@@ -3505,9 +3552,9 @@ function Trig_S4({next,dark}){
         borderLeft:`5px solid ${pal.warm}`,
         background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.4rem"}}>{tr(<>
           Four knobs, and <b style={{color:pal.warmT,fontWeight:800}}>three of them are independent</b>.
-        </div>
+        </>, <>Quattro manopole, e <b style={{color:pal.warmT,fontWeight:800}}>tre sono indipendenti</b>.</>)}</div>
         {/* THE READING ORDER IS A LIST, SO IT IS A LIST. This was 122 words
             in one block: what each knob does, why B is the exception, and
             the order a measured wave is read in, all running together. The
@@ -3517,20 +3564,20 @@ function Trig_S4({next,dark}){
             formula below, where −C/B comes out of asking where the handed-over
             angle is zero. Repeating the reason here left the same fact on the
             slide twice, in two different depths. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.5rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.5rem"}}>{tr(<>
           Drag A, D or C and the other readouts hold still. Only{" "}
           <b style={{color:pal.warmT,fontWeight:800}}>B</b> drags a second one with it.
-        </div>
+        </>, <>Trascina A, D o C e le altre letture restano ferme. Solo <b style={{color:pal.warmT,fontWeight:800}}>B</b> se ne trascina dietro una seconda.</>)}</div>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>Read the height and the level first.</>,
-          <>Then the period.</>,
-          <>Then the slide, which is the only one that had to wait.</>,
+          <>{tr(<>Read the height and the level first.</>, <>Leggi prima l'altezza e il livello.</>)}</>,
+          <>{tr(<>Then the period.</>, <>Poi il periodo.</>)}</>,
+          <>{tr(<>Then the slide, which is the only one that had to wait.</>, <>Poi lo scivolamento, che è l'unico che doveva aspettare.</>)}</>,
         ]}/>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.5rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.5rem"}}>{tr(<>
           That order is what lets you read a measured wave{" "}
           <b style={{color:pal.warmT,fontWeight:800}}>backwards</b> into four numbers instead of
           guessing at its shape.
-        </div>
+        </>, <>Quell'ordine è quello che ti permette di leggere un'onda misurata <b style={{color:pal.warmT,fontWeight:800}}>all'indietro</b> in quattro numeri invece di tirare a indovinare la sua forma.</>)}</div>
       </div>
 
       {/* THE FOUR LETTERS NEVER APPEAR TOGETHER IN A WRITTEN WAVE. The four
@@ -3544,10 +3591,10 @@ function Trig_S4({next,dark}){
         background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.6)"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,6.4vw,2rem)",
           fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.02em",
-          marginBottom:"0.4rem",overflowWrap:"anywhere"}}>
+          marginBottom:"0.4rem",overflowWrap:"anywhere"}}>{tr(<>
           y = <span style={{color:pal.warmT}}>A</span>·sin(
           <span style={{color:pal.sageT}}>B</span>x +{" "}
-          <span style={{color:pal.sandT}}>C</span>) + <span style={{color:TXT("#7050d0", dark)}}>D</span>
+          <span style={{color:pal.sandT}}>C</span>) + <span style={{color:TXT("#7050d0", dark)}}>D</span></>, <>y = <span style={{color:pal.warmT}}>A</span>·sin(<span style={{color:pal.sageT}}>B</span>x + <span style={{color:pal.sandT}}>C</span>) + <span style={{color:TXT("#7050d0", dark)}}>D</span></>)}
         </div>
         {/* WHERE EACH LETTER SITS IS A MAP, NOT A SENTENCE. This was one
             77-word block holding three different things: a claim about the
@@ -3557,9 +3604,9 @@ function Trig_S4({next,dark}){
             equation, so the eye goes from the chip to the letter; the note is
             a note; and the claim keeps its own line. */}
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,textAlign:"left",
-          marginBottom:"0.6rem"}}>
+          marginBottom:"0.6rem"}}>{tr(<>
           Every wave in this chapter is that one line with four numbers in it.
-        </div>
+        </>, <>Ogni onda di questo capitolo è quella riga con dentro quattro numeri.</>)}</div>
         {/* FOUR CHIPS USED TO SAY WHERE EACH LETTER SITS: A "in front", B
             "against the x", C "inside the bracket", D "outside it". That is
             a map of the page, not an explanation, and it is exactly the
@@ -3575,15 +3622,15 @@ function Trig_S4({next,dark}){
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px,100%),1fr))",
           gap:"0.5rem",marginBottom:"0.7rem",textAlign:"left"}}>
           {[
-            {head:"Outside the sine",cols:[["A",pal.warmT],["D",TXT("#7050d0", dark)]],
-             body:<>These two get hold of the answer <i>after</i> the sine has produced it.{" "}
+            {head:tr("Outside the sine", "Fuori dal seno"),cols:[["A",pal.warmT],["D",TXT("#7050d0", dark)]],
+             body:<>{tr(<>These two get hold of the answer <i>after</i> the sine has produced it.{" "}
                <b style={{color:pal.warmT}}>A</b> multiplies that answer, so the wave gets
                taller; <b style={{color:TXT("#7050d0", dark)}}>D</b> is added to it, so the
-               whole wave lifts. They do exactly what they look like they do.</>},
-            {head:"Inside the sine",cols:[["B",pal.sageT],["C",pal.sandT]],
-             body:<>These two never touch the answer. They change the{" "}
+               whole wave lifts. They do exactly what they look like they do.</>, <>Questi due prendono la risposta <i>dopo</i> che il seno l'ha prodotta. <b style={{color:pal.warmT}}>A</b> moltiplica quella risposta, quindi l'onda diventa più alta; <b style={{color:TXT("#7050d0", dark)}}>D</b> le si somma, quindi tutta l'onda si alza. Fanno esattamente quello che sembrano fare.</>)}</>},
+            {head:tr("Inside the sine", "Dentro il seno"),cols:[["B",pal.sageT],["C",pal.sandT]],
+             body:<>{tr(<>These two never touch the answer. They change the{" "}
                <b style={{color:pal.sageT}}>angle</b> handed to the sine in the first place,
-               and that is why they act backwards.</>},
+               and that is why they act backwards.</>, <>Questi due non toccano mai la risposta. Cambiano l'<b style={{color:pal.sageT}}>angolo</b> dato al seno fin dall'inizio, ed è per questo che agiscono al contrario.</>)}</>},
           ].map(({head,cols,body},i)=>(
             <div key={i} style={{borderRadius:12,padding:"0.7rem 0.85rem",
               border:`1.5px solid ${pal.bdr}`,background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
@@ -3608,14 +3655,14 @@ function Trig_S4({next,dark}){
             border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`,
             textAlign:"left"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>
+              color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>{tr(<>
               Call it before you read on. You doubled{" "}
               <b style={{color:pal.sageT}}>B</b> a moment ago. Did the wave stretch out, or
               squeeze up?
-            </div>
+            </>, <>Dillo prima di continuare a leggere. Hai appena raddoppiato <b style={{color:pal.sageT}}>B</b>. L'onda si è allungata o si è compressa?</>)}</div>
             <div style={{display:"grid",gap:"0.45rem",
               gridTemplateColumns:"repeat(auto-fit,minmax(min(150px,100%),1fr))"}}>
-              {["It stretched out","It squeezed up"].map((lab,i)=>(
+              {[tr("It stretched out", "Si è allungata"),tr("It squeezed up", "Si è compressa")].map((lab,i)=>(
                 <button key={lab} onClick={()=>{setSqueeze(i)}}
                   style={{minHeight:46,borderRadius:12,cursor:"pointer",
                     fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
@@ -3632,9 +3679,9 @@ function Trig_S4({next,dark}){
             marginBottom:"0.6rem",paddingLeft:"0.9rem",
             borderLeft:`4px solid ${squeeze===1?pal.sage:"#A32D2D"}`}}>
             {squeeze===1
-              ? <>It squeezed up, and here is why that is the one everybody gets backwards.</>
-              : <>It squeezed up. Almost everyone says stretched, because a bigger number
-                 sounds like more wave, and here is exactly where that goes wrong.</>}
+              ? <>{tr(<>It squeezed up, and here is why that is the one everybody gets backwards.</>, <>Si è compressa, ed ecco perché è quella che tutti capiscono al contrario.</>)}</>
+              : <>{tr(<>It squeezed up. Almost everyone says stretched, because a bigger number
+                 sounds like more wave, and here is exactly where that goes wrong.</>, <>Si è compressa. Quasi tutti dicono allungata, perché un numero più grande sembra voler dire più onda, ed ecco esattamente dove va storto.</>)}</>}
           </div>
         )}
         {squeeze!==null&&(<>
@@ -3643,53 +3690,55 @@ function Trig_S4({next,dark}){
             between stretched and squeezed could see the verdict while
             choosing. The whole explanation opens once the call is made. */}
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,textAlign:"left",
-          marginBottom:"0.5rem"}}>
+          marginBottom:"0.5rem"}}>{tr(<>
           Here is the backwards bit, and it is worth getting once rather than remembering four
           times. The sine machine only ever asks one thing: <i>what angle am I being
-          handed?</i>
+          handed?</i></>, <>Ecco il pezzo al contrario, e vale la pena capirlo una volta invece di ricordarlo quattro. La macchina del seno chiede sempre e solo una cosa: <i>che angolo mi state dando?</i></>)}
         </div>
         <ExBeats dark={dark} accent={pal.sand} beats={[
-          {k:"Why a bigger B squeezes", read:<>Put{" "}
+          {k:tr("Why a bigger B squeezes", "Perché una B più grande comprime"), read:<>{tr(<>Put{" "}
             <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>2x</span>{" "}
             inside it and you reach any given angle at <b style={{color:pal.sageT}}>half</b> the
             x you needed before, so everything the wave does happens twice as soon, and one full
             turn is over in half the distance. A bigger B{" "}
-            <b style={{color:pal.sageT}}>squeezes</b> the wave.</>},
-          {k:"Why a positive C goes left", read:<>Same story for C: adding to the angle means you
+            <b style={{color:pal.sageT}}>squeezes</b> the wave.</>, <>Metti dentro <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>2x</span> e arrivi a qualunque angolo con <b style={{color:pal.sageT}}>metà</b> della x che ti serviva prima, quindi tutto quello che fa l'onda succede due volte prima, e un giro intero finisce in metà della distanza. Una B più grande <b style={{color:pal.sageT}}>comprime</b> l'onda.</>)}</>},
+          {k:tr("Why a positive C goes left", "Perché una C positiva va a sinistra"), read:<>{tr(<>Same story for C: adding to the angle means you
             arrive at it <b style={{color:pal.sandT}}>earlier</b>, so a positive C slides the
-            wave left, not right.</>},
-          {k:"Where a cycle starts", read:<>Wherever the handed-over angle is zero, which is{" "}
+            wave left, not right.</>, <>Stessa storia per C: aggiungere all'angolo vuol dire arrivarci <b style={{color:pal.sandT}}>prima</b>, quindi una C positiva fa scivolare l'onda a sinistra, non a destra.</>)}</>},
+          {k:tr("Where a cycle starts", "Dove comincia un ciclo"), read:<>{tr(<>Wherever the handed-over angle is zero, which is{" "}
             <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700,
             whiteSpace:"nowrap"}}>Bx + C = 0</span>, that is{" "}
             <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700,
             whiteSpace:"nowrap"}}>x = −C/B</span>. Which is exactly why the shift readout moved
-            when you dragged B.</>},
+            when you dragged B.</>, <>Ovunque l'angolo dato sia zero, cioè <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700,
+            whiteSpace:"nowrap"}}>Bx + C = 0</span>, cioè <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT,fontWeight:700,
+            whiteSpace:"nowrap"}}>x = −C/B</span>. Ed è proprio per questo che la lettura dello spostamento si è mossa quando hai trascinato B.</>)}</>},
         ]}/>
         </>)}
         <div style={{height:"0.6rem"}}/>
         {/* THE TABLE GAVE THE ANSWER AWAY TOO: its B card reads "bigger
             multiplier, tighter wave". It is the reference you check yourself
             against, so both it and this note open with the explanation. */}
-        {squeeze!==null&&<div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.6,textAlign:"left"}}>
+        {squeeze!==null&&<div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.6,textAlign:"left"}}>{tr(<>
           The sliders write Bπ rather than B, so one whole turn of the wave lands on a tidy
           number of squares. Which is why the rules below never say B: it is the whole thing
           multiplying x, the π included, that sets the period.
-        </div>}
+        </>, <>Gli slider scrivono Bπ invece di B, così un giro intero dell'onda cade su un numero ordinato di quadretti. Ed è per questo che le regole qui sotto non dicono mai B: è tutto quello che moltiplica x, π compreso, a fissare il periodo.</>)}</div>}
       </div>
 
       {/* Four-parameter table */}
       {squeeze!==null&&<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.6rem",marginBottom:"0.9rem"}}>
         {[
-          {sym:"A",col:pal.warm,name:"Amplitude",desc:"How far the peaks reach above the midline. Amplitude is |A|, so a minus sign turns the wave upside down and leaves its height alone."},
+          {sym:"A",col:pal.warm,name:tr("Amplitude", "Ampiezza"),desc:tr("How far the peaks reach above the midline. Amplitude is |A|, so a minus sign turns the wave upside down and leaves its height alone.", "Quanto arrivano in alto i picchi sopra la linea media. L'ampiezza è |A|, quindi un segno meno capovolge l'onda e lascia stare la sua altezza.")},
           /* The two middle cards state the rule in the one form that is true
              of either shape: divide by whatever multiplies x. Stating 2π/B
              and −C/B is the rule for y=A·sin(Bx+C) and NOT for the
              y=A·sin(Bπx+C) this playground plots, so the cards and the gauges
              would disagree. That single sentence also covers the 3sin(2x−π)
              question below, where the multiplier is 2. */
-          {sym:"B",col:pal.sage,name:"Frequency",desc:"Period = 2π ÷ whatever multiplies x. B does not stretch the wave, it hurries it: bigger multiplier, tighter wave."},
-          {sym:"C",col:pal.sand,name:"Phase shift",desc:"Offset = −C ÷ whatever multiplies x. It decides where the wave starts and has no say in anything else."},
-          {sym:"D",col:"#7050d0",name:"Vertical shift",desc:"Lifts or drops the midline by D. The wave rides along on top of it, same shape, new sea level."},
+          {sym:"B",col:pal.sage,name:tr("Frequency", "Frequenza"),desc:tr("Period = 2π ÷ whatever multiplies x. B does not stretch the wave, it hurries it: bigger multiplier, tighter wave.", "Periodo = 2π ÷ qualunque cosa moltiplichi x. B non allunga l'onda, la mette di fretta: moltiplicatore più grande, onda più stretta.")},
+          {sym:"C",col:pal.sand,name:tr("Phase shift", "Sfasamento"),desc:tr("Offset = −C ÷ whatever multiplies x. It decides where the wave starts and has no say in anything else.", "Spostamento = −C ÷ qualunque cosa moltiplichi x. Decide dove comincia l'onda e non ha voce su nient'altro.")},
+          {sym:"D",col:"#7050d0",name:tr("Vertical shift", "Traslazione verticale"),desc:tr("Lifts or drops the midline by D. The wave rides along on top of it, same shape, new sea level.", "Alza o abbassa la linea media di D. L'onda ci viaggia sopra, stessa forma, nuovo livello del mare.")},
         ].map(({sym,col,name,desc})=>(
           <div key={sym} style={{borderRadius:12,padding:"0.85rem 1rem",
             border:`2px solid ${col}`,
@@ -3730,41 +3779,42 @@ function Trig_S4({next,dark}){
         only ux/allslides.mjs saw it: the production build compiled, the
         checkers passed, and slideclip reported the chapter clean because
         a page that renders nothing has nothing sticking out of it. */}
-    <MCQ dark={dark} topic="Reading a wave backwards" accent={pal.sand} flavour="trap"
-        coachTip="A slide and a lift move where the wave sits. Height and repeat rate are somebody else’s job."
-        q={<>Read this wave backwards: <b className="kaus-nowrap-wide"
+    <MCQ dark={dark} topic={tr("Reading a wave backwards", "Leggere un'onda all'indietro")} accent={pal.sand} flavour="trap"
+        coachTip={tr("A slide and a lift move where the wave sits. Height and repeat rate are somebody else’s job.", "Uno scivolamento e un'alzata spostano dove sta l'onda. Altezza e ritmo di ripetizione sono lavoro di qualcun altro.")}
+        q={<>{tr(<>Read this wave backwards: <b className="kaus-nowrap-wide"
           style={{color:pal.sandT,fontWeight:800,display:"inline-block"}}>y = 3·sin(2x − π) + 1</b>.
           What are its <b style={{color:pal.warmT,fontWeight:800}}>amplitude</b> and{" "}
-          <b style={{color:pal.sageT,fontWeight:800}}>period</b>?</>}
-        options={["Amplitude=3, Period=π","Amplitude=3, Period=2π","Amplitude=1, Period=π","Amplitude=2, Period=3"]}
+          <b style={{color:pal.sageT,fontWeight:800}}>period</b>?</>, <>Leggi quest'onda all'indietro: <b className="kaus-nowrap-wide"
+          style={{color:pal.sandT,fontWeight:800,display:"inline-block"}}>y = 3·sin(2x − π) + 1</b>. Quali sono la sua <b style={{color:pal.warmT,fontWeight:800}}>ampiezza</b> e il suo <b style={{color:pal.sageT,fontWeight:800}}>periodo</b>?</>)}</>}
+        options={[tr("Amplitude=3, Period=π", "Ampiezza=3, Periodo=π"),tr("Amplitude=3, Period=2π", "Ampiezza=3, Periodo=2π"),tr("Amplitude=1, Period=π", "Ampiezza=1, Periodo=π"),tr("Amplitude=2, Period=3", "Ampiezza=2, Periodo=3")]}
       wrongNotes={[
         null,
-        "The amplitude is right. The 2 pressed against the x squeezes the wave, so one full cycle takes 2π ÷ 2.",
-        "The period is right. The 1 on the end lifts the whole wave, and the amplitude is the number out in front of the sine.",
-        "The 3 and the 2 have swapped jobs. The 3 multiplies the sine, so it is the amplitude; the 2 multiplies x, so it sets the period.",
+        tr("The amplitude is right. The 2 pressed against the x squeezes the wave, so one full cycle takes 2π ÷ 2.", "L'ampiezza è giusta. Il 2 attaccato alla x comprime l'onda, quindi un ciclo intero prende 2π ÷ 2."),
+        tr("The period is right. The 1 on the end lifts the whole wave, and the amplitude is the number out in front of the sine.", "Il periodo è giusto. L'1 alla fine alza tutta l'onda, e l'ampiezza è il numero davanti al seno."),
+        tr("The 3 and the 2 have swapped jobs. The 3 multiplies the sine, so it is the amplitude; the 2 multiplies x, so it sets the period.", "Il 3 e il 2 si sono scambiati il lavoro. Il 3 moltiplica il seno, quindi è l'ampiezza; il 2 moltiplica x, quindi fissa il periodo."),
       ]}
         correct={0}
         explanation={<>
           <ExFacts dark={dark} accent={pal.sand} items={[
-            { term:"3", read:"is the amplitude, read straight off the front with no work at all." },
-            { term:"2", read:"sets the period, 2π ÷ 2 = π, so the wave repeats twice as often.", color:pal.sageT },
-            { term:"−π", read:"slides it sideways, changing where it starts and not its shape." },
-            { term:"+1", read:"lifts the midline, moving the whole wave up with the amplitude untouched.", color:pal.warmT },
+            { term:"3", read:tr("is the amplitude, read straight off the front with no work at all.", "è l'ampiezza, letta direttamente davanti senza nessun lavoro.") },
+            { term:"2", read:tr("sets the period, 2π ÷ 2 = π, so the wave repeats twice as often.", "fissa il periodo, 2π ÷ 2 = π, quindi l'onda si ripete due volte più spesso."), color:pal.sageT },
+            { term:"−π", read:tr("slides it sideways, changing where it starts and not its shape.", "la fa scivolare di lato, cambiando dove comincia e non la sua forma.") },
+            { term:"+1", read:tr("lifts the midline, moving the whole wave up with the amplitude untouched.", "alza la linea media, spostando tutta l'onda in alto con l'ampiezza intatta."), color:pal.warmT },
           ]}/>
         </>}
-        takeaway={<>Amplitude is read off the front, period comes from the x-multiplier alone. The other two numbers move the wave without reshaping it.</>}
-        hint="Amplitude and period live in two different slots of that expression, and neither of the remaining numbers touches either of them. Find the slot for each, then ask what a multiplier pressed against the x does to how often the wave repeats."
-        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The 2π answer reads the bracket as though it said x, with the 2 doing nothing at all. Put x = π into 2x and see how far round the sine has already travelled.")}}}
+        takeaway={<>{tr(<>Amplitude is read off the front, period comes from the x-multiplier alone. The other two numbers move the wave without reshaping it.</>, <>L'ampiezza si legge davanti, il periodo viene solo dal moltiplicatore della x. Gli altri due numeri spostano l'onda senza cambiarne la forma.</>)}</>}
+        hint={tr("Amplitude and period live in two different slots of that expression, and neither of the remaining numbers touches either of them. Find the slot for each, then ask what a multiplier pressed against the x does to how often the wave repeats.", "Ampiezza e periodo vivono in due posti diversi di quell'espressione, e nessuno dei numeri rimanenti tocca né l'uno né l'altro. Trova il posto di ciascuno, poi chiediti che cosa fa un moltiplicatore attaccato alla x a quanto spesso si ripete l'onda.")}
+        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("The 2π answer reads the bracket as though it said x, with the 2 doing nothing at all. Put x = π into 2x and see how far round the sine has already travelled.", "La risposta 2π legge la parentesi come se dicesse x, con il 2 che non fa niente. Metti x = π in 2x e guarda quanto ha già girato il seno."))}}}
       />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-          border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Sound, light, the current in the wall. Every one of them is these four numbers.
-        </div>
+        </>, <>Il suono, la luce, la corrente nel muro. Ognuno di loro è questi quattro numeri.</>)}</div>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="amplitude = |A| · period = 2π ÷ the x-multiplier · shift = −C ÷ the x-multiplier"/>
-        <Next dark={dark} onClick={next} label="Why one answer is never one answer →"/>
+        <LevelBadge dark={dark} label={tr("amplitude = |A| · period = 2π ÷ the x-multiplier · shift = −C ÷ the x-multiplier", "ampiezza = |A| · periodo = 2π ÷ il moltiplicatore di x · spostamento = −C ÷ il moltiplicatore di x")}/>
+        <Next dark={dark} onClick={next} label={tr("Why one answer is never one answer →", "Perché una risposta non è mai una risposta sola →")}/>
       </motion.div>}
   </>
 }
@@ -3795,41 +3845,41 @@ function Trig_S5({next,dark}){
     // cannot hand the crossing back as something already known or the
     // triangle as something already built. It names the ratio the triangle
     // gives and does the work here.
-    {title:"Draw the line y = 1/2 across the circle",col:pal.warm,
+    {title:tr("Draw the line y = 1/2 across the circle", "Traccia la retta y = 1/2 attraverso la circonferenza"),col:pal.warm,
      body:<>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
          sin(x) is the y-coordinate on the unit circle. So sin(x)=1/2 is really asking:{" "}
-         <strong style={{color:pal.warmT}}>where does the circle cross the horizontal line y=1/2?</strong>
+         <strong style={{color:pal.warmT}}>where does the circle cross the horizontal line y=1/2?</strong></>, <>sin(x) è la coordinata y sulla circonferenza goniometrica. Quindi sin(x)=1/2 in realtà chiede: <strong style={{color:pal.warmT}}>dove la circonferenza attraversa la retta orizzontale y=1/2?</strong></>)}
        </div>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
          One crossing comes straight out of the 30-60-90 triangle behind the special angles: the leg
          opposite the 30° corner is half the hypotenuse, so sin(30°)=1/2.
          That makes x = π/6 one solution. <strong style={{color:pal.warmT}}>No new formula, just that triangle read on the circle</strong>.
-       </div>
+       </>, <>Un'intersezione viene dritta dal triangolo 30-60-90 dietro gli angoli notevoli: il cateto opposto all'angolo di 30° è metà dell'ipotenusa, quindi sin(30°)=1/2. Questo rende x = π/6 una soluzione. <strong style={{color:pal.warmT}}>Nessuna formula nuova, solo quel triangolo letto sulla circonferenza</strong>.</>)}</div>
      </>},
-    {title:"The line crosses the circle twice",col:pal.sage,
+    {title:tr("The line crosses the circle twice", "La retta attraversa la circonferenza due volte"),col:pal.sage,
      body:<>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
          A horizontal line through a circle almost always hits it at <strong style={{color:pal.sageT}}>two</strong> points,
          mirrored left-right across the vertical axis. Both points sit at the same height, so same sine.
-       </div>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+       </>, <>Una retta orizzontale che passa per una circonferenza la incontra quasi sempre in <strong style={{color:pal.sageT}}>due</strong> punti, speculari a destra e a sinistra rispetto all'asse verticale. Entrambi i punti stanno alla stessa altezza, quindi stesso seno.</>)}</div>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
          The mirror point is the same distance from 180° as the first point is from 0°:
          x = π − π/6 = 5π/6. That’s the identity sin(π−θ)=sin(θ), not a rule to memorise,
          just “the circle is symmetric left to right.”
-       </div>
+       </>, <>Il punto speculare dista da 180° quanto il primo punto dista da 0°: x = π − π/6 = 5π/6. È l'identità sin(π−θ)=sin(θ), non una regola da memorizzare, solo “la circonferenza è simmetrica da sinistra a destra.”</>)}</div>
      </>},
-    {title:"The circle keeps spinning, so do the solutions",col:pal.sand,
+    {title:tr("The circle keeps spinning, so do the solutions", "La circonferenza continua a girare, e così le soluzioni"),col:pal.sand,
      body:<>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
          Nothing stops the point from going around again. After a full turn (2π) it’s back at the same spot,
          crossing y=1/2 at the exact same two places, forever.
-       </div>
-       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+       </>, <>Niente impedisce al punto di fare un altro giro. Dopo un giro intero (2π) è di nuovo nello stesso posto, e attraversa y=1/2 esattamente negli stessi due punti, per sempre.</>)}</div>
+       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
          So the two solutions you found aren’t the only ones: they’re just the first lap.
          Every solution is <strong style={{color:pal.sandT}}>x = π/6 + 2πk</strong> or{" "}
          <strong style={{color:pal.sandT}}>x = 5π/6 + 2πk</strong>, for any whole number k, positive or negative.
-       </div>
+       </>, <>Quindi le due soluzioni che hai trovato non sono le uniche: sono solo il primo giro. Ogni soluzione è <strong style={{color:pal.sandT}}>x = π/6 + 2πk</strong> oppure <strong style={{color:pal.sandT}}>x = 5π/6 + 2πk</strong>, per qualunque numero intero k, positivo o negativo.</>)}</div>
      </>},
   ]
 
@@ -3850,15 +3900,15 @@ function Trig_S5({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"A trig equation asks where a line crosses a circle that never stops turning." },
+        text:tr("A trig equation asks where a line crosses a circle that never stops turning.", "Un'equazione goniometrica chiede dove una retta attraversa una circonferenza che non smette mai di girare.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#c03050"}>Trig Equations</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c03050"}>{tr(<>Trig Equations</>, <>Equazioni goniometriche</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c03050",paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           A trig equation with any solution at all has infinitely many. The circle is why.
-        </div>
+        </>, <>Un'equazione goniometrica che ha almeno una soluzione ne ha infinite. Il motivo è la circonferenza.</>)}</div>
         {/* THE THREAD: the slide opens from what the last one left in the
             reader's hands, so the chapter reads as one lesson. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -3866,16 +3916,16 @@ function Trig_S5({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           That wave repeats for ever, in both directions. So a horizontal line drawn through it
           does not cross once. It crosses for ever, and that is not a complication anybody
           invented. It is the circle, coming back round.
-        </div>
+        </>, <>Quell'onda si ripete per sempre, in entrambe le direzioni. Quindi una retta orizzontale tracciata attraverso non la attraversa una volta. La attraversa per sempre, e non è una complicazione inventata da qualcuno. È la circonferenza, che ritorna.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           Which is why the method is not a trick to memorise. It is reading the circle
           carefully.
-        </div>
+        </>, <>Ed è per questo che il metodo non è un trucco da memorizzare. È leggere con attenzione la circonferenza.</>)}</div>
       </div>
     </motion.div>
 
@@ -3892,17 +3942,17 @@ function Trig_S5({next,dark}){
         border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sandT, dark),
-        marginBottom:"0.45rem"}}>every answer below is in that unit</div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        marginBottom:"0.45rem"}}>{tr(<>every answer below is in that unit</>, <>ogni risposta qui sotto è in questa unità</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         The walk round the circle, from the wave slide: one whole turn is{" "}
         <b style={{color:TXT(pal.sandT, dark)}}>2π</b> of it, so π/6 and 30° are the same
         angle written two ways, and every answer on this slide is written the first way.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.55rem"}}>
+      </>, <>La camminata lungo la circonferenza, dalla slide sulle onde: un giro intero ne fa <b style={{color:TXT(pal.sandT, dark)}}>2π</b>, quindi π/6 e 30° sono lo stesso angolo scritto in due modi, e ogni risposta di questa slide è scritta nel primo modo.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.55rem"}}>{tr(<>
         It is also why every formula about waves and about the slope of a sine is clean in
         radians and carries a stray π/180 in degrees, and why a calculator left in the wrong
         mode gives you an answer that is not slightly wrong but completely wrong.
-      </div>
+      </>, <>È anche il motivo per cui ogni formula sulle onde e sulla pendenza di un seno è pulita in radianti e si porta dietro un π/180 vagante in gradi, e perché una calcolatrice lasciata nella modalità sbagliata ti dà una risposta che non è un po' sbagliata ma completamente sbagliata.</>)}</div>
       <div style={{display:"grid",gap:"0.4rem",marginTop:"0.6rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(104px, 100%), 1fr))"}}>
         {[["30°","π/6"],["90°","π/2"],["180°","π"],["360°","2π"]].map(([d,r])=>(
@@ -3916,9 +3966,9 @@ function Trig_S5({next,dark}){
           </div>
         ))}
       </div>
-      <div style={{marginTop:"0.55rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
+      <div style={{marginTop:"0.55rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>{tr(<>
         To go from degrees to radians, multiply by π/180. The other way, multiply by 180/π.
-      </div>
+      </>, <>Per passare da gradi a radianti, moltiplica per π/180. Al contrario, moltiplica per 180/π.</>)}</div>
     </motion.div>
 
     {/* The equation the whole slide reasons about is the hero here, not a
@@ -3926,13 +3976,13 @@ function Trig_S5({next,dark}){
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{delay:0.1}}
       style={{textAlign:"center",marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.82rem,7.6vw,2.45rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.15,letterSpacing:"-0.02em"}}>
-        sin(x) = <span style={{color:TXT("#c03050", dark)}}>1/2</span>
+        color:pal.ink,lineHeight:1.15,letterSpacing:"-0.02em"}}>{tr(<>
+        sin(x) = <span style={{color:TXT("#c03050", dark)}}>1/2</span></>, <>sin(x) = <span style={{color:TXT("#c03050", dark)}}>1/2</span></>)}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-        color:pal.ink,marginTop:"0.4rem"}}>
+        color:pal.ink,marginTop:"0.4rem"}}>{tr(<>
         So how many x are there?
-      </div>
+      </>, <>Allora quante x ci sono?</>)}</div>
     </motion.div>
 
     {/* Live unit-circle diagram: reveals as steps are unlocked */}
@@ -3941,9 +3991,9 @@ function Trig_S5({next,dark}){
         boxShadow:dark?"0 6px 32px rgba(0,0,0,0.5)":"0 6px 28px rgba(0,0,0,0.12)"}}>
       <div style={{background:dark?"linear-gradient(135deg,#2a0e18,#4a1828)":"linear-gradient(135deg,#7a1830,#c03050)",
         padding:"0.75rem 1.3rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>{tr(<>
           Where the circle meets y = 1/2
-        </div>
+        </>, <>Dove la circonferenza incontra y = 1/2</>)}</div>
       </div>
       <div style={{background:dark?"#150a0d":"#fdf3f5",display:"flex",justifyContent:"center"}}>
         {/* This picture fills in a step at a time, and the filling in IS the
@@ -3952,11 +4002,14 @@ function Trig_S5({next,dark}){
             and keeps landing on the same two. So the label reports how far
             the reveal has got, and it never names a crossing before the
             step that earns it. */}
-        <svg role="img" aria-label={`A circle of radius 1 on a numbered frame, with a dashed red horizontal line drawn across it at the height y = 1/2, cutting the circle in two places. ${
+        <svg role="img" aria-label={tr(`A circle of radius 1 on a numbered frame, with a dashed red horizontal line drawn across it at the height y = 1/2, cutting the circle in two places. ${
             unlocked<1?"Neither crossing is marked yet."
             :unlocked<2?"The first crossing is marked, up and to the right, with a radius drawn out to it and labelled pi over 6."
             :unlocked<3?"Both crossings are marked: one up and to the right at pi over 6, one up and to the left at 5 pi over 6, each with its own radius drawn out to it. They sit at the same height, which is why one line cuts both."
-            :"Both crossings are marked, pi over 6 to the right and 5 pi over 6 to the left, and a third radius now sweeps round the circle without stopping, flashing each crossing in turn every time it passes: the same two places, lap after lap."}`}
+            :"Both crossings are marked, pi over 6 to the right and 5 pi over 6 to the left, and a third radius now sweeps round the circle without stopping, flashing each crossing in turn every time it passes: the same two places, lap after lap."}`, `Una circonferenza di raggio 1 su una griglia numerata, con una retta orizzontale rossa tratteggiata tracciata all'altezza y = 1/2, che taglia la circonferenza in due punti. ${unlocked<1?"Nessuna delle due intersezioni è ancora segnata."
+            :unlocked<2?"La prima intersezione è segnata, in alto a destra, con un raggio tracciato fino a lei ed etichettato pi greco su 6."
+            :unlocked<3?"Entrambe le intersezioni sono segnate: una in alto a destra a pi greco su 6, una in alto a sinistra a 5 pi greco su 6, ciascuna con il proprio raggio. Stanno alla stessa altezza, ed è per questo che una retta le taglia entrambe."
+            :"Entrambe le intersezioni sono segnate, pi greco su 6 a destra e 5 pi greco su 6 a sinistra, e ora un terzo raggio gira attorno alla circonferenza senza fermarsi, facendo lampeggiare ogni intersezione a ogni passaggio: gli stessi due posti, giro dopo giro."}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",maxWidth:320}}>
           {/* The second unit circle that earns a frame, for the most literal
               reason in the module: the slide asks where the circle crosses
@@ -4032,7 +4085,7 @@ function Trig_S5({next,dark}){
                   delay:k===0?5*(30/360):5*(150/360)}}/>
             ))}
             <text x={cx} y={H-4} fontSize={15} fontFamily="DM Mono" textAnchor="middle"
-              fill={TXT(pal.sand, dark)} fontWeight="bold">every lap: + 2πk</text>
+              fill={TXT(pal.sand, dark)} fontWeight="bold">{tr(<>every lap: + 2πk</>, <>ogni giro: + 2πk</>)}</text>
           </g>}
           {/* The numbers go on last: an SVG has no z-index, so drawn
               where the axes are they end up under the curve. */}
@@ -4045,10 +4098,10 @@ function Trig_S5({next,dark}){
             do, so asking for it to be worked through pointed at a step that
             is already finished. The control that lands the first crossing is
             the button at the end of it, so the caption names that button. */}
-        {unlocked===0&&"Two crossings on the first lap alone. Step 1 has the first of them."}
-        {unlocked===1&&"One crossing down. Step 2 has the other one."}
-        {unlocked===2&&"Both crossings for this lap. Open step 3: the circle doesn’t stop turning."}
-        {understood&&<span style={{color:pal.sandT,fontWeight:700}}>Both points, every lap: +2πk forever.</span>}
+        {unlocked===0&&tr("Two crossings on the first lap alone. Step 1 has the first of them.", "Due intersezioni solo nel primo giro. Il passo 1 ha la prima.")}
+        {unlocked===1&&tr("One crossing down. Step 2 has the other one.", "Un'intersezione fatta. Il passo 2 ha l'altra.")}
+        {unlocked===2&&tr("Both crossings for this lap. Open step 3: the circle doesn’t stop turning.", "Entrambe le intersezioni di questo giro. Apri il passo 3: la circonferenza non smette di girare.")}
+        {understood&&<span style={{color:pal.sandT,fontWeight:700}}>{tr(<>Both points, every lap: +2πk forever.</>, <>Entrambi i punti, ogni giro: +2πk per sempre.</>)}</span>}
       </div>
     </motion.div>
 
@@ -4099,7 +4152,7 @@ function Trig_S5({next,dark}){
                     {/* "Got it" is what the coach bar's dismiss says, so the
                         last step of this stack said the same two words as a
                         control that does something else entirely. */}
-                    {i<steps.length-1?"Next insight →":"That is the last one →"}
+                    {i<steps.length-1?tr("Next insight →", "Prossima intuizione →"):tr("That is the last one →", "È l'ultima →")}
                   </motion.button>
                 </div>
               </motion.div>
@@ -4119,9 +4172,9 @@ function Trig_S5({next,dark}){
         <div style={{background:pal.sageF,padding:"0.8rem 1.1rem",
           display:"flex",alignItems:"center",gap:"0.8rem"}}>
           <span style={{fontSize:"1.4rem"}}>✓</span>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:"#fff",fontWeight:800}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:"#fff",fontWeight:800}}>{tr(<>
             sin(x) = 1/2 → x = π/6 + 2πk  or  x = 5π/6 + 2πk
-          </div>
+          </>, <>sin(x) = 1/2 → x = π/6 + 2πk oppure x = 5π/6 + 2πk</>)}</div>
         </div>
         {/* The closing method gives each of its three parts its own row and
             its own reason, so it reads as consequences of the picture above
@@ -4129,17 +4182,17 @@ function Trig_S5({next,dark}){
             and a parenthetical is the shape of a recipe, not of an idea. */}
         <div className="kaus-cardx" style={{padding:"0.95rem 1.1rem",background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
             Three questions, and they never change.
-          </div>
+          </>, <>Tre domande, e non cambiano mai.</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
-              {col:pal.warm,q:"How big is the angle?",
-               a:<>The reference angle, from the triangle you already know. It fixes the <b style={{color:pal.warmT,fontWeight:800}}>size</b>.</>},
-              {col:pal.sage,q:"Which quadrants have the right sign?",
-               a:<>Usually <b style={{color:pal.sageT,fontWeight:800}}>two</b> of them, because a horizontal or vertical line cuts a circle twice.</>},
-              {col:pal.sand,q:"How many laps?",
-               a:<>All of them, so every answer carries <b style={{color:pal.sandT,fontWeight:800}}>+2πk</b>. Tangent carries +πk instead, and not as an exception to remember: tan θ = y/x, and half a turn flips the sign of both y and x, so the ratio is unchanged.</>},
+              {col:pal.warm,q:tr("How big is the angle?", "Quanto è grande l'angolo?"),
+               a:<>{tr(<>The reference angle, from the triangle you already know. It fixes the <b style={{color:pal.warmT,fontWeight:800}}>size</b>.</>, <>L'angolo di riferimento, dal triangolo che conosci già. Fissa la <b style={{color:pal.warmT,fontWeight:800}}>grandezza</b>.</>)}</>},
+              {col:pal.sage,q:tr("Which quadrants have the right sign?", "Quali quadranti hanno il segno giusto?"),
+               a:<>{tr(<>Usually <b style={{color:pal.sageT,fontWeight:800}}>two</b> of them, because a horizontal or vertical line cuts a circle twice.</>, <>Di solito <b style={{color:pal.sageT,fontWeight:800}}>due</b>, perché una retta orizzontale o verticale taglia una circonferenza due volte.</>)}</>},
+              {col:pal.sand,q:tr("How many laps?", "Quanti giri?"),
+               a:<>{tr(<>All of them, so every answer carries <b style={{color:pal.sandT,fontWeight:800}}>+2πk</b>. Tangent carries +πk instead, and not as an exception to remember: tan θ = y/x, and half a turn flips the sign of both y and x, so the ratio is unchanged.</>, <>Tutti, quindi ogni risposta si porta dietro <b style={{color:pal.sandT,fontWeight:800}}>+2πk</b>. La tangente si porta dietro invece +πk, e non come un'eccezione da ricordare: tan θ = y/x, e mezzo giro cambia il segno sia di y sia di x, quindi il rapporto resta uguale.</>)}</>},
             ].map(({col,q,a},i)=>(
               <div key={i} style={{borderRadius:12,padding:"0.7rem 0.9rem",
                 borderLeft:`5px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
@@ -4167,23 +4220,23 @@ function Trig_S5({next,dark}){
           boxShadow:dark?`0 5px 24px ${pal.warm}2e`:`0 5px 18px ${pal.warm}20`}}>
         <div style={{background:`linear-gradient(120deg, ${pal.warmF}, ${pal.warmF}bb)`,
           padding:"0.6rem 1.2rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-          fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>
+          fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
           And if it says cos instead of sin
-        </div>
+        </>, <>E se dice cos invece di sin</>)}</div>
         <div className="kaus-cardx" style={{padding:"1rem 1.2rem",background:dark?`${pal.warm}10`:`${pal.warm}07`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.75rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.75rem"}}>{tr(<>
             Turn the line <b style={{color:pal.warmT,fontWeight:800}}>sideways</b>. Nothing else changes.
-          </div>
+          </>, <>Gira la retta <b style={{color:pal.warmT,fontWeight:800}}>di lato</b>. Nient'altro cambia.</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem",
             marginBottom:"0.8rem"}}>
             {[
-              {col:pal.sage,lab:"sin x = k",line:"a horizontal line",
-               cut:"cuts the circle at two points at the same height",
-               where:<>both on the <b style={{color:pal.sageT,fontWeight:800}}>top</b> half when k is positive, both on the bottom when k is negative</>},
-              {col:pal.warm,lab:"cos x = k",line:"a vertical line",
-               cut:"cuts the circle at two points the same distance across",
-               where:<>both on the <b style={{color:pal.warmT,fontWeight:800}}>right</b> half when k is positive, both on the left when k is negative</>},
+              {col:pal.sage,lab:"sin x = k",line:tr("a horizontal line", "una retta orizzontale"),
+               cut:tr("cuts the circle at two points at the same height", "taglia la circonferenza in due punti alla stessa altezza"),
+               where:<>{tr(<>both on the <b style={{color:pal.sageT,fontWeight:800}}>top</b> half when k is positive, both on the bottom when k is negative</>, <>entrambi nella metà <b style={{color:pal.sageT,fontWeight:800}}>alta</b> quando k è positivo, entrambi in basso quando k è negativo</>)}</>},
+              {col:pal.warm,lab:"cos x = k",line:tr("a vertical line", "una retta verticale"),
+               cut:tr("cuts the circle at two points the same distance across", "taglia la circonferenza in due punti alla stessa distanza di lato"),
+               where:<>{tr(<>both on the <b style={{color:pal.warmT,fontWeight:800}}>right</b> half when k is positive, both on the left when k is negative</>, <>entrambi nella metà <b style={{color:pal.warmT,fontWeight:800}}>destra</b> quando k è positivo, entrambi a sinistra quando k è negativo</>)}</>},
             ].map(({col,lab,line,cut,where})=>(
               <div key={lab} style={{borderRadius:12,padding:"0.85rem 1rem",
                 border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -4198,12 +4251,12 @@ function Trig_S5({next,dark}){
           </div>
           <div style={{borderRadius:12,padding:"0.75rem 0.95rem",
             borderLeft:`5px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
-            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+            <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
               A negative cosine puts both answers on the <b style={{color:pal.sandT,fontWeight:800}}>left</b> half,
               which is quadrants two and three. The two points there sit the reference angle away from the
               horizontal axis on either side of it, so they are <b style={{color:pal.sandT,fontWeight:800}}>π − ref</b> and{" "}
               <b style={{color:pal.sandT,fontWeight:800}}>π + ref</b>.
-            </div>
+            </>, <>Un coseno negativo mette entrambe le risposte nella metà <b style={{color:pal.sandT,fontWeight:800}}>sinistra</b>, cioè nel secondo e nel terzo quadrante. I due punti lì stanno a un angolo di riferimento dall'asse orizzontale, uno per parte, quindi sono <b style={{color:pal.sandT,fontWeight:800}}>π − rif</b> e <b style={{color:pal.sandT,fontWeight:800}}>π + rif</b>.</>)}</div>
           </div>
         </div>
       </motion.div>
@@ -4213,40 +4266,40 @@ function Trig_S5({next,dark}){
       {/* Flavour "listen": nothing here is new. It checks two things stated
           earlier, the reference angle from the special-angles slide and the
           sideways-line card directly above. */}
-      <MCQ dark={dark} topic="Both solutions, one lap" accent={"#c03050"} flavour="listen"
-        coachTip="Find the size first, worry about where it sits after. A minus moves answers round, it never removes one."
-        q={<>Solve <b style={{color:TXT("#c03050", dark),fontWeight:800}}>cos x = −√2/2</b> on{" "}
-          <b style={{color:pal.ink,fontWeight:800}}>[0, 2π)</b>. How many solutions, and where?</>}
+      <MCQ dark={dark} topic={tr("Both solutions, one lap", "Entrambe le soluzioni, un giro")} accent={"#c03050"} flavour="listen"
+        coachTip={tr("Find the size first, worry about where it sits after. A minus moves answers round, it never removes one.", "Trova prima la grandezza, preoccupati dopo di dove sta. Un meno sposta le risposte lungo la circonferenza, non ne toglie mai una.")}
+        q={<>{tr(<>Solve <b style={{color:TXT("#c03050", dark),fontWeight:800}}>cos x = −√2/2</b> on{" "}
+          <b style={{color:pal.ink,fontWeight:800}}>[0, 2π)</b>. How many solutions, and where?</>, <>Risolvi <b style={{color:TXT("#c03050", dark),fontWeight:800}}>cos x = −√2/2</b> in <b style={{color:pal.ink,fontWeight:800}}>[0, 2π)</b>. Quante soluzioni, e dove?</>)}</>}
         options={[
-          "Two solutions: x = 3π/4 and x = 5π/4",
-          "One solution: x = 3π/4",
-          "Two solutions: x = π/4 and x = 7π/4",
-          "Four solutions in [0, 2π)",
+          tr("Two solutions: x = 3π/4 and x = 5π/4", "Due soluzioni: x = 3π/4 e x = 5π/4"),
+          tr("One solution: x = 3π/4", "Una soluzione: x = 3π/4"),
+          tr("Two solutions: x = π/4 and x = 7π/4", "Due soluzioni: x = π/4 e x = 7π/4"),
+          tr("Four solutions in [0, 2π)", "Quattro soluzioni in [0, 2π)"),
         ]}
       wrongNotes={[
         null,
-        "A horizontal line cuts a circle twice, not once. 5π/4 is the mirror of 3π/4 below the axis, and it has the same cosine.",
-        "Those two are where cos is POSITIVE √2/2, on the right half of the circle. A negative cosine puts the point on the left half.",
-        "One lap crosses a given height at most twice. Four would take two laps, and the interval given is a single one.",
+        tr("A horizontal line cuts a circle twice, not once. 5π/4 is the mirror of 3π/4 below the axis, and it has the same cosine.", "Una retta taglia una circonferenza due volte, non una. 5π/4 è lo specchio di 3π/4 sotto l'asse, e ha lo stesso coseno."),
+        tr("Those two are where cos is POSITIVE √2/2, on the right half of the circle. A negative cosine puts the point on the left half.", "Quelle due sono dove cos vale √2/2 POSITIVO, nella metà destra della circonferenza. Un coseno negativo mette il punto nella metà sinistra."),
+        tr("One lap crosses a given height at most twice. Four would take two laps, and the interval given is a single one.", "Un giro attraversa una data altezza al più due volte. Quattro richiederebbero due giri, e l'intervallo dato è uno solo."),
       ]}
         correct={0}
         explanation={<>
           <ExSteps dark={dark} accent={"#c03050"} steps={[
-            <>Size first, sign later: <strong>√2/2</strong> is the 45-45-90 value, so the reference angle is <strong>π/4</strong>.</>,
-            <>Feed that single number into the two slots: π − π/4 = <strong>3π/4</strong> and π + π/4 = <strong>5π/4</strong>.</>,
+            <>{tr(<>Size first, sign later: <strong>√2/2</strong> is the 45-45-90 value, so the reference angle is <strong>π/4</strong>.</>, <>Prima la grandezza, poi il segno: <strong>√2/2</strong> è il valore del 45-45-90, quindi l'angolo di riferimento è <strong>π/4</strong>.</>)}</>,
+            <>{tr(<>Feed that single number into the two slots: π − π/4 = <strong>3π/4</strong> and π + π/4 = <strong>5π/4</strong>.</>, <>Metti quel solo numero nei due posti: π − π/4 = <strong>3π/4</strong> e π + π/4 = <strong>5π/4</strong>.</>)}</>,
           ]}/>
           {/* A COSINE equation is a vertical cut, as the card immediately
               above has just finished explaining. Calling it a horizontal cut
               here would contradict the slide's own teaching two paragraphs
               later. The count of two is unaffected. */}
-          <ExNote dark={dark} accent={"#c03050"} label="Why the count was two before you started">
+          <ExNote dark={dark} accent={"#c03050"} label={tr("Why the count was two before you started", "Perché il conto era due prima di cominciare")}>{tr(<>
             A vertical cut across the circle meets it in <strong>two</strong> places for any value strictly
             between −1 and 1. The number of answers was settled by the picture, not by the arithmetic.
-          </ExNote>
+          </>, <>Un taglio verticale attraverso la circonferenza la incontra in <strong>due</strong> punti per qualunque valore strettamente tra −1 e 1. Il numero di risposte l'ha deciso il disegno, non l'aritmetica.</>)}</ExNote>
         </>}
-        takeaway={<>Size and sign are decided separately: the reference angle fixes how far from the horizontal axis, the sign of the value fixes which half of the circle.</>}
-        hint="The size √2/2 belongs to a triangle you already know, so get the reference angle out of it first. Then ask the circle where a negative cosine is even allowed to live, and how many spots that leaves you."
-        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("π/4 and 7π/4 are the right size on the wrong side of the circle, both with cosine positive. Work out cos π/4 and compare the sign with the one you were given.")}}}
+        takeaway={<>{tr(<>Size and sign are decided separately: the reference angle fixes how far from the horizontal axis, the sign of the value fixes which half of the circle.</>, <>Grandezza e segno si decidono separatamente: l'angolo di riferimento fissa quanto si è lontani dall'asse orizzontale, il segno del valore fissa quale metà della circonferenza.</>)}</>}
+        hint={tr("The size √2/2 belongs to a triangle you already know, so get the reference angle out of it first. Then ask the circle where a negative cosine is even allowed to live, and how many spots that leaves you.", "La grandezza √2/2 appartiene a un triangolo che conosci già, quindi ricava prima l'angolo di riferimento. Poi chiedi alla circonferenza dove può vivere un coseno negativo, e quanti posti ti restano.")}
+        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("π/4 and 7π/4 are the right size on the wrong side of the circle, both with cosine positive. Work out cos π/4 and compare the sign with the one you were given.", "π/4 e 7π/4 hanno la grandezza giusta dalla parte sbagliata della circonferenza, entrambi con coseno positivo. Calcola cos π/4 e confronta il segno con quello che ti è stato dato."))}}}
       />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
@@ -4259,13 +4312,13 @@ function Trig_S5({next,dark}){
               it. Stating it costs three words. The badge also keeps k for the
               given value alone: using k for the lap counter in the same line
               makes x=arcsin(k)+2πk read as though the two were one
-              number. */}
+              number. */}{tr(<>
           Two solutions in [0,2π) for any sin or cos value strictly between −1 and 1, one when it is
           exactly ±1, none beyond. The picture settles the count before any arithmetic does.
-        </div>
+        </>, <>Due soluzioni in [0,2π) per ogni valore di sin o cos strettamente tra −1 e 1, una quando è esattamente ±1, nessuna oltre. Il disegno decide il conto prima di qualunque aritmetica.</>)}</div>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="sin(x)=k → x=arcsin(k)+2πn and x=π−arcsin(k)+2πn"/>
-        <Next dark={dark} onClick={next} label="Triangles with no right angle →"/>
+        <LevelBadge dark={dark} label={tr("sin(x)=k → x=arcsin(k)+2πn and x=π−arcsin(k)+2πn", "sin(x)=k → x=arcsin(k)+2πn e x=π−arcsin(k)+2πn")}/>
+        <Next dark={dark} onClick={next} label={tr("Triangles with no right angle →", "Triangoli senza angolo retto →")}/>
       </motion.div>}
     </>}
   </>
@@ -4355,13 +4408,13 @@ function Trig_S6({next,dark}){
   const laws=[
     {
       key:"sines",col:pal.warm,
-      label:"Law of Sines",
+      label:tr("Law of Sines", "Teorema dei seni"),
       formula:"a/sin A = b/sin B = c/sin C",
       content:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>{tr(<>
           Divide any side by the sine of the angle opposite it and you get the same number every time.
           That shared number is the <strong style={{color:pal.warmT}}>diameter of the circumscribed circle</strong>, the circle through all three vertices, which I did not believe until I checked it.
-        </div>
+        </>, <>Dividi un lato qualsiasi per il seno dell'angolo opposto e ottieni sempre lo stesso numero. Quel numero comune è il <strong style={{color:pal.warmT}}>diametro della circonferenza circoscritta</strong>, la circonferenza che passa per tutti e tre i vertici, cosa a cui non ho creduto finché non l'ho controllata.</>)}</div>
 
         {/* Where a theorem is stated and then illustrated, the illustration
             is made the REASON it is true. The law asserted and then applied,
@@ -4375,14 +4428,14 @@ function Trig_S6({next,dark}){
           border:`2px solid ${pal.warm}`}}>
           <div style={{background:`linear-gradient(120deg, ${pal.warmF}, ${pal.warmF}bb)`,
             padding:"0.55rem 1.05rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase",color:"#fff"}}>
+            fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
             Why it has to be true
-          </div>
+          </>, <>Perché deve essere vero</>)}</div>
           <div style={{padding:"0.9rem 1.05rem",background:dark?`${pal.warm}10`:`${pal.warm}07`}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+              color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
               Measure <b style={{color:pal.warmT,fontWeight:800}}>one height</b> two different ways.
-            </div>
+            </>, <>Misura <b style={{color:pal.warmT,fontWeight:800}}>un'altezza</b> in due modi diversi.</>)}</div>
 
             {/* The two cards under this frame read the same height off two
                 different corners, and the equality of those two readings is
@@ -4390,7 +4443,7 @@ function Trig_S6({next,dark}){
                 readings of ONE segment: the dashed altitude is drawn once
                 and both cards point at it, which is what the caption inside
                 the frame says and what the label has to carry too. */}
-            <svg role="img" aria-label="A triangle with corners A at the bottom left, B at the bottom right and C at the top. Its two upper sides are marked b on the left and a on the right. A single dashed line drops from C straight down to the base, meeting it at a right angle marked by a small square, and is labelled h. The caption reads: the same dashed segment, twice."
+            <svg role="img" aria-label={tr("A triangle with corners A at the bottom left, B at the bottom right and C at the top. Its two upper sides are marked b on the left and a on the right. A single dashed line drops from C straight down to the base, meeting it at a right angle marked by a small square, and is labelled h. The caption reads: the same dashed segment, twice.", "Un triangolo con il vertice A in basso a sinistra, B in basso a destra e C in alto. I due lati superiori sono segnati b a sinistra e a a destra. Una sola linea tratteggiata scende da C dritta sulla base, incontrandola ad angolo retto segnato da un quadratino, ed è etichettata h. La didascalia dice: lo stesso segmento tratteggiato, due volte.")}
               viewBox="0 0 260 130" width="100%" style={{display:"block",maxWidth:300,margin:"0 auto 0.7rem"}}>
               <polygon points="30,110 230,110 150,24" fill={dark?`${pal.warm}18`:`${pal.warm}0c`}
                 stroke={pal.warm} strokeWidth={2}/>
@@ -4410,13 +4463,13 @@ function Trig_S6({next,dark}){
               <text x={198} y={58} fontSize={14} fontFamily="DM Mono" fill={pal.ink2} fontWeight="bold"
                 stroke={dark?"#1a1714":"#fff"} strokeWidth={3} paintOrder="stroke">a</text>
               <text x={130} y={126} fontSize={12} fontFamily="Fraunces,serif" fill={dark?"#8a7a58":"#76694e"}
-                textAnchor="middle">the same dashed segment, twice</text>
+                textAnchor="middle">{tr(<>the same dashed segment, twice</>, <>lo stesso segmento tratteggiato, due volte</>)}</text>
             </svg>
 
             <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem",marginBottom:"0.7rem"}}>
               {[
-                {from:"From A’s corner",eq:"h = b · sin A"},
-                {from:"From B’s corner",eq:"h = a · sin B"},
+                {from:tr("From A’s corner", "Dal vertice A"),eq:"h = b · sin A"},
+                {from:tr("From B’s corner", "Dal vertice B"),eq:"h = a · sin B"},
               ].map(({from,eq})=>(
                 <div key={from} style={{borderRadius:12,padding:"0.6rem 0.75rem",textAlign:"center",
                   border:`1.5px solid ${pal.warm}66`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.7)"}}>
@@ -4430,34 +4483,34 @@ function Trig_S6({next,dark}){
             {/* The proof is two lines and the obtuse case is a third thing
                 entirely, which is why twenty-one lines of it read as one
                 claim with a worry attached. The worry gets a name. */}
-            <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+            <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
               One segment cannot have two lengths, so b·sin A = a·sin B, and dividing across gives{" "}
               <b style={{color:pal.warmT,fontWeight:800}}>a/sin A = b/sin B</b>. Drop the height
               from a different corner and the third ratio joins them.
-            </div>
+            </>, <>Un segmento non può avere due lunghezze, quindi b·sin A = a·sin B, e dividendo si ottiene <b style={{color:pal.warmT,fontWeight:800}}>a/sin A = b/sin B</b>. Abbassa l'altezza da un altro vertice e si aggiunge il terzo rapporto.</>)}</div>
             <div style={{marginTop:"0.65rem",paddingTop:"0.6rem",
               borderTop:`1px solid ${pal.warm}40`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
                 letterSpacing:"0.11em",textTransform:"uppercase",color:pal.warmT,
-                marginBottom:"0.3rem"}}>And if the triangle is obtuse</div>
-              <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+                marginBottom:"0.3rem"}}>{tr(<>And if the triangle is obtuse</>, <>E se il triangolo è ottusangolo</>)}</div>
+              <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
                 The foot of that perpendicular lands outside the triangle, so the height is read
                 off the extension of the base instead, and the angle you meet there is the
                 supplement. Since sin(180° − θ) = sin θ, the two readings come out the same and
                 nothing in the argument changes.
-              </div>
+              </>, <>Il piede di quella perpendicolare cade fuori dal triangolo, quindi l'altezza si legge sul prolungamento della base, e l'angolo che incontri lì è il supplementare. Siccome sin(180° − θ) = sin θ, le due letture vengono uguali e nel ragionamento non cambia niente.</>)}</div>
             </div>
           </div>
         </div>
 
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.warmT,
-          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
+          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>{tr(<>
           When to use
-        </div>
+        </>, <>Quando usarlo</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.85rem"}}>
           {[
-            {tag:"AAS / ASA",desc:"Two angles and any one side, then find the rest"},
-            {tag:"SSA",desc:"Two sides and an angle that is not between them, the one case that can hand you two different triangles"},
+            {tag:tr("AAS / ASA", "AAL / ALA"),desc:tr("Two angles and any one side, then find the rest", "Due angoli e un lato qualsiasi, poi trovi il resto")},
+            {tag:tr("SSA", "LLA"),desc:tr("Two sides and an angle that is not between them, the one case that can hand you two different triangles", "Due lati e un angolo che non sta tra loro, l'unico caso che può darti due triangoli diversi")},
           ].map(({tag,desc})=>(
             <div key={tag} style={{display:"grid",gridTemplateColumns:"90px 1fr",gap:"0.7rem",
               alignItems:"center",padding:"0.45rem 0.7rem",borderRadius:6,
@@ -4471,18 +4524,18 @@ function Trig_S6({next,dark}){
         </div>
 
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.warmT,
-          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
+          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>{tr(<>
           Worked example
-        </div>
+        </>, <>Esempio svolto</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
-          lineHeight:1.7,marginBottom:"0.6rem"}}>
+          lineHeight:1.7,marginBottom:"0.6rem"}}>{tr(<>
           Given: A = 30°, a = 5, B = 45°. Find side b.
-        </div>
+        </>, <>Dati: A = 30°, a = 5, B = 45°. Trova il lato b.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
           {[
-            "b/sin B = a/sin A",
-            "b/sin 45° = 5/sin 30°",
-            "b = 5 · sin(45°) / sin(30°)",
+            tr("b/sin B = a/sin A", "b/sin B = a/sin A"),
+            tr("b/sin 45° = 5/sin 30°", "b/sin 45° = 5/sin 30°"),
+            tr("b = 5 · sin(45°) / sin(30°)", "b = 5 · sin(45°) / sin(30°)"),
             "b = 5 · (√2/2) / (1/2)",
             "b = 5√2  ≈  7.07  ✓",
           ].map((s,i)=>(
@@ -4496,26 +4549,26 @@ function Trig_S6({next,dark}){
     },
     {
       key:"cosines",col:pal.sage,
-      label:"Law of Cosines",
+      label:tr("Law of Cosines", "Teorema del coseno"),
       // The operand is tied to its operator with a non-breaking space, so a
       // card too narrow for the whole law breaks it after the minus rather
       // than stranding the C on a line of its own.
       formula:"c² = a² + b² − 2ab·cos\u00a0C",
       content:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>{tr(<>
           Pythagoras with one correction term bolted on for the angle not being 90°.
           Put C at 90° and cos(90°) = 0 kills that term outright, leaving exactly <strong style={{color:pal.sageT}}>a² + b² = c²</strong>.
           Move C either way and the correction comes back to fix the answer.
-        </div>
+        </>, <>Pitagora con un termine di correzione attaccato perché l'angolo non è di 90°. Metti C a 90° e cos(90°) = 0 uccide subito quel termine, lasciando esattamente <strong style={{color:pal.sageT}}>a² + b² = c²</strong>. Sposta C da una parte o dall'altra e la correzione torna a sistemare la risposta.</>)}</div>
 
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,
-          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
+          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>{tr(<>
           When to use
-        </div>
+        </>, <>Quando usarlo</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",marginBottom:"0.85rem"}}>
           {[
-            {tag:"SAS",desc:"Two sides plus the included angle, then find the opposite side"},
-            {tag:"SSS",desc:"All three sides known, so find any angle via cos C = (a²+b²−c²)/2ab"},
+            {tag:tr("SAS", "LAL"),desc:tr("Two sides plus the included angle, then find the opposite side", "Due lati più l'angolo compreso, poi trovi il lato opposto")},
+            {tag:tr("SSS", "LLL"),desc:tr("All three sides known, so find any angle via cos C = (a²+b²−c²)/2ab", "Tutti e tre i lati noti, quindi trovi qualunque angolo con cos C = (a²+b²−c²)/2ab")},
           ].map(({tag,desc})=>(
             <div key={tag} style={{display:"grid",gridTemplateColumns:"90px 1fr",gap:"0.7rem",
               alignItems:"center",padding:"0.45rem 0.7rem",borderRadius:6,
@@ -4529,16 +4582,16 @@ function Trig_S6({next,dark}){
         </div>
 
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,
-          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>
+          fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>{tr(<>
           Worked example
-        </div>
+        </>, <>Esempio svolto</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
-          lineHeight:1.7,marginBottom:"0.6rem"}}>
+          lineHeight:1.7,marginBottom:"0.6rem"}}>{tr(<>
           Given: a = 5, b = 7, C = 60°. Find side c.
-        </div>
+        </>, <>Dati: a = 5, b = 7, C = 60°. Trova il lato c.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.3rem"}}>
           {[
-            "c² = a² + b² − 2ab·cos C",
+            tr("c² = a² + b² − 2ab·cos C", "c² = a² + b² − 2ab·cos C"),
             "c² = 25 + 49 − 2(5)(7)·cos 60°",
             "c² = 74 − 70 · (1/2)",
             "c² = 74 − 35 = 39",
@@ -4557,15 +4610,15 @@ function Trig_S6({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Turns out Pythagoras was just a special case this whole time." },
+        text:tr("Turns out Pythagoras was just a special case this whole time.", "Viene fuori che Pitagora era solo un caso particolare per tutto questo tempo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Non-Right Triangles</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Non-Right Triangles</>, <>Triangoli non rettangoli</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           Pythagoras only works for right triangles.<br/>
-          <span style={{color:TXT(pal.warm, dark)}}>These two laws work for any triangle.</span>
+          <span style={{color:TXT(pal.warm, dark)}}>These two laws work for any triangle.</span></>, <>Pitagora funziona solo per i triangoli rettangoli.<br/><span style={{color:TXT(pal.warm, dark)}}>Questi due teoremi funzionano per qualunque triangolo.</span></>)}
         </div>
         {/* THE THREAD: the slide opens from what the last one left in the
             reader's hands, so the chapter reads as one lesson. */}
@@ -4574,16 +4627,16 @@ function Trig_S6({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Every angle so far has lived on a circle of radius 1, which is a very tidy place.
           Real triangles (the ones on a survey, a roof, a coastline) almost never contain a
           right angle, and Pythagoras quietly refuses to talk about them.
-        </div>
+        </>, <>Ogni angolo finora ha vissuto su una circonferenza di raggio 1, che è un posto molto ordinato. I triangoli veri (quelli di un rilievo topografico, di un tetto, di una costa) quasi non contengono mai un angolo retto, e Pitagora si rifiuta in silenzio di parlarne.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.85}}>
+          color:pal.ink,lineHeight:1.85}}>{tr(<>
           Navigation, surveying, structural engineering: almost no real triangle is right-angled.
           Two laws cover all of them, and the only real work is picking <em>which one</em>.
-        </div>
+        </>, <>Navigazione, topografia, ingegneria strutturale: quasi nessun triangolo vero è rettangolo. Due teoremi li coprono tutti, e l'unico vero lavoro è scegliere <em>quale</em>.</>)}</div>
       </div>
     </motion.div>
 
@@ -4654,7 +4707,7 @@ function Trig_S6({next,dark}){
             // too: the three sides as the slide measures them, and the
             // angle at C, which is the quantity the law of cosines is
             // about and the only one that cannot be read off a ruler.
-            aria-label={`Vertex C of a triangle whose base A B is pinned horizontally at the bottom of the frame, ${say(sideC)} long. Moving C with the arrow keys, shift for a bigger step, drags both other sides with it: the one opposite A now measures ${say(sideA)} and the one opposite B ${say(sideB)}, and an arc at C reports the angle there, ${say(angC,0)} degrees.${isRight?" A small square has appeared in that corner, because the angle has reached a right angle and the correction term the law of cosines carries has gone to nothing.":""}`}/>
+            aria-label={tr(`Vertex C of a triangle whose base A B is pinned horizontally at the bottom of the frame, ${say(sideC)} long. Moving C with the arrow keys, shift for a bigger step, drags both other sides with it: the one opposite A now measures ${say(sideA)} and the one opposite B ${say(sideB)}, and an arc at C reports the angle there, ${say(angC,0)} degrees.${isRight?" A small square has appeared in that corner, because the angle has reached a right angle and the correction term the law of cosines carries has gone to nothing.":""}`, `Il vertice C di un triangolo la cui base A B è fissata orizzontale in fondo alla griglia, lunga ${say(sideC)}. Spostare C con i tasti freccia, shift per un passo più grande, si trascina dietro entrambi gli altri lati: quello opposto ad A ora misura ${say(sideA)} e quello opposto a B ${say(sideB)}, e un arco in C riporta l'angolo lì, ${say(angC,0)} gradi.${isRight?" In quell'angolo è comparso un quadratino, perché l'angolo è diventato retto e il termine di correzione che porta il teorema del coseno è sparito.":""}`)}/>
           <text x={C[0]} y={C[1]+5} fontSize={14} fontFamily="Fraunces,serif" textAnchor="middle"
             fill="#fff" fontWeight={700} style={{pointerEvents:"none"}}>C</text>
           {/* Side labels (a=BC, b=CA, c=AB) */}
@@ -4669,9 +4722,9 @@ function Trig_S6({next,dark}){
             stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">c≈{sideC.toFixed(1)}</text>
           {/* Convention note */}
           <text x={W/2} y={H-6} fontSize={figPx(12.2, figK, 12)} fontFamily="Fraunces,serif"
-            fill={dark?"#8a7a58":"#76694e"} textAnchor="middle">
+            fill={dark?"#8a7a58":"#76694e"} textAnchor="middle">{tr(<>
             Lowercase = side · Uppercase = opposite angle
-          </text>
+          </>, <>Minuscola = lato · Maiuscola = angolo opposto</>)}</text>
         </svg>
       </div>
 
@@ -4699,8 +4752,8 @@ function Trig_S6({next,dark}){
         <div style={{textAlign:"center",marginTop:"0.35rem",fontFamily:"'Fraunces',serif",
           fontSize:"1.2rem",fontWeight:700,color:TXT(isRight?pal.sageT:pal.ink2, dark)}}>
           {isRight
-            ? "C is 90°, the correction is 0, and this is exactly Pythagoras ✓"
-            : `the correction term is what ${angC.toFixed(0)}° costs you`}
+            ? tr("C is 90°, the correction is 0, and this is exactly Pythagoras ✓", "C è 90°, la correzione è 0, e questo è esattamente Pitagora ✓")
+            : tr(`the correction term is what ${angC.toFixed(0)}° costs you`, `il termine di correzione è quanto ti costa ${angC.toFixed(0)}°`)}
         </div>
         {/* THE DERIVATION USED TO LIVE BEHIND THE DRAG, in the same slot as
             the pill that asked for it, so a reader who did not drag never
@@ -4711,7 +4764,7 @@ function Trig_S6({next,dark}){
         <div style={{marginTop:"0.6rem",borderLeft:`4px solid ${pal.sage}`,paddingLeft:"0.9rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sage, dark),
-            marginBottom:"0.3rem"}}>Where the correction term comes from</div>
+            marginBottom:"0.3rem"}}>{tr(<>Where the correction term comes from</>, <>Da dove viene il termine di correzione</>)}</div>
           {/* FOUR STEPS, NOT A WALL. Measured on a phone: this argument was
               one block of 160 words, 24 rendered lines, 941px tall in a
               298px column, and nothing about it said where one move ended
@@ -4720,24 +4773,24 @@ function Trig_S6({next,dark}){
               with the line it lands on as the hero and the obtuse case as
               its own note, which is what this file's own kit is for. */}
           <ExSteps dark={dark} accent={pal.sage} steps={[
-            <>Drop a perpendicular from <b style={{color:pal.sageT,fontWeight:800}}>B</b> onto the side CA, the one of length b.</>,
-            <>Its foot lands a·cos C along from C, so b is cut into{" "}
-              <b style={{color:pal.sageT,fontWeight:800}}>b − a·cos C</b>, and the height is a·sin C.</>,
-            <>Pythagoras on that right triangle: c² = (b − a·cos C)² + (a·sin C)².</>,
-            <>Expand it, and sin² + cos² = 1 collapses the whole thing.</>,
+            <>{tr(<>Drop a perpendicular from <b style={{color:pal.sageT,fontWeight:800}}>B</b> onto the side CA, the one of length b.</>, <>Abbassa una perpendicolare da <b style={{color:pal.sageT,fontWeight:800}}>B</b> sul lato CA, quello di lunghezza b.</>)}</>,
+            <>{tr(<>Its foot lands a·cos C along from C, so b is cut into{" "}
+              <b style={{color:pal.sageT,fontWeight:800}}>b − a·cos C</b>, and the height is a·sin C.</>, <>Il suo piede cade a a·cos C da C, quindi b viene tagliato in <b style={{color:pal.sageT,fontWeight:800}}>b − a·cos C</b>, e l'altezza è a·sin C.</>)}</>,
+            <>{tr(<>Pythagoras on that right triangle: c² = (b − a·cos C)² + (a·sin C)².</>, <>Pitagora su quel triangolo rettangolo: c² = (b − a·cos C)² + (a·sin C)².</>)}</>,
+            <>{tr(<>Expand it, and sin² + cos² = 1 collapses the whole thing.</>, <>Sviluppa, e sin² + cos² = 1 fa crollare tutto.</>)}</>,
           ]}/>
-          <ExFormula dark={dark} accent={pal.sage} formula="c² = a² + b² − 2ab·cos C"
-            caption="Nobody added the last term. Squaring the bracket produced it."/>
+          <ExFormula dark={dark} accent={pal.sage} formula={tr("c² = a² + b² − 2ab·cos C", "c² = a² + b² − 2ab·cos C")}
+            caption={tr("Nobody added the last term. Squaring the bracket produced it.", "Nessuno ha aggiunto l'ultimo termine. L'ha prodotto il quadrato della parentesi.")}/>
         </div>
         {/* OUTSIDE THE RAIL. Inside it the note carried a second left rail
             and a second indent, and its text column came down to five words
             a line on a phone. It is a different thought from the derivation
             anyway, so it stands on its own. */}
-        <ExNote dark={dark} accent="#7050d0" label="Past 90°">
+        <ExNote dark={dark} accent="#7050d0" label={tr("Past 90°", "Oltre i 90°")}>{tr(<>
           a·cos C turns negative, so the foot slides off the base behind C and
           b − a·cos C comes out longer than b. That is exactly the picture, and
           the same line of algebra still reads it.
-        </ExNote>
+        </>, <>a·cos C diventa negativo, quindi il piede scivola fuori dalla base dietro C e b − a·cos C viene più lungo di b. È esattamente il disegno, e la stessa riga di algebra lo legge ancora.</>)}</ExNote>
         {(
           <div style={{textAlign:"center",marginTop:"0.5rem"}}>
             <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
@@ -4747,7 +4800,7 @@ function Trig_S6({next,dark}){
               border:"1.5px solid #7050d0",borderRadius:20,padding:"0.42rem 1rem"}}>
               <motion.span animate={movedC?{}:{scale:[1,1.25,1]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
                 style={{display:"inline-block"}}>{movedC?"✓":"✥"}</motion.span>
-              {movedC?"Dragged · the term crossed zero at 90°":"Drag C to 90°"}
+              {movedC?tr("Dragged · the term crossed zero at 90°", "Trascinato · il termine ha attraversato lo zero a 90°"):tr("Drag C to 90°", "Trascina C a 90°")}
             </span>
           </div>
         )}
@@ -4770,8 +4823,8 @@ function Trig_S6({next,dark}){
               // WHICH one a given triangle calls for. So that is what Pi
               // says when a card opens, not what the law states.
               if(opening) coachSay("exploring", key==="sines"
-                ? "Reach for this one when a side and the angle facing it come as a pair. Spot one complete pair and the law hands you the rest."
-                : "Reach for this one when you have no complete pair: three sides, or two sides and the angle wedged between them. It is Pythagoras with a correction term for the angle not being square.")
+                ? tr("Reach for this one when a side and the angle facing it come as a pair. Spot one complete pair and the law hands you the rest.", "Usa questo quando un lato e l'angolo di fronte arrivano in coppia. Trova una coppia completa e il teorema ti dà il resto.")
+                : tr("Reach for this one when you have no complete pair: three sides, or two sides and the angle wedged between them. It is Pythagoras with a correction term for the angle not being square.", "Usa questo quando non hai una coppia completa: tre lati, o due lati e l'angolo incastrato tra loro. È Pitagora con un termine di correzione perché l'angolo non è retto."))
             }}
             // THE CHEVRON IS NOT PART OF THE LAW. As a flex sibling of the
             // text it took width off the line the formula is printed on, and
@@ -4825,64 +4878,64 @@ function Trig_S6({next,dark}){
         opening of the ask, and the bridge opened with an instruction to drag
         a slider for it. A hand-over that restates the ask is the ask said
         twice, once quietly, so it is gone and the ask stands on its own. */}
-    <MCQ dark={dark} topic="Where the climb stops" accent={pal.sage} flavour="predict"
-      coachTip="Do not compute anything yet. Ask how far down cos C can possibly go, then read the formula at that extreme."
+    <MCQ dark={dark} topic={tr("Where the climb stops", "Dove si ferma la salita")} accent={pal.sage} flavour="predict"
+      coachTip={tr("Do not compute anything yet. Ask how far down cos C can possibly go, then read the formula at that extreme.", "Non calcolare ancora niente. Chiediti fin dove può scendere cos C, poi leggi la formula a quell'estremo.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-          {["a = 9, b = 6 fixed","C opens towards 180°"].map(t=>(
+          {[tr("a = 9, b = 6 fixed", "a = 9, b = 6 fissi"),tr("C opens towards 180°", "C si apre verso 180°")].map(t=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           The correction term keeps adding as C opens. What value does{" "}
           <b style={{color:pal.sageT}}>c</b> climb towards, and does it get there?
-        </div>
+        </>, <>Il termine di correzione continua ad aggiungere man mano che C si apre. Verso quale valore sale <b style={{color:pal.sageT}}>c</b>, e ci arriva?</>)}</div>
       </>}
       options={[
-        "Towards 15, which is a + b, and no triangle reaches it",
-        "Towards √117 ≈ 10.82, the value c already has at the right angle",
-        "Upward with no ceiling at all, since cos C keeps falling",
-        "Towards 18, which is twice the longer of the two sides",
+        tr("Towards 15, which is a + b, and no triangle reaches it", "Verso 15, che è a + b, e nessun triangolo ci arriva"),
+        tr("Towards √117 ≈ 10.82, the value c already has at the right angle", "Verso √117 ≈ 10,82, il valore che c ha già con l'angolo retto"),
+        tr("Upward with no ceiling at all, since cos C keeps falling", "Verso l'alto senza nessun tetto, visto che cos C continua a scendere"),
+        tr("Towards 18, which is twice the longer of the two sides", "Verso 18, che è il doppio del più lungo dei due lati"),
       ]}
       wrongNotes={[
         null,
-        "That is where c stands at C = 90°, with the correction term switched off. The term keeps adding all the way past that.",
-        "cos C stops at −1 and goes no further, so the correction term has a largest value of its own. That ceiling is a + b.",
-        "The ceiling is built out of both sides, not out of one of them twice. a + b is 15, the straight line you would get if the triangle flattened completely.",
+        tr("That is where c stands at C = 90°, with the correction term switched off. The term keeps adding all the way past that.", "Quello è dove sta c con C = 90°, con il termine di correzione spento. Il termine continua ad aggiungere anche oltre."),
+        tr("cos C stops at −1 and goes no further, so the correction term has a largest value of its own. That ceiling is a + b.", "cos C si ferma a −1 e non va oltre, quindi il termine di correzione ha un valore massimo tutto suo. Quel tetto è a + b."),
+        tr("The ceiling is built out of both sides, not out of one of them twice. a + b is 15, the straight line you would get if the triangle flattened completely.", "Il tetto è costruito con entrambi i lati, non con uno dei due preso due volte. a + b fa 15, la linea retta che otterresti se il triangolo si appiattisse del tutto."),
       ]}
       correct={0}
       explanation={<>
-        <ExFormula dark={dark} accent={pal.sage} formula="c² = a² + b² − 2ab·cos C"
-          caption={<>Everything on the right is fixed except cos C, and a cosine cannot go below
-            −1, so the last term has a largest size it can ever add: 2ab.</>}/>
-        <ExNote dark={dark} accent={pal.sage} label="What happens at the extreme">
+        <ExFormula dark={dark} accent={pal.sage} formula={tr("c² = a² + b² − 2ab·cos C", "c² = a² + b² − 2ab·cos C")}
+          caption={<>{tr(<>Everything on the right is fixed except cos C, and a cosine cannot go below
+            −1, so the last term has a largest size it can ever add: 2ab.</>, <>Tutto a destra è fisso tranne cos C, e un coseno non può scendere sotto −1, quindi l'ultimo termine ha una grandezza massima che può aggiungere: 2ab.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.sage} label={tr("What happens at the extreme", "Che cosa succede all'estremo")}>
           <ExBeats dark={dark} accent={pal.sage} beats={[
-            {k:"Put the ceiling in", read:<>cos C = −1 gives c² = a² + b² + 2ab, which is
-              (a + b)², so c = a + b = 15.</>},
-            {k:"But look what it costs", read:<>cos C = −1 means C = 180°: A, C and B lie on one
-              straight line and the triangle has flattened out of existence.</>},
-            {k:"So 15 is approached, never reached", read:<>Every real triangle on these two sides
+            {k:tr("Put the ceiling in", "Metti dentro il tetto"), read:<>{tr(<>cos C = −1 gives c² = a² + b² + 2ab, which is
+              (a + b)², so c = a + b = 15.</>, <>cos C = −1 dà c² = a² + b² + 2ab, che è (a + b)², quindi c = a + b = 15.</>)}</>},
+            {k:tr("But look what it costs", "Ma guarda quanto costa"), read:<>{tr(<>cos C = −1 means C = 180°: A, C and B lie on one
+              straight line and the triangle has flattened out of existence.</>, <>cos C = −1 vuol dire C = 180°: A, C e B stanno su una sola retta e il triangolo si è appiattito fino a non esistere più.</>)}</>},
+            {k:tr("So 15 is approached, never reached", "Quindi a 15 ci si avvicina, senza arrivarci mai"), read:<>{tr(<>Every real triangle on these two sides
               has C below 180°, so c climbs towards 15 and stays strictly under it. The right
               angle sits at √117 ≈ 10.82, and the whole obtuse range is spent on the climb from
-              there.</>},
+              there.</>, <>Ogni triangolo vero su questi due lati ha C sotto 180°, quindi c sale verso 15 e resta strettamente sotto. L'angolo retto sta a √117 ≈ 10,82, e tutto il campo degli ottusangoli si spende nella salita da lì.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>Fix two sides and the third is boxed in: c runs between a − b at C = 0 and a + b at C = 180°, never reaching either, and the correction term is what carries it across.</>}
-      hint="The last term adds most when cos C is at its lowest, and a cosine has a lowest value. Put that value in and ask what a² + b² + 2ab factors into."
+      takeaway={<>{tr(<>Fix two sides and the third is boxed in: c runs between a − b at C = 0 and a + b at C = 180°, never reaching either, and the correction term is what carries it across.</>, <>Fissa due lati e il terzo è chiuso in una scatola: c va da a − b con C = 0 ad a + b con C = 180°, senza mai arrivare a nessuno dei due, ed è il termine di correzione a portarlo da un estremo all'altro.</>)}</>}
+      hint={tr("The last term adds most when cos C is at its lowest, and a cosine has a lowest value. Put that value in and ask what a² + b² + 2ab factors into.", "L'ultimo termine aggiunge di più quando cos C è al minimo, e un coseno ha un valore minimo. Metti dentro quel valore e chiediti come si scompone a² + b² + 2ab.")}
       onAnswer={v=>{if(v){setAns(true)}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         The Law of Cosines contains Pythagoras as a special case. One formula, all triangles.
-      </div>
+      </>, <>Il teorema del coseno contiene Pitagora come caso particolare. Una formula, tutti i triangoli.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="Sines: AAS/ASA/SSA · Cosines: SAS/SSS · Pythagoras is C=90° case"/>
-      <Next dark={dark} onClick={next} label="e, raised to an imaginary power →"/>
+      <LevelBadge dark={dark} label={tr("Sines: AAS/ASA/SSA · Cosines: SAS/SSS · Pythagoras is C=90° case", "Seni: AAL/ALA/LLA · Coseno: LAL/LLL · Pitagora è il caso C=90°")}/>
+      <Next dark={dark} onClick={next} label={tr("e, raised to an imaginary power →", "e, elevato a una potenza immaginaria →")}/>
     </motion.div>}
   </>
 }
@@ -4986,16 +5039,16 @@ function Trig_S7({next,dark}){
 
   const steps=[
     {
-      title:"First: what is eˣ?",
+      title:tr("First: what is eˣ?", "Prima di tutto: che cos'è eˣ?"),
       col:pal.warm,
       body:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           e ≈ 2.718, and e² = e·e, e³ = e·e·e. Fine so far.
           <br/>
           Now multiply e by itself 2.7 times. Or −1 times.
           <br/><br/>
           You cannot, so e<sup>x</sup> was defined for <em>any</em> number x through its Taylor series instead:
-        </div>
+        </>, <>e ≈ 2,718, ed e² = e·e, e³ = e·e·e. Fin qui tutto bene.<br/>Ora moltiplica e per se stesso 2,7 volte. O −1 volte.<br/><br/>Non si può, quindi e<sup>x</sup> è stato definito per <em>qualunque</em> numero x attraverso la sua serie di Taylor:</>)}</div>
         <div className="kaus-cardx" style={{background:dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.04)",
           borderRadius:12,padding:"1rem 1.2rem",marginBottom:"0.9rem",
           border:`1px solid ${pal.warm}30`}}>
@@ -5003,56 +5056,58 @@ function Trig_S7({next,dark}){
             color:pal.warmT,fontWeight:700,marginBottom:"0.5rem",lineHeight:1.6}}>
             eˣ = 1 + x + x²/2! + x³/3! + x⁴/4! + …
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Every term is xⁿ/n!, and the factorial on the bottom makes the sum converge for <em>any</em> x,
             real or imaginary. That is the crack everything else gets through.
-          </div>
+          </>, <>Ogni termine è xⁿ/n!, e il fattoriale al denominatore fa convergere la somma per <em>qualunque</em> x, reale o immaginaria. È la crepa attraverso cui passa tutto il resto.</>)}</div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,
           padding:"0.75rem 1rem",borderRadius:12,
           background:dark?`${pal.warm}0e`:`${pal.warm}08`,
-          border:`1.5px solid ${pal.warm}44`}}>
+          border:`1.5px solid ${pal.warm}44`}}>{tr(<>
           The question Euler asked:{" "}
           <strong style={{color:pal.warmT}}>what happens if you replace x with iθ?</strong>
-          <br/>
+          <br/></>, <>La domanda che si fece Euler: <strong style={{color:pal.warmT}}>che cosa succede se sostituisci x con iθ?</strong><br/></>)}
           {/* Priority is not the interesting claim, and would not be true
               either: a logarithmic form of the same relation was published
               decades earlier. The claim is that the series has no opinion
               about whether x is real, so the substitution is legal before it
               is meaningful. */}
-          <span style={{color:pal.ink2,fontSize:"1.2rem"}}>
+          {tr(<><span style={{color:pal.ink2,fontSize:"1.2rem"}}>
             The series never asked whether x was real, so nothing stops you.
-          </span>
+          </span></>, <><span style={{color:pal.ink2,fontSize:"1.2rem"}}>La serie non ha mai chiesto se x fosse reale, quindi niente te lo impedisce.</span></>)}
         </div>
       </>,
     },
     {
-      title:"Plug in iθ and simplify",
+      title:tr("Plug in iθ and simplify", "Metti dentro iθ e semplifica"),
       col:"#7050d0",
       body:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>{tr(<>
           Substitute x = iθ into the series.
           Remember: i² = −1, i³ = −i, i⁴ = 1, then it repeats.
-        </div>
+        </>, <>Sostituisci x = iθ nella serie. Ricorda: i² = −1, i³ = −i, i⁴ = 1, poi si ripete.</>)}</div>
         {/* θ reminder chip */}
         <div style={{display:"inline-flex",alignItems:"center",gap:"0.6rem",
           padding:"0.4rem 0.9rem",borderRadius:6,marginBottom:"0.7rem",
           background:dark?"rgba(112,80,208,0.12)":"rgba(112,80,208,0.11)",
           border:"1.5px solid rgba(112,80,208,0.35)"}}>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+          {tr(<><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             color:TXT("#7050d0", dark),fontWeight:700,lineHeight:1}}>θ</span>
           <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",
-            color:pal.ink2}}>= the angle (theta), <em>not</em> zero</span>
+            color:pal.ink2}}>= the angle (theta), <em>not</em> zero</span></>, <><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+            color:TXT("#7050d0", dark),fontWeight:700,lineHeight:1}}>θ</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.03rem",
+            color:pal.ink2}}>= l'angolo (theta), <em>non</em> zero</span></>)}
         </div>
         <div className="kaus-cardx" style={{background:dark?"rgba(0,0,0,0.12)":"rgba(0,0,0,0.03)",
           borderRadius:12,padding:"1rem 1.2rem",marginBottom:"0.9rem",
           border:"1px solid rgba(112,80,208,0.2)"}}>
           {[
-            {s:"e^(iθ) = 1 + iθ + (iθ)²/2! + (iθ)³/3! + …",note:"start with the series",c:pal.ink2},
+            {s:"e^(iθ) = 1 + iθ + (iθ)²/2! + (iθ)³/3! + …",note:tr("start with the series", "parti dalla serie"),c:pal.ink2},
             {s:"     = 1 + iθ − θ²/2! − iθ³/3! + θ⁴/4! + …",note:"i²=−1, i³=−i, i⁴=1",c:pal.ink2},
             {s:"     = (1 − θ²/2! + θ⁴/4! − …)",note:"",c:pal.ink,w:400},
-            {s:"     + i(θ − θ³/3! + θ⁵/5! − …)",note:"group real and imaginary",c:pal.ink,w:400},
-            {s:"     = cos θ  +  i · sin θ  ✓",note:"",c:"#7050d0",w:700},
+            {s:"     + i(θ − θ³/3! + θ⁵/5! − …)",note:tr("group real and imaginary", "raggruppa reali e immaginari"),c:pal.ink,w:400},
+            {s:tr("     = cos θ  +  i · sin θ  ✓", "     = cos θ  +  i · sin θ  ✓"),note:"",c:"#7050d0",w:700},
           ].map(({s,note,c,w},i)=>(
             <div key={i} style={{marginBottom:i===3?"0.6rem":"0"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -5066,7 +5121,7 @@ function Trig_S7({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,
           padding:"0.75rem 1rem",borderRadius:12,
           background:dark?"rgba(112,80,208,0.11)":"rgba(112,80,208,0.11)",
-          border:"1px solid rgba(112,80,208,0.2)"}}>
+          border:"1px solid rgba(112,80,208,0.2)"}}>{tr(<>
           The real terms collect into the Taylor series for{" "}
           <strong style={{color:pal.warmT}}>cos θ</strong>.
           The imaginary terms collect into the Taylor series for{" "}
@@ -5074,11 +5129,11 @@ function Trig_S7({next,dark}){
           <br/>
           Three completely separate functions, one underlying series.
           That’s not a coincidence. That’s why the formula is true.
-        </div>
+        </>, <>I termini reali si raccolgono nella serie di Taylor di <strong style={{color:pal.warmT}}>cos θ</strong>. I termini immaginari si raccolgono nella serie di Taylor di <strong style={{color:pal.sageT}}>sin θ</strong>.<br/>Tre funzioni completamente separate, una sola serie sotto. Non è una coincidenza. È il motivo per cui la formula è vera.</>)}</div>
       </>,
     },
     {
-      title:"Set θ = π",
+      title:tr("Set θ = π", "Poni θ = π"),
       col:"#e03060",
       body:<>
         {/* This step substitutes θ=π and stops there. The two values and
@@ -5087,31 +5142,31 @@ function Trig_S7({next,dark}){
             values here, and printing e^(iπ)+1 = 0 as a hero on top of them,
             leaves step four asking for a prediction whose answer is two cards
             above it. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           The formula has no opinion about which angle you hand it, so hand it{" "}
           <strong style={{color:TXT("#e03060", dark)}}>half a turn</strong>.
-        </div>
+        </>, <>La formula non ha preferenze su quale angolo le dai, quindi dalle <strong style={{color:TXT("#e03060", dark)}}>mezzo giro</strong>.</>)}</div>
         <div className="kaus-cardx" style={{background:dark?"rgba(0,0,0,0.18)":"rgba(0,0,0,0.04)",
           borderRadius:12,padding:"0.9rem 1.1rem",marginBottom:"0.9rem",
           border:"1px solid rgba(224,48,96,0.25)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",lineHeight:1.6,
-            color:pal.ink,fontWeight:700}}>
+            color:pal.ink,fontWeight:700}}>{tr(<>
             e<sup>iπ</sup> = cos(π) + i · sin(π)
-          </div>
+          </>, <>e<sup>iπ</sup> = cos(π) + i · sin(π)</>)}</div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,
           padding:"0.8rem 1.05rem",borderRadius:12,
           background:dark?"rgba(224,48,96,0.11)":"rgba(224,48,96,0.04)",
-          border:"1px solid rgba(224,48,96,0.2)"}}>
+          border:"1px solid rgba(224,48,96,0.2)"}}>{tr(<>
           Nothing has been computed yet, and that is the point: the most famous line in
           mathematics has just been reduced to{" "}
           <strong style={{color:TXT("#e03060", dark)}}>two readings on the unit circle</strong>, the across
           one and the up one, taken half a lap from the start.
-        </div>
+        </>, <>Non è ancora stato calcolato niente, ed è questo il punto: la riga più famosa della matematica è appena stata ridotta a <strong style={{color:TXT("#e03060", dark)}}>due letture sulla circonferenza goniometrica</strong>, quella di lato e quella in alto, prese a mezzo giro dall'inizio.</>)}</div>
       </>,
     },
     {
-      title:"Call the two values, then watch",
+      title:tr("Call the two values, then watch", "Di' i due valori, poi guarda"),
       col:pal.sage,
       body:<>
         {/* Steps one to three are derivations to read. A spinnable plane with
@@ -5130,13 +5185,13 @@ function Trig_S7({next,dark}){
               border:`2px solid ${pal.sage}`,
               background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
-              color:pal.ink,lineHeight:1.45,marginBottom:"0.25rem"}}>
+              color:pal.ink,lineHeight:1.45,marginBottom:"0.25rem"}}>{tr(<>
               Half a lap from 1, the point stands somewhere definite. Where?
-            </div>
+            </>, <>A mezzo giro da 1, il punto sta in un posto preciso. Dove?</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-              color:pal.ink2,lineHeight:1.6,marginBottom:"0.85rem"}}>
+              color:pal.ink2,lineHeight:1.6,marginBottom:"0.85rem"}}>{tr(<>
               cos is the across-coordinate, sin the up one. Name both before the plane opens.
-            </div>
+            </>, <>cos è la coordinata di lato, sin quella in alto. Nominale entrambe prima che si apra il piano.</>)}</div>
             {[
               {k:"cos",sym:"cos π",set:setPredCos,val:predCos,c:pal.warmT},
               {k:"sin",sym:"sin π",set:setPredSin,val:predSin,c:pal.sageT},
@@ -5170,7 +5225,7 @@ function Trig_S7({next,dark}){
               {/* The label names both the thing being committed and what it
                   buys. "Commit to it" says neither what "it" is nor what
                   pressing produces. */}
-              {committed?"✓ Locked in":"Lock both in, open the plane"}
+              {committed?tr("✓ Locked in", "✓ Bloccate"):tr("Lock both in, open the plane", "Bloccale entrambe, apri il piano")}
             </motion.button>
           </motion.div>
         )}
@@ -5189,8 +5244,8 @@ function Trig_S7({next,dark}){
               {...sliderKeys({value:thetaDeg,min:0,max:359,step:1,
                 onChange:v=>{setAuto(false);setHasDragged(true);setTrail([]);setTheta(v*Math.PI/180)}})}
               {...sliderAria({value:thetaDeg,min:0,max:359,
-                label:`The point on the unit circle in the complex plane, moved round with the arrow keys. The circle is drawn on a numbered frame with the real axis across and the imaginary axis up, with 1, i, minus 1 and minus i marked at the four quarter points, and a line runs from the centre out to the point, leaving a trail behind it as it travels.`,
-                valueText:`${thetaDeg} degrees round, at ${say(cosV)} along the real axis and ${say(sinV)} up the imaginary one`})}
+                label:tr(`The point on the unit circle in the complex plane, moved round with the arrow keys. The circle is drawn on a numbered frame with the real axis across and the imaginary axis up, with 1, i, minus 1 and minus i marked at the four quarter points, and a line runs from the centre out to the point, leaving a trail behind it as it travels.`, `Il punto sulla circonferenza goniometrica nel piano complesso, spostato con i tasti freccia. La circonferenza è disegnata su una griglia numerata con l'asse reale orizzontale e quello immaginario verticale, con 1, i, meno 1 e meno i segnati nei quattro punti a un quarto di giro, e un segmento va dal centro al punto, lasciando una scia mentre si muove.`),
+                valueText:tr(`${thetaDeg} degrees round, at ${say(cosV)} along the real axis and ${say(sinV)} up the imaginary one`, `${thetaDeg} gradi di rotazione, a ${say(cosV)} lungo l'asse reale e ${say(sinV)} in alto su quello immaginario`)})}
               onPointerDown={onDragDown2} onPointerMove={onDragMove2}
               onPointerUp={onDragUp2} onPointerCancel={onDragUp2}>
               <rect x={0} y={0} width={W} height={H} fill="transparent"/>
@@ -5271,9 +5326,9 @@ function Trig_S7({next,dark}){
                   fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                   letterSpacing:"0.08em",textTransform:"uppercase",color:TXT("#7050d0", dark),
                   background:dark?"rgba(112,80,208,0.2)":"rgba(112,80,208,0.1)",
-                  border:"1.5px solid #7050d0",borderRadius:20,padding:"0.36rem 0.9rem"}}>↻ Spin to π</span>:
-                 atPI?"⚡ θ = 180°: half a turn, exactly":
-                 auto?<span style={{color:TXT("#7050d0", dark),fontWeight:700}}>Rotating on its own. Drag to take control.</span>:
+                  border:"1.5px solid #7050d0",borderRadius:20,padding:"0.36rem 0.9rem"}}>{tr(<>↻ Spin to π</>, <>↻ Gira fino a π</>)}</span>:
+                 atPI?tr("⚡ θ = 180°: half a turn, exactly", "⚡ θ = 180°: mezzo giro, esatto"):
+                 auto?<span style={{color:TXT("#7050d0", dark),fontWeight:700}}>{tr(<>Rotating on its own. Drag to take control.</>, <>Gira da solo. Trascina per prendere il controllo.</>)}</span>:
                  `θ = ${thetaDeg}°`}
               </span>
               {/* The label names both things this control does: it sends the
@@ -5284,16 +5339,16 @@ function Trig_S7({next,dark}){
                 style={{background:"none",border:"1.5px solid rgba(112,80,208,0.35)",
                   borderRadius:6,padding:"0.25rem 0.7rem",marginLeft:"0.6rem",
                   fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-                  color:TXT("#7050d0", dark),cursor:"pointer",flexShrink:0}}>Spin it from 0</motion.button>}
+                  color:TXT("#7050d0", dark),cursor:"pointer",flexShrink:0}}>{tr(<>Spin it from 0</>, <>Fallo girare da 0</>)}</motion.button>}
             </div>
           </div>
         </div>
         {!reachedPI&&(
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            color:pal.ink,lineHeight:1.7,marginBottom:"0.3rem"}}>
+            color:pal.ink,lineHeight:1.7,marginBottom:"0.3rem"}}>{tr(<>
             Your call is locked in. Take the point round to the far side and let the
             readout settle it.
-          </div>
+          </>, <>La tua scelta è bloccata. Porta il punto dall'altra parte e lascia che la lettura decida.</>)}</div>
         )}
         {reachedPI&&<motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
           transition={{duration:0.35}}>
@@ -5304,12 +5359,12 @@ function Trig_S7({next,dark}){
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
               color:pal.ink,lineHeight:1.45,marginBottom:"0.55rem"}}>
               {bothRight
-                ?"Both of them, exactly as you called them."
-                :"The circle disagrees with part of that."}
+                ?tr("Both of them, exactly as you called them.", "Entrambi, esattamente come li avevi detti.")
+                :tr("The circle disagrees with part of that.", "La circonferenza non è d'accordo con una parte.")}
             </div>
             {[
-              {sym:"cos π",said:predCos,truth:-1,c:pal.warmT,why:"the across-coordinate, and the point is hard against the left of the circle"},
-              {sym:"sin π",said:predSin,truth:0,c:pal.sageT,why:"the up-coordinate, and the point is exactly level with the centre"},
+              {sym:"cos π",said:predCos,truth:-1,c:pal.warmT,why:tr("the across-coordinate, and the point is hard against the left of the circle", "la coordinata di lato, e il punto è appoggiato al lato sinistro della circonferenza")},
+              {sym:"sin π",said:predSin,truth:0,c:pal.sageT,why:tr("the up-coordinate, and the point is exactly level with the centre", "la coordinata in alto, e il punto è esattamente all'altezza del centro")},
             ].map(({sym,said,truth,c,why})=>(
               <div key={sym} style={{display:"flex",gap:"0.6rem",alignItems:"baseline",
                 marginBottom:"0.3rem",flexWrap:"wrap"}}>
@@ -5322,7 +5377,7 @@ function Trig_S7({next,dark}){
                 </span>
                 <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
                   lineHeight:1.55,minWidth:0}}>
-                  {said===truth?why:<>you called it {said===-1?"−1":said===1?"1":"0"}; it is {why}</>}
+                  {said===truth?why:<>{tr(<>you called it </>, <>l'avevi detto </>)}{said===-1?"−1":said===1?"1":"0"}; it is {why}</>}
                 </span>
               </div>
             ))}
@@ -5335,14 +5390,14 @@ function Trig_S7({next,dark}){
               marginBottom:"0.3rem"}}>
               e<sup>iπ</sup> + 1 = 0
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2}}>{tr(<>
               −1 + 0i is just −1, and adding 1 to it gives zero.
-            </div>
+            </>, <>−1 + 0i è semplicemente −1, e aggiungergli 1 dà zero.</>)}</div>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,
             padding:"0.8rem 1.05rem",borderRadius:12,
             background:dark?"rgba(224,48,96,0.11)":"rgba(224,48,96,0.04)",
-            border:"1px solid rgba(224,48,96,0.2)"}}>
+            border:"1px solid rgba(224,48,96,0.2)"}}>{tr(<>
             Five constants from completely different areas of mathematics:
             <strong style={{color:TXT("#d04808", dark)}}> e</strong> (calculus),
             <strong style={{color:TXT("#7050d0", dark)}}> i</strong> (algebra),
@@ -5352,7 +5407,7 @@ function Trig_S7({next,dark}){
             They meet here because{" "}
             <strong style={{color:TXT("#e03060", dark)}}>exponential growth and rotation are the same operation</strong>
             {" "}(written in different languages).
-          </div>
+          </>, <>Cinque costanti da aree della matematica completamente diverse:<strong style={{color:TXT("#d04808", dark)}}> e</strong> (analisi),<strong style={{color:TXT("#7050d0", dark)}}> i</strong> (algebra),<strong style={{color:pal.sageT}}> π</strong> (geometria),<strong style={{color:pal.sandT}}> 1</strong> e<strong style={{color:pal.ink}}> 0</strong> (aritmetica). Si incontrano qui perché <strong style={{color:TXT("#e03060", dark)}}>crescita esponenziale e rotazione sono la stessa operazione</strong> (scritta in lingue diverse).</>)}</div>
         </motion.div>}
         </>}
       </>,
@@ -5368,15 +5423,15 @@ function Trig_S7({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Rotation, trig and complex numbers are secretly the same thing." },
+        text:tr("Rotation, trig and complex numbers are secretly the same thing.", "Rotazione, trigonometria e numeri complessi sono in segreto la stessa cosa.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"}>Euler’s Formula</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"}>{tr(<>Euler’s Formula</>, <>La formula di Eulero</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           What if you raise e to an imaginary power?
-        </div>
+        </>, <>E se elevassi e a una potenza immaginaria?</>)}</div>
         {/* THE THREAD: the slide opens from what the last one left in the
             reader's hands, so the chapter reads as one lesson. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -5384,12 +5439,12 @@ function Trig_S7({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Everything in this chapter has been one point going round a circle. Here is that
           whole sentence written in a single line of algebra, and the reason it is worth
           seeing is not that it is beautiful, though it is. It is that it turns every identity
           on the last six slides into arithmetic.
-        </div>
+        </>, <>Tutto in questo capitolo è stato un punto che gira su una circonferenza. Ecco quella frase intera scritta in una sola riga di algebra, e il motivo per cui vale la pena vederla non è che sia bella, anche se lo è. È che trasforma ogni identità delle ultime sei slide in aritmetica.</>)}</div>
         {/* Slide-opening paragraphs sit at 1.15rem across the module, so this
             one does too; at 1.1rem S7 opens visibly quieter than S1, S3, S5
             and S8. */}
@@ -5398,13 +5453,13 @@ function Trig_S7({next,dark}){
           {/* THE LINE ABOVE SAYS THE POINT IS NOT THAT IT IS BEAUTIFUL, and
               this one used to answer "what comes out is the most beautiful
               equation ever written", three lines later. One of the two had
-              to go, and praise is the cheaper of them. */}
+              to go, and praise is the cheaper of them. */}{tr(<>
           This sounds like nonsense. e is an ordinary number, and nothing in everyday life gets
           raised to an imaginary power. Do it anyway and what comes back is not a new kind of
           object at all: it is{" "}
           <strong style={{color:TXT("#7050d0", dark)}}>a point on the circle you have been
           turning all chapter</strong>.
-        </div>
+        </>, <>Sembra un'assurdità. e è un numero normale, e niente nella vita di tutti i giorni viene elevato a una potenza immaginaria. Fallo comunque e quello che torna non è affatto un nuovo tipo di oggetto: è <strong style={{color:TXT("#7050d0", dark)}}>un punto sulla circonferenza che hai fatto girare per tutto il capitolo</strong>.</>)}</div>
       </div>
 
       {/* THIRTY SECONDS ON i, BEFORE ANYTHING IS RAISED TO IT.
@@ -5437,10 +5492,10 @@ function Trig_S7({next,dark}){
           marginBottom:"0.55rem"}}>
           {/* The letter keeps its own case. The house uppercase painted this
               eyebrow THIRTY SECONDS ON I, THEN THE FORMULA, which reads as the
-              English pronoun on the one card whose subject is the letter. */}
+              English pronoun on the one card whose subject is the letter. */}{tr(<>
           Thirty seconds on{" "}
           <span style={{textTransform:"none"}}>i</span>, then the formula
-        </div>
+        </>, <>Trenta secondi su <span style={{textTransform:"none"}}>i</span>, poi la formula</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
           lineHeight:1.85,marginBottom:"0.75rem"}}>
           {/* THE PROSE INTRODUCED i, WHICH THE COMMENT ABOVE ALREADY SAYS
@@ -5449,23 +5504,23 @@ function Trig_S7({next,dark}){
               a card that hands it over as news tells them their own work did
               not count. It is one sentence either way, so the recall carries
               the definition with it and still stands up for somebody who
-              opened this chapter first. */}
+              opened this chapter first. */}{tr(<>
           You built this in Complex Numbers: nothing on the line squares to a negative, since
           3² is 9 and (−3)² is 9 as well, so the answer to{" "}
           <strong style={{whiteSpace:"nowrap"}}>x² = −1</strong> was named rather than found.
           The name is <strong style={{color:TXT("#7050d0", dark)}}>i</strong>, and that name is
           its definition.
-        </div>
+        </>, <>L'hai costruito nei Numeri complessi: niente sulla retta ha quadrato negativo, visto che 3² fa 9 e anche (−3)² fa 9, quindi alla risposta di <strong style={{whiteSpace:"nowrap"}}>x² = −1</strong> è stato dato un nome invece di trovarla. Il nome è <strong style={{color:TXT("#7050d0", dark)}}>i</strong>, e quel nome è la sua definizione.</>)}</div>
         <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
           fontWeight:800,color:TXT("#7050d0", dark),letterSpacing:"0.02em",
           margin:"0 0 0.75rem"}}>
           i² = −1
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.8}}>
+          lineHeight:1.8}}>{tr(<>
           That one line is everything this slide borrows. Treat i as an ordinary symbol you
           can add and multiply like any other, and replace i² by −1 whenever one turns up.
-        </div>
+        </>, <>Quella sola riga è tutto quello che questa slide prende in prestito. Tratta i come un simbolo normale che puoi sommare e moltiplicare come qualunque altro, e sostituisci i² con −1 ogni volta che compare.</>)}</div>
       </div>
 
       {/* Formula preview */}
@@ -5477,17 +5532,17 @@ function Trig_S7({next,dark}){
         <div className="kaus-nowrap-wide"
           style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,8.6vw,2.3rem)",
           fontWeight:800,color:TXT("#7050d0", dark),
-          letterSpacing:"-0.02em",lineHeight:1.2}}>
-          e<sup>iθ</sup> = <span style={{color:pal.warmT}}>cos θ</span> + i · <span style={{color:pal.sageT}}>sin θ</span>
+          letterSpacing:"-0.02em",lineHeight:1.2}}>{tr(<>
+          e<sup>iθ</sup> = <span style={{color:pal.warmT}}>cos θ</span> + i · <span style={{color:pal.sageT}}>sin θ</span></>, <>e<sup>iθ</sup> = <span style={{color:pal.warmT}}>cos θ</span> + i · <span style={{color:pal.sageT}}>sin θ</span></>)}
         </div>
       </div>
     </motion.div>
 
     {/* Four guided steps */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,fontWeight:600,
-      marginBottom:"0.7rem"}}>
+      marginBottom:"0.7rem"}}>{tr(<>
       Four steps to get there.
-    </div>
+    </>, <>Quattro passi per arrivarci.</>)}</div>
     <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.9rem"}}>
       {steps.map(({title,col,body},i)=>(
         <motion.div key={i}
@@ -5531,9 +5586,9 @@ function Trig_S7({next,dark}){
                       style={{marginTop:"0.8rem",background:whiteOn(col),border:"none",
                         borderRadius:12,padding:"0.6rem 1.4rem",
                         color:"#fff",fontSize:"1.12rem",fontWeight:700,
-                        cursor:"pointer",boxShadow:`0 4px 16px ${col}44`}}>
+                        cursor:"pointer",boxShadow:`0 4px 16px ${col}44`}}>{tr(<>
                       Next step →
-                    </motion.button>
+                    </>, <>Passo successivo →</>)}</motion.button>
                   )}
                 </div>
               </motion.div>
@@ -5559,49 +5614,49 @@ function Trig_S7({next,dark}){
         names the formula printed at the top of the slide, which is there to
         be read from the first frame, and the tip does the job it is for,
         which is saying what to look at first. */}
-    <MCQ dark={dark} topic="From exponent to value" accent={"#7050d0"} flavour="predict"
-      coachTip="Nothing here needs the series. The formula asks for exactly two numbers, cos(π/2) and sin(π/2), and you know both."
-      q={<>Hand the formula this exponent and read off what comes back.{" "}
+    <MCQ dark={dark} topic={tr("From exponent to value", "Dall'esponente al valore")} accent={"#7050d0"} flavour="predict"
+      coachTip={tr("Nothing here needs the series. The formula asks for exactly two numbers, cos(π/2) and sin(π/2), and you know both.", "Qui non serve la serie. La formula chiede esattamente due numeri, cos(π/2) e sin(π/2), e li conosci entrambi.")}
+      q={<>{tr(<>Hand the formula this exponent and read off what comes back.{" "}
         What is{" "}
-        <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>e<sup>iπ/2</sup></b>?</>}
+        <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>e<sup>iπ/2</sup></b>?</>, <>Dai alla formula questo esponente e leggi che cosa torna. Quanto fa <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>e<sup>iπ/2</sup></b>?</>)}</>}
       options={["i","−1","1/2 + i·(√3/2)","−i"]}
       wrongNotes={[
         null,
-        "That is e to the iπ, a half turn. π/2 is a quarter turn, which lands on the top of the circle.",
-        "That is 60°, or π/3. At π/2 the point has swung a full right angle and has no across reading left at all.",
-        "That is a quarter turn the other way round. A positive exponent turns anticlockwise.",
+        tr("That is e to the iπ, a half turn. π/2 is a quarter turn, which lands on the top of the circle.", "Quello è e alla iπ, mezzo giro. π/2 è un quarto di giro, che arriva in cima alla circonferenza."),
+        tr("That is 60°, or π/3. At π/2 the point has swung a full right angle and has no across reading left at all.", "Quello è 60°, cioè π/3. A π/2 il punto ha girato di un angolo retto intero e non ha più nessuna lettura di lato."),
+        tr("That is a quarter turn the other way round. A positive exponent turns anticlockwise.", "Quello è un quarto di giro nell'altro verso. Un esponente positivo gira in senso antiorario."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={"#7050d0"} steps={[
-          <>A quarter turn starting from 1 puts the point at the top of the circle, so you can predict the answer before touching the formula.</>,
-          <>The formula agrees: cos(π/2) = <strong>0</strong> and sin(π/2) = <strong>1</strong>, so e<sup>iπ/2</sup> = 0 + i·1 = <strong>i</strong>.</>,
+          <>{tr(<>A quarter turn starting from 1 puts the point at the top of the circle, so you can predict the answer before touching the formula.</>, <>Un quarto di giro partendo da 1 mette il punto in cima alla circonferenza, quindi puoi prevedere la risposta prima di toccare la formula.</>)}</>,
+          <>{tr(<>The formula agrees: cos(π/2) = <strong>0</strong> and sin(π/2) = <strong>1</strong>, so e<sup>iπ/2</sup> = 0 + i·1 = <strong>i</strong>.</>, <>La formula è d'accordo: cos(π/2) = <strong>0</strong> e sin(π/2) = <strong>1</strong>, quindi e<sup>iπ/2</sup> = 0 + i·1 = <strong>i</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={"#7050d0"} label="Why this is the point">
+        <ExNote dark={dark} accent={"#7050d0"} label={tr("Why this is the point", "Perché è questo il punto")}>
           <ExBeats dark={dark} accent={"#7050d0"} beats={[
-            {k:"Multiplying by i is a quarter turn", read:<>Exponents add when you multiply, so
+            {k:tr("Multiplying by i is a quarter turn", "Moltiplicare per i è un quarto di giro"), read:<>{tr(<>Exponents add when you multiply, so
               multiplying any point by i = e<sup>iπ/2</sup> adds π/2 to its angle. That was not
-              assumed, it was read off the formula.</>},
-            {k:"So do it twice", read:<><strong>i²</strong> is a half turn, which lands on
-              −1.</>},
-            {k:"And the borrowed fact comes back", read:<>The one property the panel at the top of
-              this slide took on trust, i² = −1, falls out of the picture.</>},
+              assumed, it was read off the formula.</>, <>Gli esponenti si sommano quando moltiplichi, quindi moltiplicare un punto qualsiasi per i = e<sup>iπ/2</sup> aggiunge π/2 al suo angolo. Non è stato supposto, è stato letto dalla formula.</>)}</>},
+            {k:tr("So do it twice", "Quindi fallo due volte"), read:<>{tr(<><strong>i²</strong> is a half turn, which lands on
+              −1.</>, <><strong>i²</strong> è mezzo giro, che arriva su −1.</>)}</>},
+            {k:tr("And the borrowed fact comes back", "E il fatto preso in prestito ritorna"), read:<>{tr(<>The one property the panel at the top of
+              this slide took on trust, i² = −1, falls out of the picture.</>, <>L'unica proprietà che il riquadro in cima a questa slide prendeva sulla fiducia, i² = −1, viene fuori dal disegno.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>The exponent of e<sup>iθ</sup> is not a size, it is an angle. Reading it as <i>how far round</i> makes every value of the formula predictable from the picture alone.</>}
-      hint="Read iπ/2 as a quarter turn starting from 1. Where on the circle does a quarter turn put you? Then check that cos and sin of π/2 give you that same point."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("−1 is where a half turn lands, so that answer spent π when the exponent only offered half of it. Put your finger on 1 and move a quarter of the way round.")}}}
+      takeaway={<>{tr(<>The exponent of e<sup>iθ</sup> is not a size, it is an angle. Reading it as <i>how far round</i> makes every value of the formula predictable from the picture alone.</>, <>L'esponente di e<sup>iθ</sup> non è una grandezza, è un angolo. Leggerlo come <i>quanto si è girato</i> rende ogni valore della formula prevedibile dal solo disegno.</>)}</>}
+      hint={tr("Read iπ/2 as a quarter turn starting from 1. Where on the circle does a quarter turn put you? Then check that cos and sin of π/2 give you that same point.", "Leggi iπ/2 come un quarto di giro partendo da 1. Dove ti porta un quarto di giro sulla circonferenza? Poi controlla che cos e sin di π/2 ti diano lo stesso punto.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("−1 is where a half turn lands, so that answer spent π when the exponent only offered half of it. Put your finger on 1 and move a quarter of the way round.", "−1 è dove arriva mezzo giro, quindi quella risposta ha speso π quando l'esponente ne offriva solo metà. Metti il dito su 1 e spostati di un quarto di giro."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Multiplying by i is a 90° rotation. e<sup>iθ</sup> is rotation by θ. The imaginary unit was never about imaginary quantities, it is about turning.
-      </div>
+      </>, <>Moltiplicare per i è una rotazione di 90°. e<sup>iθ</sup> è la rotazione di θ. L'unità immaginaria non ha mai riguardato quantità immaginarie, riguarda il girare.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="e^(iθ)=cosθ+i·sinθ · from Taylor series · e^(iπ)+1=0"/>
-      <Next dark={dark} onClick={next} label="Where all of it is running →"/>
+      <LevelBadge dark={dark} label={tr("e^(iθ)=cosθ+i·sinθ · from Taylor series · e^(iπ)+1=0", "e^(iθ)=cosθ+i·sinθ · dalla serie di Taylor · e^(iπ)+1=0")}/>
+      <Next dark={dark} onClick={next} label={tr("Where all of it is running →", "Dove gira tutto questo →")}/>
     </motion.div>}
   </>
 }
@@ -5639,54 +5694,54 @@ function Trig_S8({next,dark,onGoToPractice}){
   const txSig=dark?"#a48cf0":"#5d3fbe"
   const apps=[
     {
-      icon:"🔊",col:"#d04808",tx:txAc,label:"Acoustics",
+      icon:"🔊",col:"#d04808",tx:txAc,label:tr("Acoustics", "Acustica"),
       formula:"p(t) = A·sin(2πft + φ)",
-      title:"Sound is a trig function",
-      claim:<>A pure tone <em>is</em> a sine wave, so those three letters are three things you can hear.</>,
+      title:tr("Sound is a trig function", "Il suono è una funzione trigonometrica"),
+      claim:<>{tr(<>A pure tone <em>is</em> a sine wave, so those three letters are three things you can hear.</>, <>Un tono puro <em>è</em> un'onda sinusoidale, quindi quelle tre lettere sono tre cose che puoi sentire.</>)}</>,
       chain:[
-        <>f is how fast the point goes round, so f is the <strong style={{color:TXT(txAc, dark)}}>pitch</strong>; A is how far it swings, so A is the <strong style={{color:TXT(txAc, dark)}}>volume</strong>.</>,
-        <>φ is inaudible on its own, and decisive the moment a second wave arrives, because waves add instant by instant.</>,
-        <>Half a turn apart, every value meets its own negative and the sum is silence: <strong style={{color:TXT(txAc, dark)}}>destructive interference</strong>, sold in a box as noise cancelling.</>,
+        <>{tr(<>f is how fast the point goes round, so f is the <strong style={{color:TXT(txAc, dark)}}>pitch</strong>; A is how far it swings, so A is the <strong style={{color:TXT(txAc, dark)}}>volume</strong>.</>, <>f è quanto in fretta gira il punto, quindi f è l'<strong style={{color:TXT(txAc, dark)}}>altezza</strong> del suono; A è quanto oscilla, quindi A è il <strong style={{color:TXT(txAc, dark)}}>volume</strong>.</>)}</>,
+        <>{tr(<>φ is inaudible on its own, and decisive the moment a second wave arrives, because waves add instant by instant.</>, <>φ da sola non si sente, ed è decisiva appena arriva una seconda onda, perché le onde si sommano istante per istante.</>)}</>,
+        <>{tr(<>Half a turn apart, every value meets its own negative and the sum is silence: <strong style={{color:TXT(txAc, dark)}}>destructive interference</strong>, sold in a box as noise cancelling.</>, <>A mezzo giro di distanza, ogni valore incontra il proprio opposto e la somma è silenzio: <strong style={{color:TXT(txAc, dark)}}>interferenza distruttiva</strong>, venduta in una scatola come cancellazione del rumore.</>)}</>,
       ],
     },
     {
-      icon:"🌍",col:pal.sage,tx:txNav,label:"Navigation",
+      icon:"🌍",col:pal.sage,tx:txNav,label:tr("Navigation", "Navigazione"),
       formula:"d = R·arccos(sinφ₁sinφ₂ + cosφ₁cosφ₂·cos Δλ)",
-      title:"Great-circle distance",
-      claim:<>The shortest route between two cities is an arc, so distance on Earth is an <em>angle</em> before it is a length.</>,
+      title:tr("Great-circle distance", "Distanza sul cerchio massimo"),
+      claim:<>{tr(<>The shortest route between two cities is an arc, so distance on Earth is an <em>angle</em> before it is a length.</>, <>La rotta più breve tra due città è un arco, quindi la distanza sulla Terra è un <em>angolo</em> prima di essere una lunghezza.</>)}</>,
       chain:[
-        <>Two places are pinned by two latitudes and one difference of longitude, and all three of those are <strong style={{color:TXT(txNav, dark)}}>angles</strong>.</>,
-        <>The arccos hands back the angle the great circle subtends at the Earth’s centre, and multiplying by R turns that angle into kilometres.</>,
-        <>Flight routes, GPS fixes and satellite tracking all run this: the <strong style={{color:TXT(txNav, dark)}}>Law of Cosines on a sphere</strong>, not Pythagoras on a plane.</>,
+        <>{tr(<>Two places are pinned by two latitudes and one difference of longitude, and all three of those are <strong style={{color:TXT(txNav, dark)}}>angles</strong>.</>, <>Due posti sono fissati da due latitudini e una differenza di longitudine, e tutte e tre sono <strong style={{color:TXT(txNav, dark)}}>angoli</strong>.</>)}</>,
+        <>{tr(<>The arccos hands back the angle the great circle subtends at the Earth’s centre, and multiplying by R turns that angle into kilometres.</>, <>L'arcocoseno restituisce l'angolo che il cerchio massimo sottende al centro della Terra, e moltiplicare per R trasforma quell'angolo in chilometri.</>)}</>,
+        <>{tr(<>Flight routes, GPS fixes and satellite tracking all run this: the <strong style={{color:TXT(txNav, dark)}}>Law of Cosines on a sphere</strong>, not Pythagoras on a plane.</>, <>Rotte aeree, posizioni GPS e tracciamento dei satelliti fanno tutti questo: il <strong style={{color:TXT(txNav, dark)}}>teorema del coseno su una sfera</strong>, non Pitagora su un piano.</>)}</>,
       ],
     },
     {
-      icon:"⚡",col:"#2060c0",tx:txEl,label:"Electrical Engineering",
+      icon:"⚡",col:"#2060c0",tx:txEl,label:tr("Electrical Engineering", "Ingegneria elettrica"),
       formula:"V(t) = V₀·sin(ωt + φ)",
-      title:"Alternating current",
-      claim:<>Mains power oscillates, and the phase between voltage and current decides how much of it does any work at all.</>,
+      title:tr("Alternating current", "Corrente alternata"),
+      claim:<>{tr(<>Mains power oscillates, and the phase between voltage and current decides how much of it does any work at all.</>, <>La corrente di rete oscilla, e la fase tra tensione e corrente decide quanta ne fa davvero un lavoro.</>)}</>,
       chain:[
-        <>Both are sine waves at 50 or 60 Hz, but a coil or a capacitor delays one against the other, and that delay is φ.</>,
-        <>The power a circuit actually uses is half the peak product, scaled by <strong style={{color:TXT(txEl, dark)}}>cos φ</strong>. The halving is what turns peaks into rms values, and the cosine is what the delay costs on top of it, so push φ towards a quarter turn and almost none of the current does work.</>,
-        <><strong style={{color:TXT(txEl, dark)}}>Phasors</strong> turn each sinusoid into a complex number through Euler’s formula, and the differential equations behind all of it collapse into algebra.</>,
+        <>{tr(<>Both are sine waves at 50 or 60 Hz, but a coil or a capacitor delays one against the other, and that delay is φ.</>, <>Sono entrambe onde sinusoidali a 50 o 60 Hz, ma una bobina o un condensatore ritarda l'una rispetto all'altra, e quel ritardo è φ.</>)}</>,
+        <>{tr(<>The power a circuit actually uses is half the peak product, scaled by <strong style={{color:TXT(txEl, dark)}}>cos φ</strong>. The halving is what turns peaks into rms values, and the cosine is what the delay costs on top of it, so push φ towards a quarter turn and almost none of the current does work.</>, <>La potenza che un circuito usa davvero è metà del prodotto dei picchi, scalata per <strong style={{color:TXT(txEl, dark)}}>cos φ</strong>. Il dimezzamento è quello che trasforma i picchi in valori efficaci, e il coseno è quanto costa in più il ritardo, quindi spingi φ verso un quarto di giro e quasi nessuna corrente fa lavoro.</>)}</>,
+        <>{tr(<><strong style={{color:TXT(txEl, dark)}}>Phasors</strong> turn each sinusoid into a complex number through Euler’s formula, and the differential equations behind all of it collapse into algebra.</>, <>I <strong style={{color:TXT(txEl, dark)}}>fasori</strong> trasformano ogni sinusoide in un numero complesso attraverso la formula di Eulero, e le equazioni differenziali dietro a tutto crollano in algebra.</>)}</>,
       ],
     },
     {
-      icon:"🌊",col:"#7050d0",tx:txSig,label:"Signal Processing",
+      icon:"🌊",col:"#7050d0",tx:txSig,label:tr("Signal Processing", "Elaborazione dei segnali"),
       formula:"f(x) = a₀ + Σ [aₙcos(nx) + bₙsin(nx)]",
-      title:"Fourier series: any wave, any shape",
+      title:tr("Fourier series: any wave, any shape", "Serie di Fourier: qualunque onda, qualunque forma"),
       claim:(dark)=><ExBeats dark={dark} accent={"#7050d0"} beats={[
-        {k:"The claim", read:<>Every periodic signal you would meet in physics or engineering is a
-          sum of sines and cosines. Not approximated by them, built out of them.</>},
-        {k:"And its small print", read:<>Mathematicians can construct periodic functions
+        {k:tr("The claim", "L'affermazione"), read:<>{tr(<>Every periodic signal you would meet in physics or engineering is a
+          sum of sines and cosines. Not approximated by them, built out of them.</>, <>Ogni segnale periodico che incontreresti in fisica o in ingegneria è una somma di seni e coseni. Non approssimato da loro, costruito con loro.</>)}</>},
+        {k:tr("And its small print", "E le sue clausole in piccolo"), read:<>{tr(<>Mathematicians can construct periodic functions
           pathological enough to break this, which is exactly how the question of what “sum”
-          means got taken seriously.</>},
+          means got taken seriously.</>, <>I matematici sanno costruire funzioni periodiche abbastanza patologiche da rompere questa regola, ed è esattamente così che la domanda su che cosa voglia dire “somma” è stata presa sul serio.</>)}</>},
       ]}/>,
       chain:[
-        <>A square wave has corners and a sine has none, yet sines at n, 3n, 5n with the right weights build those corners exactly in the limit.</>,
-        <>The weights aₙ and bₙ say how much of each frequency is present, and finding them is what a <strong style={{color:TXT(txSig, dark)}}>Fourier transform</strong> does.</>,
-        <>The lone a₀ out front is the one piece no sine can supply: every sine and cosine term averages to zero over a period, so a signal sitting at a nonzero average needs that constant to lift the whole sum.</>,
-        <>Keep the large weights, throw the small ones away, and the signal is compressed: that is JPEG, that is MP3, and that is how an MRI reads a body.</>,
+        <>{tr(<>A square wave has corners and a sine has none, yet sines at n, 3n, 5n with the right weights build those corners exactly in the limit.</>, <>Un'onda quadra ha angoli e un seno non ne ha, eppure seni a n, 3n, 5n con i pesi giusti costruiscono quegli angoli esattamente al limite.</>)}</>,
+        <>{tr(<>The weights aₙ and bₙ say how much of each frequency is present, and finding them is what a <strong style={{color:TXT(txSig, dark)}}>Fourier transform</strong> does.</>, <>I pesi aₙ e bₙ dicono quanta parte di ogni frequenza è presente, e trovarli è quello che fa una <strong style={{color:TXT(txSig, dark)}}>trasformata di Fourier</strong>.</>)}</>,
+        <>{tr(<>The lone a₀ out front is the one piece no sine can supply: every sine and cosine term averages to zero over a period, so a signal sitting at a nonzero average needs that constant to lift the whole sum.</>, <>L'a₀ da solo davanti è l'unico pezzo che nessun seno può fornire: ogni termine in seno e coseno ha media zero su un periodo, quindi un segnale che sta su una media diversa da zero ha bisogno di quella costante per alzare tutta la somma.</>)}</>,
+        <>{tr(<>Keep the large weights, throw the small ones away, and the signal is compressed: that is JPEG, that is MP3, and that is how an MRI reads a body.</>, <>Tieni i pesi grandi, butta via quelli piccoli, e il segnale è compresso: è il JPEG, è l'MP3, ed è così che una risonanza magnetica legge un corpo.</>)}</>,
       ],
     },
   ]
@@ -5706,23 +5761,23 @@ function Trig_S8({next,dark,onGoToPractice}){
         // heartbeat"). A weaker copy of the sentence under it, and a spoiler
         // of the cards under that. It now says how to read the slide, which
         // is the one thing neither of the other two says.
-        text:"Watch what changes from card to card. It is never the function, only what somebody decided to call the letters." },
+        text:tr("Watch what changes from card to card. It is never the function, only what somebody decided to call the letters.", "Guarda che cosa cambia da una scheda all'altra. Non è mai la funzione, solo come qualcuno ha deciso di chiamare le lettere.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Applications</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Applications</>, <>Applicazioni</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,letterSpacing:"-0.015em",
-          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.25,marginBottom:"0.6rem"}}>{tr(<>
           The universe is periodic.<br/>
-          <span style={{color:TXT(pal.warm, dark)}}>Trigonometry is its language.</span>
+          <span style={{color:TXT(pal.warm, dark)}}>Trigonometry is its language.</span></>, <>L'universo è periodico.<br/><span style={{color:TXT(pal.warm, dark)}}>La trigonometria è la sua lingua.</span></>)}
         </div>
         {/* The list of domains is one beat; the instruction is not a beat at
             all, so it becomes the pill under the cards. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           Anything that repeats is a sine and a cosine underneath: sound, light,
           electricity, where the Earth is, your own heartbeat.
-        </div>
+        </>, <>Tutto quello che si ripete è un seno e un coseno sotto: il suono, la luce, l'elettricità, dove sta la Terra, il tuo stesso battito cardiaco.</>)}</div>
       </div>
     </motion.div>
 
@@ -5734,9 +5789,9 @@ function Trig_S8({next,dark,onGoToPractice}){
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,3,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>▼</motion.span>
+            style={{display:"inline-block"}}>▼</motion.span>{tr(<>
           Open a field
-        </div>
+        </>, <>Apri un campo</>)}</div>
       </div>
     )}
 
@@ -5793,7 +5848,7 @@ function Trig_S8({next,dark,onGoToPractice}){
                     borderLeft:`4px solid ${col}`,paddingLeft:"0.75rem"}}>{typeof claim==="function"?claim(dark):claim}</div>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                     letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(tx, dark),
-                    margin:"0.75rem 0 0.1rem"}}>What follows</div>
+                    margin:"0.75rem 0 0.1rem"}}>{tr(<>What follows</>, <>Che cosa segue</>)}</div>
                   <ExSteps dark={dark} accent={tx} steps={chain}/>
                 </div>
               </motion.div>
@@ -5807,10 +5862,10 @@ function Trig_S8({next,dark,onGoToPractice}){
       className="kaus-cardx" style={{padding:"1rem 1.2rem",borderRadius:12,marginBottom:"0.9rem",
         background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
         border:`1.5px solid ${pal.warm}55`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
       You started with a point rotating on a circle.
       You’ve arrived at the mathematics that describes sound, electricity, the Earth’s orbit, and the structure of every digital signal.
-      <strong style={{color:pal.warmT}}> That’s trigonometry.</strong>
+      <strong style={{color:pal.warmT}}> That’s trigonometry.</strong></>, <>Sei partito da un punto che gira su una circonferenza. Sei arrivato alla matematica che descrive il suono, l'elettricità, l'orbita della Terra e la struttura di ogni segnale digitale.<strong style={{color:pal.warmT}}> Questa è la trigonometria.</strong></>)}
     </motion.div>
 
     {/* Flavour "last": the final question of the Learn path, and it closes
@@ -5824,56 +5879,56 @@ function Trig_S8({next,dark,onGoToPractice}){
     {/* The badge prints directly above the question and stated the one fact
         the question is asking for: a wave added to its own inverse is the
         answer, not the heading. It names the setup instead. */}
-    <MCQ dark={dark} topic="Two signals, one half turn" accent={pal.warm} flavour="last"
-      coachTip="Half a turn changes no size on the circle, so this can only be a sign."
-      q={<>A <b style={{color:pal.warmT,fontWeight:800}}>pure tone</b> and its noise-cancelling
+    <MCQ dark={dark} topic={tr("Two signals, one half turn", "Due segnali, mezzo giro")} accent={pal.warm} flavour="last"
+      coachTip={tr("Half a turn changes no size on the circle, so this can only be a sign.", "Mezzo giro non cambia nessuna grandezza sulla circonferenza, quindi può essere solo un segno.")}
+      q={<>{tr(<>A <b style={{color:pal.warmT,fontWeight:800}}>pure tone</b> and its noise-cancelling
         signal are identical but shifted by <b style={{color:pal.warmT,fontWeight:800}}>π</b>,
-        half a turn. What is their <b style={{color:pal.sageT,fontWeight:800}}>sum</b>?</>}
-      options={["Zero at every instant","Double the amplitude","The same wave again","It depends on the frequency"]}
+        half a turn. What is their <b style={{color:pal.sageT,fontWeight:800}}>sum</b>?</>, <>Un <b style={{color:pal.warmT,fontWeight:800}}>tono puro</b> e il suo segnale di cancellazione del rumore sono identici ma spostati di <b style={{color:pal.warmT,fontWeight:800}}>π</b>, mezzo giro. Quanto fa la loro <b style={{color:pal.sageT,fontWeight:800}}>somma</b>?</>)}</>}
+      options={[tr("Zero at every instant", "Zero in ogni istante"),tr("Double the amplitude", "Il doppio dell'ampiezza"),tr("The same wave again", "Di nuovo la stessa onda"),tr("It depends on the frequency", "Dipende dalla frequenza")]}
       wrongNotes={[
         null,
-        "That is what two IDENTICAL waves do. A half-turn shift makes the second one the negative of the first, so they take each other out instead.",
-        "A shift of π is not a shift of a whole cycle. It lands the second wave upside down against the first.",
-        "Both waves carry the same frequency, and π is half of that wave’s own cycle whatever the frequency happens to be.",
+        tr("That is what two IDENTICAL waves do. A half-turn shift makes the second one the negative of the first, so they take each other out instead.", "Questo è quello che fanno due onde IDENTICHE. Uno spostamento di mezzo giro rende la seconda l'opposta della prima, quindi invece si eliminano a vicenda."),
+        tr("A shift of π is not a shift of a whole cycle. It lands the second wave upside down against the first.", "Uno spostamento di π non è uno spostamento di un ciclo intero. Mette la seconda onda capovolta contro la prima."),
+        tr("Both waves carry the same frequency, and π is half of that wave’s own cycle whatever the frequency happens to be.", "Entrambe le onde hanno la stessa frequenza, e π è metà del ciclo di quell'onda qualunque sia la frequenza."),
       ]}
       correct={0}
       explanation={<>
-        <ExFormula dark={dark} accent={pal.warm} formula="sin(x + π) = −sin x"
-          caption={<>Half a lap sends the point to the diametrically opposite spot, so both of its coordinates come back with the sign flipped.</>}/>
-        <ExNote dark={dark} accent={pal.warm} label="What the headphones are doing">
+        <ExFormula dark={dark} accent={pal.warm} formula={tr("sin(x + π) = −sin x", "sin(x + π) = −sin x")}
+          caption={<>{tr(<>Half a lap sends the point to the diametrically opposite spot, so both of its coordinates come back with the sign flipped.</>, <>Mezzo giro manda il punto nel posto diametralmente opposto, quindi entrambe le sue coordinate tornano con il segno cambiato.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.warm} label={tr("What the headphones are doing", "Che cosa stanno facendo le cuffie")}>
           <ExBeats dark={dark} accent={pal.warm} beats={[
-            {k:"Why the sum is zero", read:<>Adding the two signals adds a number to its own
+            {k:tr("Why the sum is zero", "Perché la somma è zero"), read:<>{tr(<>Adding the two signals adds a number to its own
               negative at <strong>every instant</strong>, so the sum is 0 all the way through.
-              That is destructive interference, built from one geometric fact.</>},
-            {k:"Why a delay would not do", read:<>A real noise canceller{" "}
+              That is destructive interference, built from one geometric fact.</>, <>Sommare i due segnali somma un numero al proprio opposto in <strong>ogni istante</strong>, quindi la somma è 0 dall'inizio alla fine. È interferenza distruttiva, costruita con un solo fatto geometrico.</>)}</>},
+            {k:tr("Why a delay would not do", "Perché un ritardo non basterebbe"), read:<>{tr(<>A real noise canceller{" "}
               <strong>inverts</strong> the signal rather than delaying it, because a fixed delay
               is half a lap for exactly one frequency and the wrong amount for every other one in
-              the sound.</>},
+              the sound.</>, <>Un vero cancellatore di rumore <strong>inverte</strong> il segnale invece di ritardarlo, perché un ritardo fisso è mezzo giro per una sola frequenza e la quantità sbagliata per tutte le altre del suono.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>Adding π to an angle negates both sin and cos, because it is a half turn. That one geometric fact is the whole mechanism behind cancellation.</>}
-      hint="Adding π moves the point halfway around the circle, to the spot directly opposite. What happens to the up-coordinate of a point when you send it to the other side of the centre?"
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Doubling is what you get when the shift is zero, and this shift is half a lap. Take x = π/2, work out both waves there, and add the two numbers.")}}}
+      takeaway={<>{tr(<>Adding π to an angle negates both sin and cos, because it is a half turn. That one geometric fact is the whole mechanism behind cancellation.</>, <>Aggiungere π a un angolo cambia il segno sia di sin sia di cos, perché è mezzo giro. Quel solo fatto geometrico è tutto il meccanismo dietro la cancellazione.</>)}</>}
+      hint={tr("Adding π moves the point halfway around the circle, to the spot directly opposite. What happens to the up-coordinate of a point when you send it to the other side of the centre?", "Aggiungere π sposta il punto a metà della circonferenza, nel posto proprio di fronte. Che cosa succede alla coordinata in alto di un punto quando lo mandi dall'altra parte del centro?")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Doubling is what you get when the shift is zero, and this shift is half a lap. Take x = π/2, work out both waves there, and add the two numbers.", "Il doppio è quello che ottieni quando lo spostamento è zero, e questo spostamento è mezzo giro. Prendi x = π/2, calcola lì entrambe le onde, e somma i due numeri."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
         Zero. The phase shift of π inverts the wave, so the two cancel perfectly.
         This is the same identity you proved on the unit circle.
-      </div>
+      </>, <>Zero. Lo sfasamento di π inverte l'onda, quindi le due si cancellano perfettamente. È la stessa identità che hai dimostrato sulla circonferenza goniometrica.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="sin(x+π)=−sin(x) · destructive interference · Fourier: any wave = Σ sines"/>
+      <LevelBadge dark={dark} label={tr("sin(x+π)=−sin(x) · destructive interference · Fourier: any wave = Σ sines", "sin(x+π)=−sin(x) · interferenza distruttiva · Fourier: qualunque onda = Σ seni")}/>
       <motion.button onClick={()=>onGoToPractice?.()}
         whileHover={{y:-2,boxShadow:`0 8px 28px ${pal.warm}55`}}
         whileTap={{scale:0.97}}
         style={{display:"block",width:"100%",padding:"1rem",
           background:`linear-gradient(135deg,${pal.warmF},#e07020)`,
           border:"none",borderRadius:12,color:"#fff",fontSize:"1.2rem",fontWeight:700,
-          cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`,letterSpacing:"0.01em"}}>
+          cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`,letterSpacing:"0.01em"}}>{tr(<>
         Go to Practice →
-      </motion.button>
+      </>, <>Vai alla pratica →</>)}</motion.button>
     </motion.div>}
   </>
 }
@@ -6012,16 +6067,16 @@ export default function TrigonometryModule({sent,mode,darkMode,onComplete,onGoTo
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>The mathematics of waves and rotation.</>}
-        blurb={<><strong style={{color:pal.warmT}}>One point going round a circle generates the whole of trigonometry</strong>. Shine a light
+        title={<>{tr(<>The mathematics of waves and rotation.</>, <>La matematica delle onde e della rotazione.</>)}</>}
+        blurb={<>{tr(<><strong style={{color:pal.warmT}}>One point going round a circle generates the whole of trigonometry</strong>. Shine a light
         on it from the side and the shadow on the wall traces a wave, and it is the same wave as
-        your voice, as the current in the socket, and as the light that let you see any of it.</>}/>
+        your voice, as the current in the socket, and as the light that let you see any of it.</>, <><strong style={{color:pal.warmT}}>Un punto che gira su una circonferenza genera tutta la trigonometria</strong>. Illuminalo di lato e l'ombra sul muro disegna un'onda, ed è la stessa onda della tua voce, della corrente nella presa, e della luce che ti ha permesso di vedere tutto questo.</>)}</>}/>
 
 
       {/* the one strip on this screen that knows who is arriving */}
 <ChapterDoors n={8} dark={darkMode} pal={pal}
-        learnDesc={"Everything that falls out of that one circle: special angles, identities, graphs, equations, the two laws, and Euler’s formula."}
-        practiceDesc={"The difficulty follows you: up on a streak, back down after a miss."}
+        learnDesc={tr("Everything that falls out of that one circle: special angles, identities, graphs, equations, the two laws, and Euler’s formula.", "Tutto quello che viene fuori da quella sola circonferenza: angoli notevoli, identità, grafici, equazioni, i due teoremi e la formula di Eulero.")}
+        practiceDesc={tr("The difficulty follows you: up on a streak, back down after a miss.", "La difficoltà ti segue: sale con una serie di risposte giuste, riscende dopo un errore.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -6037,7 +6092,7 @@ export default function TrigonometryModule({sent,mode,darkMode,onComplete,onGoTo
       setView("landing")
     }
   }
-  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}>{tr(<><span aria-hidden="true">←</span> Previous</>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per
             far vedere a che punto siamo, non ha senso, lo si sa gia' con

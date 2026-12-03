@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, useId, createContext, useContext } from "react"
 import Path from "../SlidePath"
 import { scrollPageToTop } from "../pageTop"
@@ -157,6 +158,21 @@ const AG_CORRECT_LINES = [
   "Right, and you did it without drawing anything, which is the advantage of the method.",
   "That one. Geometry used to need a compass. Now it needs two columns of numbers.",
 ]
+// The same, in Italian.
+const AG_CORRECT_LINES_IT = [
+  markItalian("Sì. Una forma, risolta con l'aritmetica. Sembra ancora un imbroglio."),
+  markItalian("Ecco. Due numeri dentro, geometria fuori."),
+  markItalian("Giusto. È tutta l'idea di Cartesio, in una risposta."),
+  markItalian("Esatto. Niente righello, niente goniometro, niente di misurato."),
+  markItalian("Sì. La griglia guarda al posto tuo."),
+  markItalian("È quella. Equazione e forma, la stessa cosa due volte."),
+  markItalian("Giusto. Le coordinate si portano dietro molto più di quanto due numeri dovrebbero."),
+  markItalian("Eccolo. Un altro punto inchiodato dalla sola aritmetica."),
+  markItalian("Sì. Hai lavorato sull'algebra e il disegno è venuto giusto lo stesso, che non smette mai di essere strano."),
+  markItalian("Corretto. Ogni fatto su quella forma sta dentro la sua equazione, e aspetta di essere letto."),
+  markItalian("Giusto, e l'hai fatto senza disegnare niente, che è il vantaggio del metodo."),
+  markItalian("Quella. La geometria una volta aveva bisogno di un compasso. Ora ha bisogno di due colonne di numeri."),
+]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
 // landed on. Lines that asserted what the reader had just done were therefore
@@ -177,6 +193,19 @@ const AG_WRONG_LINES = [
   "No. x before y, every time. Half the misses in this chapter are one pair read backwards, which is a cheap way to lose a true thought.",
   "Not that. Write the equation of the thing first, then ask the equation rather than the picture. The equation knows more than the picture does.",
 ]
+// The same, in Italian.
+const AG_WRONG_LINES_IT = [
+  markItalian("No. Il bello delle coordinate è che una risposta si può controllare guardando, quindi vai a vedere che cosa misura ogni numero della tua."),
+  markItalian("Non quella. Un segno qui pesa quanto una cifra, perché un segno è una direzione e una cifra è solo una distanza."),
+  markItalian("No, e su questa vale la pena rallentare. Di' ad alta voce che cosa misura la tua risposta, e da dove a dove."),
+  markItalian("Non è questa. Quale distanza, quale pendenza? Dagli prima un nome e la formula smette di essere una formula e diventa una frase."),
+  markItalian("No. Tutto ciò che in questo capitolo misura una distanza è Pitagora con addosso le coordinate, quindi chiediti su quale triangolo rettangolo sta la tua."),
+  markItalian("No. Tutto il patto di questa materia è che la geometria diventa aritmetica, il che vuol dire che ora l'aritmetica deve essere attenta quanto lo era la geometria."),
+  markItalian("Non è questa. Quale punto è il primo e quale il secondo? Per una distanza non fa differenza, per una pendenza fa tutta la differenza."),
+  markItalian("Ci sei quasi. Abbozzalo, male, su qualunque cosa hai sottomano. L'idea di Cartesio funziona benissimo anche su un brutto disegno."),
+  markItalian("No. Prima la x, poi la y, sempre. Metà degli errori in questo capitolo sono una coppia letta al contrario, che è un modo da poco per perdere un pensiero giusto."),
+  markItalian("Non quella. Scrivi prima l'equazione della cosa, poi interroga l'equazione invece del disegno. L'equazione sa più del disegno."),
+]
 
 // A challenge declares what KIND of moment it is, a quick check, a trap, a
 // prediction, the last one on this idea, so two questions in a row never open
@@ -194,6 +223,16 @@ const CHALLENGE_FLAVOURS = {
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT = {
+  work:    { icon:"🛠",  label:markItalian("Mettila al lavoro"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Attento alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
+}
 
 // The CHALLENGE banner every question in this module opens with: an icon, the
 // word itself, the per-question topic as a filled pill, and a rule
@@ -203,7 +242,7 @@ const CHALLENGE_FLAVOURS = {
 // banner; a call site that passes no flavour still renders, as "Put it to
 // work".
 function ChallengeBanner({col,topic,dark,flavour="work"}){
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return <>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
@@ -271,9 +310,10 @@ function ExplainPanel({dark,children}){
   return <div className="mcq-explain" style={{marginTop:"0.9rem"}}>
     <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.12rem"}}>📐</span>
+      {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
     </div>
     <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
   </div>
@@ -307,9 +347,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -462,13 +502,13 @@ function ConeCuts({dark}){
   // generator runs 34 across for 45 down and every cut below was solved
   // against that line rather than eyeballed.
   const CELLS=[
-    {lab:"level with the base", name:"circle",    col:pal.warm,
+    {lab:tr("level with the base", "parallelo alla base"), name:tr("circle", "circonferenza"),    col:pal.warm,
      seg:[[49.6,28],[90.4,28]]},
-    {lab:"tilted, but less than the side", name:"ellipse", col:pal.sage,
+    {lab:tr("tilted, but less than the side", "inclinato, ma meno del lato"), name:tr("ellipse", "ellisse"), col:pal.sage,
      seg:[[43.7,20.2],[83,37.8]]},
-    {lab:"parallel to the side", name:"parabola", col:"#d04808",
+    {lab:tr("parallel to the side", "parallelo al lato"), name:tr("parabola", "parabola"), col:"#d04808",
      seg:[[77.5,45.1],[51,10]]},
-    {lab:"steeper than the side", name:"hyperbola", col:"#7050d0",
+    {lab:tr("steeper than the side", "più ripido del lato"), name:tr("hyperbola", "iperbole"), col:"#7050d0",
      seg:[[88,6],[88,104]]},
   ]
   return (
@@ -482,7 +522,7 @@ function ConeCuts({dark}){
         <div key={name} style={{minWidth:0,borderRadius:12,padding:"0.5rem 0.55rem 0.6rem",
           border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
           <svg viewBox="0 0 140 112" width="100%" style={{display:"block"}} role="img"
-            aria-label={`A double cone cut by a plane ${lab}, which leaves a ${name}.`}>
+            aria-label={tr(`A double cone cut by a plane ${lab}, which leaves a ${name}.`, `Un doppio cono tagliato da un piano ${lab}, che lascia come sezione: ${name}.`)}>
             {/* the two rims, drawn behind the sides */}
             {[10,100].map(y=>(
               <ellipse key={y} cx={70} cy={y} rx={34} ry={7} fill="none"
@@ -588,7 +628,7 @@ function SlideIntro({ dark, beats }) {
 }
 
 function LevelBadge({dark,label}){const pal=P(dark);return<div style={{background:dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}`,borderRadius:12,padding:"0.6rem 1rem",marginBottom:"0.8rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700,textAlign:"center"}}>{label}</div>}
-function Next({dark,onClick,label="Got it →"}){const pal=P(dark);return<motion.button data-kaus-next="" data-hold="" whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }} style={{width:"100%",padding:"0.9rem",background:pal.sageF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.sage}44`}}>{label}</motion.button>}
+function Next({dark,onClick,label=tr("Got it →", "Capito →")}){const pal=P(dark);return<motion.button data-kaus-next="" data-hold="" whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={() => { onClick && onClick(); scrollPageToTop() }} style={{width:"100%",padding:"0.9rem",background:pal.sageF,border:"none",borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",boxShadow:`0 6px 20px ${pal.sage}44`}}>{label}</motion.button>}
 // Four hues that identify the four option slots in a challenge, so A, B, C
 // and D are told apart by colour and not only by a letter. They are
 // deliberately NOT the palette's sage or the wrong-answer red: those two mean
@@ -734,7 +774,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -775,7 +815,7 @@ function HintButton({hint,dark,accent, onOpen}){
         <motion.span animate={{rotate:[0,-14,12,-8,0]}}
           transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
           style={{fontSize:"1.3rem",display:"inline-block"}}>💡</motion.span>
-        <span>Need a hint?</span>
+        {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
       </motion.button>
     :
       <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -794,8 +834,9 @@ function HintButton({hint,dark,accent, onOpen}){
             <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
               transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
               style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
-              textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
+              textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
+              textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
           </div>
           {/* Three properties of the hint payload, all of which work on hints
               that are plain strings so no call site has to change: the text
@@ -974,14 +1015,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,wrongNote,wrongNotes,
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,coachTip,wrongNote,wrongNotes,
   flavour="work",bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
@@ -1038,7 +1079,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
+        {sel===null?tr(`Pick one of ${options.length}`, `Scegline una su ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
@@ -1065,7 +1106,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             : {delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
           whileTap={!ok?{scale:0.975}:{}}
-          onClick={()=>{if(ok)return;setSel(i);const right=i===newCorrect;setReaction(right?randomVariant(AG_CORRECT_LINES,correctMsgRef):randomVariant(AG_WRONG_LINES,wrongMsgRef));if(right){playSound("correct");onAnswer(true)}else{playSound("wrong");onAnswer(false)}}}
+          onClick={()=>{if(ok)return;setSel(i);const right=i===newCorrect;setReaction(right?randomVariant(tr(AG_CORRECT_LINES, AG_CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(AG_WRONG_LINES, AG_WRONG_LINES_IT),wrongMsgRef));if(right){playSound("correct");onAnswer(true)}else{playSound("wrong");onAnswer(false)}}}
           style={{background:bg,border:`2px solid ${brd}`,borderRadius:16,padding:"0.95rem 1.05rem",
             textAlign:"left",color:TXT(txt, dark),fontSize:"1.3rem",fontWeight:fw,cursor:ok?"default":"pointer",
             display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",fontFamily:"inherit",
@@ -1086,7 +1127,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
         background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is it.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("That is it.", "È quella."):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       {/* The point leads, on right and wrong alike; the working still waits
           for a correct pick, because this question can be re-answered and the
           working would hand the answer over. */}
@@ -1098,7 +1139,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
       </WrongNote>}
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       {ok?<ExplainPanel dark={dark}>{explanation}</ExplainPanel>
-        :<div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>No working yet. It would just hand you the answer. Pick again.</div>}
+        :<div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>No working yet. It would just hand you the answer. Pick again.</>, <>Ancora nessun passaggio. Ti darebbe solo la risposta. Scegli di nuovo.</>)}</div>}
     </motion.div>}
   </div>
 }
@@ -1113,7 +1154,7 @@ function NumQ(props){
   return <NumQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",accent,coachTip,
+function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic=tr("Put it to work", "Mettila al lavoro"),accent,coachTip,
   flavour="work",bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
@@ -1139,7 +1180,7 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
   // check keeps the guard shut for a second. It cannot be a permanent lock,
   // because the reader stays on the question until it is right.
   const later=useTimers()
-  function settle(ok2){setRes(ok2);setReaction(ok2?randomVariant(AG_CORRECT_LINES,correctMsgRef):randomVariant(AG_WRONG_LINES,wrongMsgRef));onAnswer?.(ok2)}
+  function settle(ok2){setRes(ok2);setReaction(ok2?randomVariant(tr(AG_CORRECT_LINES, AG_CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(AG_WRONG_LINES, AG_WRONG_LINES_IT),wrongMsgRef));onAnswer?.(ok2)}
   async function check(){
     if(!val.trim()||res===true||inFlight.current)return
     inFlight.current=true
@@ -1175,7 +1216,7 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {res===true?"Solved":res===false?"Try another":"Type your answer"}
+        {res===true?tr("Solved", "Risolta"):res===false?tr("Try another", "Provane un'altra"):tr("Type your answer", "Scrivi la tua risposta")}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
@@ -1186,24 +1227,24 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
           whole application, found by sweeping all 177 slides. */}
       <input value={val} onChange={e=>{if(res===true)return;setVal(e.target.value);setRes(null)}}
         onKeyDown={e=>e.key==="Enter"&&check()} disabled={res===true}
-        aria-label="Type your answer"
+        aria-label={tr("Type your answer", "Scrivi la tua risposta")}
         style={{flex:"1 1 170px",minWidth:0,padding:"0.75rem 1.1rem",borderRadius:12,
           border:`2px solid ${res===true?"#2D5A4E":res===false?"#A32D2D":pal.bdr}`,
           background:pal.card,color:pal.ink,fontSize:"1.2rem",fontFamily:"'DM Mono',monospace",outline:"none"}}/>
       <motion.button whileHover={res===true?{}:{scale:1.04,boxShadow:`0 6px 18px ${col}33`}}
         whileTap={res===true?{}:{scale:0.97}} onClick={check}
         style={{background:whiteOn(col),border:"none",borderRadius:12,padding:"0.75rem 1.5rem",color:"#fff",
-          fontSize:"1.12rem",fontWeight:700,cursor:res===true?"default":"pointer",opacity:res===true?0.6:1}}>Check</motion.button>
+          fontSize:"1.12rem",fontWeight:700,cursor:res===true?"default":"pointer",opacity:res===true?0.6:1}}>{tr(<>Check</>, <>Controlla</>)}</motion.button>
     </div>
     <AnimatePresence>{res!==null&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}
       className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
         background:res?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
         boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?"That is it.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?tr("That is it.", "È quella."):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       {res?<ExplainPanel dark={dark}>{explanation}</ExplainPanel>
-        :<div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>No working yet. It would just hand you the answer. Try another.</div>}
+        :<div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>No working yet. It would just hand you the answer. Try another.</>, <>Ancora nessun passaggio. Ti darebbe solo la risposta. Provane un'altra.</>)}</div>}
     </motion.div>}</AnimatePresence>
   </div>
 }
@@ -1293,8 +1334,8 @@ function GridDrop({ dark }) {
         background:dark?"#14110d":"#fdfcf7",marginBottom:"0.7rem"}}>
         <svg ref={figRef} role="img" viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}
           aria-label={on
-            ? "The same curve on a sheet that now carries a numbered grid. One point of the curve is marked and labelled with two numbers, 2.4 across and 3.2 up."
-            : "A curve drawn on a blank sheet, with no grid, no numbers and nothing marked on it."}>
+            ? tr("The same curve on a sheet that now carries a numbered grid. One point of the curve is marked and labelled with two numbers, 2.4 across and 3.2 up.", "La stessa curva su un foglio che ora porta una griglia numerata. Un punto della curva è segnato ed etichettato con due numeri, 2,4 di lato e 3,2 in alto.")
+            : tr("A curve drawn on a blank sheet, with no grid, no numbers and nothing marked on it.", "Una curva disegnata su un foglio bianco, senza griglia, senza numeri e senza niente di segnato.")}>
           {/* the grid, which arrives on the press */}
           <motion.g initial={false} animate={{opacity:on?1:0}} transition={{duration:0.45}}>
             {Array.from({length:9}).map((_, i) => (
@@ -1342,19 +1383,19 @@ function GridDrop({ dark }) {
             background:on?(dark?`${pal.warm}1e`:`${pal.warm}10`):"transparent",
             color:TXT(pal.warm, dark),fontFamily:"'DM Mono',monospace",
             fontSize:"1.12rem",fontWeight:800}}>
-          {on ? "Take the grid away" : "Lay a grid over it →"}
+          {on ? tr("Take the grid away", "Togli la griglia") : tr("Lay a grid over it →", "Metti sopra una griglia →")}
         </motion.button>
       </div>
 
       <div role="status" aria-live="polite"
         style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.62,minHeight:"4.6em"}}>
         {on
-          ? <>Nothing was done to the curve. A grid was put under it, and now every point on it
+          ? <>{tr(<>Nothing was done to the curve. A grid was put under it, and now every point on it
               has a <b style={{color:TXT(pal.sand, dark)}}>name</b>: two numbers, how far across
               and how far up. Which means the shape can be written down, and written down means
-              calculated with. <b style={{color:pal.warmT}}>That is the whole chapter.</b></>
-          : <>A shape on a blank sheet. You can look at it, measure it with a ruler, argue about
-              it, and that is exactly what geometry was for two thousand years, while <b style={{color:pal.sandT,fontWeight:800}}>algebra sat in another room with its letters and had nothing to say about any curve</b>.</>}
+              calculated with. <b style={{color:pal.warmT}}>That is the whole chapter.</b></>, <>Alla curva non è stato fatto niente. Sotto è stata messa una griglia, e ora ogni suo punto ha un <b style={{color:TXT(pal.sand, dark)}}>nome</b>: due numeri, quanto di lato e quanto in alto. Il che vuol dire che la forma si può scrivere, e scriverla vuol dire poterci calcolare. <b style={{color:pal.warmT}}>È tutto il capitolo.</b></>)}</>
+          : <>{tr(<>A shape on a blank sheet. You can look at it, measure it with a ruler, argue about
+              it, and that is exactly what geometry was for two thousand years, while <b style={{color:pal.sandT,fontWeight:800}}>algebra sat in another room with its letters and had nothing to say about any curve</b>.</>, <>Una forma su un foglio bianco. Puoi guardarla, misurarla con un righello, discuterne, ed è esattamente quello che è stata la geometria per duemila anni, mentre <b style={{color:pal.sandT,fontWeight:800}}>l'algebra stava in un'altra stanza con le sue lettere e non aveva niente da dire su nessuna curva</b>.</>)}</>}
       </div>
     </div>
   )
@@ -1381,15 +1422,15 @@ function AG_S0({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"A dot on a page is nowhere in particular until something underneath it says otherwise." },
+        text:tr("A dot on a page is nowhere in particular until something underneath it says otherwise.", "Un punto su una pagina non sta da nessuna parte in particolare finché qualcosa sotto non dice il contrario.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>One dot, two numbers</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>One dot, two numbers</>, <>Un punto, due numeri</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.95rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.95rem"}}>{tr(<>
         What even is analytic geometry?
-      </div>
+      </>, <>Ma che cos'è la geometria analitica?</>)}</div>
     </motion.div>
 
     {/* THE PINNED MAP AND ITS THREE EXAMPLES ARE GONE. A grid panel held
@@ -1411,11 +1452,11 @@ function AG_S0({next,dark}){
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.15}}
       style={{marginBottom:"1.25rem"}}>
       <GridDrop dark={dark}/>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>{tr(<>
         Your phone does this to the whole planet. It says you are at{" "}
         <strong style={{color:pal.warmT}}>41.4, 2.2</strong> and that pair puts you on one spot
         in Barcelona, with no landmark and no street name. Two numbers did all of it.
-      </p>
+      </>, <>Il tuo telefono lo fa con tutto il pianeta. Dice che sei a <strong style={{color:pal.warmT}}>41,4, 2,2</strong> e quella coppia ti mette in un punto preciso di Barcellona, senza un punto di riferimento e senza il nome di una via. Hanno fatto tutto due numeri.</>)}</p>
     </motion.div>
 
     {/* THE MAP KEY IS GONE AND THE DOT IS HERE INSTEAD. A dashed box listed
@@ -1452,9 +1493,9 @@ function AG_S0({next,dark}){
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.6}}
           style={{marginBottom:"0.9rem"}}>
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.55rem"}}>
+            fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.55rem"}}>{tr(<>
             Put the dot somewhere, then say where it is without pointing at it.
-          </div>
+          </>, <>Metti il punto da qualche parte, poi di' dove sta senza indicarlo.</>)}</div>
           {/* THE SAME DRAG CUE THIS CHAPTER ALREADY USES. The two-point
               playground later on wears a pill with the moving ✥ glyph and
               the words "Drag A or B", and it drops the pill on first touch.
@@ -1469,9 +1510,9 @@ function AG_S0({next,dark}){
                 background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
                 borderRadius:20,padding:"0.42rem 1rem"}}>
                 <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-                  style={{display:"inline-block"}}>✥</motion.span>
+                  style={{display:"inline-block"}}>✥</motion.span>{tr(<>
                 Drag the dot
-              </span>
+              </>, <>Trascina il punto</>)}</span>
             </div>
           )}
 
@@ -1483,7 +1524,7 @@ function AG_S0({next,dark}){
             onPointerUp={() => { dragging.current = false }}
             onPointerCancel={() => { dragging.current = false }}
             role="application"
-            aria-label={`A grid with one dot on it, now at x ${pt.x}, y ${pt.y}. Drag it, or move it with the arrow keys.`}
+            aria-label={tr(`A grid with one dot on it, now at x ${pt.x}, y ${pt.y}. Drag it, or move it with the arrow keys.`, `Una griglia con un punto, ora in x ${pt.x}, y ${pt.y}. Trascinalo, o spostalo con i tasti freccia.`)}
             tabIndex={0}
             onKeyDown={e => {
               const d = { ArrowLeft:[-0.5,0], ArrowRight:[0.5,0], ArrowUp:[0,0.5], ArrowDown:[0,-0.5] }[e.key]
@@ -1530,8 +1571,8 @@ function AG_S0({next,dark}){
           <div style={{textAlign:"center",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
             marginTop:"0.4rem",maxWidth:"46ch",marginLeft:"auto",marginRight:"auto"}}>
             {whole
-              ? <>Two numbers, and there is nowhere else on this grid they could mean.</>
-              : <>Between the lines works too. Every place on the sheet has a pair, and every pair has one place.</>}
+              ? <>{tr(<>Two numbers, and there is nowhere else on this grid they could mean.</>, <>Due numeri, e su questa griglia non c'è nessun altro posto che potrebbero voler dire.</>)}</>
+              : <>{tr(<>Between the lines works too. Every place on the sheet has a pair, and every pair has one place.</>, <>Funziona anche tra le righe. Ogni posto del foglio ha una coppia, e ogni coppia ha un posto.</>)}</>}
           </div>
         </motion.div>
       )
@@ -1546,16 +1587,16 @@ function AG_S0({next,dark}){
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.55}}
       style={{marginBottom:"1.2rem"}}>
       <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
-        margin:"0 0 0.7rem"}}>
+        margin:"0 0 0.7rem"}}>{tr(<>
         Watch what that buys you. Put a second dot on the grid and ask how far apart the two of
         them are.
-      </p>
+      </>, <>Guarda che cosa ti compra. Metti un secondo punto sulla griglia e chiediti quanto distano i due.</>)}</p>
       <ExBeats dark={dark} accent={pal.warm} beats={[
-        {k:"On bare paper", read:<>That is a question for a ruler, and the answer is however
-          carefully you measured.</>},
-        {k:"With coordinates", read:<>There is no ruler and no measuring: you have four numbers,
+        {k:tr("On bare paper", "Su carta bianca"), read:<>{tr(<>That is a question for a ruler, and the answer is however
+          carefully you measured.</>, <>È una domanda per un righello, e la risposta è precisa quanto hai misurato con cura.</>)}</>},
+        {k:tr("With coordinates", "Con le coordinate"), read:<>{tr(<>There is no ruler and no measuring: you have four numbers,
           and the distance is something you work out from them. Exactly, and the same answer every
-          time, for dots too far apart to put on any sheet of paper.</>},
+          time, for dots too far apart to put on any sheet of paper.</>, <>Non c'è nessun righello e nessuna misura: hai quattro numeri, e la distanza è una cosa che ricavi da loro. Esattamente, e con la stessa risposta ogni volta, anche per punti troppo lontani per stare su un foglio qualsiasi.</>)}</>},
       ]}/>
       {/* "WORKING OUT HOW IS THE NEXT SCREEN" WAS A TRAILER, and the button
           directly under it already says where the reader is going. The pair
@@ -1563,7 +1604,7 @@ function AG_S0({next,dark}){
           to stop. */}
     </motion.div>
 
-    <Next dark={dark} onClick={next} label="Now put two of them on it →"/>
+    <Next dark={dark} onClick={next} label={tr("Now put two of them on it →", "Ora mettine due →")}/>
   </>
 }
 
@@ -1651,19 +1692,19 @@ function AG_S1({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Distance between two points is Pythagoras wearing a different hat." },
+        text:tr("Distance between two points is Pythagoras wearing a different hat.", "La distanza tra due punti è Pitagora con un altro cappello.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sage} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Analytic Geometry</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Analytic Geometry</>, <>Geometria analitica</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           In 1637 Descartes had one idea, and mathematics never went back.
-        </div>
+        </>, <>Nel 1637 Cartesio ebbe un'idea, e la matematica non è più tornata indietro.</>)}</div>
         {/* THIS LINE READ THE LAST SLIDE BACK: a grid went under a curve, a
             dot turned into (2.4, 3.2), and it is worth seeing what it buys.
             The paragraph directly beneath it then says what it buys, so the
@@ -1672,26 +1713,26 @@ function AG_S1({next,dark}){
             is the one thing this slide can open with that the last one did
             not say. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.7rem",marginBottom:"0.85rem"}}>
+          fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.7rem",marginBottom:"0.85rem"}}>{tr(<>
           He was not solving a geometry problem when he did it. He noticed that if a point is two
           numbers, then a question about shapes is a question about numbers, and people are
           enormously better at numbers.
-        </div>
+        </>, <>Quando lo fece non stava risolvendo un problema di geometria. Si accorse che se un punto è due numeri, allora una domanda sulle forme è una domanda sui numeri, e con i numeri la gente è enormemente più brava.</>)}</div>
         {/* The drag instruction is a pill on the grid below, not the last
             sentence of a teaching paragraph. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           Give every point two numbers and the questions you used to answer by drawing turn into
           questions you answer by calculating. Three of them, to start with.
-        </div>
+        </>, <>Dai a ogni punto due numeri e le domande a cui rispondevi disegnando diventano domande a cui rispondi calcolando. Tre, per cominciare.</>)}</div>
       </div>
 
       {/* Three formulas, typographic */}
       <div style={{display:"flex",flexDirection:"column",gap:0,marginBottom:"1rem"}}>
         {[
-          {col:pal.warm,sym:"d = √(Δx² + Δy²)",idea:"Distance: Pythagoras on the gap between the coordinates. The diagram below builds it live, right triangle and all."},
-          {col:pal.sage,sym:"M = ((x₁+x₂)/2, (y₁+y₂)/2)",idea:<><b style={{color:pal.sandT,fontWeight:800}}>Midpoint: an old idea done twice.</b> Halfway between two numbers is their average, so halfway between {a[0]} and {b[0]} is ({a[0]}+{b[0]})/2 = {mx}. Do it for x and for y and you land on M, the dot below.</>},
-          {col:"#7050d0",sym:"m = Δy / Δx",idea:"Slope: rise over run, in that order. Zero means flat, undefined means straight up."},
+          {col:pal.warm,sym:"d = √(Δx² + Δy²)",idea:tr("Distance: Pythagoras on the gap between the coordinates. The diagram below builds it live, right triangle and all.", "Distanza: Pitagora sulla differenza tra le coordinate. Il diagramma qui sotto la costruisce dal vivo, triangolo rettangolo compreso.")},
+          {col:pal.sage,sym:"M = ((x₁+x₂)/2, (y₁+y₂)/2)",idea:<>{tr(<><b style={{color:pal.sandT,fontWeight:800}}>Midpoint: an old idea done twice.</b> Halfway between two numbers is their average, so halfway between {a[0]} and {b[0]} is ({a[0]}+{b[0]})/2 = {mx}. Do it for x and for y and you land on M, the dot below.</>, <><b style={{color:pal.sandT,fontWeight:800}}>Punto medio: un'idea vecchia fatta due volte.</b> A metà tra due numeri c'è la loro media, quindi a metà tra {a[0]} e {b[0]} c'è ({a[0]}+{b[0]})/2 = {mx}. Fallo per x e per y e arrivi in M, il punto qui sotto.</>)}</>},
+          {col:"#7050d0",sym:"m = Δy / Δx",idea:tr("Slope: rise over run, in that order. Zero means flat, undefined means straight up.", "Pendenza: salita su corsa, in quest'ordine. Zero vuol dire piatta, non definita vuol dire dritta in verticale.")},
         ].map(({col,sym,idea},i)=>(
           <div key={i} style={{padding:"0.75rem 0",
             borderBottom:i<2?`1px solid ${pal.bdr}`:"none"}}>
@@ -1720,9 +1761,9 @@ function AG_S1({next,dark}){
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>✥</motion.span>
+            style={{display:"inline-block"}}>✥</motion.span>{tr(<>
           Drag A or B
-        </span>
+        </>, <>Trascina A o B</>)}</span>
       </div>
     )}
 
@@ -1788,7 +1829,7 @@ function AG_S1({next,dark}){
               padding:"0.4rem 0.7rem",border:"2px solid rgba(255,255,255,0.35)",
               textAlign:"center",minWidth:56}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-                color:"rgba(255,255,255,0.65)",letterSpacing:"0.1em",marginBottom:"0.15rem"}}>dist</div>
+                color:"rgba(255,255,255,0.65)",letterSpacing:"0.1em",marginBottom:"0.15rem"}}>{tr(<>dist</>, <>dist</>)}</div>
               <motion.div key={`d${dist.toFixed(1)}`}
                 initial={{scale:1.3,color:"#ffe066"}} animate={{scale:1,color:"#fff"}}
                 transition={{duration:0.3}}
@@ -1878,7 +1919,7 @@ function AG_S1({next,dark}){
             the order the formula builds them in and the order the reader is
             being taught to see. The exact-right-triangle case is called out
             because it is the one the slide is hunting for. */}
-        <svg role="img" aria-label={`Two points on a grid, A at ${a[0]}, ${a[1]} and B at ${b[0]}, ${b[1]}, with a right triangle drawn between them: ${say(Math.abs(dx),0)} across, ${say(Math.abs(dy),0)} up, and the straight line joining them measuring ${say(dist)}.${is345 ? " These are the sides of a 3, 4, 5 triangle." : ""}`}
+        <svg role="img" aria-label={tr(`Two points on a grid, A at ${a[0]}, ${a[1]} and B at ${b[0]}, ${b[1]}, with a right triangle drawn between them: ${say(Math.abs(dx),0)} across, ${say(Math.abs(dy),0)} up, and the straight line joining them measuring ${say(dist)}.${is345 ? " These are the sides of a 3, 4, 5 triangle." : ""}`, `Due punti su una griglia, A in ${a[0]}, ${a[1]} e B in ${b[0]}, ${b[1]}, con un triangolo rettangolo disegnato tra loro: ${say(Math.abs(dx),0)} di lato, ${say(Math.abs(dy),0)} in alto, e il segmento che li unisce che misura ${say(dist)}.${is345 ? " Questi sono i lati di un triangolo 3, 4, 5." : ""}`)}
           ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%"
           style={{display:"block",touchAction:"none"}}
           onPointerDown={onSvgPointerDown}
@@ -1992,7 +2033,7 @@ function AG_S1({next,dark}){
           <circle cx={sx(a[0])} cy={sy(a[1])} r={dragging==='A'?10:8}
             fill={pal.warm} stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={2.5}
             tabIndex={0} role="application" onKeyDown={e=>ptKey('A', e)}
-            aria-label={`point A at ${a[0]}, ${a[1]}. Use the arrow keys to move it one square.`}
+            aria-label={tr(`point A at ${a[0]}, ${a[1]}. Use the arrow keys to move it one square.`, `punto A in ${a[0]}, ${a[1]}. Usa i tasti freccia per spostarlo di un quadretto.`)}
             style={{cursor:"grab",transition:"r 0.1s"}}/>
           <text x={sx(a[0])} y={sy(a[1])-15} fontSize={16} fontFamily="Fraunces,serif"
             fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>A</text>
@@ -2008,7 +2049,7 @@ function AG_S1({next,dark}){
           <circle cx={sx(b[0])} cy={sy(b[1])} r={dragging==='B'?10:8}
             fill="#7050d0" stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={2.5}
             tabIndex={0} role="application" onKeyDown={e=>ptKey('B', e)}
-            aria-label={`point B at ${b[0]}, ${b[1]}. Use the arrow keys to move it one square.`}
+            aria-label={tr(`point B at ${b[0]}, ${b[1]}. Use the arrow keys to move it one square.`, `punto B in ${b[0]}, ${b[1]}. Usa i tasti freccia per spostarlo di un quadretto.`)}
             style={{cursor:"grab",transition:"r 0.1s"}}/>
           <text x={sx(b[0])} y={sy(b[1])-15} fontSize={16} fontFamily="Fraunces,serif"
             fill="#7050d0" textAnchor="middle" fontWeight={700}>B</text>
@@ -2022,17 +2063,17 @@ function AG_S1({next,dark}){
         <motion.div key={`${a[0]}${a[1]}${b[0]}${b[1]}`}
           initial={{opacity:0,y:3}} animate={{opacity:1,y:0}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-          {dx===0&&dy===0&&"A and B are the same point, so distance is 0."}
-          {dx===0&&dy!==0&&<>Vertical line, so slope is undefined: Δx=0 means division by zero.</>}
-          {dy===0&&dx!==0&&<>Horizontal line, so slope is exactly 0. No rise at all.</>}
-          {is345&&<><strong style={{color:pal.sageT}}>3-4-5 Pythagorean triple.</strong> d=√(9+16)=√25=5. Midpoint M sits at (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>): average the x’s, average the y’s.</>}
-          {!is345&&dx!==0&&dy!==0&&<>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3)}</strong>. Pythagoras on coordinates. Midpoint M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), just the average of the two x’s and the average of the two y’s.</>}
+          {dx===0&&dy===0&&tr("A and B are the same point, so distance is 0.", "A e B sono lo stesso punto, quindi la distanza è 0.")}
+          {dx===0&&dy!==0&&<>{tr(<>Vertical line, so slope is undefined: Δx=0 means division by zero.</>, <>Retta verticale, quindi la pendenza non è definita: Δx=0 vuol dire divisione per zero.</>)}</>}
+          {dy===0&&dx!==0&&<>{tr(<>Horizontal line, so slope is exactly 0. No rise at all.</>, <>Retta orizzontale, quindi la pendenza è esattamente 0. Nessuna salita.</>)}</>}
+          {is345&&<>{tr(<><strong style={{color:pal.sageT}}>3-4-5 Pythagorean triple.</strong> d=√(9+16)=√25=5. Midpoint M sits at (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>): average the x’s, average the y’s.</>, <><strong style={{color:pal.sageT}}>Terna pitagorica 3-4-5.</strong> d=√(9+16)=√25=5. Il punto medio M sta in (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>): fai la media delle x, fai la media delle y.</>)}</>}
+          {!is345&&dx!==0&&dy!==0&&<>{tr(<>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3)}</strong>. Pythagoras on coordinates. Midpoint M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), just the average of the two x’s and the average of the two y’s.</>, <>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3)}</strong>. Pitagora sulle coordinate. Il punto medio M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), solo la media delle due x e la media delle due y.</>)}</>}
         </motion.div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Where this came from, and what it bought", node:<>
+      {cue:tr("Where this came from, and what it bought", "Da dove viene, e che cosa ha comprato"), node:<>
     {/* ── Descartes turning geometry into algebra is a genuine idea, not a
         historical aside. Opening with a date and then listing three formulas
         leaves the date as the only thing marking the idea as important and
@@ -2050,28 +2091,28 @@ function AG_S1({next,dark}){
         boxShadow:dark?"0 6px 28px rgba(112,80,208,0.3)":"0 6px 22px rgba(112,80,208,0.2)"}}>
       <div style={{background:"linear-gradient(120deg, #7050d0, #7050d0bb)",
         padding:"0.6rem 1.2rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>
+        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
         The idea the whole module rests on
-      </div>
+      </>, <>L'idea su cui si regge tutto il modulo</>)}</div>
       <div className="kaus-cardx" style={{padding:"1.1rem 1.25rem",
         background:dark?"rgba(112,80,208,0.11)":"rgba(112,80,208,0.11)"}}>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.85rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.85rem"}}>{tr(<>
           A <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>dictionary</b> between two languages that had
           nothing to say to each other.
-        </div>
+        </>, <>Un <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>dizionario</b> tra due lingue che non avevano niente da dirsi.</>)}</div>
 
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",gap:"0.6rem",
           marginBottom:"0.85rem"}}>
           {[
-            {col:pal.warm,side:"Shape",ex:["a point","a line","a circle"],note:"things you draw"},
-            {col:pal.sage,side:"Equation",ex:["a pair of numbers","y = mx + b","x² + y² = r²"],note:"things you compute with"},
+            {col:pal.warm,side:"Shape",ex:[tr("a point", "un punto"),tr("a line", "una retta"),tr("a circle", "una circonferenza")],note:tr("things you draw", "cose che disegni")},
+            {col:pal.sage,side:"Equation",ex:[tr("a pair of numbers", "una coppia di numeri"),"y = mx + b","x² + y² = r²"],note:tr("things you compute with", "cose con cui calcoli")},
           ].map(({col,side,ex,note})=>(
             <div key={side} style={{borderRadius:12,padding:"0.85rem 1rem",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(col, dark)}}>{side}</div>
+                letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(col, dark)}}>{tr(side, {Shape:"Forma",Equation:"Equazione"}[side])}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
                 lineHeight:1.75,marginTop:"0.35rem"}}>
                 {ex.map((e,i)=><div key={i}>{e}</div>)}
@@ -2081,46 +2122,47 @@ function AG_S1({next,dark}){
           ))}
         </div>
 
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>{tr(<>
           Give a shape an equation and a question about the shape becomes a question about{" "}
           <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>numbers</b>, which obey rules. The
           three formulas above are not facts to collect, they are the first entries in a
           dictionary you keep extending.
-        </div>
+        </>, <>Dai a una forma un'equazione e una domanda sulla forma diventa una domanda sui <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>numeri</b>, che obbediscono a regole. Le tre formule qui sopra non sono fatti da collezionare, sono le prime voci di un dizionario che continui ad allungare.</>)}</div>
 
         {/* The distance formula, made inevitable by the triangle already on
             screen. */}
         <div style={{borderRadius:12,padding:"0.9rem 1.05rem",
           border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.35rem"}}>{tr(<>
             The first entry, and why it is forced
-          </div>
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+          </>, <>La prima voce, e perché è obbligata</>)}</div>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
             Look back at the two dashed segments on the grid. They meet at a right angle, and the line AB
             is their <b style={{color:pal.warmT,fontWeight:800}}>hypotenuse</b>. There is nothing else the
             distance could be.
-          </div>
+          </>, <>Guarda di nuovo i due segmenti tratteggiati sulla griglia. Si incontrano ad angolo retto, e il segmento AB è la loro <b style={{color:pal.warmT,fontWeight:800}}>ipotenusa</b>. Non c'è nient'altro che la distanza potrebbe essere.</>)}</div>
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
             color:pal.ink,lineHeight:1.3,letterSpacing:"-0.02em"}}>
             d² = <span style={{color:pal.warmT}}>Δx</span>² + <span style={{color:pal.sageT}}>Δy</span>²
           </div>
-          <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginTop:"0.55rem"}}>
+          <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginTop:"0.55rem"}}>{tr(<>
             Reach for it whenever a question mentions how far, how long, or a radius. It is the only tool
             here that turns two points into a single number.
-          </div>
+          </>, <>Usala ogni volta che una domanda parla di quanto lontano, quanto lungo, o di un raggio. È l'unico strumento qui che trasforma due punti in un solo numero.</>)}</div>
         </div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Two pairs to try on the grid", node:<>
+      {cue:tr("Two pairs to try on the grid", "Due coppie da provare sulla griglia"), node:<>
     {/* The two coordinate pairs are the only content in a three-line
         paragraph of stage directions, so they are tappable presets and the
         prose is gone. */}
     <div style={{display:"flex",alignItems:"center",gap:"0.6rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-        letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>Land it on a whole number</span>
+      {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+        letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>Land it on a whole number</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+        letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>Falla cadere su un numero intero</span></>)}
       {/* Only presets that fit inside this grid's 0..7 range: parking B at
           (5,12) would put the handle off the visible canvas. The 5-12-13 case
           is the closing question's job instead, at the foot of this slide. */}
@@ -2128,7 +2170,7 @@ function AG_S1({next,dark}){
           label tells the reader that tapping it moves the two handles. Both
           say what the tap DOES, and the second one carries the point the row
           exists to make. */}
-      {[[[0,0],[3,4],"Snap to 3-4-5"],[[1,1],[4,5],"Shift it, still 3-4-5"]].map(([pa,pb,lbl])=>(
+      {[[[0,0],[3,4],tr("Snap to 3-4-5", "Aggancia a 3-4-5")],[[1,1],[4,5],tr("Shift it, still 3-4-5", "Spostala, ancora 3-4-5")]].map(([pa,pb,lbl])=>(
         <motion.button key={lbl} whileHover={{y:-2,scale:1.04}} whileTap={{scale:0.96}}
           onClick={()=>{setA(pa);setB(pb);setTouchedPt(true);playSound("correct")}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,cursor:"pointer",
@@ -2137,9 +2179,9 @@ function AG_S1({next,dark}){
           {lbl}
         </motion.button>
       ))}
-      <span style={{fontSize:"1.2rem",color:pal.ink2}}>
+      {tr(<><span style={{fontSize:"1.2rem",color:pal.ink2}}>
         the gaps decide the answer, not where the pair sits
-      </span>
+      </span></>, <><span style={{fontSize:"1.2rem",color:pal.ink2}}>sono le differenze a decidere la risposta, non dove sta la coppia</span></>)}
     </div>
       </>},
     ]}/>
@@ -2149,29 +2191,29 @@ function AG_S1({next,dark}){
         dragged onto it and the formula has to be run. The playground hands
         the reader every other answer, which is precisely why the slide
         needed one it could not hand over. */}
-    <NumQ dark={dark} topic="Off the grid, so you do it" accent={"#7050d0"} flavour="work"
+    <NumQ dark={dark} topic={tr("Off the grid, so you do it", "Fuori dalla griglia, quindi lo fai tu")} accent={"#7050d0"} flavour="work"
       /* "You have spent this slide dragging two dots" is not true of a reader
          who has tapped nothing, and the playground pill above still reads
          "Drag A or B". What the grid WILL do says the same thing and holds
          before any drag. */
-      coachTip="Nothing to drag here. Take the two gaps first, and only then reach for the root."
-      q={<>A sits at <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(1, 2)</b> and B at{" "}
+      coachTip={tr("Nothing to drag here. Take the two gaps first, and only then reach for the root.", "Qui non c'è niente da trascinare. Prendi prima le due differenze, e solo dopo la radice.")}
+      q={<>{tr(<>A sits at <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(1, 2)</b> and B at{" "}
         <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(6, 14)</b>, which is well off the
         top of this grid.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
           How far apart are they?
-        </span></>}
+        </span></>, <>A sta in <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(1, 2)</b> e B in <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(6, 14)</b>, ben oltre la cima di questa griglia.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Quanto distano?</span></>)}</>}
       answer={13}
-      hint="Δx = 6 − 1 and Δy = 14 − 2. Square each, add them, and the total is a perfect square, so the root comes out whole."
-      takeaway={<>The formula never looked at where the pair sat, only at the two gaps, which is why it still works when the points are nowhere you can see them.</>}
+      hint={tr("Δx = 6 − 1 and Δy = 14 − 2. Square each, add them, and the total is a perfect square, so the root comes out whole.", "Δx = 6 − 1 e Δy = 14 − 2. Eleva ciascuno al quadrato, sommali, e il totale è un quadrato perfetto, quindi la radice viene intera.")}
+      takeaway={<>{tr(<>The formula never looked at where the pair sat, only at the two gaps, which is why it still works when the points are nowhere you can see them.</>, <>La formula non ha mai guardato dove stava la coppia, solo le due differenze, ed è per questo che funziona ancora quando i punti non sono da nessuna parte dove tu possa vederli.</>)}</>}
       explanation={<>
         <ExFormula dark={dark} accent={"#7050d0"} formula="d = √(5² + 12²) = √(25 + 144) = √169 = 13"
-          caption={<>The same right triangle as the presets above, with legs 5 and 12 instead of 3 and 4.</>}/>
-        <ExNote dark={dark} accent={"#7050d0"} label="Why it had to be off the grid">
+          caption={<>{tr(<>The same right triangle as the presets above, with legs 5 and 12 instead of 3 and 4.</>, <>Lo stesso triangolo rettangolo delle prove qui sopra, con cateti 5 e 12 invece di 3 e 4.</>)}</>}/>
+        <ExNote dark={dark} accent={"#7050d0"} label={tr("Why it had to be off the grid", "Perché doveva essere fuori dalla griglia")}>{tr(<>
           Dragging the handles gives you the answer before you have thought about it. With B at
           (6, 14) the playground cannot reach, so the only route is the one the slide is about:
           two subtractions, two squares, one root.
-        </ExNote>
+        </>, <>Trascinare le maniglie ti dà la risposta prima che tu ci abbia pensato. Con B in (6, 14) il laboratorio non ci arriva, quindi l'unica strada è quella di cui parla la slide: due sottrazioni, due quadrati, una radice.</>)}</ExNote>
       </>}
       onAnswer={v2=>{if(v2)setAns(true)}}/>
     {/* THREE POINTS GIVE AN AREA, AND NOTHING ON THIS CHAPTER SAID SO.
@@ -2187,15 +2229,15 @@ function AG_S1({next,dark}){
         border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}12`:`${pal.sand}08`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sandT, dark),
-        marginBottom:"0.45rem"}}>two points gave a length. three give an area</div>
+        marginBottom:"0.45rem"}}>{tr(<>two points gave a length. three give an area</>, <>due punti davano una lunghezza. tre danno un'area</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.8,marginBottom:"0.7rem"}}>
+        lineHeight:1.8,marginBottom:"0.7rem"}}>{tr(<>
         Nobody measures the sides. You box the triangle in, and then take away the three
         right-angled pieces left over in the corners. Every one of those is a width times a
         height, halved.
-      </div>
+      </>, <>Nessuno misura i lati. Chiudi il triangolo in un rettangolo, e poi togli i tre pezzi rettangoli che restano negli angoli. Ognuno di loro è una base per un'altezza, diviso due.</>)}</div>
       <svg viewBox="0 0 320 190" width="100%" style={{display:"block",marginBottom:"0.6rem"}}
-        role="img" aria-label="A triangle with corners at (1,1), (5,2) and (3,6), drawn inside the smallest rectangle that holds it. The three right-angled pieces between the triangle and the rectangle are shaded.">
+        role="img" aria-label={tr("A triangle with corners at (1,1), (5,2) and (3,6), drawn inside the smallest rectangle that holds it. The three right-angled pieces between the triangle and the rectangle are shaded.", "Un triangolo con vertici in (1,1), (5,2) e (3,6), disegnato dentro il rettangolo più piccolo che lo contiene. I tre pezzi rettangoli tra il triangolo e il rettangolo sono ombreggiati.")}>
         <rect x={70} y={32} width={160} height={115} fill="none" stroke={pal.ink2}
           strokeWidth={1.4} strokeDasharray="5 4" opacity={0.75}/>
         {[["70,147 230,124 230,147"],["230,124 150,32 230,32"],["150,32 70,147 70,32"]].map(([pts],i)=>(
@@ -2215,35 +2257,35 @@ function AG_S1({next,dark}){
         marginBottom:"0.6rem",background:dark?`${pal.sand}1c`:`${pal.sand}12`,
         border:`1.5px solid ${pal.sand}66`}}>
         <div className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",
-          fontSize:"clamp(0.9rem,4.1vw,1.25rem)",fontWeight:800,color:pal.ink,lineHeight:1.5}}>
+          fontSize:"clamp(0.9rem,4.1vw,1.25rem)",fontWeight:800,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Area = ½ |x₁(y₂−y₃) + x₂(y₃−y₁) + x₃(y₁−y₂)|
-        </div>
+        </>, <>Area = ½ |x₁(y₂−y₃) + x₂(y₃−y₁) + x₃(y₁−y₂)|</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          marginTop:"0.35rem",lineHeight:1.6}}>
+          marginTop:"0.35rem",lineHeight:1.6}}>{tr(<>
           the rectangle and its three corners, multiplied out and tidied up. It goes by the
           shoelace formula, after the way the subscripts cross over each other.
-        </div>
+        </>, <>il rettangolo e i suoi tre angoli, moltiplicati e messi in ordine. Si chiama formula dei lacci, per il modo in cui gli indici si incrociano tra loro.</>)}</div>
       </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.5rem"}}>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.5rem"}}>{tr(<>
         For the three points above: ½ |1(2−6) + 5(6−1) + 3(1−2)| = ½ |−4 + 25 − 3| ={" "}
         <b style={{color:TXT(pal.sandT, dark)}}>9</b>. The bars are there because the three
         points can be taken in either order, and an area has no business being negative.
-      </div>
-      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
+      </>, <>Per i tre punti qui sopra: ½ |1(2−6) + 5(6−1) + 3(1−2)| = ½ |−4 + 25 − 3| = <b style={{color:TXT(pal.sandT, dark)}}>9</b>. Le sbarre ci sono perché i tre punti si possono prendere in un ordine o nell'altro, e un'area non ha nessun diritto di essere negativa.</>)}</div>
+      <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         And if it comes out as <b style={{color:TXT(pal.sandT, dark)}}>0</b>, there was never a
         triangle: three points enclosing nothing are three points on one straight line.
-      </div>
+      </>, <>E se viene <b style={{color:TXT(pal.sandT, dark)}}>0</b>, non c'è mai stato un triangolo: tre punti che non racchiudono niente sono tre punti su una stessa retta.</>)}</div>
     </motion.div>}
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Two numbers per point is all it takes to make geometry computable.
-      </div>
+      </>, <>Due numeri per punto sono tutto quello che serve per rendere calcolabile la geometria.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="d=√(Δx²+Δy²) · M=average coords · m=Δy/Δx"/>
-      <Next dark={dark} onClick={next} label="One line, four ways to write it →"/>
+      <LevelBadge dark={dark} label={tr("d=√(Δx²+Δy²) · M=average coords · m=Δy/Δx", "d=√(Δx²+Δy²) · M=media delle coordinate · m=Δy/Δx")}/>
+      <Next dark={dark} onClick={next} label={tr("One line, four ways to write it →", "Una retta, quattro modi di scriverla →")}/>
     </motion.div>}
   </>
 }
@@ -2311,33 +2353,33 @@ function AG_S2({next,dark}){
   const neg=v=>`${v<0?"−":""}${Math.abs(v)}`
 
   const forms={
-    si:{label:"Slope-intercept",tag:"y = mx + b",col:pal.warm,
-      eq:samePt?"one point fixes no line":isVert?"no m, so no y = mx + b":`y = ${mStr}x${bSign}${bAbs}`,
+    si:{label:tr("Slope-intercept", "Forma esplicita"),tag:"y = mx + b",col:pal.warm,
+      eq:samePt?tr("one point fixes no line", "un punto non fissa nessuna retta"):isVert?tr("no m, so no y = mx + b", "niente m, quindi niente y = mx + b"):`y = ${mStr}x${bSign}${bAbs}`,
       why:<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>The line crosses the y-axis at <strong>(0, b)</strong>. Take any other point (x, y) on it.</>,
-          <>Slope between those two is what slope always is: (y − b)/(x − 0) = m, that is{" "}
-            <strong>(y − b)/x = m</strong>.</>,
-          <>Multiply through by x and the form falls out: <strong>y = mx + b</strong>, which also
-            lets the intercept itself back in, where the fraction was undefined.</>,
+          <>{tr(<>The line crosses the y-axis at <strong>(0, b)</strong>. Take any other point (x, y) on it.</>, <>La retta attraversa l'asse y in <strong>(0, b)</strong>. Prendi un qualsiasi altro suo punto (x, y).</>)}</>,
+          <>{tr(<>Slope between those two is what slope always is: (y − b)/(x − 0) = m, that is{" "}
+            <strong>(y − b)/x = m</strong>.</>, <>La pendenza tra quei due è quello che è sempre una pendenza: (y − b)/(x − 0) = m, cioè <strong>(y − b)/x = m</strong>.</>)}</>,
+          <>{tr(<>Multiply through by x and the form falls out: <strong>y = mx + b</strong>, which also
+            lets the intercept itself back in, where the fraction was undefined.</>, <>Moltiplica tutto per x e la forma viene fuori: <strong>y = mx + b</strong>, che fa anche rientrare l'intercetta stessa, dove la frazione non era definita.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="When to reach for it">
+        <ExNote dark={dark} accent={pal.warm} label={tr("When to reach for it", "Quando usarla")}>{tr(<>
           Slope and y-intercept both sit in plain sight, so this is the form you want when the job
           is to <strong>draw the line</strong>.
-        </ExNote>
+        </>, <>Pendenza e intercetta stanno entrambe in bella vista, quindi è la forma che vuoi quando il lavoro è <strong>disegnare la retta</strong>.</>)}</ExNote>
       </>},
-    ps:{label:"Point-slope",tag:"y − y₁ = m(x − x₁)",col:pal.sage,
-      eq:samePt?"one point fixes no line":isVert?"no m, so no point-slope form":`y − ${p1[1]} = ${mStr}(x − ${p1[0]})`,
+    ps:{label:tr("Point-slope", "Forma punto-pendenza"),tag:"y − y₁ = m(x − x₁)",col:pal.sage,
+      eq:samePt?tr("one point fixes no line", "un punto non fissa nessuna retta"):isVert?tr("no m, so no point-slope form", "niente m, quindi niente forma punto-pendenza"):`y − ${p1[1]} = ${mStr}(x − ${p1[0]})`,
       why:<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Pick any point (x, y) on the line other than the known point (x₁, y₁).</>,
-          <>Being the same straight line forces one thing: <strong>(y − y₁)/(x − x₁) = m</strong>.</>,
-          <>Clear the fraction by multiplying through by (x − x₁), and the form falls out: <strong>y − y₁ = m(x − x₁)</strong>. Clearing it also lets the known point itself back in, where the fraction was undefined.</>,
+          <>{tr(<>Pick any point (x, y) on the line other than the known point (x₁, y₁).</>, <>Prendi un punto qualsiasi (x, y) della retta diverso dal punto noto (x₁, y₁).</>)}</>,
+          <>{tr(<>Being the same straight line forces one thing: <strong>(y − y₁)/(x − x₁) = m</strong>.</>, <>Essere la stessa retta impone una sola cosa: <strong>(y − y₁)/(x − x₁) = m</strong>.</>)}</>,
+          <>{tr(<>Clear the fraction by multiplying through by (x − x₁), and the form falls out: <strong>y − y₁ = m(x − x₁)</strong>. Clearing it also lets the known point itself back in, where the fraction was undefined.</>, <>Togli la frazione moltiplicando tutto per (x − x₁), e la forma viene fuori: <strong>y − y₁ = m(x − x₁)</strong>. Toglierla fa anche rientrare il punto noto stesso, dove la frazione non era definita.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Nothing to memorise">
+        <ExNote dark={dark} accent={pal.sage} label={tr("Nothing to memorise", "Niente da memorizzare")}>{tr(<>
           This is the slope formula with the fraction cleared, one algebra step and no new idea.
           If you ever forget it, you can rebuild it in ten seconds.
-        </ExNote>
+        </>, <>È la formula della pendenza con la frazione tolta, un passaggio di algebra e nessuna idea nuova. Se mai te la dimentichi, la ricostruisci in dieci secondi.</>)}</ExNote>
       </>},
     // What standard form buys the reader is live on this very slide: it is
     // the ONLY one of the three that can write a vertical line, because it
@@ -2346,13 +2388,13 @@ function AG_S2({next,dark}){
     // panel built on it would say nothing of its own and say it twice. The
     // vertical case below names standard form rather than saying "only one
     // form works".
-    sf:{label:"Standard",tag:"ax + by = c",col:"#7050d0",
-      eq:samePt?"one point fixes no line":isVert?`x = ${p1[0]}`:`${neg(-mr)}x + y = ${neg(br)}`,
+    sf:{label:tr("Standard", "Forma implicita"),tag:"ax + by = c",col:"#7050d0",
+      eq:samePt?tr("one point fixes no line", "un punto non fissa nessuna retta"):isVert?`x = ${p1[0]}`:`${neg(-mr)}x + y = ${neg(br)}`,
       why:<>
         <ExSteps dark={dark} accent={"#7050d0"} steps={[
-          <>Nothing is solved for y, so x and y sit on the same footing and either one is allowed to vanish.</>,
-          <>Let the y term go and you are left with <strong>ax = c</strong>, which is a vertical line.</>,
-          <>The other two forms both start from m, and a vertical line has no m, so this is the only one of the three that can write every line there is.</>,
+          <>{tr(<>Nothing is solved for y, so x and y sit on the same footing and either one is allowed to vanish.</>, <>Niente è risolto rispetto a y, quindi x e y stanno sullo stesso piano e ognuna delle due può sparire.</>)}</>,
+          <>{tr(<>Let the y term go and you are left with <strong>ax = c</strong>, which is a vertical line.</>, <>Lascia andare il termine in y e ti resta <strong>ax = c</strong>, che è una retta verticale.</>)}</>,
+          <>{tr(<>The other two forms both start from m, and a vertical line has no m, so this is the only one of the three that can write every line there is.</>, <>Le altre due forme partono entrambe da m, e una retta verticale non ha m, quindi questa è l'unica delle tre che può scrivere ogni retta che esista.</>)}</>,
         ]}/>
       </>},
   }
@@ -2384,13 +2426,13 @@ function AG_S2({next,dark}){
 
   // Contextual insight based on slope value
   const slopeInsight=(()=>{
-    if(samePt)return"Both points are on the same square, so there is no line and no slope: Δy and Δx are both 0."
-    if(isVert)return"Straight up, so there is no slope to report. m=Δy/Δx with Δx=0, and nothing divides by zero."
-    if(mr===0)return"Dead flat, slope 0. Walk as far right as you like and y never hears about it."
-    if(mr===1)return"Slope 1, the 45° diagonal. One step right, one step up. Rise and run are the same length."
-    if(mr===-1)return"Slope −1, the same 45° diagonal going the other way. One step right, one step down."
-    if(mr>0)return`Slope ${mStr}: for every 1 step right, y rises by ${mStr}. Positive means it climbs left to right.`
-    return`Slope ${mStr}: for every 1 step right, y drops by ${Math.abs(mr)}. Negative means it falls left to right.`
+    if(samePt)return tr("Both points are on the same square, so there is no line and no slope: Δy and Δx are both 0.", "Entrambi i punti sono nello stesso quadretto, quindi non c'è nessuna retta e nessuna pendenza: Δy e Δx sono entrambi 0.")
+    if(isVert)return tr("Straight up, so there is no slope to report. m=Δy/Δx with Δx=0, and nothing divides by zero.", "Dritta in verticale, quindi non c'è nessuna pendenza da riferire. m=Δy/Δx con Δx=0, e niente si divide per zero.")
+    if(mr===0)return tr("Dead flat, slope 0. Walk as far right as you like and y never hears about it.", "Perfettamente piatta, pendenza 0. Cammina a destra quanto vuoi e y non ne sa niente.")
+    if(mr===1)return tr("Slope 1, the 45° diagonal. One step right, one step up. Rise and run are the same length.", "Pendenza 1, la diagonale a 45°. Un passo a destra, un passo in su. Salita e corsa hanno la stessa lunghezza.")
+    if(mr===-1)return tr("Slope −1, the same 45° diagonal going the other way. One step right, one step down.", "Pendenza −1, la stessa diagonale a 45° nell'altro verso. Un passo a destra, un passo in giù.")
+    if(mr>0)return tr(`Slope ${mStr}: for every 1 step right, y rises by ${mStr}. Positive means it climbs left to right.`, `Pendenza ${mStr}: per ogni passo a destra, y sale di ${mStr}. Positiva vuol dire che sale da sinistra a destra.`)
+    return tr(`Slope ${mStr}: for every 1 step right, y drops by ${Math.abs(mr)}. Negative means it falls left to right.`, `Pendenza ${mStr}: per ogni passo a destra, y scende di ${Math.abs(mr)}. Negativa vuol dire che scende da sinistra a destra.`)
   })()
 
 
@@ -2402,19 +2444,19 @@ function AG_S2({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"One line, three costumes, and all three rewrite themselves as you drag." },
+        text:tr("One line, three costumes, and all three rewrite themselves as you drag.", "Una retta, tre costumi, e tutti e tre si riscrivono da soli mentre trascini.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sage} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Lines</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Lines</>, <>Rette</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           One line.<br/>
-          <span style={{color:TXT(pal.sage, dark)}}>Three algebraic faces.</span>
+          <span style={{color:TXT(pal.sage, dark)}}>Three algebraic faces.</span></>, <>Una retta.<br/><span style={{color:TXT(pal.sage, dark)}}>Tre facce algebriche.</span></>)}
         </div>
         {/* The drag instruction is a pill on the playground. */}
         {/* THE THREAD: one quiet line saying where the reader has just come from.
@@ -2425,14 +2467,14 @@ function AG_S2({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Two points handed you a distance and a midpoint. Join them up and you have the
           plainest object on the plane, and the one algebra has the most to say about.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        </>, <>Due punti ti hanno dato una distanza e un punto medio. Uniscili e hai l'oggetto più semplice del piano, e quello su cui l'algebra ha più cose da dire.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Same geometry every time: each form puts one thing in plain sight and keeps the other
           two quiet.
-        </div>
+        </>, <>Stessa geometria ogni volta: ogni forma mette una cosa in bella vista e tiene zitte le altre due.</>)}</div>
       </div>
     </motion.div>
 
@@ -2444,9 +2486,9 @@ function AG_S2({next,dark}){
           background:dark?`${pal.sage}22`:`${pal.sage}12`,border:`1.5px solid ${pal.sage}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>✥</motion.span>
+            style={{display:"inline-block"}}>✥</motion.span>{tr(<>
           Move a point
-        </span>
+        </>, <>Sposta un punto</>)}</span>
       </div>
     )}
 
@@ -2513,10 +2555,11 @@ function AG_S2({next,dark}){
             that line rather than off the dots. The vertical case has no
             slope at all, and saying "undefined" is the lesson there. */}
         <svg role="img" aria-label={samePt
-            ? `Both points are on the same square of the grid, at ${p1[0]}, ${p1[1]}, so no line is drawn: one point lies on infinitely many lines and fixes none of them.`
+            ? tr(`Both points are on the same square of the grid, at ${p1[0]}, ${p1[1]}, so no line is drawn: one point lies on infinitely many lines and fixes none of them.`, `Entrambi i punti sono nello stesso quadretto della griglia, in ${p1[0]}, ${p1[1]}, quindi non è disegnata nessuna retta: per un punto passano infinite rette e non ne fissa nessuna.`)
             : isVert
-            ? `Two points on a grid at ${p1[0]}, ${p1[1]} and ${p2[0]}, ${p2[1]}, one directly above the other, so the line through them is vertical: it has no slope and never meets the y-axis anywhere but at x = ${p1[0]}.`
-            : `Two points on a grid at ${p1[0]}, ${p1[1]} and ${p2[0]}, ${p2[1]}, with a straight line through them. It ${mr === 0 ? "runs flat, level all the way" : `${mr > 0 ? "rises" : "falls"} ${say(Math.abs(mr))} for every 1 across`} and crosses the y-axis at ${say(br)}.`}
+            ? tr(`Two points on a grid at ${p1[0]}, ${p1[1]} and ${p2[0]}, ${p2[1]}, one directly above the other, so the line through them is vertical: it has no slope and never meets the y-axis anywhere but at x = ${p1[0]}.`, `Due punti su una griglia in ${p1[0]}, ${p1[1]} e ${p2[0]}, ${p2[1]}, uno proprio sopra l'altro, quindi la retta che li unisce è verticale: non ha pendenza e incontra l'asse y solo se x = ${p1[0]}.`)
+            : tr(`Two points on a grid at ${p1[0]}, ${p1[1]} and ${p2[0]}, ${p2[1]}, with a straight line through them. It ${mr === 0 ? "runs flat, level all the way" : `${mr > 0 ? "rises" : "falls"} ${say(Math.abs(mr))} for every 1 across`} and crosses the y-axis at ${say(br)}.`,
+                 `Due punti su una griglia in ${p1[0]}, ${p1[1]} e ${p2[0]}, ${p2[1]}, con una retta che li unisce. ${mr === 0 ? "Corre piatta, in piano per tutto il tragitto," : `${mr > 0 ? "Sale" : "Scende"} di ${say(Math.abs(mr))} per ogni 1 di lato`} e attraversa l'asse y in ${say(br)}.`)}
           ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%"
           style={{display:"block",touchAction:"none",cursor:dragging?"grabbing":"default"}}
           onPointerMove={onPtrMove} onPointerUp={onPtrUp} onPointerCancel={onPtrUp}>
@@ -2567,7 +2610,7 @@ function AG_S2({next,dark}){
           {[['p1',p1,pal.warm],['p2',p2,"#7050d0"]].map(([key,pt,col])=>(
             <g key={key} style={{cursor:"grab"}} onPointerDown={e=>onPtrDown(e,key)}
               tabIndex={0} role="application" onKeyDown={e=>ptKey(key, e)}
-              aria-label={`point ${key==='p1'?'one':'two'} at ${pt[0]}, ${pt[1]}. Use the arrow keys to move it one square.`}>
+              aria-label={tr(`point ${key==='p1'?'one':'two'} at ${pt[0]}, ${pt[1]}. Use the arrow keys to move it one square.`, `punto ${key==='p1'?'one':'two'} in ${pt[0]}, ${pt[1]}. Usa i tasti freccia per spostarlo di un quadretto.`)}>
               {!touchedLinePt&&(
                 <motion.circle initial={{r:13,opacity:0.75}} cx={sx(pt[0])} cy={sy(pt[1])} r={13} fill="none" stroke={col} strokeWidth={2.5}
                   animate={{r:[13,24,13],opacity:[0.75,0,0.75]}}
@@ -2613,7 +2656,7 @@ function AG_S2({next,dark}){
           <div style={{textAlign:"center",minWidth:58,padding:"0.4rem 0.7rem",borderRadius:9,
             background:dark?`${cur.col}18`:`${cur.col}0e`,border:`1.5px solid ${cur.col}44`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-              color:TXT(cur.col, dark),fontWeight:800,marginBottom:"0.08rem"}}>slope m</div>
+              color:TXT(cur.col, dark),fontWeight:800,marginBottom:"0.08rem"}}>{tr(<>slope m</>, <>pendenza m</>)}</div>
             <motion.div key={mStr} initial={{scale:1.3,color:TXT(cur.col, dark)}} animate={{scale:1}}
               transition={{duration:0.2}}
               style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,color:pal.ink}}>
@@ -2623,7 +2666,7 @@ function AG_S2({next,dark}){
           {!isVert&&<div style={{textAlign:"center",minWidth:50,padding:"0.4rem 0.7rem",borderRadius:9,
             background:dark?`${pal.warm}12`:`${pal.warm}09`,border:`1.5px solid ${pal.warm}44`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-              color:pal.warmT,fontWeight:800,marginBottom:"0.08rem"}}>y-int b</div>
+              color:pal.warmT,fontWeight:800,marginBottom:"0.08rem"}}>{tr(<>y-int b</>, <>intercetta b</>)}</div>
             <motion.div key={br} initial={{scale:1.3}} animate={{scale:1}} transition={{duration:0.2}}
               style={{fontFamily:"'Fraunces',serif",fontSize:"1.85rem",fontWeight:800,color:pal.ink}}>
               {br}
@@ -2637,7 +2680,7 @@ function AG_S2({next,dark}){
               {" "}= <span style={{color:pal.sageT}}>{dy}</span>/<span style={{color:pal.warmT}}>{dx}</span>
               {" "}= <strong style={{color:TXT(cur.col, dark)}}>{mStr}</strong>
             </motion.span>}
-            {isVert&&<span style={{color:pal.ink2}}>Δx = 0, so m is undefined</span>}
+            {isVert&&<span style={{color:pal.ink2}}>{tr(<>Δx = 0, so m is undefined</>, <>Δx = 0, quindi m non è definita</>)}</span>}
           </div>
         </div>
 
@@ -2693,7 +2736,7 @@ function AG_S2({next,dark}){
               transition:"all 0.18s",flexShrink:0}}>
             {/* The label says a second line appears on the grid. "⊥ perp."
                 names a symbol, not an action. */}
-            {showPerp?"Hide ⊥ line":"Show ⊥ line"}
+            {showPerp?tr("Hide ⊥ line", "Nascondi la retta ⊥"):tr("Show ⊥ line", "Mostra la retta ⊥")}
           </button>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.6,flex:"1 1 180px",minWidth:0}}>
@@ -2704,31 +2747,31 @@ function AG_S2({next,dark}){
                 contradicts its own tick in the same breath. The card further
                 down draws the same argument in full. */}
             {showPerp
-              ?<>Perp. slope = −Δx/Δy = <strong style={{color:TXT("#c03050", dark)}}>{mPerp}</strong>
+              ?<>{tr(<>Perp. slope = −Δx/Δy = <strong style={{color:TXT("#c03050", dark)}}>{mPerp}</strong>
                 {" · "}multiply it by m and the Δy cancels the Δy, the Δx cancels the Δx,
-                and only the <strong style={{color:TXT("#c03050", dark)}}>minus</strong> is left</>
-              :"Perpendicular: slope flips sign and inverts. m₁ × m₂ = −1."}
+                and only the <strong style={{color:TXT("#c03050", dark)}}>minus</strong> is left</>, <>Pendenza perpendicolare = −Δx/Δy = <strong style={{color:TXT("#c03050", dark)}}>{mPerp}</strong> · moltiplicala per m e il Δy cancella il Δy, il Δx cancella il Δx, e resta solo il <strong style={{color:TXT("#c03050", dark)}}>meno</strong></>)}</>
+              :tr("Perpendicular: slope flips sign and inverts. m₁ × m₂ = −1.", "Perpendicolare: la pendenza cambia segno e si capovolge. m₁ × m₂ = −1.")}
           </div>
         </div>}
       </div>
     </motion.div>
 
       </>},
-      {cue:"The same line written three ways", node:<>
+      {cue:tr("The same line written three ways", "La stessa retta scritta in tre modi"), node:<>
     {/* ── Three-form comparison, typographic, no cards ── */}
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
         color:pal.ink2,fontWeight:800,textTransform:"uppercase",
-        letterSpacing:"0.1em",marginBottom:"0.6rem"}}>
+        letterSpacing:"0.1em",marginBottom:"0.6rem"}}>{tr(<>
         All three forms: same line, different story
-      </div>
+      </>, <>Tutte e tre le forme: stessa retta, storia diversa</>)}</div>
       {!isVert&&[
-        {col:pal.warm,tag:"Slope-intercept",eq:`y = ${mStr}x${bSign}${bAbs}`,
-         note:"Slope and y-intercept both sitting in plain sight, which is everything you need to draw it."},
-        {col:pal.sage,tag:"Point-slope",eq:`y − ${p1[1]} = ${mStr}(x − ${p1[0]})`,
-         note:`Built straight out of the point (${p1[0]},${p1[1]}) and the slope ${mStr}, with no rearranging asked of you.`},
-        {col:"#7050d0",tag:"Standard",eq:`${neg(-mr)}x + y = ${neg(br)}`,
-         note:"Both variables on the left and neither one privileged, which is the shape elimination wants to eat."},
+        {col:pal.warm,tag:tr("Slope-intercept", "Forma esplicita"),eq:`y = ${mStr}x${bSign}${bAbs}`,
+         note:tr("Slope and y-intercept both sitting in plain sight, which is everything you need to draw it.", "Pendenza e intercetta stanno entrambe in bella vista, che è tutto quello che ti serve per disegnarla.")},
+        {col:pal.sage,tag:tr("Point-slope", "Forma punto-pendenza"),eq:`y − ${p1[1]} = ${mStr}(x − ${p1[0]})`,
+         note:tr(`Built straight out of the point (${p1[0]},${p1[1]}) and the slope ${mStr}, with no rearranging asked of you.`, `Costruita direttamente con il punto (${p1[0]},${p1[1]}) e la pendenza ${mStr}, senza nessun riordinamento richiesto.`)},
+        {col:"#7050d0",tag:tr("Standard", "Forma implicita"),eq:`${neg(-mr)}x + y = ${neg(br)}`,
+         note:tr("Both variables on the left and neither one privileged, which is the shape elimination wants to eat.", "Entrambe le variabili a sinistra e nessuna privilegiata, che è la forma che il metodo di eliminazione vuole mangiare.")},
       ].map(({col,tag,eq,note},i)=>(
         <div key={tag} style={{
           display:"grid",gridTemplateColumns:"120px 1fr",
@@ -2746,22 +2789,22 @@ function AG_S2({next,dark}){
         </div>
       ))}
       {samePt&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-        color:pal.ink,padding:"0.5rem 0",lineHeight:1.7}}>
+        color:pal.ink,padding:"0.5rem 0",lineHeight:1.7}}>{tr(<>
         Both points are on the same square. One point sits on infinitely many lines, so there is
         no line here to write down in any form at all. Move one of them.
-      </div>}
+      </>, <>Entrambi i punti sono nello stesso quadretto. Per un punto passano infinite rette, quindi qui non c'è nessuna retta da scrivere in nessuna forma. Spostane uno.</>)}</div>}
       {isVert&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-        color:pal.ink,padding:"0.5rem 0",lineHeight:1.7}}>
+        color:pal.ink,padding:"0.5rem 0",lineHeight:1.7}}>{tr(<>
         You have just broken two of the three forms. There is no m to put in{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>y = mx + b</b> or in{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>y − y₁ = m(x − x₁)</b>, so only{" "}
         <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>standard form</b> survives, as x = {p1[0]}.
         Move a point back off the vertical to get all three again.
-      </div>}
+      </>, <>Hai appena rotto due forme su tre. Non c'è nessuna m da mettere in <b style={{color:pal.warmT,fontWeight:800}}>y = mx + b</b> o in <b style={{color:pal.sageT,fontWeight:800}}>y − y₁ = m(x − x₁)</b>, quindi sopravvive solo la <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>forma implicita</b>, come x = {p1[0]}. Riporta un punto fuori dalla verticale per riavere tutte e tre.</>)}</div>}
     </div>
 
       </>},
-      {cue:"Why perpendicular slopes multiply to −1", node:<>
+      {cue:tr("Why perpendicular slopes multiply to −1", "Perché le pendenze perpendicolari moltiplicate danno −1"), node:<>
     {/* ── The perpendicular rule m₁·m₂ = −1 is stated in the panel above
         and repeated in the level badge, and reads as a coincidence worth
         memorising unless it is explained. It is what a quarter turn does to a
@@ -2774,15 +2817,15 @@ function AG_S2({next,dark}){
       boxShadow:dark?"0 6px 26px rgba(192,48,80,0.28)":"0 6px 20px rgba(192,48,80,0.18)"}}>
       <div style={{background:"linear-gradient(120deg, #c03050, #c03050bb)",
         padding:"0.6rem 1.2rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>
+        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
         Why perpendicular slopes multiply to −1
-      </div>
+      </>, <>Perché le pendenze perpendicolari moltiplicate danno −1</>)}</div>
       <div className="kaus-ansx kaus-cardx" style={{padding:"1.05rem 1.2rem",background:dark?"rgba(192,48,80,0.11)":"rgba(192,48,80,0.045)"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.42,marginBottom:"0.8rem"}}>
+          color:pal.ink,lineHeight:1.42,marginBottom:"0.8rem"}}>{tr(<>
           Turn the slope triangle a <b style={{color:TXT("#c03050", dark),fontWeight:800}}>quarter turn</b> and read
           it again.
-        </div>
+        </>, <>Fai fare al triangolo della pendenza un <b style={{color:TXT("#c03050", dark),fontWeight:800}}>quarto di giro</b> e rileggilo.</>)}</div>
 
         {/* 164 rather than 150 of viewBox height, for the caption below. It
             is 43 characters at 12px, which is about 240 units of the 280 this
@@ -2794,14 +2837,14 @@ function AG_S2({next,dark}){
             inside it gives the summary. Neither says which leg is which, and
             that is the entire argument: the same two lengths change places
             and one of them ends up pointing down. */}
-        <svg role="img" aria-label="Two right triangles side by side with a curved ninety degree arrow turning the left one into the right one. In the left triangle the orange leg is the run, lying along the bottom, and the green leg is the rise, standing up from its right-hand end. In the right triangle the same two lengths have changed places: the green one now lies along the top as the run and the orange one hangs downward as the rise, and that downward direction is where the minus sign comes from."
+        <svg role="img" aria-label={tr("Two right triangles side by side with a curved ninety degree arrow turning the left one into the right one. In the left triangle the orange leg is the run, lying along the bottom, and the green leg is the rise, standing up from its right-hand end. In the right triangle the same two lengths have changed places: the green one now lies along the top as the run and the orange one hangs downward as the rise, and that downward direction is where the minus sign comes from.", "Due triangoli rettangoli uno accanto all'altro con una freccia curva a novanta gradi che trasforma quello di sinistra in quello di destra. Nel triangolo di sinistra il cateto arancione è la corsa, steso lungo il fondo, e quello verde è la salita, in piedi dalla sua estremità destra. Nel triangolo di destra le stesse due lunghezze si sono scambiate di posto: quella verde ora sta lungo la cima come corsa e quella arancione pende verso il basso come salita, ed è da quella direzione verso il basso che viene il segno meno.")}
           viewBox="0 0 280 164" width="100%" style={{display:"block",maxWidth:330,margin:"0 auto 0.75rem"}}>
           {/* original triangle: run 3 across, rise 2 up */}
           <line x1={20} y1={120} x2={95} y2={120} stroke={pal.warm} strokeWidth={3}/>
           <line x1={95} y1={120} x2={95} y2={70} stroke={pal.sage} strokeWidth={3}/>
           <line x1={20} y1={120} x2={95} y2={70} stroke={pal.ink2} strokeWidth={2.5}/>
-          <text x={57} y={137} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight="bold">run</text>
-          <text x={103} y={99} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} fontWeight="bold">rise</text>
+          <text x={57} y={137} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight="bold">{tr(<>run</>, <>corsa</>)}</text>
+          <text x={103} y={99} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} fontWeight="bold">{tr(<>rise</>, <>salita</>)}</text>
 
           {/* the turn */}
           <path d="M 130 95 Q 152 78 174 95" fill="none" stroke="#c03050" strokeWidth={2.5}/>
@@ -2812,18 +2855,18 @@ function AG_S2({next,dark}){
           <line x1={200} y1={55} x2={250} y2={55} stroke={pal.sage} strokeWidth={3}/>
           <line x1={250} y1={55} x2={250} y2={130} stroke={pal.warm} strokeWidth={3}/>
           <line x1={200} y1={55} x2={250} y2={130} stroke={pal.ink2} strokeWidth={2.5}/>
-          <text x={225} y={48} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight="bold">run</text>
-          <text x={256} y={97} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} fontWeight="bold">rise</text>
+          <text x={225} y={48} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight="bold">{tr(<>run</>, <>corsa</>)}</text>
+          <text x={256} y={97} fontSize={15} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} fontWeight="bold">{tr(<>rise</>, <>salita</>)}</text>
           <text x={140} y={148} fontSize={12} fontFamily="Fraunces,serif" fill={dark?"#8a7a58":"#76694e"}
-            textAnchor="middle">same two lengths, swapped,</text>
+            textAnchor="middle">{tr(<>same two lengths, swapped,</>, <>stesse due lunghezze, scambiate,</>)}</text>
           <text x={140} y={161} fontSize={12} fontFamily="Fraunces,serif" fill={dark?"#8a7a58":"#76694e"}
-            textAnchor="middle">one now downward</text>
+            textAnchor="middle">{tr(<>one now downward</>, <>una ora verso il basso</>)}</text>
         </svg>
 
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem",marginBottom:"0.75rem"}}>
           {[
-            {lab:"Original",eq:<>m₁ = <span style={{color:pal.sageT}}>rise</span> / <span style={{color:pal.warmT}}>run</span></>},
-            {lab:"Turned 90°",eq:<>m₂ = −<span style={{color:pal.warmT}}>run</span> / <span style={{color:pal.sageT}}>rise</span></>},
+            {lab:tr("Original", "Originale"),eq:<>{tr(<>m₁ = <span style={{color:pal.sageT}}>rise</span> / <span style={{color:pal.warmT}}>run</span></>, <>m₁ = <span style={{color:pal.sageT}}>salita</span> / <span style={{color:pal.warmT}}>corsa</span></>)}</>},
+            {lab:"Turned 90°",eq:<>{tr(<>m₂ = −<span style={{color:pal.warmT}}>run</span> / <span style={{color:pal.sageT}}>rise</span></>, <>m₂ = −<span style={{color:pal.warmT}}>corsa</span> / <span style={{color:pal.sageT}}>salita</span></>)}</>},
           ].map(({lab,eq})=>(
             <div key={lab} style={{borderRadius:12,padding:"0.65rem 0.8rem",textAlign:"center",
               border:"1.5px solid rgba(192,48,80,0.45)",
@@ -2836,15 +2879,15 @@ function AG_S2({next,dark}){
           ))}
         </div>
 
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Multiply them and the rise cancels the rise, the run cancels the run, and all that survives is
           the <b style={{color:TXT("#c03050", dark),fontWeight:800}}>minus sign</b> the turn introduced. That is the
           entire content of m₁ · m₂ = −1.
-        </div>
-        <div style={{marginTop:"0.5rem",fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>
+        </>, <>Moltiplicale e la salita cancella la salita, la corsa cancella la corsa, e tutto quello che sopravvive è il <b style={{color:TXT("#c03050", dark),fontWeight:800}}>segno meno</b> introdotto dalla rotazione. È tutto il contenuto di m₁ · m₂ = −1.</>)}</div>
+        <div style={{marginTop:"0.5rem",fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>{tr(<>
           It also explains the one exception: a horizontal line has no rise to swap in, so its
           perpendicular is vertical and has no slope at all.
-        </div>
+        </>, <>Spiega anche l'unica eccezione: una retta orizzontale non ha nessuna salita da scambiare, quindi la sua perpendicolare è verticale e non ha proprio pendenza.</>)}</div>
       </div>
     </div>
       </>},
@@ -2855,14 +2898,14 @@ function AG_S2({next,dark}){
         this slide claims anywhere that two points fix one line and no other,
         so the bridge no longer credits it with having said so. */}
     {/* The ask sits on its own closing line, as on S1. */}
-    <MCQ dark={dark} topic="Two points to an equation" accent={pal.sage} flavour="prove"
-      coachTip="Try the point you did not build from."
-      q={<>A line passes through <b style={{color:pal.warmT,fontWeight:800}}>(−1, 5)</b> and{" "}
+    <MCQ dark={dark} topic={tr("Two points to an equation", "Da due punti a un'equazione")} accent={pal.sage} flavour="prove"
+      coachTip={tr("Try the point you did not build from.", "Prova il punto da cui non sei partito.")}
+      q={<>{tr(<>A line passes through <b style={{color:pal.warmT,fontWeight:800}}>(−1, 5)</b> and{" "}
         <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(2, −1)</b>, neither of which is
         anywhere on the graph above.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
           Which equation is it?
-        </span></>}
+        </span></>, <>Una retta passa per <b style={{color:pal.warmT,fontWeight:800}}>(−1, 5)</b> e <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>(2, −1)</b>, nessuno dei quali sta da qualche parte nel grafico qui sopra.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Quale equazione è?</span></>)}</>}
       /* All four options are equations, so none is pickable on length alone.
          A correct option carrying the whole derivation against three bare
          distractors gives itself away without a symbol being read. The slope
@@ -2876,33 +2919,33 @@ function AG_S2({next,dark}){
       ]}
       wrongNotes={[
         null,
-        "The slope came out positive, so the rise and the run were divided the other way round. Going from (−1, 5) to (2, −1), y falls by 6 while x climbs by 3, and a fall against a climb is a negative slope.",
-        "−3 and 2 are the right pair of numbers standing in each other’s places. Work the slope out on its own first, then put one of the two points back in to find where the line crosses the y-axis.",
-        "The slope is right and the intercept is not. Put (2, −1) into y = −2x + b: −1 = −4 + b, so b is +3.",
+        tr("The slope came out positive, so the rise and the run were divided the other way round. Going from (−1, 5) to (2, −1), y falls by 6 while x climbs by 3, and a fall against a climb is a negative slope.", "La pendenza è venuta positiva, quindi salita e corsa sono state divise al contrario. Andando da (−1, 5) a (2, −1), y scende di 6 mentre x sale di 3, e una discesa contro una salita è una pendenza negativa."),
+        tr("−3 and 2 are the right pair of numbers standing in each other’s places. Work the slope out on its own first, then put one of the two points back in to find where the line crosses the y-axis.", "−3 e 2 sono la coppia giusta di numeri, ciascuno al posto dell'altro. Calcola prima la pendenza da sola, poi rimetti dentro uno dei due punti per trovare dove la retta attraversa l'asse y."),
+        tr("The slope is right and the intercept is not. Put (2, −1) into y = −2x + b: −1 = −4 + b, so b is +3.", "La pendenza è giusta e l'intercetta no. Metti (2, −1) in y = −2x + b: −1 = −4 + b, quindi b è +3."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.sage} formula="y = −2x + 3"
-          caption={<>Everything below collapses into this one line, and it is the only line both points can sit on.</>}/>
+          caption={<>{tr(<>Everything below collapses into this one line, and it is the only line both points can sit on.</>, <>Tutto quello che c'è sotto crolla in questa sola riga, ed è l'unica retta su cui possono stare entrambi i punti.</>)}</>}/>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Slope before anything else: Δy/Δx = (−1 − 5)/(2 − (−1)) = −6/3 = <strong>−2</strong>.
-            The y value falls as x rises, so the sign was settled before any arithmetic.</>,
-          <>Point-slope with (−1, 5): y − 5 = −2(x + 1), which tidies to <strong>y = −2x + 3</strong>.</>,
-          <>Feed x = 2 back in: −4 + 3 = <strong>−1</strong>, which is exactly where the second point sits.</>,
+          <>{tr(<>Slope before anything else: Δy/Δx = (−1 − 5)/(2 − (−1)) = −6/3 = <strong>−2</strong>.
+            The y value falls as x rises, so the sign was settled before any arithmetic.</>, <>La pendenza prima di tutto: Δy/Δx = (−1 − 5)/(2 − (−1)) = −6/3 = <strong>−2</strong>. Il valore di y scende mentre x sale, quindi il segno era deciso prima di qualunque aritmetica.</>)}</>,
+          <>{tr(<>Point-slope with (−1, 5): y − 5 = −2(x + 1), which tidies to <strong>y = −2x + 3</strong>.</>, <>Punto-pendenza con (−1, 5): y − 5 = −2(x + 1), che si riordina in <strong>y = −2x + 3</strong>.</>)}</>,
+          <>{tr(<>Feed x = 2 back in: −4 + 3 = <strong>−1</strong>, which is exactly where the second point sits.</>, <>Rimetti dentro x = 2: −4 + 3 = <strong>−1</strong>, che è esattamente dove sta il secondo punto.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>Two points always fix one line, so you can substitute the point you did not use as a free check. An equation that fails it is wrong no matter how the algebra looked.</>}
-      hint="Find the slope from the two coordinate gaps before anything else, and watch which way y goes: DOWN as x goes up. Then ask which of the line forms takes a slope and a single point as its two ingredients."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Every option here is built from a 2 and a 3, so the digits tell you nothing. Settle the slope first, sign and size together: y drops 6 while x climbs 3, so m = −2, and that leaves two standing, separated only by the intercept.")}}}
+      takeaway={<>{tr(<>Two points always fix one line, so you can substitute the point you did not use as a free check. An equation that fails it is wrong no matter how the algebra looked.</>, <>Due punti fissano sempre una retta, quindi puoi sostituire il punto che non hai usato come verifica gratuita. Un'equazione che non la supera è sbagliata comunque sembrasse l'algebra.</>)}</>}
+      hint={tr("Find the slope from the two coordinate gaps before anything else, and watch which way y goes: DOWN as x goes up. Then ask which of the line forms takes a slope and a single point as its two ingredients.", "Trova la pendenza dalle due differenze di coordinate prima di tutto, e guarda in che verso va y: GIÙ mentre x va su. Poi chiediti quale delle forme della retta prende come ingredienti una pendenza e un solo punto.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Every option here is built from a 2 and a 3, so the digits tell you nothing. Settle the slope first, sign and size together: y drops 6 while x climbs 3, so m = −2, and that leaves two standing, separated only by the intercept.", "Ogni opzione qui è costruita con un 2 e un 3, quindi le cifre non ti dicono niente. Decidi prima la pendenza, segno e grandezza insieme: y scende di 6 mentre x sale di 3, quindi m = −2, e ne restano in piedi due, separate solo dall'intercetta."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Three forms, one line. Each was built to show you a different thing, and each hides the rest.
-      </div>
+      </>, <>Tre forme, una retta. Ognuna è stata costruita per mostrarti una cosa diversa, e ognuna nasconde il resto.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="y=mx+b · y−y₁=m(x−x₁) · parallel: same m · perp: m₁m₂=−1"/>
+      <LevelBadge dark={dark} label={tr("y=mx+b · y−y₁=m(x−x₁) · parallel: same m · perp: m₁m₂=−1", "y=mx+b · y−y₁=m(x−x₁) · parallele: stessa m · perpendicolari: m₁m₂=−1")}/>
       {/* The badge claims the parallel case, so the slide has to deliver it.
           It is one line from the perpendicular argument already made above:
           no turn at all leaves the rise-over-run triangle alone. */}
@@ -2910,18 +2953,18 @@ function AG_S2({next,dark}){
         background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
         border:`1.5px solid ${pal.warm}55`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
         <div className="kaus-prose">
-          <strong style={{color:pal.warmT}}>And the case with no turn in it at all.</strong>
+          {tr(<><strong style={{color:pal.warmT}}>And the case with no turn in it at all.</strong></>, <><strong style={{color:pal.warmT}}>E il caso senza nessuna rotazione.</strong></>)}
         </div>
         <ExBeats dark={dark} accent={pal.warm} beats={[
-          {k:"A quarter turn", read:<>Swaps the rise and the run and flips one sign, which is
-            where m₁m₂ = −1 came from.</>},
-          {k:"No turn at all", read:<>The triangle is left exactly as it was, so the second line
+          {k:tr("A quarter turn", "Un quarto di giro"), read:<>{tr(<>Swaps the rise and the run and flips one sign, which is
+            where m₁m₂ = −1 came from.</>, <>Scambia salita e corsa e cambia un segno, ed è da lì che veniva m₁m₂ = −1.</>)}</>},
+          {k:tr("No turn at all", "Nessuna rotazione"), read:<>{tr(<>The triangle is left exactly as it was, so the second line
             climbs the same amount over the same run as the first and the two never close the gap
             between them: <strong style={{color:pal.warmT}}>parallel is m₁ = m₂</strong>, and the
-            only thing left to tell two parallel lines apart is b.</>},
+            only thing left to tell two parallel lines apart is b.</>, <>Il triangolo resta esattamente com'era, quindi la seconda retta sale della stessa quantità sulla stessa corsa della prima e le due non chiudono mai lo spazio tra loro: <strong style={{color:pal.warmT}}>parallele vuol dire m₁ = m₂</strong>, e l'unica cosa che resta per distinguere due rette parallele è b.</>)}</>},
         ]}/>
       </div>
-      <Next dark={dark} onClick={next} label="Slice a cone and see what falls out →"/>
+      <Next dark={dark} onClick={next} label={tr("Slice a cone and see what falls out →", "Taglia un cono e guarda che cosa ne esce →")}/>
     </motion.div>}
   </>
 }
@@ -2950,16 +2993,16 @@ function AG_S3({next,dark}){
 
   const conics=[
     {
-      key:"circle",col:pal.warm,label:"Circle",
+      key:"circle",col:pal.warm,label:tr("Circle", "Circonferenza"),
       formula:"(x−h)² + (y−k)² = r²",
       // Each "Where it comes from" line starts where the panel above stops.
       // Restating the rule already printed in its own coloured card two
       // inches up, and repeating the derivation worked in full directly
       // underneath, leaves four cards that say nothing the reader has not
       // just read.
-      origin:"Only one fixed point appears in the rule, so no direction out of the centre differs from any other. That is why a single number settles the whole curve, and why the circle is the one conic you can draw with a pin, a taut string and nothing else.",
-      fact:"The unit circle (h=k=0, r=1) is the entire foundation of trigonometry. Every sine and cosine value is a coordinate on it.",
-      real:"Wheels, radar, ripples in water, the cross-section of any cylinder.",
+      origin:tr("Only one fixed point appears in the rule, so no direction out of the centre differs from any other. That is why a single number settles the whole curve, and why the circle is the one conic you can draw with a pin, a taut string and nothing else.", "Nella regola compare un solo punto fisso, quindi nessuna direzione che esce dal centro è diversa dalle altre. Ecco perché un solo numero decide tutta la curva, e perché la circonferenza è l'unica conica che puoi disegnare con uno spillo, un filo teso e nient'altro."),
+      fact:tr("The unit circle (h=k=0, r=1) is the entire foundation of trigonometry. Every sine and cosine value is a coordinate on it.", "La circonferenza goniometrica (h=k=0, r=1) è tutto il fondamento della trigonometria. Ogni valore di seno e coseno è una coordinata su di essa."),
+      real:tr("Wheels, radar, ripples in water, the cross-section of any cylinder.", "Ruote, radar, increspature sull'acqua, la sezione di qualunque cilindro."),
       svg:(col)=>{
         const W=280,H=180,cx=140,cy=95,r=72
         // Four conics, four drawings, and each one draws the DEFINING
@@ -2968,7 +3011,7 @@ function AG_S3({next,dark}){
         // and directrix, the two strings whose difference holds. The formula
         // is printed above each card, so that is what the labels carry, the
         // condition and not the equation.
-        return <svg role="img" aria-label="A circle drawn on faint axes, with a dot at its centre labelled h, k, and one dashed line running from that centre out to the rim, labelled r. Every point of the rim is that same distance from the centre."
+        return <svg role="img" aria-label={tr("A circle drawn on faint axes, with a dot at its centre labelled h, k, and one dashed line running from that centre out to the rim, labelled r. Every point of the rim is that same distance from the centre.", "Una circonferenza disegnata su assi tenui, con un punto al centro etichettato h, k, e un segmento tratteggiato che va da quel centro al bordo, etichettato r. Ogni punto del bordo sta alla stessa distanza dal centro.")}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Subtle grid */}
           {[-1,0,1].map(v=>[
@@ -2995,19 +3038,19 @@ function AG_S3({next,dark}){
       },
     },
     {
-      key:"ellipse",col:pal.sage,label:"Ellipse",
+      key:"ellipse",col:pal.sage,label:tr("Ellipse", "Ellisse"),
       formula:"x²/a² + y²/b² = 1",
       origin:[
-        "Two pins and a slack loop of string: a pencil pulled taut against the loop keeps that sum fixed for you, and traces the curve.",
-        "Push the same condition through the algebra and it settles into x²/a²+y²/b²=1, where a is the reach along the long axis and b the reach along the short one.",
-        "Divide each coordinate by its own reach, square, add, and the total is always 1.",
+        tr("Two pins and a slack loop of string: a pencil pulled taut against the loop keeps that sum fixed for you, and traces the curve.", "Due spilli e un anello di filo lento: una matita tirata contro l'anello mantiene fissa quella somma per te, e disegna la curva."),
+        tr("Push the same condition through the algebra and it settles into x²/a²+y²/b²=1, where a is the reach along the long axis and b the reach along the short one.", "Fai passare la stessa condizione per l'algebra e si assesta in x²/a²+y²/b²=1, dove a è la portata lungo l'asse lungo e b quella lungo l'asse corto."),
+        tr("Divide each coordinate by its own reach, square, add, and the total is always 1.", "Dividi ogni coordinata per la propria portata, eleva al quadrato, somma, e il totale è sempre 1."),
       ],
-      fact:"Kepler 1609: every planet orbits in an ellipse with the Sun at one focus. This shattered the assumption of perfect circular orbits.",
-      real:"Planetary orbits, satellite transfer orbits, lithotripsy (breaking kidney stones with focused sound waves).",
+      fact:tr("Kepler 1609: every planet orbits in an ellipse with the Sun at one focus. This shattered the assumption of perfect circular orbits.", "Keplero 1609: ogni pianeta orbita su un'ellisse con il Sole in uno dei fuochi. Questo mandò in frantumi l'idea di orbite circolari perfette."),
+      real:tr("Planetary orbits, satellite transfer orbits, lithotripsy (breaking kidney stones with focused sound waves).", "Orbite dei pianeti, orbite di trasferimento dei satelliti, litotrissia (rompere i calcoli renali con onde sonore focalizzate)."),
       svg:(col)=>{
         const W=280,H=180,cx=140,cy=92,a=108,b=62
         const c2=Math.sqrt(a*a-b*b)
-        return <svg role="img" aria-label="An ellipse drawn on faint axes, wider than it is tall, with dashed half-axes from the centre labelled a along the long way and b along the short way. Two dots inside it on the long axis are the foci, F one and F two, and from one point on the rim two dashed strings run, one to each focus."
+        return <svg role="img" aria-label={tr("An ellipse drawn on faint axes, wider than it is tall, with dashed half-axes from the centre labelled a along the long way and b along the short way. Two dots inside it on the long axis are the foci, F one and F two, and from one point on the rim two dashed strings run, one to each focus.", "Un'ellisse disegnata su assi tenui, più larga che alta, con semiassi tratteggiati dal centro etichettati a lungo la direzione lunga e b lungo quella corta. Due punti dentro, sull'asse lungo, sono i fuochi, F uno e F due, e da un punto del bordo partono due fili tratteggiati, uno per fuoco.")}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <line x1={16} y1={cy} x2={W-16} y2={cy} stroke="rgba(128,128,128,0.18)" strokeWidth={1.5}/>
           <line x1={cx} y1={14} x2={cx} y2={H-12} stroke="rgba(128,128,128,0.18)" strokeWidth={1.5}/>
@@ -3043,26 +3086,26 @@ function AG_S3({next,dark}){
                 runs about 330px wide inside a 280-wide viewBox, clipped at
                 both ends. */}
             <text {...HALO} x={cx} y={H-6} fontSize={12} fontFamily="DM Mono" textAnchor="middle"
-              fill={col} fontWeight="bold">d₁ + d₂ = 2a, the same everywhere</text>
+              fill={col} fontWeight="bold">{tr(<>d₁ + d₂ = 2a, the same everywhere</>, <>d₁ + d₂ = 2a, uguale ovunque</>)}</text>
           </>})()}
         </svg>
       },
     },
     {
-      key:"parabola",col:"#d04808",label:"Parabola",
+      key:"parabola",col:"#d04808",label:tr("Parabola", "Parabola"),
       formula:"y = ax²  ·  (x−h)² = 4p(y−k)",
       origin:[
-        "Put the focus at (0, p) and the directrix at y = −p, and set the two distances equal: √(x² + (y−p)²) = y + p.",
-        "Square both sides and the y² and the p² cancel off each side, leaving x² = 4py, which is y = ax² with a = 1/(4p). Nothing was assumed but the vertex sitting at the origin with the axis upright.",
-        "It is the only conic whose two distances are equal, and that balance is what leaves it with a single focus instead of a matched pair.",
-        "Tip the balance, asking for the focus distance to be a fixed fraction of the directrix distance, and the other two come back, each with a line of its own: the ellipse when that fraction is less than 1, the hyperbola when it is greater.",
-        "The four rules stated earlier on this slide take the other route, through two foci and no line, which is why a line appeared there only for the parabola.",
+        tr("Put the focus at (0, p) and the directrix at y = −p, and set the two distances equal: √(x² + (y−p)²) = y + p.", "Metti il fuoco in (0, p) e la direttrice in y = −p, e poni uguali le due distanze: √(x² + (y−p)²) = y + p."),
+        tr("Square both sides and the y² and the p² cancel off each side, leaving x² = 4py, which is y = ax² with a = 1/(4p). Nothing was assumed but the vertex sitting at the origin with the axis upright.", "Eleva al quadrato entrambi i lati e y² e p² si cancellano da ciascuna parte, lasciando x² = 4py, cioè y = ax² con a = 1/(4p). Non si è supposto niente se non il vertice nell'origine con l'asse verticale."),
+        tr("It is the only conic whose two distances are equal, and that balance is what leaves it with a single focus instead of a matched pair.", "È l'unica conica le cui due distanze sono uguali, ed è quell'equilibrio a lasciarle un solo fuoco invece di una coppia."),
+        tr("Tip the balance, asking for the focus distance to be a fixed fraction of the directrix distance, and the other two come back, each with a line of its own: the ellipse when that fraction is less than 1, the hyperbola when it is greater.", "Sbilancia l'equilibrio, chiedendo che la distanza dal fuoco sia una frazione fissa della distanza dalla direttrice, e tornano le altre due, ciascuna con una retta tutta sua: l'ellisse quando quella frazione è minore di 1, l'iperbole quando è maggiore."),
+        tr("The four rules stated earlier on this slide take the other route, through two foci and no line, which is why a line appeared there only for the parabola.", "Le quattro regole enunciate prima in questa slide prendono l'altra strada, con due fuochi e nessuna retta, ed è per questo che lì una retta compariva solo per la parabola."),
       ],
       fact:[
-        "Throw a stone sideways in a vacuum and treat gravity as the same everywhere: the path is a parabola exactly, not approximately.",
-        "Both conditions are doing work. Air turns a cannonball’s path into something shorter and steeper on the way down, and over distances where gravity visibly points somewhere else, the exact curve is an ellipse with the Earth’s centre as a focus.",
+        tr("Throw a stone sideways in a vacuum and treat gravity as the same everywhere: the path is a parabola exactly, not approximately.", "Lancia un sasso di lato nel vuoto e tratta la gravità come uguale ovunque: la traiettoria è esattamente una parabola, non approssimativamente."),
+        tr("Both conditions are doing work. Air turns a cannonball’s path into something shorter and steeper on the way down, and over distances where gravity visibly points somewhere else, the exact curve is an ellipse with the Earth’s centre as a focus.", "Entrambe le condizioni lavorano. L'aria trasforma la traiettoria di una palla di cannone in qualcosa di più corto e più ripido nella discesa, e su distanze in cui la gravità punta visibilmente da un'altra parte, la curva esatta è un'ellisse con il centro della Terra come fuoco."),
       ],
-      real:"Projectile motion, satellite dishes, telescope mirrors, suspension bridge cables, car headlights.",
+      real:tr("Projectile motion, satellite dishes, telescope mirrors, suspension bridge cables, car headlights.", "Moto dei proiettili, antenne paraboliche, specchi dei telescopi, cavi dei ponti sospesi, fari delle auto."),
       svg:(col)=>{
         const W=280,H=200,cx=140,base=170
         const UX=26, KY=16          // curve drawn as py = base − KY·(dx/UX)²
@@ -3079,23 +3122,23 @@ function AG_S3({next,dark}){
         const pDist=UX*UX/(4*KY)
         const focusY=base-pDist
         const directY=base+pDist
-        return <svg role="img" aria-label="A parabola opening upward with its lowest point marked vertex. A dot just above the vertex is marked focus, and a dashed horizontal line the same distance below it is marked directrix. From one point on the curve two lines are drawn the same length, one up to the focus and one straight down to the directrix."
+        return <svg role="img" aria-label={tr("A parabola opening upward with its lowest point marked vertex. A dot just above the vertex is marked focus, and a dashed horizontal line the same distance below it is marked directrix. From one point on the curve two lines are drawn the same length, one up to the focus and one straight down to the directrix.", "Una parabola aperta verso l'alto con il punto più basso segnato vertice. Un punto appena sopra il vertice è segnato fuoco, e una retta orizzontale tratteggiata alla stessa distanza sotto è segnata direttrice. Da un punto della curva partono due segmenti della stessa lunghezza, uno su fino al fuoco e uno dritto giù fino alla direttrice.")}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <line x1={cx} y1={14} x2={cx} y2={H-8} stroke="rgba(128,128,128,0.18)" strokeWidth={1.5}/>
           {/* Directrix */}
           <line x1={20} y1={directY} x2={W-20} y2={directY} stroke={col} strokeWidth={1.5} strokeDasharray="6,4" opacity={0.5}/>
-          <text {...HALO} x={W-18} y={directY-7} fontSize={14} fontFamily="DM Mono" fill={col} textAnchor="end" opacity={0.9} fontWeight="bold">directrix</text>
+          <text {...HALO} x={W-18} y={directY-7} fontSize={14} fontFamily="DM Mono" fill={col} textAnchor="end" opacity={0.9} fontWeight="bold">{tr(<>directrix</>, <>direttrice</>)}</text>
           {/* Parabola */}
           <polyline points={pts.join(" ")} fill="none" stroke={col} strokeWidth={3} strokeLinecap="round"/>
           {/* Vertex */}
           <circle cx={cx} cy={base} r={5} fill={col}/>
-          <text {...HALO} x={cx+11} y={base-7} fontSize={14} fontFamily="DM Mono" fill={col} fontWeight="bold">vertex</text>
+          <text {...HALO} x={cx+11} y={base-7} fontSize={14} fontFamily="DM Mono" fill={col} fontWeight="bold">{tr(<>vertex</>, <>vertice</>)}</text>
           {/* Focus */}
           <circle cx={cx} cy={focusY} r={5} fill={col} opacity={0.8}/>
           {/* The true focal distance sits the focus close to the vertex, so
               this label goes to the left of the axis rather than crowding
               "vertex" on the right. */}
-          <text {...HALO} x={cx-11} y={focusY+4} fontSize={14} fontFamily="DM Mono" fill={col} textAnchor="end" opacity={0.9} fontWeight="bold">focus</text>
+          <text {...HALO} x={cx-11} y={focusY+4} fontSize={14} fontFamily="DM Mono" fill={col} textAnchor="end" opacity={0.9} fontWeight="bold">{tr(<>focus</>, <>fuoco</>)}</text>
           {/* Equal-distance lines */}
           {/* "Equidistant from the focus and the directrix" is the
               definition, so both distances are drawn and named equal. */}
@@ -3112,28 +3155,28 @@ function AG_S3({next,dark}){
                 the line the caption is about. H=200 puts the caption clear
                 below it; H−4 keeps the descenders inside the viewBox. */}
             <text {...HALO} x={cx} y={H-4} fontSize={12} fontFamily="DM Mono" textAnchor="middle"
-              fill={col} fontWeight="bold">same d, everywhere on the curve</text>
+              fill={col} fontWeight="bold">{tr(<>same d, everywhere on the curve</>, <>stessa d, ovunque sulla curva</>)}</text>
           </>})()}
         </svg>
       },
     },
     {
-      key:"hyperbola",col:"#7050d0",label:"Hyperbola",
+      key:"hyperbola",col:"#7050d0",label:tr("Hyperbola", "Iperbole"),
       formula:"x²/a² − y²/b² = 1",
       origin:[
-        "A sum cannot tell you which focus you are nearer, but a difference can, and that is exactly why this one comes in two branches: one for each focus you end up closer to.",
-        "Push the condition through the same algebra as the ellipse and you land on x²/a²−y²/b²=1, the identical skeleton with a minus where the two curves pull apart.",
+        tr("A sum cannot tell you which focus you are nearer, but a difference can, and that is exactly why this one comes in two branches: one for each focus you end up closer to.", "Una somma non può dirti a quale fuoco sei più vicino, ma una differenza sì, ed è esattamente per questo che questa ha due rami: uno per ciascun fuoco a cui finisci più vicino."),
+        tr("Push the condition through the same algebra as the ellipse and you land on x²/a²−y²/b²=1, the identical skeleton with a minus where the two curves pull apart.", "Fai passare la condizione per la stessa algebra dell'ellisse e arrivi a x²/a²−y²/b²=1, lo stesso identico scheletro con un meno dove le due curve si separano."),
       ],
       // This card carries the fact only a hyperbola has, that it is the curve
       // you can build out of straight lines. The GPS story belongs to the
       // Applications slide, which tells it and then puts it to work in its
       // own question; a third telling here would be one idea three times.
       fact:[
-        "Lean two families of perfectly straight lines against each other and the shell they sweep out is hyperbolic.",
-        "That is why power station cooling towers have this shape: the formwork, the reinforcing and the scaffolding can all be straight, and the curve appears anyway.",
-        "The one curve here that comes in two pieces is also the one you can build without bending anything.",
+        tr("Lean two families of perfectly straight lines against each other and the shell they sweep out is hyperbolic.", "Appoggia due famiglie di rette perfettamente dritte una contro l'altra e il guscio che descrivono è iperbolico."),
+        tr("That is why power station cooling towers have this shape: the formwork, the reinforcing and the scaffolding can all be straight, and the curve appears anyway.", "È per questo che le torri di raffreddamento delle centrali hanno questa forma: le casseforme, le armature e le impalcature possono essere tutte dritte, e la curva compare lo stesso."),
+        tr("The one curve here that comes in two pieces is also the one you can build without bending anything.", "L'unica curva qui che è fatta di due pezzi è anche quella che puoi costruire senza piegare niente."),
       ],
-      real:"GPS positioning, sonic booms, cooling towers, radio navigation (LORAN), some telescope designs.",
+      real:tr("GPS positioning, sonic booms, cooling towers, radio navigation (LORAN), some telescope designs.", "Posizionamento GPS, boom sonici, torri di raffreddamento, radionavigazione (LORAN), alcuni progetti di telescopi."),
       svg:(col)=>{
         const W=280,H=180,cx=140,cy=90,a=52,b=46
         const c2=Math.sqrt(a*a+b*b)
@@ -3148,7 +3191,7 @@ function AG_S3({next,dark}){
             ptsL.push(`${(cx-x).toFixed(1)},${(cy-y).toFixed(1)}`)
           }
         }
-        return <svg role="img" aria-label="Two curved branches opening away from each other, left and right, on faint axes. Two dashed straight lines cross at the centre and run out between the branches, marked asymptote: each branch leans ever closer to them without ever arriving. A dot sits inside each branch’s opening, just beyond its tip: that is the focus, F one and F two, and from one point on the right branch two dashed strings run, one to each focus."
+        return <svg role="img" aria-label={tr("Two curved branches opening away from each other, left and right, on faint axes. Two dashed straight lines cross at the centre and run out between the branches, marked asymptote: each branch leans ever closer to them without ever arriving. A dot sits inside each branch’s opening, just beyond its tip: that is the focus, F one and F two, and from one point on the right branch two dashed strings run, one to each focus.", "Due rami curvi che si aprono allontanandosi l'uno dall'altro, a sinistra e a destra, su assi tenui. Due rette tratteggiate si incrociano al centro e corrono tra i rami, segnate asintoto: ogni ramo si avvicina sempre di più senza mai arrivarci. Un punto sta dentro l'apertura di ogni ramo, appena oltre la punta: è il fuoco, F uno e F due, e da un punto del ramo destro partono due fili tratteggiati, uno per fuoco.")}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <line x1={16} y1={cy} x2={W-16} y2={cy} stroke="rgba(128,128,128,0.18)" strokeWidth={1.5}/>
           <line x1={cx} y1={14} x2={cx} y2={H-12} stroke="rgba(128,128,128,0.18)" strokeWidth={1.5}/>
@@ -3161,7 +3204,7 @@ function AG_S3({next,dark}){
               screen, because the asymptote leaves through the TOP long before
               that. */}
           <text {...HALO} x={178} y={cy-40*b/a-6} fontSize={12} fontFamily="DM Mono" fill={col} textAnchor="end" opacity={0.85} fontWeight="bold"
-            stroke={dark?"#0e0c08":"#fafaf6"} strokeWidth={3} paintOrder="stroke">asymptote</text>
+            stroke={dark?"#0e0c08":"#fafaf6"} strokeWidth={3} paintOrder="stroke">{tr(<>asymptote</>, <>asintoto</>)}</text>
           {/* Two branches */}
           {ptsR.length>2&&<polyline points={ptsR.join(" ")} fill="none" stroke={col} strokeWidth={3} strokeLinecap="round"/>}
           {ptsL.length>2&&<polyline points={ptsL.join(" ")} fill="none" stroke={col} strokeWidth={3} strokeLinecap="round"/>}
@@ -3194,7 +3237,7 @@ function AG_S3({next,dark}){
                   number the reader can use, and a caption that prints it
                   overruns the viewBox at both ends. */}
               <text {...HALO} x={cx} y={H-6} fontSize={12} fontFamily="DM Mono" textAnchor="middle"
-                fill={col} fontWeight="bold">|d₁ − d₂| = 2a, on both branches</text>
+                fill={col} fontWeight="bold">{tr(<>|d₁ − d₂| = 2a, on both branches</>, <>|d₁ − d₂| = 2a, su entrambi i rami</>)}</text>
             </>
           })()}
         </svg>
@@ -3211,23 +3254,23 @@ function AG_S3({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Four curves, and every one of them is a single distance rule that refuses to change." },
+        text:tr("Four curves, and every one of them is a single distance rule that refuses to change.", "Quattro curve, e ognuna è una sola regola sulle distanze che si rifiuta di cambiare.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={"#d04808"} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Conic Sections</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Conic Sections</>, <>Coniche</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
           color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
           {/* "The most useful curves in all of mathematics" is a superlative
               spent on a reader who cannot check it. The four curves are ones
               they have already been looking at, which is a better promise and
-              a true one. */}
+              a true one. */}{tr(<>
           Slice a cone at different angles.<br/>
-          <span style={{color:TXT(pal.warm, dark)}}>Get four curves you have been looking at all your life.</span>
+          <span style={{color:TXT(pal.warm, dark)}}>Get four curves you have been looking at all your life.</span></>, <>Taglia un cono con angoli diversi.<br/><span style={{color:TXT(pal.warm, dark)}}>Ottieni quattro curve che guardi da tutta la vita.</span></>)}
         </div>
         {/* THE THREAD: a quiet hand-off from the slide before, kept out of the
             paragraph below so neither of them reads as a wall. */}
@@ -3236,10 +3279,10 @@ function AG_S3({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A line is the one curve with no square in its equation anywhere. Put a square in and four
           new curves appear, every one of them a slice of the same cone.
-        </div>
+        </>, <>Una retta è l'unica curva senza nessun quadrato nella sua equazione. Mettici un quadrato e compaiono quattro curve nuove, ognuna una sezione dello stesso cono.</>)}</div>
         {/* THE PICTURE COMES BEFORE THE HISTORY. The claim in the heading is
             the thing to see, so it is drawn first, and the paragraph about
             the Greeks reads as what happened to four curves the reader has
@@ -3247,12 +3290,12 @@ function AG_S3({next,dark}){
         <ConeCuts dark={dark}/>
         {/* The "tap each curve" line lives in the pill below. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           The Greeks met these chasing a problem of their own, doubling the cube, and then kept
           going for the pleasure of it, with no use outside mathematics in mind at all.
           Two thousand years later they turned out to describe{" "}
           <strong style={{color:pal.warmT}}>planetary orbits and satellite signals</strong>.
-        </div>
+        </>, <>I Greci le incontrarono inseguendo un loro problema, la duplicazione del cubo, e poi continuarono per il gusto di farlo, senza pensare a nessun uso fuori dalla matematica. Duemila anni dopo si scoprì che descrivevano <strong style={{color:pal.warmT}}>le orbite dei pianeti e i segnali dei satelliti</strong>.</>)}</div>
         {/* THE CONE IS IN THE HEADLINE AND NOWHERE ELSE ON THE SLIDE. The
             four cards below define the curves by distances to fixed points,
             which is a completely different description, and the slide never
@@ -3263,17 +3306,17 @@ function AG_S3({next,dark}){
           border:`2px dashed ${pal.warm}77`,
           background:dark?`${pal.warm}12`:`${pal.warm}09`,
           fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-          <b style={{color:pal.warmT}}>Check it tonight with a torch.</b> A torch beam is a
+          {tr(<><b style={{color:pal.warmT}}>Check it tonight with a torch.</b> A torch beam is a
           cone and a wall is a plane, so point it square at the wall and you get a circle. Tilt
           it: an ellipse. Tilt until the beam’s lower edge runs parallel to the wall and the
           patch stops closing: a parabola.
-        </div>
+        </>, <><b style={{color:pal.warmT}}>Verificalo stasera con una torcia.</b> Il fascio di una torcia è un cono e un muro è un piano, quindi puntala dritta sul muro e ottieni una circonferenza. Inclinala: un'ellisse. Inclinala finché il bordo inferiore del fascio non corre parallelo al muro e la macchia smette di chiudersi: una parabola.</>)}</div>
       </div>
     </motion.div>
 
 
       </>},
-      {cue:"Now pick the curve each rule forces", node:<>
+      {cue:tr("Now pick the curve each rule forces", "Ora scegli la curva che impone ogni regola"), node:<>
     {picked.size===0&&(
       <div style={{textAlign:"center",marginBottom:"0.8rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
@@ -3282,9 +3325,9 @@ function AG_S3({next,dark}){
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,3,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>▼</motion.span>
+            style={{display:"inline-block"}}>▼</motion.span>{tr(<>
           Open a curve
-        </span>
+        </>, <>Apri una curva</>)}</span>
       </div>
     )}
 
@@ -3336,9 +3379,9 @@ function AG_S3({next,dark}){
                 <div className="kaus-cardx" style={{padding:"0.85rem 1.1rem 1rem",
                   background:picked.has(key)?dark?`${col}06`:"transparent":"transparent"}}>
                   {[
-                    {heading:"Where it comes from",text:origin},
-                    {heading:"The part that surprises",text:fact},   /* was "The beautiful fact": a heading that rated the content instead of naming it, and all four sections under it hold a consequence nobody expects rather than a pretty one. */
-                    {heading:"In the real world",text:real},
+                    {heading:tr("Where it comes from", "Da dove viene"),text:origin},
+                    {heading:tr("The part that surprises", "La parte che sorprende"),text:fact},   /* was "The beautiful fact": a heading that rated the content instead of naming it, and all four sections under it hold a consequence nobody expects rather than a pretty one. */
+                    {heading:tr("In the real world", "Nel mondo reale"),text:real},
                   ].map(({heading,text},i)=>(
                     <div key={heading} style={{marginBottom:i<2?"0.75rem":"0"}}>
                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
@@ -3374,54 +3417,54 @@ function AG_S3({next,dark}){
         which curve matches a rule is matching a sentence to a sentence. This
         gives a BEHAVIOUR instead, one no card names, and the reader has to
         work out which rule forces it. */}
-    <MCQ dark={dark} topic="Which rule forces this" accent={"#d04808"} flavour="prove"
-      coachTip="Trace one path all the way round and ask what stays the same about it, whichever way it left."
-      q={<>In a whispering gallery, a whisper at one spot travels off in{" "}
+    <MCQ dark={dark} topic={tr("Which rule forces this", "Quale regola impone questo")} accent={"#d04808"} flavour="prove"
+      coachTip={tr("Trace one path all the way round and ask what stays the same about it, whichever way it left.", "Segui un percorso per intero e chiediti che cosa resta uguale, in qualunque direzione sia partito.")}
+      q={<>{tr(<>In a whispering gallery, a whisper at one spot travels off in{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>every direction</b>, bounces once off the
         ceiling, and every path arrives at one other spot{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>at the same moment</b>.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
           Which of the four rules makes that possible?
-        </span></>}
+        </span></>, <>In una galleria dei sussurri, un sussurro in un punto parte in <b style={{color:pal.warmT,fontWeight:800}}>ogni direzione</b>, rimbalza una volta sul soffitto, e ogni percorso arriva in un altro punto <b style={{color:pal.sageT,fontWeight:800}}>nello stesso istante</b>.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Quale delle quattro regole lo rende possibile?</span></>)}</>}
       options={[
-        "Distance to one point plus distance to another stays constant",
-        "Distance to one point stays constant",
-        "Distance to one point minus distance to another stays constant",
-        "Distance to a point equals distance to a line",
+        tr("Distance to one point plus distance to another stays constant", "La distanza da un punto più la distanza da un altro resta costante"),
+        tr("Distance to one point stays constant", "La distanza da un punto resta costante"),
+        tr("Distance to one point minus distance to another stays constant", "La distanza da un punto meno la distanza da un altro resta costante"),
+        tr("Distance to a point equals distance to a line", "La distanza da un punto è uguale alla distanza da una retta"),
       ]}
       wrongNotes={[
         null,
-        "One fixed point and one fixed distance is the circle, and a circle has a single centre. This room has two places that matter: the one the whisper leaves from and the one that hears it.",
-        "A constant difference draws the hyperbola, and a hyperbola is open. Its two branches run off for ever, so the paths never come back together anywhere.",
-        "A point against a line is the parabola, and it gathers paths that arrive from one direction. Here the whisper leaves in every direction at once, and every one of those paths has to land together.",
+        tr("One fixed point and one fixed distance is the circle, and a circle has a single centre. This room has two places that matter: the one the whisper leaves from and the one that hears it.", "Un punto fisso e una distanza fissa sono la circonferenza, e una circonferenza ha un solo centro. Questa stanza ha due posti che contano: quello da cui parte il sussurro e quello che lo sente."),
+        tr("A constant difference draws the hyperbola, and a hyperbola is open. Its two branches run off for ever, so the paths never come back together anywhere.", "Una differenza costante disegna l'iperbole, e un'iperbole è aperta. I suoi due rami scappano via per sempre, quindi i percorsi non si ritrovano mai da nessuna parte."),
+        tr("A point against a line is the parabola, and it gathers paths that arrive from one direction. Here the whisper leaves in every direction at once, and every one of those paths has to land together.", "Un punto contro una retta è la parabola, e raccoglie percorsi che arrivano da una sola direzione. Qui il sussurro parte in ogni direzione insieme, e ognuno di quei percorsi deve arrivare insieme agli altri."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={"#d04808"} steps={[
-          <>Every path goes whisperer → ceiling → listener, so its total length is <strong>distance to one point plus distance to the other</strong>.</>,
-          <>Arriving together means every one of those totals is the <strong>same number</strong>, since sound travels at one speed.</>,
-          <>A curve on which the two distances always add to the same number is exactly the <strong>ellipse</strong> rule, and the two spots are its two foci.</>,
+          <>{tr(<>Every path goes whisperer → ceiling → listener, so its total length is <strong>distance to one point plus distance to the other</strong>.</>, <>Ogni percorso va da chi sussurra → soffitto → chi ascolta, quindi la sua lunghezza totale è <strong>distanza da un punto più distanza dall'altro</strong>.</>)}</>,
+          <>{tr(<>Arriving together means every one of those totals is the <strong>same number</strong>, since sound travels at one speed.</>, <>Arrivare insieme vuol dire che ognuno di quei totali è lo <strong>stesso numero</strong>, visto che il suono viaggia a una sola velocità.</>)}</>,
+          <>{tr(<>A curve on which the two distances always add to the same number is exactly the <strong>ellipse</strong> rule, and the two spots are its two foci.</>, <>Una curva su cui le due distanze sommano sempre allo stesso numero è esattamente la regola dell'<strong>ellisse</strong>, e i due punti sono i suoi due fuochi.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={"#d04808"} label="What the other three would give">
+        <ExNote dark={dark} accent={"#d04808"} label={tr("What the other three would give", "Che cosa darebbero le altre tre")}>{tr(<>
           A constant single distance is a circle, and a whisper would come back to the whisperer.
           A constant difference is a hyperbola, which arrives everywhere except together. And the
           point-and-line rule has only one focus, which is why a dish gathers a distant signal to
           a spot instead of carrying one spot to another.
-        </ExNote>
+        </>, <>Una sola distanza costante è una circonferenza, e un sussurro tornerebbe a chi l'ha detto. Una differenza costante è un'iperbole, che arriva ovunque tranne che insieme. E la regola punto-retta ha un solo fuoco, ed è per questo che un'antenna raccoglie un segnale lontano in un punto invece di portare un punto in un altro.</>)}</ExNote>
       </>}
-      takeaway={<>A conic’s rule is not a label to recognise, it is a prediction: tell it what has to stay constant and it tells you the shape, including shapes nobody showed you.</>}
-      hint="Write down what one whole path is made of, in distances, before thinking about any shape. Then ask what has to be true of that total for every path, if they are all to arrive together."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Take one path: whisperer to ceiling, ceiling to listener. That is two distances added together. Now ask what has to be true of that sum on every path, given that sound travels at one speed.")}}}
+      takeaway={<>{tr(<>A conic’s rule is not a label to recognise, it is a prediction: tell it what has to stay constant and it tells you the shape, including shapes nobody showed you.</>, <>La regola di una conica non è un'etichetta da riconoscere, è una previsione: dille che cosa deve restare costante e ti dice la forma, comprese forme che nessuno ti ha mostrato.</>)}</>}
+      hint={tr("Write down what one whole path is made of, in distances, before thinking about any shape. Then ask what has to be true of that total for every path, if they are all to arrive together.", "Scrivi di che cosa è fatto un percorso intero, in distanze, prima di pensare a qualunque forma. Poi chiediti che cosa deve essere vero di quel totale per ogni percorso, se devono arrivare tutti insieme.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Take one path: whisperer to ceiling, ceiling to listener. That is two distances added together. Now ask what has to be true of that sum on every path, given that sound travels at one speed.", "Prendi un percorso: da chi sussurra al soffitto, dal soffitto a chi ascolta. Sono due distanze sommate. Ora chiediti che cosa deve essere vero di quella somma su ogni percorso, visto che il suono viaggia a una sola velocità."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         An ellipse. Four conics, four different distance rules, and each rule alone predicts where its curve shows up in the real world, including in places nobody has named for you.
-      </div>
+      </>, <>Un'ellisse. Quattro coniche, quattro regole sulle distanze diverse, e ogni regola da sola prevede dove compare la sua curva nel mondo reale, anche in posti che nessuno ti ha nominato.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="circle: r² · ellipse: x²/a²+y²/b²=1 · parabola: y=ax² · hyperbola: x²/a²−y²/b²=1"/>
-      <Next dark={dark} onClick={next} label="Four curves, one sentence →"/>
+      <LevelBadge dark={dark} label={tr("circle: r² · ellipse: x²/a²+y²/b²=1 · parabola: y=ax² · hyperbola: x²/a²−y²/b²=1", "circonferenza: r² · ellisse: x²/a²+y²/b²=1 · parabola: y=ax² · iperbole: x²/a²−y²/b²=1")}/>
+      <Next dark={dark} onClick={next} label={tr("Four curves, one sentence →", "Quattro curve, una frase →")}/>
     </motion.div>}
   </>
 }
@@ -3444,12 +3487,12 @@ function AG_S3B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Four curves that look nothing like each other are one sentence, read four different ways."},
+       text:tr("Four curves that look nothing like each other are one sentence, read four different ways.", "Quattro curve che non si somigliano per niente sono una sola frase, letta in quattro modi diversi.")},
     ]}/>
     <CoachTakeover {...pi.takeoverProps}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
       color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-      fontWeight:800,marginBottom:"0.5rem"}}>Four curves, one sentence</div>
+      fontWeight:800,marginBottom:"0.5rem"}}>{tr(<>Four curves, one sentence</>, <>Quattro curve, una frase</>)}</div>
     {/* ── A conic's defining distance property explains its equation rather
         than accompanying it. Each of the four cards below carries its
         distance rule under a "Where it comes from" heading, which frames the
@@ -3464,15 +3507,15 @@ function AG_S3B({next, dark}) {
         boxShadow:dark?`0 6px 26px ${pal.sand}2e`:`0 6px 20px ${pal.sand}22`}}>
       <div style={{background:`linear-gradient(120deg, ${pal.sandF}, ${pal.sandF}bb)`,
         padding:"0.6rem 1.2rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>
+        fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
         One sentence, read four ways
-      </div>
+      </>, <>Una frase, letta in quattro modi</>)}</div>
       <div className="kaus-cardx" style={{padding:"1.1rem 1.25rem",background:dark?`${pal.sand}10`:`${pal.sand}07`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.42,marginBottom:"0.85rem"}}>
+          color:pal.ink,lineHeight:1.42,marginBottom:"0.85rem"}}>{tr(<>
           Every conic is the set of points whose <b style={{color:pal.sandT,fontWeight:800}}>distances</b> to
           something fixed obey a rule that never varies.
-        </div>
+        </>, <>Ogni conica è l'insieme dei punti le cui <b style={{color:pal.sandT,fontWeight:800}}>distanze</b> da qualcosa di fisso obbediscono a una regola che non cambia mai.</>)}</div>
 
         {/* THE ANSWER KEY USED TO BE THE CARD. These four rules arrived with
             their curve names printed on them, and the next beat then invited
@@ -3483,27 +3526,27 @@ function AG_S3B({next, dark}) {
             decidable from the rule alone: one point, two points added, a
             point and a line, two points subtracted. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.7,marginBottom:"0.7rem"}}>
+          lineHeight:1.7,marginBottom:"0.7rem"}}>{tr(<>
           There are four such rules, and each one forces exactly one curve. Name them.
-        </div>
+        </>, <>Le regole di questo tipo sono quattro, e ognuna impone esattamente una curva. Dagli un nome.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",marginBottom:"0.9rem"}}>
           {[
-            {key:"circle",col:pal.warm,name:"Circle",
-             rule:<>distance to <b style={{fontWeight:800}}>one point</b> stays constant</>,
-             say:"distance to one point stays constant",
-             why:"One fixed point, one fixed distance: every such point is the same step away, which is a circle and nothing else."},
-            {key:"ellipse",col:pal.sage,name:"Ellipse",
-             rule:<>distances to <b style={{fontWeight:800}}>two points</b>, added, stay constant</>,
-             say:"distances to two points, added, stay constant",
-             why:"Two pins and a loop of string: the sum is the string’s length, and the pencil draws an ellipse."},
-            {key:"parabola",col:"#d04808",name:"Parabola",
-             rule:<>distance to a <b style={{fontWeight:800}}>point</b> equals distance to a <b style={{fontWeight:800}}>line</b></>,
-             say:"distance to a point equals distance to a line",
-             why:"A point and a line, balanced against each other: the only conic defined against a line rather than a second point."},
-            {key:"hyperbola",col:"#7050d0",name:"Hyperbola",
-             rule:<>distances to <b style={{fontWeight:800}}>two points</b>, subtracted, stay constant</>,
-             say:"distances to two points, subtracted, stay constant",
-             why:"Two points again, but the difference is fixed instead of the sum, which lets the curve run away forever: two branches."},
+            {key:"circle",col:pal.warm,name:tr("Circle", "Circonferenza"),
+             rule:<>{tr(<>distance to <b style={{fontWeight:800}}>one point</b> stays constant</>, <>la distanza da <b style={{fontWeight:800}}>un punto</b> resta costante</>)}</>,
+             say:tr("distance to one point stays constant", "la distanza da un punto resta costante"),
+             why:tr("One fixed point, one fixed distance: every such point is the same step away, which is a circle and nothing else.", "Un punto fisso, una distanza fissa: ogni punto così sta allo stesso passo, che è una circonferenza e nient'altro.")},
+            {key:"ellipse",col:pal.sage,name:tr("Ellipse", "Ellisse"),
+             rule:<>{tr(<>distances to <b style={{fontWeight:800}}>two points</b>, added, stay constant</>, <>le distanze da <b style={{fontWeight:800}}>due punti</b>, sommate, restano costanti</>)}</>,
+             say:tr("distances to two points, added, stay constant", "le distanze da due punti, sommate, restano costanti"),
+             why:tr("Two pins and a loop of string: the sum is the string’s length, and the pencil draws an ellipse.", "Due spilli e un anello di filo: la somma è la lunghezza del filo, e la matita disegna un'ellisse.")},
+            {key:"parabola",col:"#d04808",name:tr("Parabola", "Parabola"),
+             rule:<>{tr(<>distance to a <b style={{fontWeight:800}}>point</b> equals distance to a <b style={{fontWeight:800}}>line</b></>, <>la distanza da un <b style={{fontWeight:800}}>punto</b> è uguale alla distanza da una <b style={{fontWeight:800}}>retta</b></>)}</>,
+             say:tr("distance to a point equals distance to a line", "la distanza da un punto è uguale alla distanza da una retta"),
+             why:tr("A point and a line, balanced against each other: the only conic defined against a line rather than a second point.", "Un punto e una retta, in equilibrio tra loro: l'unica conica definita rispetto a una retta invece che a un secondo punto.")},
+            {key:"hyperbola",col:"#7050d0",name:tr("Hyperbola", "Iperbole"),
+             rule:<>{tr(<>distances to <b style={{fontWeight:800}}>two points</b>, subtracted, stay constant</>, <>le distanze da <b style={{fontWeight:800}}>due punti</b>, sottratte, restano costanti</>)}</>,
+             say:tr("distances to two points, subtracted, stay constant", "le distanze da due punti, sottratte, restano costanti"),
+             why:tr("Two points again, but the difference is fixed instead of the sum, which lets the curve run away forever: two branches.", "Di nuovo due punti, ma è fissa la differenza invece della somma, il che lascia scappare la curva per sempre: due rami.")},
           ].map(({key,col,name,rule,say,why})=>{
             const mine=ruleName[key], settled=mine===name
             return(
@@ -3529,14 +3572,14 @@ function AG_S3B({next, dark}) {
                      names the row, and it gives away no more than the
                      screen does. The curve's own key is the ANSWER and
                      never goes in here. */
-                  <div role="group" aria-label={`the curve forced by: ${say}`}
+                  <div role="group" aria-label={tr(`the curve forced by: ${say}`, `la curva imposta da: ${say}`)}
                     style={{display:"flex",gap:"0.35rem",flexWrap:"wrap"}}>
                     {["Circle","Ellipse","Parabola","Hyperbola"].map(n=>{
                       const wrong=mine===n
                       return(
                         <motion.button key={n}
                           onClick={()=>{setRuleName(r=>({...r,[key]:n}))
-                            if(n===name){pi.clearWrong()}else{pi.bumpWrong("Count what the rule mentions: how many fixed points, and is there a line in it? That alone separates all four.")}
+                            if(n===name){pi.clearWrong()}else{pi.bumpWrong(tr("Count what the rule mentions: how many fixed points, and is there a line in it? That alone separates all four.", "Conta quello che nomina la regola: quanti punti fissi, e c'è una retta? Basta questo a separare tutte e quattro."))}
                           }}
                           animate={wrong?{x:[0,-6,6,-4,4,0]}:{x:0}}
                           transition={{x:{duration:0.4}}}
@@ -3546,7 +3589,7 @@ function AG_S3B({next, dark}) {
                             border:`1.5px solid ${wrong?"#A32D2D":pal.bdr}`,
                             background:wrong?(dark?"rgba(163,45,45,0.2)":"rgba(163,45,45,0.1)")
                               :(dark?"rgba(255,255,255,0.05)":"#fff"),
-                            color:TXT(wrong?"#A32D2D":pal.ink, dark)}}>{n}</motion.button>
+                            color:TXT(wrong?"#A32D2D":pal.ink, dark)}}>{tr(n, {Circle:"Circonferenza",Ellipse:"Ellisse",Parabola:"Parabola",Hyperbola:"Iperbole"}[n])}</motion.button>
                       )
                     })}
                   </div>
@@ -3556,25 +3599,25 @@ function AG_S3B({next, dark}) {
           })}
         </div>
 
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.85rem"}}>{tr(<>
           Those sentences are not descriptions of the equations. Written with the distance formula, they{" "}
           <b style={{color:pal.sandT,fontWeight:800}}>are</b> the equations, once you square the roots
           away: once for the circle and the parabola, twice for the ellipse and the hyperbola, which
           carry a root to each focus.
-        </div>
+        </>, <>Quelle frasi non sono descrizioni delle equazioni. Scritte con la formula della distanza, <b style={{color:pal.sandT,fontWeight:800}}>sono</b> le equazioni, una volta tolte le radici elevando al quadrato: una volta per la circonferenza e la parabola, due per l'ellisse e l'iperbole, che si portano dietro una radice per ciascun fuoco.</>)}</div>
 
         {/* The circle, worked end to end, because it is the shortest of the
             four. */}
         <div style={{borderRadius:12,padding:"0.9rem 1.05rem",
           border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.5rem"}}>
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.5rem"}}>{tr(<>
             The circle, all the way through
-          </div>
+          </>, <>La circonferenza, fino in fondo</>)}</div>
           {[
-            {t:"every point is a distance r from (h, k)",s:"the sentence"},
-            {t:"√((x − h)² + (y − k)²) = r",s:"the same sentence, with the distance formula"},
-            {t:"(x − h)² + (y − k)² = r²",s:"square both sides, and that is the standard form"},
+            {t:tr("every point is a distance r from (h, k)", "ogni punto sta a distanza r da (h, k)"),s:tr("the sentence", "la frase")},
+            {t:"√((x − h)² + (y − k)²) = r",s:tr("the same sentence, with the distance formula", "la stessa frase, con la formula della distanza")},
+            {t:"(x − h)² + (y − k)² = r²",s:tr("square both sides, and that is the standard form", "eleva al quadrato entrambi i lati, ed ecco la forma canonica")},
           ].map(({t,s},i)=>(
             <div key={i} style={{marginBottom:i<2?"0.55rem":0}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",lineHeight:1.55,
@@ -3584,14 +3627,14 @@ function AG_S3B({next, dark}) {
               <div style={{fontSize:"1.12rem",color:pal.ink2,fontStyle:"italic",marginTop:"0.1rem"}}>{s}</div>
             </div>
           ))}
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,marginTop:"0.7rem"}}>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,marginTop:"0.7rem"}}>{tr(<>
             Nothing was invented in those three lines. The squaring is there only to get rid of a square
             root, which is also why every conic equation is full of <b style={{color:pal.warmT,fontWeight:800}}>squares</b>.
-          </div>
+          </>, <>In quelle tre righe non si è inventato niente. Il quadrato c'è solo per togliere una radice quadrata, ed è anche per questo che ogni equazione di una conica è piena di <b style={{color:pal.warmT,fontWeight:800}}>quadrati</b>.</>)}</div>
         </div>
       </div>
     </motion.div>
-    <Next dark={dark} onClick={next} label="The distance formula, set equal to r →"/>
+    <Next dark={dark} onClick={next} label={tr("The distance formula, set equal to r →", "La formula della distanza, posta uguale a r →")}/>
   </>
 }
 
@@ -3645,24 +3688,24 @@ function AG_S4({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Moving the circle and writing its equation turn out to be the same act." },
+        text:tr("Moving the circle and writing its equation turn out to be the same act.", "Spostare la circonferenza e scrivere la sua equazione si rivelano lo stesso gesto.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Circles</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Circles</>, <>Circonferenze</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           A circle is just the distance formula, set equal to r.
-        </div>
+        </>, <>Una circonferenza è solo la formula della distanza, posta uguale a r.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           color:pal.ink,lineHeight:1.8}}>
           {/* Where the squaring happened, not how long ago: a reader can
-              arrive here from anywhere. */}
+              arrive here from anywhere. */}{tr(<>
           “All points at distance r from (h, k).” Squaring that root is what the conics
           definition already did.
           What is left is the part this slide is for: getting the three numbers back out of
           the equation without being tricked by either of them.
-        </div>
+        </>, <>“Tutti i punti a distanza r da (h, k).” Elevare al quadrato quella radice è quello che la definizione delle coniche ha già fatto. Quello che resta è la parte per cui c'è questa slide: tirare fuori di nuovo i tre numeri dall'equazione senza farsi ingannare da nessuno dei due.</>)}</div>
       </div>
 
       {/* The circle equation, at hero size, with each letter in the colour of
@@ -3684,18 +3727,18 @@ function AG_S4({next,dark}){
            // already walked end to end, line for line. The form is recalled
            // in one sentence and the card spends its space on the work that
            // belongs to this slide: getting the three numbers back out.
-           title:"Reading the three numbers back out",
+           title:tr("Reading the three numbers back out", "Rileggere i tre numeri"),
            body:<>
-             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.7rem"}}>
+             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.7rem"}}>{tr(<>
                The form came from one sentence and one squaring, on the conics slide: every point
                a distance r from (h, k), written with the distance formula and squared to clear the
                root. So <strong style={{color:pal.warmT}}>the equation already holds the centre and the
                radius</strong>, and the only skill left is lifting them out without being tricked.
-             </div>
+             </>, <>La forma è venuta da una frase e un quadrato, nella slide sulle coniche: ogni punto a distanza r da (h, k), scritto con la formula della distanza ed elevato al quadrato per togliere la radice. Quindi <strong style={{color:pal.warmT}}>l'equazione contiene già il centro e il raggio</strong>, e l'unica abilità che resta è tirarli fuori senza farsi ingannare.</>)}</div>
              <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.7rem"}}>
                {[
-                 {s:"(x−5)² + (y+1)² = 49",note:"written down as you would meet it"},
-                 {s:"centre (5, −1),  r = 7",note:"y+1 is y−(−1), and 49 is r², not r"},
+                 {s:"(x−5)² + (y+1)² = 49",note:tr("written down as you would meet it", "scritta come la incontreresti")},
+                 {s:"centre (5, −1),  r = 7",note:tr("y+1 is y−(−1), and 49 is r², not r", "y+1 è y−(−1), e 49 è r², non r")},
                ].map(({s,note},i)=>(
                  <div key={i} style={{padding:"0.6rem 0.9rem",borderRadius:9,
                    background:dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.04)",
@@ -3709,22 +3752,22 @@ function AG_S4({next,dark}){
                  below. Two cards apart, the same centre with a different
                  radius leaves a reader who opens both to work out that they
                  are not the same circle. */}
-             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>
+             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>{tr(<>
                Both traps are in that one example: a bracket written with a plus is hiding a minus
                sign, and the number on the right has already been squared.
-             </div>
+             </>, <>In quel solo esempio ci sono entrambe le trappole: una parentesi scritta con un più nasconde un segno meno, e il numero a destra è già stato elevato al quadrato.</>)}</div>
            </>},
           {col:pal.sage,
-           title:"Completing the square",
+           title:tr("Completing the square", "Completare il quadrato"),
            body:<>
-             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.7rem"}}>
+             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.7rem"}}>{tr(<>
                Sometimes a circle turns up expanded, with the brackets already multiplied out. Complete the square and it hands the centre and the radius straight back:
-             </div>
+             </>, <>A volte una circonferenza compare sviluppata, con le parentesi già moltiplicate. Completa il quadrato e ti restituisce subito centro e raggio:</>)}</div>
              <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
                {[
-                 {s:"x²+y²+4x−6y = 3",note:"the circle in expanded form"},
-                 {s:"(x²+4x+4)+(y²−6y+9) = 3+4+9",note:"add (b/2)² to both sides for each variable"},
-                 {s:"(x+2)² + (y−3)² = 16",note:"centre (−2,3), r=4, done"},
+                 {s:"x²+y²+4x−6y = 3",note:tr("the circle in expanded form", "la circonferenza in forma sviluppata")},
+                 {s:"(x²+4x+4)+(y²−6y+9) = 3+4+9",note:tr("add (b/2)² to both sides for each variable", "aggiungi (b/2)² a entrambi i lati per ogni variabile")},
+                 {s:"(x+2)² + (y−3)² = 16",note:tr("centre (−2,3), r=4, done", "centro (−2,3), r=4, fatto")},
                ].map(({s,note},i)=>(
                  <div key={i} style={{padding:"0.6rem 0.9rem",borderRadius:9,
                    background:i===2?dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)":dark?"rgba(0,0,0,0.15)":"rgba(0,0,0,0.04)",
@@ -3791,8 +3834,8 @@ function AG_S4({next,dark}){
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{display:"inline-block",color:"#a8f0cc"}}>{r*r}</motion.span>
         </div>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.7)"}}>
-          centre ({h},{k}) · r={r}
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.7)"}}>{tr(<>
+          centre ({h},{k}) · r={r}</>, <>centro ({h},{k}) · r={r}</>)}
         </div>
       </div>
       <div style={{background:dark?"#110e06":"#fdf8f0"}}>
@@ -3801,7 +3844,7 @@ function AG_S4({next,dark}){
               thing the picture adds that the numbers do not: how far the
               circle reaches on each side, which is what makes h, k and r
               feel like a position and a size rather than three letters. */}
-          <svg role="img" aria-label={`A circle on a numbered plane, centred at ${say(h,0)}, ${say(k,0)} with a radius of ${say(r,0)}. It reaches from x = ${say(h-r,0)} to x = ${say(h+r,0)} and from y = ${say(k-r,0)} to y = ${say(k+r,0)}.`}
+          <svg role="img" aria-label={tr(`A circle on a numbered plane, centred at ${say(h,0)}, ${say(k,0)} with a radius of ${say(r,0)}. It reaches from x = ${say(h-r,0)} to x = ${say(h+r,0)} and from y = ${say(k-r,0)} to y = ${say(k+r,0)}.`, `Una circonferenza su un piano numerato, con centro in ${say(h,0)}, ${say(k,0)} e raggio ${say(r,0)}. Va da x = ${say(h-r,0)} a x = ${say(h+r,0)} e da y = ${say(k-r,0)} a y = ${say(k+r,0)}.`)}
             viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {[-2,0,2,4,6,8,10].map(v=>[
             <line key={`h${v}`} x1={sx(mn)} y1={sy(v)} x2={sx(mx)} y2={sy(v)} stroke={dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.04)"} strokeWidth={1}/>,
@@ -3901,9 +3944,9 @@ function AG_S4({next,dark}){
           flexWrap:"wrap",padding:"0.6rem 0.8rem",borderRadius:12,marginTop:"0.2rem",
           background:onCircle?(dark?"rgba(74,128,112,0.18)":"rgba(45,90,78,0.11)"):(dark?"rgba(0,0,0,0.2)":"rgba(0,0,0,0.03)"),
           border:`1.5px solid ${onCircle?pal.sage:pal.bdr}`}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
             (0,0) to centre =
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>da (0,0) al centro =</span></>)}
           <motion.span key={d00.toFixed(2)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
@@ -3914,18 +3957,18 @@ function AG_S4({next,dark}){
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>{r}</span>
           <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
             color:TXT(onCircle?pal.sageT:pal.ink2, dark)}}>
-            {onCircle?"equal, so the origin is on the circle ✓":d00<r?"inside":"outside"}
+            {onCircle?tr("equal, so the origin is on the circle ✓", "uguali, quindi l'origine sta sulla circonferenza ✓"):d00<r?tr("inside", "dentro"):tr("outside", "fuori")}
           </span>
         </div>
         {/* The playground names what it proves. Three sliders and a live
             comparison say nothing about why the comparison matters: it is the
             whole membership test for a circle, and it is the only test there
             is. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Move the centre or the radius however you like: whether a point belongs to the circle is
           decided by <b style={{color:pal.sageT,fontWeight:800}}>one comparison</b>, its distance
           against r. Equal is on, smaller is inside, larger is outside, and there is no fourth case.
-        </div>
+        </>, <>Sposta il centro o il raggio come vuoi: se un punto appartiene alla circonferenza lo decide <b style={{color:pal.sageT,fontWeight:800}}>un solo confronto</b>, la sua distanza contro r. Uguale vuol dire sopra, minore dentro, maggiore fuori, e non c'è un quarto caso.</>)}</div>
         {/* The instruction is the button, and the sentence beside it cannot
             print what the button produces: three numbers and the arithmetic
             that checks them is the whole result of pressing it. It carries
@@ -3936,13 +3979,13 @@ function AG_S4({next,dark}){
             onClick={()=>{setH(3);setK(4);setR(5);playSound("correct")}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,cursor:"pointer",
               flexShrink:0,color:pal.sageT,background:dark?`${pal.sage}20`:`${pal.sage}12`,
-              border:`1.5px solid ${pal.sage}`,borderRadius:20,padding:"0.35rem 0.95rem"}}>
+              border:`1.5px solid ${pal.sage}`,borderRadius:20,padding:"0.35rem 0.95rem"}}>{tr(<>
             Put the origin on it
-          </motion.button>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.65}}>
+          </>, <>Metti l'origine sopra</>)}</motion.button>
+          {tr(<><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.65}}>
             A centre puts the origin on the rim exactly when its two coordinates square up to r²,
             which is Pythagoras and nothing more.
-          </span>
+          </span></>, <><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.65}}>Un centro mette l'origine sul bordo esattamente quando i quadrati delle sue due coordinate sommano a r², che è Pitagora e nient'altro.</span></>)}
         </div>
       </div>
     </motion.div>
@@ -3952,13 +3995,13 @@ function AG_S4({next,dark}){
         question and leaves both moves to the hint: spelling out that a plus
         in the bracket means a negative coordinate is half the answer, and it
         is the first of the hint's two moves said over again. */}
-    <MCQ dark={dark} topic="Reading centre and radius" accent={pal.warm} flavour="trap"
+    <MCQ dark={dark} topic={tr("Reading centre and radius", "Leggere centro e raggio")} accent={pal.warm} flavour="trap"
       /* The bridge used to call the example above "already tidied" and this
          equation harder, and (x−5)² + (y+1)² = 49 carries exactly the two
          disguises (x + 1)² + (y − 4)² = 9 does, which the prose under it says
          in as many words. What is new here is that reading the three numbers
          out is only the first move. */
-      coachTip="Two things on this one are written in disguise: a plus inside a bracket, and a number on the right that has already been squared."
+      coachTip={tr("Two things on this one are written in disguise: a plus inside a bracket, and a number on the right that has already been squared.", "Due cose in questa sono scritte travestite: un più dentro una parentesi, e un numero a destra che è già stato elevato al quadrato.")}
       /* Colour and option balance.
          The prompt tints "centre" with the warm of the centre dot and
          "radius" with the sage of the radius line. On this slide sage is r
@@ -3967,47 +4010,47 @@ function AG_S4({next,dark}){
          All four options are a coordinate pair and a radius, so the correct
          one is not identifiable by shape before a bracket is read; the sign
          argument is in the ExFacts. */
-      q={<>A circle is written <b style={{color:pal.warmT,fontWeight:800}}>(x + 1)² + (y − 4)² = 9</b>.
+      q={<>{tr(<>A circle is written <b style={{color:pal.warmT,fontWeight:800}}>(x + 1)² + (y − 4)² = 9</b>.
         Does the point <b style={{color:pal.sageT,fontWeight:800}}>(2, 4)</b> lie inside it, on it,
-        or outside it?</>}
+        or outside it?</>, <>Una circonferenza è scritta <b style={{color:pal.warmT,fontWeight:800}}>(x + 1)² + (y − 4)² = 9</b>. Il punto <b style={{color:pal.sageT,fontWeight:800}}>(2, 4)</b> sta dentro, sopra o fuori?</>)}</>}
       options={[
-        "On it",
-        "Inside it",
-        "Outside it",
-        "Not enough information: the radius is not given",
+        tr("On it", "Sopra"),
+        tr("Inside it", "Dentro"),
+        tr("Outside it", "Fuori"),
+        tr("Not enough information: the radius is not given", "Non ci sono abbastanza informazioni: il raggio non è dato"),
       ]}
       wrongNotes={[
         null,
-        "Measure it before deciding. From the centre (−1, 4) to (2, 4) is 3 across and 0 up, so the distance is exactly 3, and the radius is √9 = 3. Equal is the rim itself.",
-        "The distance from the centre to (2, 4) comes to 3, and so does the radius. Outside would need a distance bigger than 3.",
-        "The radius is in there: the 9 is r², so r is 3. A circle equation always carries the radius squared, never the radius itself.",
+        tr("Measure it before deciding. From the centre (−1, 4) to (2, 4) is 3 across and 0 up, so the distance is exactly 3, and the radius is √9 = 3. Equal is the rim itself.", "Misura prima di decidere. Dal centro (−1, 4) a (2, 4) ci sono 3 di lato e 0 in alto, quindi la distanza è esattamente 3, e il raggio è √9 = 3. Uguale è il bordo stesso."),
+        tr("The distance from the centre to (2, 4) comes to 3, and so does the radius. Outside would need a distance bigger than 3.", "La distanza dal centro a (2, 4) viene 3, e così il raggio. Fuori vorrebbe una distanza maggiore di 3."),
+        tr("The radius is in there: the 9 is r², so r is 3. A circle equation always carries the radius squared, never the radius itself.", "Il raggio c'è: il 9 è r², quindi r è 3. L'equazione di una circonferenza porta sempre il raggio al quadrato, mai il raggio stesso."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.warm} items={[
-          { term:"x + 1", read:"rewrites as x − (−1), so h = −1. The bracket is the Δx of the distance formula, x − h, so the form can only ever subtract the centre: a written plus is a subtracted negative." },
-          { term:"y − 4", read:"already matches, so k = 4 is read off with nothing to change." },
-          { term:"= 9", read:"is r² and not r, so r = √9 = 3.", color:TXT(P(dark).sageT, dark)},
+          { term:"x + 1", read:tr("rewrites as x − (−1), so h = −1. The bracket is the Δx of the distance formula, x − h, so the form can only ever subtract the centre: a written plus is a subtracted negative.", "si riscrive come x − (−1), quindi h = −1. La parentesi è il Δx della formula della distanza, x − h, quindi la forma può solo sottrarre il centro: un più scritto è un negativo sottratto.") },
+          { term:"y − 4", read:tr("already matches, so k = 4 is read off with nothing to change.", "coincide già, quindi k = 4 si legge senza cambiare niente.") },
+          { term:"= 9", read:tr("is r² and not r, so r = √9 = 3.", "è r² e non r, quindi r = √9 = 3."), color:TXT(P(dark).sageT, dark)},
         ]}/>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>So the centre is <strong>(−1, 4)</strong> and the radius is <strong>3</strong>.</>,
-          <>Distance from (−1, 4) to (2, 4): Δx = 3, Δy = 0, so the distance is <strong>3</strong>.</>,
-          <>3 against r = 3 is the equal case, so (2, 4) is <strong>on</strong> the circle. Read 9 as the radius and you would have called it inside; read the centre as (1, 4) and the distance would have come out 1, which is inside as well.</>,
+          <>{tr(<>So the centre is <strong>(−1, 4)</strong> and the radius is <strong>3</strong>.</>, <>Quindi il centro è <strong>(−1, 4)</strong> e il raggio è <strong>3</strong>.</>)}</>,
+          <>{tr(<>Distance from (−1, 4) to (2, 4): Δx = 3, Δy = 0, so the distance is <strong>3</strong>.</>, <>Distanza da (−1, 4) a (2, 4): Δx = 3, Δy = 0, quindi la distanza è <strong>3</strong>.</>)}</>,
+          <>{tr(<>3 against r = 3 is the equal case, so (2, 4) is <strong>on</strong> the circle. Read 9 as the radius and you would have called it inside; read the centre as (1, 4) and the distance would have come out 1, which is inside as well.</>, <>3 contro r = 3 è il caso uguale, quindi (2, 4) sta <strong>sopra</strong> la circonferenza. Leggi 9 come raggio e l'avresti detto dentro; leggi il centro come (1, 4) e la distanza sarebbe venuta 1, che è anch'essa dentro.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>Two traps live in this one form, a plus sign meaning a negative coordinate and a right side that is already squared, and both of them survive into the one comparison that decides everything else about the circle.</>}
-      hint="Recover the centre and the radius first, taking care over the bracket that is written with a plus and over whether 9 is r or r². Then run the one comparison the playground above is built around."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Get the centre and the radius out of the equation before comparing anything, and watch two things: (x + 1) is the bracket hiding a minus, and the 9 on the right is r squared, not r.")}}}
+      takeaway={<>{tr(<>Two traps live in this one form, a plus sign meaning a negative coordinate and a right side that is already squared, and both of them survive into the one comparison that decides everything else about the circle.</>, <>In questa sola forma vivono due trappole, un segno più che vuol dire una coordinata negativa e un secondo membro già al quadrato, ed entrambe sopravvivono fino all'unico confronto che decide tutto il resto sulla circonferenza.</>)}</>}
+      hint={tr("Recover the centre and the radius first, taking care over the bracket that is written with a plus and over whether 9 is r or r². Then run the one comparison the playground above is built around.", "Recupera prima centro e raggio, con attenzione alla parentesi scritta con un più e al fatto che 9 sia r o r². Poi fai l'unico confronto attorno a cui è costruito il laboratorio qui sopra.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Get the centre and the radius out of the equation before comparing anything, and watch two things: (x + 1) is the bracket hiding a minus, and the 9 on the right is r squared, not r.", "Tira fuori centro e raggio dall'equazione prima di confrontare qualunque cosa, e guarda due cose: (x + 1) è la parentesi che nasconde un meno, e il 9 a destra è r al quadrato, non r."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         On it, by a distance of exactly 3. The sign flip and the squared right-hand side are the two traps, and everything after them is the one comparison from the playground above.
-      </div>
+      </>, <>Sopra, a una distanza di esattamente 3. Il cambio di segno e il secondo membro al quadrato sono le due trappole, e tutto quello che viene dopo è l'unico confronto del laboratorio qui sopra.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="(x−h)²+(y−k)²=r² · centre (h,k) · r=√(right side) · signs flip"/>
-      <Next dark={dark} onClick={next} label="The curve that focuses everything →"/>
+      <LevelBadge dark={dark} label={tr("(x−h)²+(y−k)²=r² · centre (h,k) · r=√(right side) · signs flip", "(x−h)²+(y−k)²=r² · centro (h,k) · r=√(secondo membro) · i segni si invertono")}/>
+      <Next dark={dark} onClick={next} label={tr("The curve that focuses everything →", "La curva che mette a fuoco tutto →")}/>
     </motion.div>}
   </>
 }
@@ -4041,28 +4084,28 @@ function AG_S5({next,dark}){
   // changes, as the slide promises.
   const steps=[
     {
-      title:"Start here: the vertex (h, k)",
+      title:tr("Start here: the vertex (h, k)", "Comincia da qui: il vertice (h, k)"),
       col:"#d04808",
       a:0.25, h:0, k:0,
       highlight:"vertex",
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           The <strong style={{color:TXT("#d04808", dark)}}>vertex</strong> is the turning point: the
           one place where the parabola changes direction.
           If it opens upward, the vertex is the <strong style={{color:TXT("#d04808", dark)}}>lowest point</strong>.
           If it opens downward, it’s the <strong style={{color:TXT("#7050d0", dark)}}>highest point</strong>.
-        </div>
+        </>, <>Il <strong style={{color:TXT("#d04808", dark)}}>vertice</strong> è il punto di svolta: l'unico posto in cui la parabola cambia direzione. Se è aperta verso l'alto, il vertice è il <strong style={{color:TXT("#d04808", dark)}}>punto più basso</strong>. Se è aperta verso il basso, è il <strong style={{color:TXT("#7050d0", dark)}}>punto più alto</strong>.</>)}</div>
         <div style={{padding:"0.75rem 1rem",borderRadius:12,marginBottom:"0.75rem",
           background:dark?"rgba(208,72,8,0.1)":"rgba(208,72,8,0.11)",
           border:"1.5px solid rgba(208,72,8,0.4)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
             color:TXT("#d04808", dark),fontWeight:800,marginBottom:"0.25rem"}}>y = 0.25·(x − 0)² + 0</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
             Vertex sits at <strong>(0, 0)</strong>, the origin.
             a = <strong>1/4</strong> is the one width that puts the{" "}
             <strong style={{color:pal.sageT}}>focus</strong> exactly one square
             above the vertex, so you can count it rather than take it on trust.
-          </div>
+          </>, <>Il vertice sta in <strong>(0, 0)</strong>, l'origine. a = <strong>1/4</strong> è l'unica larghezza che mette il <strong style={{color:pal.sageT}}>fuoco</strong> esattamente un quadretto sopra il vertice, così puoi contarlo invece di fidarti.</>)}</div>
         </div>
         {/* A TABLE OF CONTENTS FOR THE THREE STEPS THAT FOLLOW, on a stepper
             whose own button already names the next one ("next: Move the
@@ -4071,15 +4114,15 @@ function AG_S5({next,dark}){
       </>,
     },
     {
-      title:"Move the vertex: h shifts horizontally",
+      title:tr("Move the vertex: h shifts horizontally", "Sposta il vertice: h trasla in orizzontale"),
       col:pal.warm,
       a:0.25, h:2, k:0,
       highlight:"h",
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           The grey ghost is <strong>y = 0.25x²</strong>, vertex at (0, 0).
           Now watch what happens when you write <strong style={{color:pal.warmT}}>(x − 2)</strong> instead of x:
-        </div>
+        </>, <>Il fantasma grigio è <strong>y = 0.25x²</strong>, con vertice in (0, 0). Ora guarda che cosa succede quando scrivi <strong style={{color:pal.warmT}}>(x − 2)</strong> al posto di x:</>)}</div>
 
         {/* Before → After */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.8rem"}}>
@@ -4088,25 +4131,25 @@ function AG_S5({next,dark}){
             border:`1px solid ${pal.bdr}`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.ink2,fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>Before</div>
+              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>{tr(<>Before</>, <>Prima</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>y = 0.25x²</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.15rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.15rem"}}>{tr(<>
               vertex at x = 0
-            </div>
+            </>, <>vertice in x = 0</>)}</div>
           </div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.2rem",color:pal.warmT}}>↓  replace x with (x − 2)</div>
+            fontSize:"1.2rem",color:pal.warmT}}>{tr(<>↓  replace x with (x − 2)</>, <>↓ sostituisci x con (x − 2)</>)}</div>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?`${pal.warm}14`:`${pal.warm}09`,
             border:`1.5px solid ${pal.warm}55`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.warmT,fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>After</div>
+              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>{tr(<>After</>, <>Dopo</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.warmT,fontWeight:700}}>
               y = 0.25(x − 2)²
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,marginTop:"0.15rem"}}>
-              vertex slides to x = 2: <strong style={{color:pal.warmT}}>shifted right by 2</strong>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,marginTop:"0.15rem"}}>{tr(<>
+              vertex slides to x = 2: <strong style={{color:pal.warmT}}>shifted right by 2</strong></>, <>il vertice scivola in x = 2: <strong style={{color:pal.warmT}}>traslato a destra di 2</strong></>)}
             </div>
           </div>
         </div>
@@ -4117,7 +4160,7 @@ function AG_S5({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
           padding:"0.65rem 0.9rem",borderRadius:12,
           background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
-          border:`1px solid ${pal.bdr}`}}>
+          border:`1px solid ${pal.bdr}`}}>{tr(<>
           The shape is <em>exactly the same</em>: no stretching, no flipping.
           Only the position changed.
           <br/>
@@ -4125,20 +4168,20 @@ function AG_S5({next,dark}){
             The bracket subtracts h, so <strong style={{color:pal.warmT}}>y=0.25(x−2)²</strong> sends the
             vertex to <strong style={{color:pal.warmT}}>+2</strong>, not −2. The sign you read and the
             direction it moves are opposites, every time.
-          </span>
+          </span></>, <>La forma è <em>esattamente la stessa</em>: niente allungamenti, niente capovolgimenti. È cambiata solo la posizione.<br/><span style={{color:pal.ink2,fontSize:"1.2rem"}}>La parentesi sottrae h, quindi <strong style={{color:pal.warmT}}>y=0.25(x−2)²</strong> manda il vertice a <strong style={{color:pal.warmT}}>+2</strong>, non a −2. Il segno che leggi e la direzione in cui si muove sono opposti, ogni volta.</span></>)}
         </div>
       </>,
     },
     {
-      title:"Add k to shift vertically",
+      title:tr("Add k to shift vertically", "Aggiungi k per traslare in verticale"),
       col:pal.sage,
       a:0.25, h:2, k:3,
       highlight:"k",
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           The ghost is <strong>y = 0.25(x−2)²</strong>, vertex sitting on the x-axis at (2, 0).
           Now watch what happens when you add <strong style={{color:pal.sageT}}>+ 3</strong> at the end:
-        </div>
+        </>, <>Il fantasma è <strong>y = 0.25(x−2)²</strong>, con vertice sull'asse x in (2, 0). Ora guarda che cosa succede quando aggiungi <strong style={{color:pal.sageT}}>+ 3</strong> alla fine:</>)}</div>
 
         {/* Before → After */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.8rem"}}>
@@ -4147,27 +4190,27 @@ function AG_S5({next,dark}){
             border:`1px solid ${pal.bdr}`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.ink2,fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>Before</div>
+              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>{tr(<>Before</>, <>Prima</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>y = 0.25(x−2)²</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.15rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.15rem"}}>{tr(<>
               vertex at (2, 0), sitting on the x-axis
-            </div>
+            </>, <>vertice in (2, 0), sull'asse x</>)}</div>
           </div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.2rem",color:pal.sageT}}>↓  add + 3 at the end</div>
+            fontSize:"1.2rem",color:pal.sageT}}>{tr(<>↓  add + 3 at the end</>, <>↓ aggiungi + 3 alla fine</>)}</div>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?`${pal.sage}14`:`${pal.sage}09`,
             border:`1.5px solid ${pal.sage}55`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.sageT,fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>After</div>
+              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>{tr(<>After</>, <>Dopo</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:700}}>
               y = 0.25(x−2)² + 3
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,marginTop:"0.15rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,marginTop:"0.15rem"}}>{tr(<>
               vertex rises to (2, 3): <strong style={{color:pal.sageT}}>lifted up by 3</strong>.
               The green arrow on the graph shows exactly how much.
-            </div>
+            </>, <>il vertice sale in (2, 3): <strong style={{color:pal.sageT}}>alzato di 3</strong>. La freccia verde sul grafico mostra esattamente di quanto.</>)}</div>
           </div>
         </div>
 
@@ -4176,24 +4219,24 @@ function AG_S5({next,dark}){
           border:`1.5px solid ${pal.sage}44`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
             color:pal.sageT,fontWeight:800,marginBottom:"0.28rem"}}>y = a(x − h)² + k</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             This is <strong>vertex form</strong>. You can read the vertex (h, k) straight off the equation,
             with no algebra needed. What’s subtracted from x is h. What’s added at the end is k.
-          </div>
+          </>, <>Questa è la <strong>forma del vertice</strong>. Puoi leggere il vertice (h, k) direttamente dall'equazione, senza nessuna algebra. Quello che si sottrae a x è h. Quello che si aggiunge alla fine è k.</>)}</div>
         </div>
       </>,
     },
     {
-      title:"Change a: shape and direction",
+      title:tr("Change a: shape and direction", "Cambia a: forma e verso"),
       col:"#7050d0",
       a:-0.125, h:2, k:3,
       highlight:"a",
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           The ghost is <strong>y = 0.25(x−2)²+3</strong>, vertex (2,3), opens upward.
           The vertex does not move here. Only a does, from <strong>+0.25</strong> to{" "}
           <strong style={{color:TXT("#7050d0", dark)}}>−0.125</strong>: halved, then flipped.
-        </div>
+        </>, <>Il fantasma è <strong>y = 0.25(x−2)²+3</strong>, vertice (2,3), aperta verso l'alto. Qui il vertice non si muove. Si muove solo a, da <strong>+0.25</strong> a <strong style={{color:TXT("#7050d0", dark)}}>−0.125</strong>: dimezzato, poi capovolto.</>)}</div>
 
         {/* Before → After */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.8rem"}}>
@@ -4202,27 +4245,27 @@ function AG_S5({next,dark}){
             border:`1px solid ${pal.bdr}`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:pal.ink2,fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>Before, a = +0.25</div>
+              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>{tr(<>Before, a = +0.25</>, <>Prima, a = +0,25</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>y = 0.25(x−2)² + 3</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.15rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.15rem"}}>{tr(<>
               Opens upward. Vertex (2,3) is the <strong>minimum</strong>, focus one square above it.
-            </div>
+            </>, <>Aperta verso l'alto. Il vertice (2,3) è il <strong>minimo</strong>, con il fuoco un quadretto sopra.</>)}</div>
           </div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.2rem",color:TXT("#7050d0", dark)}}>↓  halve a, then flip its sign</div>
+            fontSize:"1.2rem",color:TXT("#7050d0", dark)}}>{tr(<>↓  halve a, then flip its sign</>, <>↓ dimezza a, poi cambiane il segno</>)}</div>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?"rgba(112,80,208,0.12)":"rgba(112,80,208,0.11)",
             border:"1.5px solid rgba(112,80,208,0.45)"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:TXT("#7050d0", dark),fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>After, a = −0.125</div>
+              letterSpacing:"0.08em",marginBottom:"0.25rem"}}>{tr(<>After, a = −0.125</>, <>Dopo, a = −0,125</>)}</div>
             <div className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.95rem,4.6vw,1.2rem)",color:TXT("#7050d0", dark),fontWeight:700}}>
               y = −0.125(x−2)² + 3
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,marginTop:"0.15rem"}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,marginTop:"0.15rem"}}>{tr(<>
               Flipped. Opens downward. Vertex (2,3) is now the{" "}
               <strong style={{color:TXT("#7050d0", dark)}}>maximum</strong>, like the peak of a ball’s arc.
-            </div>
+            </>, <>Capovolta. Aperta verso il basso. Il vertice (2,3) ora è il <strong style={{color:TXT("#7050d0", dark)}}>massimo</strong>, come la cima dell'arco di una palla.</>)}</div>
           </div>
         </div>
 
@@ -4233,21 +4276,21 @@ function AG_S5({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
           marginBottom:"0.7rem",padding:"0.65rem 0.9rem",borderRadius:12,
           background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.11)",
-          border:"1px solid rgba(112,80,208,0.4)"}}>
+          border:"1px solid rgba(112,80,208,0.4)"}}>{tr(<>
           Halving |a| did two things at once: the arms opened out, and the{" "}
           <strong style={{color:pal.sageT}}>focus</strong> walked from one square
           off the vertex to <strong style={{color:TXT("#7050d0", dark)}}>two</strong>. Both come
           from the same place: <strong style={{color:TXT("#7050d0", dark)}}>p = 1/(4a)</strong>,
           so a flatter curve holds its focus further away.
-        </div>
+        </>, <>Dimezzare |a| ha fatto due cose insieme: i bracci si sono aperti, e il <strong style={{color:pal.sageT}}>fuoco</strong> è passato da un quadretto dal vertice a <strong style={{color:TXT("#7050d0", dark)}}>due</strong>. Vengono entrambe dallo stesso posto: <strong style={{color:TXT("#7050d0", dark)}}>p = 1/(4a)</strong>, quindi una curva più piatta tiene il suo fuoco più lontano.</>)}</div>
 
         {/* a controls two things */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.4rem"}}>
           {[
-            {col:"#d04808",sym:"a > 0",desc:"Opens upward\nVertex = minimum"},
-            {col:"#7050d0",sym:"a < 0",desc:"Opens downward\nVertex = maximum"},
-            {col:"#c04000",sym:"|a| large",desc:"Steep and narrow\ny rises fast"},
-            {col:pal.sage,sym:"|a| small",desc:"Wide and gentle\ny rises slowly"},
+            {col:"#d04808",sym:"a > 0",desc:tr("Opens upward\nVertex = minimum", "Aperta verso l'alto\nVertice = minimo")},
+            {col:"#7050d0",sym:"a < 0",desc:tr("Opens downward\nVertex = maximum", "Aperta verso il basso\nVertice = massimo")},
+            {col:"#c04000",sym:tr("|a| large", "|a| grande"),desc:tr("Steep and narrow\ny rises fast", "Ripida e stretta\ny sale in fretta")},
+            {col:pal.sage,sym:tr("|a| small", "|a| piccolo"),desc:tr("Wide and gentle\ny rises slowly", "Larga e dolce\ny sale piano")},
           ].map(({col,sym,desc})=>(
             <div key={sym} style={{padding:"0.55rem 0.7rem",borderRadius:9,
               background:dark?`${col}10`:`${col}07`,border:`1.5px solid ${col}44`}}>
@@ -4325,15 +4368,15 @@ function AG_S5({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Move one thing at a time. It is the only way you ever see what h, k and a really do." },
+        text:tr("Move one thing at a time. It is the only way you ever see what h, k and a really do.", "Muovi una cosa alla volta. È l'unico modo per vedere davvero che cosa fanno h, k e a.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#d04808"}>Parabola</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#d04808"}>{tr(<>Parabola</>, <>Parabola</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #d04808",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Equally far from one point and from one line.<br/>
-          <span style={{color:TXT("#d04808", dark)}}>That is the whole of what a parabola is.</span>
+          <span style={{color:TXT("#d04808", dark)}}>That is the whole of what a parabola is.</span></>, <>Ugualmente lontana da un punto e da una retta.<br/><span style={{color:TXT("#d04808", dark)}}>È tutto quello che è una parabola.</span></>)}
         </div>
         {/* The ghost is the step before, so the first step has none to
             draw: on arrival the figure holds one orange curve and nothing
@@ -4347,23 +4390,23 @@ function AG_S5({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A circle needed three numbers, and you can now pull all three out of its equation. A
           parabola asks for the same reading, with one difference that changes everything: it
           has a focus, and only one.
-        </div>
+        </>, <>Una circonferenza voleva tre numeri, e ora sai tirarli fuori tutti e tre dalla sua equazione. Una parabola chiede la stessa lettura, con una differenza che cambia tutto: ha un fuoco, e uno solo.</>)}</div>
         {/* THE HEADLINE USED TO BE A LIST OF PLACES PARABOLAS TURN UP, which
             is the least interesting true thing on the slide: it tells the
             reader where to look and never what they would be looking at. The
             defining rule is one sentence long and the applications follow
             from it rather than the other way round, so the rule took the
             headline and the applications moved here, as its consequence. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           A thrown ball, a satellite dish and a suspension cable all come out of that one
           sentence. Four steps below, and each of them moves <em>one thing</em>. From the second
           step on, the curve you had before stays drawn in grey, so nothing changes without you
           seeing it change.
-        </div>
+        </>, <>Una palla lanciata, un'antenna parabolica e il cavo di un ponte sospeso vengono tutti da quella sola frase. Qui sotto quattro passi, e ognuno muove <em>una cosa</em>. Dal secondo passo in poi, la curva che avevi prima resta disegnata in grigio, così niente cambia senza che tu lo veda cambiare.</>)}</div>
       </div>
     </motion.div>
 
@@ -4379,7 +4422,7 @@ function AG_S5({next,dark}){
         // on both axes. The negative margin on the row cancels the first
         // dot's padding so the rail still lines up with the card below.
         <motion.button key={i} onClick={()=>setStep(i)}
-          aria-label={`Step ${i+1} of ${steps.length}: ${st.title}`}
+          aria-label={tr(`Step ${i+1} of ${steps.length}: ${st.title}`, `Passo ${i+1} di ${steps.length}: ${st.title}`)}
           aria-current={i===step?"step":undefined}
           // 24 wide was the old 24px minimum. The dots are 10px apart in a
           // row with nothing else in it, so the padding can go to 10 and the
@@ -4413,7 +4456,7 @@ function AG_S5({next,dark}){
         display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-            color:"rgba(255,255,255,0.6)",marginBottom:"0.28rem"}}>vertex form</div>
+            color:"rgba(255,255,255,0.6)",marginBottom:"0.28rem"}}>{tr(<>vertex form</>, <>forma del vertice</>)}</div>
           {/* The equation of the step is the hero of the card. */}
           <motion.div key={step} initial={{opacity:0,scale:1.1}} animate={{opacity:1,scale:1}}
             transition={{type:"spring",stiffness:320,damping:22}}
@@ -4428,7 +4471,7 @@ function AG_S5({next,dark}){
         </div>
         <div style={{textAlign:"right"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-            color:"rgba(255,255,255,0.6)",marginBottom:"0.12rem"}}>vertex</div>
+            color:"rgba(255,255,255,0.6)",marginBottom:"0.12rem"}}>{tr(<>vertex</>, <>vertice</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             color:"#fff",fontWeight:800}}>({s.h}, {s.k})</div>
         </div>
@@ -4448,9 +4491,11 @@ function AG_S5({next,dark}){
             two steps is visible at all, and the focus and directrix with
             their two dashed runs to the same point on the curve, which are
             the reason the shape is what it is. */}
-        <svg ref={figRef} role="img" aria-label={`A parabola on a numbered plane, opening ${s.a>0?"upward":"downward"}, with its turning point marked at ${say(s.h,0)}, ${say(s.k,0)}.${
+        <svg ref={figRef} role="img" aria-label={tr(`A parabola on a numbered plane, opening ${s.a>0?"upward":"downward"}, with its turning point marked at ${say(s.h,0)}, ${say(s.k,0)}.${
             ghostPts?` The curve from the step before is still drawn faintly behind it, so the move shows.`:""
-          } A dot marks the focus, ${say(Math.abs(pDist),2)} ${Math.abs(pDist)===1?"unit":"units"} ${pDist>0?"above":"below"} the turning point, a dashed horizontal line is the directrix the same distance the other side, and two dashed runs go from one sample point on the curve, one to the focus and one straight down to the directrix, drawn the same length.`}
+          } A dot marks the focus, ${say(Math.abs(pDist),2)} ${Math.abs(pDist)===1?"unit":"units"} ${pDist>0?"above":"below"} the turning point, a dashed horizontal line is the directrix the same distance the other side, and two dashed runs go from one sample point on the curve, one to the focus and one straight down to the directrix, drawn the same length.`, `Una parabola su un piano numerato, aperta verso ${s.a>0?"l'alto":"il basso"}, con il punto di svolta segnato in ${say(s.h,0)}, ${say(s.k,0)}.${
+            ghostPts?` La curva del passo prima è ancora disegnata tenue dietro, così si vede la mossa.`:""
+          } Un punto segna il fuoco, ${say(Math.abs(pDist),2)} ${Math.abs(pDist)===1?"unità":"unità"} ${pDist>0?"sopra":"sotto"} il punto di svolta, una retta orizzontale tratteggiata è la direttrice alla stessa distanza dall'altra parte, e due tratti tratteggiati partono da un punto di prova della curva, uno verso il fuoco e uno dritto giù fino alla direttrice, disegnati della stessa lunghezza.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {[-3,-2,-1,0,1,2,3,4,5].map(i=>[
             <line key={`h${i}`} x1={8} y1={svgY(i)} x2={W-8} y2={svgY(i)}
@@ -4547,7 +4592,7 @@ function AG_S5({next,dark}){
         <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.5rem 0.9rem",
           padding:"0.6rem 1.1rem 0.75rem",
           borderTop:`1px solid ${dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)"}`}}>
-          <span style={{display:"inline-flex",alignItems:"center",gap:"0.4rem",
+          {tr(<><span style={{display:"inline-flex",alignItems:"center",gap:"0.4rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.sageT}}>
             <span style={{width:11,height:11,borderRadius:"50%",background:pal.sage,flexShrink:0}}/>
             focus (h, k+p)
@@ -4562,7 +4607,12 @@ function AG_S5({next,dark}){
             color:pal.ink,background:dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.045)",
             borderRadius:6,padding:"0.15rem 0.5rem"}}>
             p = 1/(4a) = {pDist>0?pDist:`−${Math.abs(pDist)}`}
-          </span>
+          </span></>, <><span style={{display:"inline-flex",alignItems:"center",gap:"0.4rem",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.sageT}}><span style={{width:11,height:11,borderRadius:"50%",background:pal.sage,flexShrink:0}}/>fuoco (h, k+p)</span><span style={{display:"inline-flex",alignItems:"center",gap:"0.4rem",
+            fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:TXT("#7050d0", dark)}}><span style={{width:18,height:0,flexShrink:0,
+              borderTop:"2px dashed #7050d0"}}/>direttrice y = k−p</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
+            color:pal.ink,background:dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.045)",
+            borderRadius:6,padding:"0.15rem 0.5rem"}}>p = 1/(4a) = {pDist>0?pDist:`−${Math.abs(pDist)}`}</span></>)}
         </div>
       </div>
 
@@ -4590,11 +4640,11 @@ function AG_S5({next,dark}){
           style={{padding:"0.45rem 1rem",borderRadius:6,border:"none",cursor:step===0?"default":"pointer",
             background:step===0?"transparent":dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
             color:TXT(step===0?pal.ink2:pal.ink, dark),fontFamily:"'DM Mono',monospace",
-            fontSize:"1.03rem",fontWeight:700,opacity:step===0?0.3:1,transition:"all 0.15s"}}>
+            fontSize:"1.03rem",fontWeight:700,opacity:step===0?0.3:1,transition:"all 0.15s"}}>{tr(<>
           ← back
-        </motion.button>
+        </>, <>← indietro</>)}</motion.button>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2}}>
-          {step<steps.length-1?"next: "+steps[step+1].title.split(":")[0]:"all done"}
+          {step<steps.length-1?tr("next: ", "poi: ")+steps[step+1].title.split(":")[0]:tr("all done", "fatto")}
         </div>
         <motion.button whileHover={{x:2}} whileTap={{scale:0.96}}
           onClick={()=>setStep(s=>Math.min(steps.length-1,s+1))}
@@ -4606,15 +4656,15 @@ function AG_S5({next,dark}){
             background:step===steps.length-1?"transparent":whiteOn(s.col),
             color:"#fff",fontFamily:"'DM Mono',monospace",
             fontSize:"1.03rem",fontWeight:700,opacity:step===steps.length-1?0.3:1,
-            transition:"all 0.15s"}}>
+            transition:"all 0.15s"}}>{tr(<>
           next →
-        </motion.button>
+        </>, <>avanti →</>)}</motion.button>
       </div>
     </motion.div>
 
     {/* The focus, the directrix and the question that uses them are a slide
         of their own now: this one ends with the vertex form walked. */}
-    <Next dark={dark} onClick={next} label="Where the focus actually sits →"/>
+    <Next dark={dark} onClick={next} label={tr("Where the focus actually sits →", "Dove sta davvero il fuoco →")}/>
   </>
 }
 
@@ -4626,53 +4676,53 @@ function AG_S5B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"The focus is not a decoration on the drawing. It is a number already sitting inside the equation you write."},
+       text:tr("The focus is not a decoration on the drawing. It is a number already sitting inside the equation you write.", "Il fuoco non è una decorazione del disegno. È un numero che sta già dentro l'equazione che scrivi.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
       color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-      fontWeight:800,marginBottom:"0.5rem"}}>Where the focus actually sits</div>
+      fontWeight:800,marginBottom:"0.5rem"}}>{tr(<>Where the focus actually sits</>, <>Dove sta davvero il fuoco</>)}</div>
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-        fontWeight:800,marginBottom:"0.5rem"}}>Focus and directrix</div>
+        fontWeight:800,marginBottom:"0.5rem"}}>{tr(<>Focus and directrix</>, <>Fuoco e direttrice</>)}</div>
       {/* The graph above shows the focus and the directrix with the two
           distances measured, so this paragraph only names what is already on
           screen rather than asserting the equal-distance definition against a
           picture that carries neither. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.8,marginBottom:"0.55rem"}}>
+        color:pal.ink,lineHeight:1.8,marginBottom:"0.55rem"}}>{tr(<>
         Every point of the curve is equally far from the{" "}
         <strong style={{color:pal.sageT}}>focus</strong> and the{" "}
         <strong style={{color:TXT("#7050d0", dark)}}>directrix</strong>: the two dashed
         measurements on the graph above are always the same length.
-      </div>
+      </>, <>Ogni punto della curva è ugualmente lontano dal <strong style={{color:pal.sageT}}>fuoco</strong> e dalla <strong style={{color:TXT("#7050d0", dark)}}>direttrice</strong>: le due misure tratteggiate sul grafico qui sopra hanno sempre la stessa lunghezza.</>)}</div>
       {/* p = 1/(4a) places the focus dot, the directrix and both dashed runs
           in the figure above, and until here it was handed over three times
           without ever being connected to the definition it comes from. It is
           three lines, so it is three lines. */}
       <ExSteps dark={dark} accent={pal.sage} steps={[
-        <>Slide the vertex to the origin to keep the algebra clean. <b style={{color:pal.sandT,fontWeight:800}}>The focus is then at (0,&nbsp;p) and the directrix is the line y&nbsp;=&nbsp;−p</b>, with p the gap the figure measures.</>,
-        <>Write the definition for a point (x, y) on the curve:{" "}
+        <>{tr(<>Slide the vertex to the origin to keep the algebra clean. <b style={{color:pal.sandT,fontWeight:800}}>The focus is then at (0,&nbsp;p) and the directrix is the line y&nbsp;=&nbsp;−p</b>, with p the gap the figure measures.</>, <>Fai scivolare il vertice nell'origine per tenere pulita l'algebra. <b style={{color:pal.sandT,fontWeight:800}}>Il fuoco allora sta in (0, p) e la direttrice è la retta y = −p</b>, con p la distanza che misura il disegno.</>)}</>,
+        <>{tr(<>Write the definition for a point (x, y) on the curve:{" "}
           <strong style={{color:pal.sageT}}>√(x² + (y−p)²) = y + p</strong>, the distance to the
-          focus set equal to the distance straight down to the directrix.</>,
-        <>Square both sides. The y² and the p² appear on each side and cancel, leaving{" "}
+          focus set equal to the distance straight down to the directrix.</>, <>Scrivi la definizione per un punto (x, y) della curva: <strong style={{color:pal.sageT}}>√(x² + (y−p)²) = y + p</strong>, la distanza dal fuoco posta uguale alla distanza dritta in giù fino alla direttrice.</>)}</>,
+        <>{tr(<>Square both sides. The y² and the p² appear on each side and cancel, leaving{" "}</>, <>Eleva al quadrato entrambi i lati. y² e p² compaiono da ciascuna parte e si cancellano, lasciando{" "}</>)}
           {/* An equation is one object: these two were breaking at their own
               equals signs at the end of a line. */}
-          <strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>x² = 4py</strong>, that is y = x²/(4p). Against
+          {tr(<><strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>x² = 4py</strong>, that is y = x²/(4p). Against
           y = ax² that reads <strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>a = 1/(4p)</strong>, and turned
-          around, p = 1/(4a): the number in the legend, derived rather than announced.</>,
+          around, p = 1/(4a): the number in the legend, derived rather than announced.</>, <><strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>x² = 4py</strong>, cioè y = x²/(4p). Confrontata con y = ax² si legge <strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>a = 1/(4p)</strong>, e girata, p = 1/(4a): il numero della legenda, ricavato invece che annunciato.</>)}</>,
       ]}/>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.8,borderRadius:12,padding:"0.6rem 0.9rem",
         border:`1.5px solid ${pal.sage}55`,background:dark?`${pal.sage}0e`:`${pal.sage}08`}}>
         {/* The equal distance just established above IS the mechanism, so it
             leads and the dishes follow from it, rather than the application
-            leading and the optics being asserted. */}
+            leading and the optics being asserted. */}{tr(<>
         That equality is why satellite dishes and telescope mirrors are parabolic. Two parallel
         rays, measured from the same starting line across the dish, cover the same{" "}
         <strong style={{color:pal.sageT}}>total distance</strong> down to the focus however far up
         the arm they strike, so they arrive in step and land on one point instead of smeared.
-      </div>
+      </>, <>È quell'uguaglianza il motivo per cui antenne paraboliche e specchi dei telescopi sono parabolici. Due raggi paralleli, misurati dalla stessa linea di partenza attraverso l'antenna, percorrono la stessa <strong style={{color:pal.sageT}}>distanza totale</strong> fino al fuoco per quanto in alto colpiscano il braccio, quindi arrivano al passo e cadono in un solo punto invece di sparpagliarsi.</>)}</div>
     </div>
 
     {/* The slide used to close on a question asking the reader to read a
@@ -4680,36 +4730,36 @@ function AG_S5B({next, dark}) {
         at a time, which tested nothing. It closes instead on the one number
         the slide derives and then uses everywhere: p = 1/(4a). The value
         asked about appears nowhere on screen, so it has to be computed. */}
-    <NumQ dark={dark} topic="Use the number you just derived" accent={pal.sage} flavour="work"
-      coachTip="You have p = 1/(4a) and you have a. Everything else on this card is scenery."
-      q={<>Leave the vertex exactly where it is and widen the curve hard:{" "}
+    <NumQ dark={dark} topic={tr("Use the number you just derived", "Usa il numero che hai appena ricavato")} accent={pal.sage} flavour="work"
+      coachTip={tr("You have p = 1/(4a) and you have a. Everything else on this card is scenery.", "Hai p = 1/(4a) e hai a. Tutto il resto di questa scheda è scenografia.")}
+      q={<>{tr(<>Leave the vertex exactly where it is and widen the curve hard:{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>a = 1/16</b>.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
           How many grid units from the vertex does the focus sit now?
-        </span></>}
+        </span></>, <>Lascia il vertice esattamente dov'è e allarga molto la curva: <b style={{color:pal.sageT,fontWeight:800}}>a = 1/16</b>.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>A quante unità di griglia dal vertice sta ora il fuoco?</span></>)}</>}
       answer={4}
-      hint="Put a = 1/16 into p = 1/(4a). Dividing by a sixteenth is multiplying by sixteen, so watch which way the number moves before you trust it."
-      takeaway={<>a and p pull against each other: flatten the curve and the focus runs away from the vertex, which is why a long-focus telescope mirror is a very shallow dish.</>}
+      hint={tr("Put a = 1/16 into p = 1/(4a). Dividing by a sixteenth is multiplying by sixteen, so watch which way the number moves before you trust it.", "Metti a = 1/16 in p = 1/(4a). Dividere per un sedicesimo vuol dire moltiplicare per sedici, quindi guarda in che verso si muove il numero prima di fidarti.")}
+      takeaway={<>{tr(<>a and p pull against each other: flatten the curve and the focus runs away from the vertex, which is why a long-focus telescope mirror is a very shallow dish.</>, <>a e p tirano in versi opposti: appiattisci la curva e il fuoco scappa via dal vertice, ed è per questo che lo specchio di un telescopio a fuoco lungo è una ciotola molto bassa.</>)}</>}
       explanation={<>
         <ExFormula dark={dark} accent={pal.sage} formula="p = 1/(4a) = 1/(4 · 1/16) = 1/(1/4) = 4"
-          caption={<>Four grid units, against the one unit a = ¼ gave at the start of the slide.</>}/>
-        <ExNote dark={dark} accent={pal.sage} label="Why that direction">
+          caption={<>{tr(<>Four grid units, against the one unit a = ¼ gave at the start of the slide.</>, <>Quattro unità di griglia, contro l'unica unità che a = ¼ dava all'inizio della slide.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.sage} label={tr("Why that direction", "Perché in quel verso")}>{tr(<>
           Quartering a pushed the focus <strong>out</strong> by a factor of four, because p is a
           divided into 1 rather than multiplied by anything. A flatter dish has to reach further
           for the point its rays meet at, and a satellite dish you can almost lie flat in has its
           receiver mounted correspondingly far out on an arm.
-        </ExNote>
+        </>, <>Dividere a per quattro ha spinto il fuoco <strong>fuori</strong> di un fattore quattro, perché p è 1 diviso a e non a moltiplicato per qualcosa. Una ciotola più piatta deve arrivare più lontano per il punto in cui si incontrano i suoi raggi, e un'antenna in cui potresti quasi stenderti ha il ricevitore montato altrettanto lontano su un braccio.</>)}</ExNote>
       </>}
       onAnswer={v2=>{if(v2)setAns(true)}}/>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Vertex form makes the turning point immediate: a controls shape, (h,k) controls position.
-      </div>
+      </>, <>La forma del vertice rende immediato il punto di svolta: a controlla la forma, (h,k) controlla la posizione.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="y=a(x−h)²+k · vertex (h,k) · a>0 upward · |a| controls width"/>
-      <Next dark={dark} onClick={next} label="Direction, without a position →"/>
+      <LevelBadge dark={dark} label={tr("y=a(x−h)²+k · vertex (h,k) · a>0 upward · |a| controls width", "y=a(x−h)²+k · vertice (h,k) · a>0 verso l'alto · |a| controlla la larghezza")}/>
+      <Next dark={dark} onClick={next} label={tr("Direction, without a position →", "Direzione, senza una posizione →")}/>
     </motion.div>}
   </>
 }
@@ -4747,7 +4797,7 @@ function AG_S6({next,dark}){
   // Four focused steps, each teaching one vector concept.
   const steps=[
     {
-      title:"A vector is direction + magnitude",
+      title:tr("A vector is direction + magnitude", "Un vettore è direzione + modulo"),
       col:"#2060c0",
       v:[4,3], w:null,
       explain:<>
@@ -4755,11 +4805,11 @@ function AG_S6({next,dark}){
             against the vector and end on "Same numbers, entirely different
             concept". Step 1 picks up from there rather than saying it
             again. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           Here is that displacement drawn. The two dashed legs are the 4 across and the 3 up it
           is made of, and the arrow itself is the{" "}
           <strong style={{color:TXT("#2060c0", dark)}}>hypotenuse</strong> they open.
-        </div>
+        </>, <>Ecco quello spostamento disegnato. I due cateti tratteggiati sono i 4 di lato e i 3 in alto di cui è fatto, e la freccia stessa è l'<strong style={{color:TXT("#2060c0", dark)}}>ipotenusa</strong> che aprono.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.75rem"}}>
           <div style={{padding:"0.65rem 1rem",borderRadius:12,
             background:dark?"rgba(32,96,192,0.12)":"rgba(32,96,192,0.11)",
@@ -4777,14 +4827,14 @@ function AG_S6({next,dark}){
       </>,
     },
     {
-      title:"Vector addition: chain the arrows",
+      title:tr("Vector addition: chain the arrows", "Somma di vettori: metti le frecce in catena"),
       col:pal.warm,
       v:[3,1], w:[1,3],
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           Adding two vectors means <strong style={{color:pal.warmT}}>following one, then the other</strong>.
           Algebraically: add the components separately.
-        </div>
+        </>, <>Sommare due vettori vuol dire <strong style={{color:pal.warmT}}>seguirne uno, poi l'altro</strong>. Algebricamente: somma le componenti separatamente.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.75rem"}}>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?"rgba(0,0,0,0.12)":"rgba(0,0,0,0.04)",border:`1px solid ${pal.bdr}`}}>
@@ -4793,7 +4843,7 @@ function AG_S6({next,dark}){
             </div>
           </div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.2rem",color:pal.warmT}}>↓  add component by component</div>
+            fontSize:"1.2rem",color:pal.warmT}}>{tr(<>↓  add component by component</>, <>↓ somma componente per componente</>)}</div>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?`${pal.warm}14`:`${pal.warm}09`,
             border:`1.5px solid ${pal.warm}55`}}>
@@ -4804,21 +4854,21 @@ function AG_S6({next,dark}){
             {/* Each colour name wears the colour of the arrow it refers to.
                 Three names printed in the same ink make the reader match
                 "orange" to an arrow by hunting rather than by looking. */}
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
               On the graph: follow <b style={{color:pal.warmT,fontWeight:800}}>v</b>, then follow{" "}
               <b style={{color:pal.sageT,fontWeight:800}}>w</b> from where v stopped.{" "}
               <b style={{color:TXT("#9060e8", dark),fontWeight:800}}>v + w</b> is the arrow straight to where you end up.
-            </div>
+            </>, <>Sul grafico: segui <b style={{color:pal.warmT,fontWeight:800}}>v</b>, poi segui <b style={{color:pal.sageT,fontWeight:800}}>w</b> da dove si è fermato v. <b style={{color:TXT("#9060e8", dark),fontWeight:800}}>v + w</b> è la freccia dritta fino a dove arrivi.</>)}</div>
           </div>
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>{tr(<>
           Subtraction works the same way: v − w = (3−1, 1−3) = (2, −2).
           You reverse the second arrow and follow it.
-        </div>
+        </>, <>La sottrazione funziona allo stesso modo: v − w = (3−1, 1−3) = (2, −2). Inverti la seconda freccia e la segui.</>)}</div>
       </>,
     },
     {
-      title:"Dot product: measuring the angle",
+      title:tr("Dot product: measuring the angle", "Prodotto scalare: misurare l'angolo"),
       col:pal.sage,
       v:[4,0], w:[2,2],
       explain:<>
@@ -4826,13 +4876,13 @@ function AG_S6({next,dark}){
           {/* The angle comes out of a multiply and an add, with no
               trigonometry run at all, and that is what makes the rest
               obvious, so it leads rather than a definition of the dot
-              product. */}
+              product. */}{tr(<>
           Multiply the matching components, add them up, and back comes a{" "}
           <strong style={{color:pal.sageT}}>single number</strong> whose sign already tells you
           whether the angle is acute, right or obtuse. Put the two lengths beside it and you
           have cos θ: the angle in all but name, one arccos away, and nothing was ever
           measured.
-        </div>
+        </>, <>Moltiplica le componenti corrispondenti, sommale, e torna un <strong style={{color:pal.sageT}}>numero solo</strong> il cui segno ti dice già se l'angolo è acuto, retto o ottuso. Mettigli accanto le due lunghezze e hai cos θ: l'angolo in tutto tranne che nel nome, a un arcocoseno di distanza, e non si è misurato niente.</>)}</div>
         {/* THE REASON IT KNOWS THE ANGLE used to be four more sentences inside
             the paragraph above, carrying the shadow, the sign convention and a
             numeric check all at once. Reading it meant holding three things at
@@ -4842,12 +4892,12 @@ function AG_S6({next,dark}){
           padding:"0.8rem 1rem",borderRadius:12,
           borderLeft:`4px solid ${pal.sage}`,
           background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
-          <b style={{color:pal.sageT}}>v·w = |v||w|cos θ.</b> The dashed drop is w’s shadow on
+          {tr(<><b style={{color:pal.sageT}}>v·w = |v||w|cos θ.</b> The dashed drop is w’s shadow on
           v, reaching |w|cos θ along it, and the dot product is |v| times that. On this
           picture the shadow reaches 2 and v is 4 long, so 4 × 2 = 8, which is what
           4·2 + 0·2 returned. For two arrows that have a length, a zero can only mean
           cos θ = 0, which is a right angle.
-        </div>
+        </>, <><b style={{color:pal.sageT}}>v·w = |v||w|cos θ.</b> La linea tratteggiata che scende è l'ombra di w su v, che arriva a |w|cos θ lungo v, e il prodotto scalare è |v| per quella. In questo disegno l'ombra arriva a 2 e v è lungo 4, quindi 4 × 2 = 8, che è quello che ha restituito 4·2 + 0·2. Per due frecce che hanno una lunghezza, uno zero può voler dire solo cos θ = 0, cioè un angolo retto.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.75rem"}}>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?"rgba(0,0,0,0.12)":"rgba(0,0,0,0.04)",border:`1px solid ${pal.bdr}`}}>
@@ -4856,7 +4906,7 @@ function AG_S6({next,dark}){
             </div>
           </div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.2rem",color:pal.sageT}}>↓  multiply pairs, then sum</div>
+            fontSize:"1.2rem",color:pal.sageT}}>{tr(<>↓  multiply pairs, then sum</>, <>↓ moltiplica le coppie, poi somma</>)}</div>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?`${pal.sage}14`:`${pal.sage}09`,
             border:`1.5px solid ${pal.sage}55`}}>
@@ -4864,32 +4914,32 @@ function AG_S6({next,dark}){
               color:pal.sageT,fontWeight:800,marginBottom:"0.25rem"}}>
               v·w = 4·2 + 0·2 = 8 + 0 = 8
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
               Also equals ‖v‖·‖w‖·cosθ = 4·√8·cos45° = 8 ✓
-            </div>
+            </>, <>È anche uguale a ‖v‖·‖w‖·cosθ = 4·√8·cos45° = 8 ✓</>)}</div>
           </div>
         </div>
         <div style={{padding:"0.65rem 1rem",borderRadius:12,
           background:dark?"rgba(0,0,0,0.12)":"rgba(0,0,0,0.04)",border:`1px solid ${pal.bdr}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sageT,
-            fontWeight:800,marginBottom:"0.25rem"}}>What that number tells you</div>
+            fontWeight:800,marginBottom:"0.25rem"}}>{tr(<>What that number tells you</>, <>Che cosa ti dice quel numero</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
-            <strong style={{color:pal.sageT}}>dot = 0</strong> → perpendicular (90°), for two arrows that have a length.{" "}
+            {tr(<><strong style={{color:pal.sageT}}>dot = 0</strong> → perpendicular (90°), for two arrows that have a length.{" "}
             <strong style={{color:pal.sageT}}>dot {">"} 0</strong> → acute angle.{" "}
             <strong style={{color:pal.sageT}}>dot {"<"} 0</strong> → obtuse angle.
             No trigonometry needed, just multiply and add.
-          </div>
+          </>, <><strong style={{color:pal.sageT}}>prodotto = 0</strong> → perpendicolari (90°), per due frecce che hanno una lunghezza. <strong style={{color:pal.sageT}}>prodotto {">"} 0</strong> → angolo acuto. <strong style={{color:pal.sageT}}>prodotto {"<"} 0</strong> → angolo ottuso. Nessuna trigonometria, basta moltiplicare e sommare.</>)}</div>
         </div>
       </>,
     },
     {
-      title:"Perpendicular vectors, dot = 0",
+      title:tr("Perpendicular vectors, dot = 0", "Vettori perpendicolari, prodotto = 0"),
       col:"#c03050",
       v:[3,4], w:[-4,3],
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
           These two look square on the graph. Looking is not proof, so put the dot product on them:
-        </div>
+        </>, <>Questi due sul grafico sembrano ad angolo retto. Guardare non è dimostrare, quindi mettici sopra il prodotto scalare:</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.75rem"}}>
           <div style={{padding:"0.6rem 1rem",borderRadius:12,
             background:dark?"rgba(0,0,0,0.12)":"rgba(0,0,0,0.04)",border:`1px solid ${pal.bdr}`}}>
@@ -4900,26 +4950,26 @@ function AG_S6({next,dark}){
           {/* No `!dotDone` guard: the correct answer sets dotDone, so the
               card used to unmount in the same commit and the reader never
               saw the explanation they had just earned. */}
-          <NumQ dark={dark} topic="Do the test yourself" accent={"#c03050"} flavour="work"
-            coachTip="Two products, and one of them is going to come out negative. Keep its sign when you add."
-            q={<>Multiply the matching components of <b style={{color:TXT("#c03050", dark),fontWeight:800}}>v = (3, 4)</b>{" "}
+          <NumQ dark={dark} topic={tr("Do the test yourself", "Fai tu il test")} accent={"#c03050"} flavour="work"
+            coachTip={tr("Two products, and one of them is going to come out negative. Keep its sign when you add.", "Due prodotti, e uno verrà negativo. Tieni il segno quando sommi.")}
+            q={<>{tr(<>Multiply the matching components of <b style={{color:TXT("#c03050", dark),fontWeight:800}}>v = (3, 4)</b>{" "}
               and <b style={{color:TXT("#c03050", dark),fontWeight:800}}>w = (−4, 3)</b>, add the two
-              products, and type what comes out.</>}
+              products, and type what comes out.</>, <>Moltiplica le componenti corrispondenti di <b style={{color:TXT("#c03050", dark),fontWeight:800}}>v = (3, 4)</b> e <b style={{color:TXT("#c03050", dark),fontWeight:800}}>w = (−4, 3)</b>, somma i due prodotti, e scrivi quello che viene.</>)}</>}
             answer={0}
-            hint="vₓwₓ is 3 times −4. vᵧwᵧ is 4 times 3. Add those two, signs and all, before you decide what the picture was showing you."
-            takeaway={<>A right angle is now a number you can check rather than a shape you can see, which is the only form a machine can use.</>}
+            hint={tr("vₓwₓ is 3 times −4. vᵧwᵧ is 4 times 3. Add those two, signs and all, before you decide what the picture was showing you.", "vₓwₓ è 3 per −4. vᵧwᵧ è 4 per 3. Somma quei due, segni compresi, prima di decidere che cosa ti stava mostrando il disegno.")}
+            takeaway={<>{tr(<>A right angle is now a number you can check rather than a shape you can see, which is the only form a machine can use.</>, <>Un angolo retto ora è un numero che puoi controllare invece di una forma che puoi vedere, che è l'unica forma che una macchina può usare.</>)}</>}
             explanation={<>
               <ExFormula dark={dark} accent={"#c03050"} formula="v·w = 3·(−4) + 4·3 = −12 + 12 = 0"
-                caption={<>The two products are equal and opposite, so they cancel exactly.</>}/>
-              <ExNote dark={dark} accent={"#c03050"} label="What zero bought you">
+                caption={<>{tr(<>The two products are equal and opposite, so they cancel exactly.</>, <>I due prodotti sono uguali e opposti, quindi si cancellano esattamente.</>)}</>}/>
+              <ExNote dark={dark} accent={"#c03050"} label={tr("What zero bought you", "Che cosa ti ha comprato lo zero")}>{tr(<>
                 Zero, and neither arrow has length 0, so the angle can only be a right angle. The eye
                 was right, and now it does not have to be.
-              </ExNote>
+              </>, <>Zero, e nessuna delle due frecce ha lunghezza 0, quindi l'angolo può essere solo retto. L'occhio aveva ragione, e ora non serve più che ce l'abbia.</>)}</ExNote>
             </>}
             onAnswer={v2=>{if(v2)setDotDone(true)}}/>
           {dotDone&&<>
             <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
-              fontSize:"1.2rem",color:TXT("#c03050", dark)}}>↓  multiply pairs, then sum</div>
+              fontSize:"1.2rem",color:TXT("#c03050", dark)}}>{tr(<>↓  multiply pairs, then sum</>, <>↓ moltiplica le coppie, poi somma</>)}</div>
             <div style={{padding:"0.6rem 1rem",borderRadius:12,
               background:dark?"rgba(192,48,80,0.12)":"rgba(192,48,80,0.11)",
               border:"1.5px solid rgba(192,48,80,0.45)"}}>
@@ -4927,20 +4977,20 @@ function AG_S6({next,dark}){
                 color:TXT("#c03050", dark),fontWeight:800,marginBottom:"0.25rem"}}>
                 v·w = 3·(−4) + 4·3 = −12 + 12 = 0 ✓
               </div>
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
                 Zero, so they are exactly perpendicular. The eye was right, and now it does not have to be.
-              </div>
+              </>, <>Zero, quindi sono esattamente perpendicolari. L'occhio aveva ragione, e ora non serve più che ce l'abbia.</>)}</div>
             </div>
           </>}
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
           padding:"0.65rem 1rem",borderRadius:12,
           background:dark?"rgba(192,48,80,0.11)":"rgba(192,48,80,0.04)",
-          border:"1px solid rgba(192,48,80,0.3)"}}>
+          border:"1px solid rgba(192,48,80,0.3)"}}>{tr(<>
           This test (multiply, add, check if zero) is how 3D engines check collision normals,
           how physics engines test forces, and how machine learning measures similarity.{" "}
           <strong style={{color:pal.sageT}}>Much faster than computing any angle</strong>.
-        </div>
+        </>, <>Questo test (moltiplica, somma, controlla se è zero) è il modo in cui i motori 3D controllano le normali nelle collisioni, in cui i motori fisici verificano le forze, e in cui il machine learning misura la somiglianza. <strong style={{color:pal.sageT}}>Molto più veloce che calcolare qualunque angolo</strong>.</>)}</div>
       </>,
     },
   ]
@@ -4989,25 +5039,25 @@ function AG_S6({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"The dot product catches a right angle with no trigonometry anywhere in sight." },
+        text:tr("The dot product catches a right angle with no trigonometry anywhere in sight.", "Il prodotto scalare coglie un angolo retto senza nessuna trigonometria in vista.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#2060c0"}>Vectors</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#2060c0"}>{tr(<>Vectors</>, <>Vettori</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #2060c0",paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           A vector is a direction and a magnitude, not a position.
-        </div>
+        </>, <>Un vettore è una direzione e un modulo, non una posizione.</>)}</div>
         {/* THE THREAD: this slide opens from what the last one left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Every slide so far has been about <em>where</em> something is. This one is about how to
           get somewhere, and the very same pair of numbers turns out to mean both.
-        </div>
+        </>, <>Ogni slide finora parlava di <em>dove</em> sta qualcosa. Questa parla di come andare da qualche parte, e la stessa identica coppia di numeri si rivela voler dire entrambe le cose.</>)}</div>
         {/* The point and vector contrast is the beat that matters, and it
             reads far harder as prose than as two cards side by side. */}
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.55rem"}}>
@@ -5019,8 +5069,8 @@ function AG_S6({next,dark}){
               wrap pulled apart. Split deliberately, the words differ on the
               top line and the numbers sit directly under each other. */}
           {[
-            {col:pal.ink2,word:"point",coord:"(4, 3)",body:"a location on the plane"},
-            {col:"#2060c0",word:"vector",coord:"(4, 3)",body:"a movement: 4 right and 3 up, from wherever you are"},
+            {col:pal.ink2,word:tr("point", "punto"),coord:"(4, 3)",body:tr("a location on the plane", "una posizione sul piano")},
+            {col:"#2060c0",word:tr("vector", "vettore"),coord:"(4, 3)",body:tr("a movement: 4 right and 3 up, from wherever you are", "un movimento: 4 a destra e 3 in alto, da dovunque tu sia")},
           ].map(({col,word,coord,body})=>(
             <div key={word} style={{borderRadius:12,padding:"0.7rem 0.85rem",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -5045,29 +5095,29 @@ function AG_S6({next,dark}){
             tail at the origin, which is why they are allowed one costume.
             _TEACHING_STANDARD rule 13. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.7,marginTop:"0.5rem"}}>
+          lineHeight:1.7,marginTop:"0.5rem"}}>{tr(<>
           If both are written <b style={{fontFamily:"'DM Mono',monospace"}}>(4, 3)</b>, how
           is anybody meant to know which one is meant?{" "}
           <b style={{color:TXT("#2060c0", dark)}}>Nothing in the numbers tells you.</b> Only
           the sentence around them does, and writing helps where it can, with a bold letter
           or a small arrow over the vector.
-        </div>
+        </>, <>Se entrambi si scrivono <b style={{fontFamily:"'DM Mono',monospace"}}>(4, 3)</b>, come fa qualcuno a sapere quale dei due si intende? <b style={{color:TXT("#2060c0", dark)}}>Nei numeri non c'è niente che lo dica.</b> Lo dice solo la frase attorno, e la scrittura aiuta dove può, con una lettera in grassetto o una piccola freccia sopra il vettore.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.7,marginTop:"0.6rem"}}>
+          lineHeight:1.7,marginTop:"0.6rem"}}>{tr(<>
           But the reason the two are allowed to share one costume is worth more than the
           notation: pin a vector’s tail at the origin and its head lands exactly on the point
           with those two numbers. One arrow, read twice, once with its tail nailed down and
           once without.
-        </div>
+        </>, <>Ma il motivo per cui i due possono condividere lo stesso costume vale più della notazione: fissa la coda di un vettore nell'origine e la sua punta cade esattamente sul punto con quei due numeri. Una freccia, letta due volte, una con la coda inchiodata e una senza.</>)}</div>
       </div>
 
       {/* Three key formulas, bigger */}
       <div style={{display:"flex",flexDirection:"column",gap:0,marginBottom:"1rem"}}>
         {[
           {col:"#2060c0",sym:"‖v‖ = √(vₓ² + vᵧ²)",
-           idea:"Magnitude: the length of the vector, Pythagoras applied to the two components."},
+           idea:tr("Magnitude: the length of the vector, Pythagoras applied to the two components.", "Modulo: la lunghezza del vettore, Pitagora applicato alle due componenti.")},
           {col:pal.warm,sym:"v + w = (vₓ+wₓ, vᵧ+wᵧ)",
-           idea:"Addition: add x-components together, y-components together. Geometrically, follow one arrow then the other."},
+           idea:tr("Addition: add x-components together, y-components together. Geometrically, follow one arrow then the other.", "Somma: somma le componenti x tra loro, le componenti y tra loro. Geometricamente, segui una freccia e poi l'altra.")},
           {col:pal.sage,sym:"v · w = vₓwₓ + vᵧwᵧ",
            /* THE SIGN RULE IS GIVEN HERE BECAUSE THIS CHAPTER'S OWN PRACTICE
               ASKS FOR IT. One of chapter 9's questions is "the dot product
@@ -5077,7 +5127,7 @@ function AG_S6({next,dark}){
               costs one clause and can be checked straight off the
               components; the |v||w|cos θ identity behind it still belongs to
               Analytic Geometry 3D, where it is derived. */
-           idea:<>Dot product: a single number. <b style={{color:pal.sandT,fontWeight:800}}>Zero means perpendicular</b>, as long as neither arrow has length 0, which is the one thing the figure below checks. Its sign reads the rest: above zero when the two arrows point broadly the same way, below zero when they point against each other. The applications slide lights a surface with it, and the dot-product slide of Analytic Geometry 3D is where that is earned rather than used.</>},
+           idea:<>{tr(<>Dot product: a single number. <b style={{color:pal.sandT,fontWeight:800}}>Zero means perpendicular</b>, as long as neither arrow has length 0, which is the one thing the figure below checks. Its sign reads the rest: above zero when the two arrows point broadly the same way, below zero when they point against each other. The applications slide lights a surface with it, and the dot-product slide of Analytic Geometry 3D is where that is earned rather than used.</>, <>Prodotto scalare: un numero solo. <b style={{color:pal.sandT,fontWeight:800}}>Zero vuol dire perpendicolari</b>, purché nessuna delle due frecce abbia lunghezza 0, che è l'unica cosa che il disegno qui sotto controlla. Il suo segno dice il resto: sopra zero quando le due frecce puntano grosso modo dalla stessa parte, sotto zero quando puntano l'una contro l'altra. La slide delle applicazioni ci illumina una superficie, e la slide sul prodotto scalare della Geometria analitica 3D è dove lo si guadagna invece di usarlo.</>)}</>},
         ].map(({col,sym,idea},i)=>(
           <div key={i} style={{padding:"0.85rem 0",
             borderBottom:i<2?`1px solid ${pal.bdr}`:"none"}}>
@@ -5103,7 +5153,7 @@ function AG_S6({next,dark}){
         // on both axes. The negative margin on the row cancels the first
         // dot's padding so the rail still lines up with the card below.
         <motion.button key={i} onClick={()=>setStep(i)}
-          aria-label={`Step ${i+1} of ${steps.length}: ${st.title}`}
+          aria-label={tr(`Step ${i+1} of ${steps.length}: ${st.title}`, `Passo ${i+1} di ${steps.length}: ${st.title}`)}
           aria-current={i===step?"step":undefined}
           // 24 wide was the old 24px minimum. The dots are 10px apart in a
           // row with nothing else in it, so the padding can go to 10 and the
@@ -5136,7 +5186,7 @@ function AG_S6({next,dark}){
         padding:"0.85rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-            color:"rgba(255,255,255,0.6)",marginBottom:"0.22rem"}}>step {step+1} of {steps.length}</div>
+            color:"rgba(255,255,255,0.6)",marginBottom:"0.22rem"}}>{tr(<>step {step+1} of {steps.length}</>, <>passo {step+1} di {steps.length}</>)}</div>
           <motion.div key={step} initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}}
             style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,color:"#fff",lineHeight:1.2}}>
             {s.title}
@@ -5150,7 +5200,7 @@ function AG_S6({next,dark}){
         <div style={{textAlign:"right",display:"flex",gap:"1rem"}}>
           {step>=2&&dot!==null&&[
             {l:"v·w",v:dot,col:pal.sage},
-            {l:"angle",v:`${angle}°`,col:"rgba(255,255,255,0.8)"},
+            {l:tr("angle", "angolo"),v:`${angle}°`,col:"rgba(255,255,255,0.8)"},
           ].map(({l,v:val,col})=>(   // only l, v and col exist on these rows
             <div key={l} style={{textAlign:"center"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
@@ -5173,11 +5223,11 @@ function AG_S6({next,dark}){
             dashed copy on step two is named, because it is the only thing
             on screen saying the order of the chaining does not matter. */}
         <svg role="img" aria-label={(()=>{
-            const V=`v, reaching ${say(v[0],0)} across and ${say(v[1],0)} up`
-            if(step===0) return `A numbered grid with one arrow from the origin, ${V}. Two dashed lines drop from its tip to the two axes, marking the across step and the up step the arrow is made of, and the arrow itself is labelled with its own length.`
-            if(step===1) return `A numbered grid with two arrows laid nose to tail: ${V} from the origin, then w, ${say(w[0],0)} across and ${say(w[1],0)} up, starting where v ended. A third arrow runs straight from the origin to where w finishes, at ${say(vsum[0],0)}, ${say(vsum[1],0)}, the shortcut the other two add up to. A faint dashed copy of w is also drawn from the origin.`
-            if(step===2) return `A numbered grid with two arrows leaving the origin side by side: ${V}, and w, ${say(w[0],0)} across and ${say(w[1],0)} up. An arc between them marks the angle they open, and it reads ${angle} degrees.`
-            return `A numbered grid with two arrows leaving the origin: ${V}, and w, ${say(w[0],0)} across and ${say(w[1],0)} up. They stand square to one another, and a small right-angle mark sits in the corner where they meet.`
+            const V=tr(`v, reaching ${say(v[0],0)} across and ${say(v[1],0)} up`, `v, che arriva a ${say(v[0],0)} di lato e ${say(v[1],0)} in alto`)
+            if(step===0) return tr(`A numbered grid with one arrow from the origin, ${V}. Two dashed lines drop from its tip to the two axes, marking the across step and the up step the arrow is made of, and the arrow itself is labelled with its own length.`, `Una griglia numerata con una freccia dall'origine, ${V}. Due linee tratteggiate scendono dalla sua punta ai due assi, segnando il passo di lato e quello in alto di cui è fatta la freccia, e la freccia stessa è etichettata con la propria lunghezza.`)
+            if(step===1) return tr(`A numbered grid with two arrows laid nose to tail: ${V} from the origin, then w, ${say(w[0],0)} across and ${say(w[1],0)} up, starting where v ended. A third arrow runs straight from the origin to where w finishes, at ${say(vsum[0],0)}, ${say(vsum[1],0)}, the shortcut the other two add up to. A faint dashed copy of w is also drawn from the origin.`, `Una griglia numerata con due frecce messe in fila: ${V} dall'origine, poi w, ${say(w[0],0)} di lato e ${say(w[1],0)} in alto, che parte dove è finito v. Una terza freccia va dritta dall'origine a dove finisce w, in ${say(vsum[0],0)}, ${say(vsum[1],0)}, la scorciatoia che le altre due sommano. Dall'origine è disegnata anche una copia tenue e tratteggiata di w.`)
+            if(step===2) return tr(`A numbered grid with two arrows leaving the origin side by side: ${V}, and w, ${say(w[0],0)} across and ${say(w[1],0)} up. An arc between them marks the angle they open, and it reads ${angle} degrees.`, `Una griglia numerata con due frecce che partono affiancate dall'origine: ${V}, e w, ${say(w[0],0)} di lato e ${say(w[1],0)} in alto. Un arco tra loro segna l'angolo che aprono, e dice ${angle} gradi.`)
+            return tr(`A numbered grid with two arrows leaving the origin: ${V}, and w, ${say(w[0],0)} across and ${say(w[1],0)} up. They stand square to one another, and a small right-angle mark sits in the corner where they meet.`, `Una griglia numerata con due frecce che partono dall'origine: ${V}, e w, ${say(w[0],0)} di lato e ${say(w[1],0)} in alto. Stanno ad angolo retto, e un piccolo segno di angolo retto sta nell'angolo dove si incontrano.`)
           })()}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Grid */}
@@ -5315,11 +5365,11 @@ function AG_S6({next,dark}){
             cursor:step===0?"default":"pointer",
             background:step===0?"transparent":dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
             color:TXT(step===0?pal.ink2:pal.ink, dark),fontFamily:"'DM Mono',monospace",
-            fontSize:"1.03rem",fontWeight:700,opacity:step===0?0.3:1,transition:"all 0.15s"}}>
+            fontSize:"1.03rem",fontWeight:700,opacity:step===0?0.3:1,transition:"all 0.15s"}}>{tr(<>
           ← back
-        </motion.button>
+        </>, <>← indietro</>)}</motion.button>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2}}>
-          {step<steps.length-1?"next: "+steps[step+1].title.split(":")[0].split(",")[0].trim():"all done"}
+          {step<steps.length-1?tr("next: ", "poi: ")+steps[step+1].title.split(":")[0].split(",")[0].trim():tr("all done", "fatto")}
         </div>
         <motion.button whileHover={{x:2}} whileTap={{scale:0.96}}
           onClick={()=>setStep(s=>Math.min(steps.length-1,s+1))}
@@ -5329,9 +5379,9 @@ function AG_S6({next,dark}){
             background:step===steps.length-1?"transparent":whiteOn(s.col),
             color:"#fff",fontFamily:"'DM Mono',monospace",
             fontSize:"1.03rem",fontWeight:700,opacity:step===steps.length-1?0.3:1,
-            transition:"all 0.15s"}}>
+            transition:"all 0.15s"}}>{tr(<>
           next →
-        </motion.button>
+        </>, <>avanti →</>)}</motion.button>
       </div>
     </motion.div>
 
@@ -5342,8 +5392,8 @@ function AG_S6({next,dark}){
         where the reader is looking at the two arrows the number is about. */}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="‖v‖=√(vₓ²+vᵧ²) · v+w add components · v·w=0 means 90° (non-zero v, w)"/>
-      <Next dark={dark} onClick={next} label="Move, scale, rotate →"/>
+      <LevelBadge dark={dark} label={tr("‖v‖=√(vₓ²+vᵧ²) · v+w add components · v·w=0 means 90° (non-zero v, w)", "‖v‖=√(vₓ²+vᵧ²) · v+w somma le componenti · v·w=0 vuol dire 90° (v, w non nulli)")}/>
+      <Next dark={dark} onClick={next} label={tr("Move, scale, rotate →", "Sposta, scala, ruota →")}/>
     </motion.div>}
   </>
 }
@@ -5375,27 +5425,27 @@ function AG_S7({next,dark}){
   const orig=[[0,0],[3,0],[0,2]]
 
   const transforms={
-    translate:{col:pal.warm,label:"Translate",tag:"(x,y) → (x+2, y+1)",
+    translate:{col:pal.warm,label:tr("Translate", "Traslazione"),tag:"(x,y) → (x+2, y+1)",
       fn:([x,y])=>[x+2,y+1],
-      annotation:"Add a constant to every point. The shape slides, and nothing else changes.",
+      annotation:tr("Add a constant to every point. The shape slides, and nothing else changes.", "Aggiungi una costante a ogni punto. La forma scivola, e nient'altro cambia."),
       detail:"A=(0,0)→(2,1)  B=(3,0)→(5,1)  C=(0,2)→(2,3)",
-      what:"Preserves: shape, size, angles, distances. Changes: position only."},
-    scale:{col:pal.sage,label:"Scale ×2",tag:"(x,y) → (2x, 2y)",
+      what:tr("Preserves: shape, size, angles, distances. Changes: position only.", "Conserva: forma, dimensioni, angoli, distanze. Cambia: solo la posizione.")},
+    scale:{col:pal.sage,label:tr("Scale ×2", "Scala ×2"),tag:"(x,y) → (2x, 2y)",
       fn:([x,y])=>[x*2,y*2],
-      annotation:"Multiply every coordinate. The shape grows from the origin outward.",
+      annotation:tr("Multiply every coordinate. The shape grows from the origin outward.", "Moltiplica ogni coordinata. La forma cresce dall'origine verso l'esterno."),
       detail:"A=(0,0)→(0,0)  B=(3,0)→(6,0)  C=(0,2)→(0,4)",
-      what:"Preserves: shape, angles. Changes: lengths ×2, area ×4, because an area is a length times a length and doubling every coordinate doubles it twice."},
+      what:tr("Preserves: shape, angles. Changes: lengths ×2, area ×4, because an area is a length times a length and doubling every coordinate doubles it twice.", "Conserva: forma, angoli. Cambia: lunghezze ×2, area ×4, perché un'area è una lunghezza per una lunghezza e raddoppiare ogni coordinata la raddoppia due volte.")},
     // The turn symbol came off the tab label: a third of a phone is 87px of
     // tab and "Rotate 90° ↺" needed 95, so the label wrapped while the two
     // tabs beside it sat on one line. Which way the quarter turn goes is
     // said in the annotation below, in words, where there is room for it.
-    rotate:{col:"#7050d0",label:"Rotate 90°",tag:"(x,y) → (−y, x)",
+    rotate:{col:"#7050d0",label:tr("Rotate 90°", "Rotazione di 90°"),tag:"(x,y) → (−y, x)",
       fn:([x,y])=>[-y,x],
       // The swap is what makes this case readable, so it leads rather than
       // the general machinery of applying sin and cos.
-      annotation:"A quarter turn anticlockwise swaps the two coordinates and negates the one that ends up first. Run it clockwise instead and the minus moves to the other: (x,y) → (y, −x). The general rotation runs on sin and cos, and at 90° those collapse to 0 and 1, leaving exactly that.",
+      annotation:tr("A quarter turn anticlockwise swaps the two coordinates and negates the one that ends up first. Run it clockwise instead and the minus moves to the other: (x,y) → (y, −x). The general rotation runs on sin and cos, and at 90° those collapse to 0 and 1, leaving exactly that.", "Un quarto di giro in senso antiorario scambia le due coordinate e cambia segno a quella che finisce per prima. Fallo in senso orario e il meno passa all'altra: (x,y) → (y, −x). La rotazione generale gira su sin e cos, e a 90° quelli si riducono a 0 e 1, lasciando esattamente questo."),
       detail:"A=(0,0)→(0,0)  B=(3,0)→(0,3)  C=(0,2)→(−2,0)",
-      what:"Preserves: shape, size, distances, and handedness. Changes: which way it points."},
+      what:tr("Preserves: shape, size, distances, and handedness. Changes: which way it points.", "Conserva: forma, dimensioni, distanze e orientamento. Cambia: verso dove punta.")},
   }
 
   const cur=transforms[mode]
@@ -5411,15 +5461,15 @@ function AG_S7({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"The same triangle, put through three completely different kinds of change." },
+        text:tr("The same triangle, put through three completely different kinds of change.", "Lo stesso triangolo, sottoposto a tre tipi di cambiamento completamente diversi.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Transformations</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Transformations</>, <>Trasformazioni</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Every animation you have ever watched is three operations on coordinates.<br/>
-          <span style={{color:TXT(pal.sand, dark)}}>Three.</span>
+          <span style={{color:TXT(pal.sand, dark)}}>Three.</span></>, <>Ogni animazione che tu abbia mai guardato è fatta di tre operazioni sulle coordinate.<br/><span style={{color:TXT(pal.sand, dark)}}>Tre.</span></>)}
         </div>
         {/* The three operations are the substance and become chips; the
             sentence about switching between tabs is the tab row itself. */}
@@ -5431,36 +5481,36 @@ function AG_S7({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A vector was a single move. Apply one to every point of a shape at once and the shape
           itself moves, which is all an animation ever is.
-        </div>
+        </>, <>Un vettore era una mossa sola. Applicala a ogni punto di una forma insieme e si muove la forma stessa, che è tutto quello che un'animazione sia mai.</>)}</div>
         {/* THE CLAIM MOVED UP INTO THE HEADLINE, so this line stopped being a
             restatement of it and became the thing the headline does not say:
             why three operations on numbers are enough to move a shape at all.
             Nothing about the triangle changes. Its points are handed new
             coordinates and the picture is drawn again, which is the whole of
             what moving means on a screen. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.5rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.5rem"}}>{tr(<>
           Nothing about the triangle itself ever changes. Its points are handed new coordinates,
           the picture is drawn again, and that is the entire illusion of something moving.
-        </div>
+        </>, <>Del triangolo in sé non cambia mai niente. Ai suoi punti vengono date nuove coordinate, il disegno viene rifatto, ed è tutta l'illusione di qualcosa che si muove.</>)}</div>
         <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap"}}>
           {[
             {col:pal.warm,n:"translate",op:"add"},
             {col:pal.sage,n:"scale",op:"multiply"},
-            {col:"#7050d0",n:"rotate",op:"sin and cos"},
+            {col:"#7050d0",n:"rotate",op:tr("sin and cos", "sin e cos")},
           ].map(({col,n,op})=>(
             <span key={n} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:TXT(col, dark),background:dark?`${col}1c`:`${col}12`,
               border:`1px solid ${col}77`,borderRadius:16,padding:"0.25rem 0.7rem"}}>
-              {n} ({op})
+              {tr(n, {translate:"traslazione",scale:"scala",rotate:"rotazione"}[n])} ({tr(op, {add:"somma",multiply:"moltiplica"}[op] || op)})
             </span>
           ))}
         </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink2,marginTop:"0.5rem",lineHeight:1.6}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink2,marginTop:"0.5rem",lineHeight:1.6}}>{tr(<>
           The grey triangle is always the original, so every change stays visible.
-        </div>
+        </>, <>Il triangolo grigio è sempre l'originale, così ogni cambiamento resta visibile.</>)}</div>
       </div>
     </motion.div>
 
@@ -5492,7 +5542,7 @@ function AG_S7({next,dark}){
               transition:"color 0.2s"}}>{label}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
               color:mode===key?TXT(col, dark):TXT(pal.ink2, dark),marginTop:"0.12rem"}}>
-              {seenModes.has(key)&&mode!==key?"✓ ":""}{key==="translate"?"add":key==="scale"?"multiply":"sin/cos"}
+              {seenModes.has(key)&&mode!==key?"✓ ":""}{key==="translate"?tr("add", "somma"):key==="scale"?tr("multiply", "moltiplica"):"sin/cos"}
             </div>
           </motion.button>
         ))}
@@ -5525,7 +5575,7 @@ function AG_S7({next,dark}){
             only way "the shape slides" and "the shape grows" and "the shape
             turns" read as three different things rather than three
             sentences. So the label gives both outlines and where each sits. */}
-        <svg ref={figRef} role="img" aria-label={`A numbered grid holding two triangles at once. The original is drawn faint, with corners at ${orig.map(([x,y])=>`${say(x,0)}, ${say(y,0)}`).join("; ")}. The transformed one is drawn solid, with corners at ${tfmd.map(([x,y])=>`${say(x,0)}, ${say(y,0)}`).join("; ")}, and arrows run from each old corner to its new one.`}
+        <svg ref={figRef} role="img" aria-label={tr(`A numbered grid holding two triangles at once. The original is drawn faint, with corners at ${orig.map(([x,y])=>`${say(x,0)}, ${say(y,0)}`).join("; ")}. The transformed one is drawn solid, with corners at ${tfmd.map(([x,y])=>`${say(x,0)}, ${say(y,0)}`).join("; ")}, and arrows run from each old corner to its new one.`, `Una griglia numerata con due triangoli insieme. L'originale è disegnato tenue, con vertici in ${orig.map(([x,y])=>`${say(x,0)}, ${say(y,0)}`).join("; ")}. Quello trasformato è disegnato pieno, con vertici in ${tfmd.map(([x,y])=>`${say(x,0)}, ${say(y,0)}`).join("; ")}, e delle frecce vanno da ogni vecchio vertice al nuovo.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Grid */}
           {Array.from({length:9},(_,i)=>[
@@ -5559,9 +5609,9 @@ function AG_S7({next,dark}){
               is what identifies the ghost, so the name can sit in the corner
               and still be read against it. */}
           <text x={8} y={H-8} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono"
-            fill={axisLabel(dark)} textAnchor="start">
+            fill={axisLabel(dark)} textAnchor="start">{tr(<>
             original
-          </text>
+          </>, <>originale</>)}</text>
 
           {/* Translate: arrow showing displacement */}
           {mode==="translate"&&<>
@@ -5681,12 +5731,12 @@ function AG_S7({next,dark}){
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-        fontWeight:800,marginBottom:"0.6rem"}}>What each operation preserves</div>
+        fontWeight:800,marginBottom:"0.6rem"}}>{tr(<>What each operation preserves</>, <>Che cosa conserva ogni operazione</>)}</div>
       <div style={{display:"flex",flexDirection:"column",gap:0}}>
         {[
-          {col:pal.warm,name:"Translate",keep:"shape · size · angles · distances",changes:"position"},
-          {col:pal.sage,name:"Scale",keep:"shape · angles",changes:"distances (×factor) · area (×factor²)"},
-          {col:"#7050d0",name:"Rotate ↺",keep:"shape · size · angles · distances · handedness",changes:"which way it faces"},
+          {col:pal.warm,name:tr("Translate", "Traslazione"),keep:tr("shape · size · angles · distances", "forma · dimensioni · angoli · distanze"),changes:"position"},
+          {col:pal.sage,name:tr("Scale", "Scala"),keep:tr("shape · angles", "forma · angoli"),changes:tr("distances (×factor) · area (×factor²)", "distanze (×fattore) · area (×fattore²)")},
+          {col:"#7050d0",name:tr("Rotate ↺", "Rotazione ↺"),keep:tr("shape · size · angles · distances · handedness", "forma · dimensioni · angoli · distanze · orientamento"),changes:tr("which way it faces", "verso dove guarda")},
         ].map(({col,name,keep,changes},i)=>(
           <div key={name} style={{display:"flex",flexWrap:"wrap",
             gap:"0.25rem 0.9rem",alignItems:"baseline",padding:"0.65rem 0",
@@ -5716,13 +5766,13 @@ function AG_S7({next,dark}){
         four options hard to tell apart, which is the half of the job nothing
         else on the card does; the hint already says to go by the
         quadrant. */}
-    <MCQ dark={dark} topic="A quarter turn in coordinates" accent={pal.sand} flavour="trap"
-      coachTip="Draw the point, then turn the page a quarter turn anticlockwise and look at where it has gone. That settles it faster than any rule."
-      q={<>Rotate the point <b style={{color:pal.sandT,fontWeight:800}}>(3, 4)</b> by{" "}
+    <MCQ dark={dark} topic={tr("A quarter turn in coordinates", "Un quarto di giro in coordinate")} accent={pal.sand} flavour="trap"
+      coachTip={tr("Draw the point, then turn the page a quarter turn anticlockwise and look at where it has gone. That settles it faster than any rule.", "Disegna il punto, poi gira la pagina di un quarto di giro in senso antiorario e guarda dove è andato. Lo decide più in fretta di qualunque regola.")}
+      q={<>{tr(<>Rotate the point <b style={{color:pal.sandT,fontWeight:800}}>(3, 4)</b> by{" "}
         <b style={{color:pal.warmT,fontWeight:800}}>90° anticlockwise</b> about the origin.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
           Where does it land?
-        </span></>}
+        </span></>, <>Ruota il punto <b style={{color:pal.sandT,fontWeight:800}}>(3, 4)</b> di <b style={{color:pal.warmT,fontWeight:800}}>90° in senso antiorario</b> attorno all'origine.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Dove arriva?</span></>)}</>}
       /* Four bare coordinate pairs, which is what the tip above describes: Pi
          says every option is built from the same two digits so nothing can be
          recognised on sight, and a correct option arriving with the rule and
@@ -5736,32 +5786,32 @@ function AG_S7({next,dark}){
       ]}
       wrongNotes={[
         null,
-        "The two coordinates swapped and neither one changed sign. A quarter turn anticlockwise sends (x, y) to (−y, x), so the swap is right and one minus sign is missing.",
-        "The minus landed on x and the coordinates never swapped. Turn the page a quarter turn anticlockwise and watch a point that sits far along x: it ends up far up y.",
-        "That is the quarter turn the other way round. Anticlockwise is the direction angles are measured in, from the positive x-axis up towards the positive y-axis.",
+        tr("The two coordinates swapped and neither one changed sign. A quarter turn anticlockwise sends (x, y) to (−y, x), so the swap is right and one minus sign is missing.", "Le due coordinate si sono scambiate e nessuna ha cambiato segno. Un quarto di giro antiorario manda (x, y) in (−y, x), quindi lo scambio è giusto e manca un segno meno."),
+        tr("The minus landed on x and the coordinates never swapped. Turn the page a quarter turn anticlockwise and watch a point that sits far along x: it ends up far up y.", "Il meno è finito sulla x e le coordinate non si sono mai scambiate. Gira la pagina di un quarto di giro antiorario e guarda un punto che sta molto avanti lungo x: finisce molto in alto lungo y."),
+        tr("That is the quarter turn the other way round. Anticlockwise is the direction angles are measured in, from the positive x-axis up towards the positive y-axis.", "Quello è il quarto di giro nell'altro verso. Antiorario è il verso in cui si misurano gli angoli, dall'asse x positivo verso l'asse y positivo."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.sand} formula="(x, y) → (−y, x)"
-          caption={<>What the general rotation collapses to at exactly 90°, where cos = 0 and sin = 1 wipe out half the terms.</>}/>
+          caption={<>{tr(<>What the general rotation collapses to at exactly 90°, where cos = 0 and sin = 1 wipe out half the terms.</>, <>A che cosa si riduce la rotazione generale a esattamente 90°, dove cos = 0 e sin = 1 cancellano metà dei termini.</>)}</>}/>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Feed (3, 4) straight in and it becomes <strong>(−4, 3)</strong>.</>,
-          <>The picture agrees: a point in the upper right can only finish in the <strong>upper left</strong> after a quarter turn anticlockwise.</>,
+          <>{tr(<>Feed (3, 4) straight in and it becomes <strong>(−4, 3)</strong>.</>, <>Metti dentro direttamente (3, 4) e diventa <strong>(−4, 3)</strong>.</>)}</>,
+          <>{tr(<>The picture agrees: a point in the upper right can only finish in the <strong>upper left</strong> after a quarter turn anticlockwise.</>, <>Il disegno è d'accordo: un punto in alto a destra può finire solo <strong>in alto a sinistra</strong> dopo un quarto di giro antiorario.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>Any quarter turn swaps the coordinates and negates exactly one of them. Which one gets the minus is settled by asking which quadrant the point must end up in.</>}
-      hint="Sketch where (3, 4) sits, then sweep it a quarter turn anticlockwise with your finger. Ask which quadrant it lands in, and what that forces the sign of each coordinate to be."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("(4, −3) is the same quarter turn run clockwise. (−3, 4) never swaps the coordinates at all, so it is a reflection wearing a rotation’s clothes.")}}}
+      takeaway={<>{tr(<>Any quarter turn swaps the coordinates and negates exactly one of them. Which one gets the minus is settled by asking which quadrant the point must end up in.</>, <>Ogni quarto di giro scambia le coordinate e cambia segno esattamente a una delle due. Quale prende il meno si decide chiedendosi in quale quadrante deve finire il punto.</>)}</>}
+      hint={tr("Sketch where (3, 4) sits, then sweep it a quarter turn anticlockwise with your finger. Ask which quadrant it lands in, and what that forces the sign of each coordinate to be.", "Disegna dove sta (3, 4), poi fallo girare di un quarto di giro antiorario con il dito. Chiediti in quale quadrante cade, e che cosa impone questo al segno di ciascuna coordinata.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("(4, −3) is the same quarter turn run clockwise. (−3, 4) never swaps the coordinates at all, so it is a reflection wearing a rotation’s clothes.", "(4, −3) è lo stesso quarto di giro in senso orario. (−3, 4) non scambia affatto le coordinate, quindi è una riflessione vestita da rotazione."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         (−4,3). Every frame on your screen is these three operations, billions of times per second.
-      </div>
+      </>, <>(−4,3). Ogni fotogramma sul tuo schermo è fatto di queste tre operazioni, miliardi di volte al secondo.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="translate: +offset · scale: ×factor · rotate: (xcosθ−ysinθ, xsinθ+ycosθ)"/>
-      <Next dark={dark} onClick={next} label="Where Descartes’s idea is running →"/>
+      <LevelBadge dark={dark} label={tr("translate: +offset · scale: ×factor · rotate: (xcosθ−ysinθ, xsinθ+ycosθ)", "traslazione: +spostamento · scala: ×fattore · rotazione: (xcosθ−ysinθ, xsinθ+ycosθ)")}/>
+      <Next dark={dark} onClick={next} label={tr("Where Descartes’s idea is running →", "Dove gira l'idea di Cartesio →")}/>
     </motion.div>}
   </>
 }
@@ -5791,84 +5841,84 @@ function AG_S8({next,dark,onGoToPractice}){
   useEffect(()=>{return piPresence("exploring",7000)},[])
 
   const apps=[
-    {icon:"🛰️",col:"#2060c0",label:"GPS Navigation",
+    {icon:"🛰️",col:"#2060c0",label:tr("GPS Navigation", "Navigazione GPS"),
      formula:"|d₁ − d₂| = k",
-     title:"Finding position from time differences",
+     title:tr("Finding position from time differences", "Trovare la posizione dalle differenze di tempo"),
      body:<>
-       <AppClaim dark={dark} col="#2060c0">
+       <AppClaim dark={dark} col="#2060c0">{tr(<>
          One timing measurement never tells you <em>where</em> you are.
          It tells you which <strong style={{color:TXT("#2060c0", dark)}}>curve</strong> you are on.
-       </AppClaim>
+       </>, <>Una sola misura di tempo non ti dice mai <em>dove</em> sei. Ti dice su quale <strong style={{color:TXT("#2060c0", dark)}}>curva</strong> sei.</>)}</AppClaim>
        <ExSteps dark={dark} accent="#2060c0" steps={[
-         <>Two satellites send the same tick; it reaches you at two different
+         <>{tr(<>Two satellites send the same tick; it reaches you at two different
            moments. That gap is not really about time, it is a{" "}
-           <strong>difference of distances</strong> to two fixed points.</>,
-         <>Hold that difference constant and you have drawn a{" "}
+           <strong>difference of distances</strong> to two fixed points.</>, <>Due satelliti mandano lo stesso segnale; ti arriva in due istanti diversi. Quella differenza in realtà non riguarda il tempo, è una <strong>differenza di distanze</strong> da due punti fissi.</>)}</>,
+         <>{tr(<>Hold that difference constant and you have drawn a{" "}
            <strong style={{color:TXT("#2060c0", dark)}}>hyperbola</strong> with the satellites as
            foci. So a fix is never one measurement done better; it is more curves,
-           crossed.</>,
+           crossed.</>, <>Tieni costante quella differenza e hai disegnato un'<strong style={{color:TXT("#2060c0", dark)}}>iperbole</strong> con i satelliti come fuochi. Quindi una posizione non è mai una misura fatta meglio; sono più curve, incrociate.</>)}</>,
        ]}/>
      </>},
-    {icon:"🏛️",col:pal.warm,label:"Architecture",
-     formula:"parabola y = ax²",
-     title:"Arches, cables, and load distribution",
+    {icon:"🏛️",col:pal.warm,label:tr("Architecture", "Architettura"),
+     formula:tr("parabola y = ax²", "parabola y = ax²"),
+     title:tr("Arches, cables, and load distribution", "Archi, cavi e distribuzione dei carichi"),
      body:<>
-       <AppClaim dark={dark} col={pal.warm}>
+       <AppClaim dark={dark} col={pal.warm}>{tr(<>
          The same steel cable takes a different shape depending on{" "}
          <em>what</em> is hanging from it.
-       </AppClaim>
+       </>, <>Lo stesso cavo d'acciaio prende una forma diversa a seconda di <em>che cosa</em> ci è appeso.</>)}</AppClaim>
        <ExSteps dark={dark} accent={pal.warm} steps={[
-         <>Give it nothing but its own weight and the load is spread evenly along
+         <>{tr(<>Give it nothing but its own weight and the load is spread evenly along
            the <strong>curve</strong>. What balances is a <em>catenary</em>, built
-           from cosh, near enough to a parabola to fool the eye, and not one.</>,
-         <>Hang a bridge deck from it and the weight spreads evenly along the{" "}
+           from cosh, near enough to a parabola to fool the eye, and not one.</>, <>Non dargli altro che il suo stesso peso e il carico si distribuisce in modo uniforme lungo la <strong>curva</strong>. Quello che sta in equilibrio è una <em>catenaria</em>, costruita con cosh, abbastanza vicina a una parabola da ingannare l'occhio, e non lo è.</>)}</>,
+         <>{tr(<>Hang a bridge deck from it and the weight spreads evenly along the{" "}
            <strong style={{color:pal.warmT}}>horizontal</strong> instead. That one
            change makes the answer <strong style={{color:pal.warmT}}>y = ax²</strong>{" "}
            exactly, as long as the deck far outweighs the cable. So the Golden Gate’s cables are
            parabolas to any accuracy you can build to, and one number, a, sets every hanger’s
-           length.</>,
+           length.</>, <>Appendici l'impalcato di un ponte e il peso si distribuisce invece in modo uniforme lungo l'<strong style={{color:pal.warmT}}>orizzontale</strong>. Quel solo cambiamento rende la risposta esattamente <strong style={{color:pal.warmT}}>y = ax²</strong>, purché l'impalcato pesi molto più del cavo. Quindi i cavi del Golden Gate sono parabole con qualunque precisione tu riesca a costruire, e un solo numero, a, fissa la lunghezza di ogni pendino.</>)}</>,
        ]}/>
      </>},
-    {icon:"🔭",col:pal.sage,label:"Optics & Telescopes",
-     formula:"parabolic mirror: y = x²/4f",
-     title:"All rays through one point",
+    {icon:"🔭",col:pal.sage,label:tr("Optics & Telescopes", "Ottica e telescopi"),
+     formula:tr("parabolic mirror: y = x²/4f", "specchio parabolico: y = x²/4f"),
+     title:tr("All rays through one point", "Tutti i raggi in un punto"),
      body:<>
-       <AppClaim dark={dark} col={pal.sage}>
+       <AppClaim dark={dark} col={pal.sage}>{tr(<>
          Nobody chose where the focus goes. The{" "}
          <strong style={{color:pal.sageT}}>equal-distance</strong> definition forces it.
-       </AppClaim>
+       </>, <>Nessuno ha scelto dove va il fuoco. Lo impone la definizione di <strong style={{color:pal.sageT}}>uguale distanza</strong>.</>)}</AppClaim>
        <ExSteps dark={dark} accent={pal.sage} steps={[
-         <>Every point of the curve is as far from the focus as from the directrix.
+         <>{tr(<>Every point of the curve is as far from the focus as from the directrix.
            So two parallel rays off a distant star, striking the mirror at different
-           points, cover the <strong>same total distance</strong> down to the focus.</>,
-         <>{/* The idea it came from, not how many slides ago it came. */}
+           points, cover the <strong>same total distance</strong> down to the focus.</>, <>Ogni punto della curva è lontano dal fuoco quanto dalla direttrice. Quindi due raggi paralleli da una stella lontana, che colpiscono lo specchio in punti diversi, percorrono la <strong>stessa distanza totale</strong> fino al fuoco.</>)}</>,
+         <>{/* The idea it came from, not how many slides ago it came. */}{tr(<>
            Equal distance means they arrive in step and reinforce: one point of light
            instead of a blur. The f in <strong style={{color:pal.sageT}}>y = x²/4f</strong>{" "}
            is that focal distance, the same p that p = 1/(4a) gives back from the equation,
-           and 2.4 metres of this curve is Hubble’s primary mirror.</>,
+           and 2.4 metres of this curve is Hubble’s primary mirror.</>, <>Uguale distanza vuol dire che arrivano al passo e si rinforzano: un punto di luce invece di una macchia. La f in <strong style={{color:pal.sageT}}>y = x²/4f</strong> è quella distanza focale, lo stesso p che p = 1/(4a) restituisce dall'equazione, e 2,4 metri di questa curva sono lo specchio primario di Hubble.</>)}</>,
        ]}/>
      </>},
-    {icon:"🎮",col:"#7050d0",label:"Computer Graphics",
-     formula:"R·v and n·l",
-     title:"Every pixel on screen",
+    {icon:"🎮",col:"#7050d0",label:tr("Computer Graphics", "Computer grafica"),
+     formula:tr("R·v and n·l", "R·v e n·l"),
+     title:tr("Every pixel on screen", "Ogni pixel sullo schermo"),
      body:<>
-       <AppClaim dark={dark} col="#7050d0">
+       <AppClaim dark={dark} col="#7050d0">{tr(<>
          A GPU has no idea what a dragon looks like. It multiplies{" "}
          <strong style={{color:TXT("#7050d0", dark)}}>coordinates</strong>, very fast.
-       </AppClaim>
+       </>, <>Una GPU non ha idea di che aspetto abbia un drago. Moltiplica <strong style={{color:TXT("#7050d0", dark)}}>coordinate</strong>, molto in fretta.</>)}</AppClaim>
        <ExSteps dark={dark} accent="#7050d0" steps={[
-         <>Move, turn and scale are the three operations from the slide before this one, and
+         <>{tr(<>Move, turn and scale are the three operations from the slide before this one, and
            a renderer writes each of them as a <strong>matrix</strong>: the grid of numbers
-           that says where every coordinate goes.</>,
-         <>That is the one new word here, and the reason it is worth having is that matrices{" "}
+           that says where every coordinate goes.</>, <>Spostare, ruotare e scalare sono le tre operazioni della slide prima di questa, e un motore di rendering scrive ciascuna come una <strong>matrice</strong>: la griglia di numeri che dice dove va ogni coordinata.</>)}</>,
+         <>{tr(<>That is the one new word here, and the reason it is worth having is that matrices{" "}
            <strong>compose</strong>, so a whole chain of moves collapses into a single grid
-           before one corner of the model is touched. Each corner then costs one multiply.</>,
-         <>Shading costs a <strong style={{color:TXT("#7050d0", dark)}}>dot product</strong>,
+           before one corner of the model is touched. Each corner then costs one multiply.</>, <>È l'unica parola nuova qui, e il motivo per cui vale la pena averla è che le matrici si <strong>compongono</strong>, quindi un'intera catena di mosse crolla in una sola griglia prima che venga toccato un solo vertice del modello. Ogni vertice poi costa una moltiplicazione.</>)}</>,
+         <>{tr(<>Shading costs a <strong style={{color:TXT("#7050d0", dark)}}>dot product</strong>,
            straight off the vectors slide. Call n the arrow pointing straight out of the
-           surface and l the arrow pointing at the light.</>,
-         <>With both set to length 1, n · l is the cosine of the angle between them, so “how lit
+           surface and l the arrow pointing at the light.</>, <>L'ombreggiatura costa un <strong style={{color:TXT("#7050d0", dark)}}>prodotto scalare</strong>, direttamente dalla slide sui vettori. Chiama n la freccia che punta dritta fuori dalla superficie e l la freccia che punta verso la luce.</>)}</>,
+         <>{tr(<>With both set to length 1, n · l is the cosine of the angle between them, so “how lit
            is this face” is a multiply-and-add. Hundreds of millions of triangles a frame, and
-           the mathematics never outgrows those two.</>,
+           the mathematics never outgrows those two.</>, <>Con entrambe di lunghezza 1, n · l è il coseno dell'angolo tra loro, quindi “quanto è illuminata questa faccia” è una moltiplicazione e una somma. Centinaia di milioni di triangoli per fotogramma, e la matematica non va mai oltre quelle due cose.</>)}</>,
        ]}/>
      </>},
   ]
@@ -5882,15 +5932,15 @@ function AG_S8({next,dark,onGoToPractice}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"No new maths on this one. Just where every bit of it actually lands." },
+        text:tr("No new maths on this one. Just where every bit of it actually lands.", "Niente matematica nuova in questa. Solo dove va a finire davvero ogni suo pezzo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Applications</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Applications</>, <>Applicazioni</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Descartes’s one idea is still running the world.
-        </div>
+        </>, <>L'unica idea di Cartesio fa ancora girare il mondo.</>)}</div>
         {/* The four examples are the four cards underneath, so they are chips
             in the colours those cards wear, and the sentence that survives
             says what the reader is about to do. Four flat lines at one
@@ -5898,10 +5948,10 @@ function AG_S8({next,dark,onGoToPractice}){
             already given, say less. */}
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",marginBottom:"0.55rem"}}>
           {[
-            {col:"#2060c0",n:"a GPS fix"},
-            {col:pal.warm,n:"a bridge cable"},
-            {col:pal.sage,n:"a telescope mirror"},
-            {col:"#7050d0",n:"a rendered pixel"},
+            {col:"#2060c0",n:tr("a GPS fix", "una posizione GPS")},
+            {col:pal.warm,n:tr("a bridge cable", "il cavo di un ponte")},
+            {col:pal.sage,n:tr("a telescope mirror", "lo specchio di un telescopio")},
+            {col:"#7050d0",n:tr("a rendered pixel", "un pixel renderizzato")},
           ].map(({col,n})=>(
             <span key={n} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               color:TXT(col, dark),background:dark?`${col}1c`:`${col}12`,
@@ -5916,10 +5966,10 @@ function AG_S8({next,dark,onGoToPractice}){
               none of them in this chapter, and matrices are in no chapter at
               all. A promise the slide itself breaks is worse than no promise,
               so the claim now says what is true and the fourth card names its
-              one new word where it uses it. */}
+              one new word where it uses it. */}{tr(<>
           Four fields. Three of them reach for nothing you have not already met on this
           module, and the fourth adds exactly one word, named where it is used.
-        </div>
+        </>, <>Quattro campi. Tre di loro non usano niente che tu non abbia già incontrato in questo modulo, e il quarto aggiunge esattamente una parola, spiegata dove viene usata.</>)}</div>
       </div>
     </motion.div>
 
@@ -5931,9 +5981,9 @@ function AG_S8({next,dark,onGoToPractice}){
           background:dark?`${pal.warm}22`:`${pal.warm}12`,border:`1.5px solid ${pal.warm}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{y:[0,3,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>▼</motion.span>
+            style={{display:"inline-block"}}>▼</motion.span>{tr(<>
           Open a field
-        </span>
+        </>, <>Apri un campo</>)}</span>
       </div>
     )}
 
@@ -5989,10 +6039,10 @@ function AG_S8({next,dark,onGoToPractice}){
       className="kaus-cardx" style={{padding:"1rem 1.2rem",borderRadius:12,marginBottom:"0.9rem",
         background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
         border:`1.5px solid ${pal.warm}55`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
       Two numbers per point was the whole of it on slide one. That is what is steering the satellites
       up there, holding the arch up, and drawing the screen you are reading this on.
-      <strong style={{color:pal.warmT}}> That’s what Descartes set in motion.</strong>
+      <strong style={{color:pal.warmT}}> That’s what Descartes set in motion.</strong></>, <>Due numeri per punto era tutto, nella prima slide. È quello che sta guidando i satelliti lassù, tenendo in piedi l'arco, e disegnando lo schermo su cui stai leggendo.<strong style={{color:pal.warmT}}> È quello che Cartesio ha messo in moto.</strong></>)}
     </motion.div>
 
     {/* `last`: the final question of the Learn track. It used to ask which
@@ -6002,14 +6052,14 @@ function AG_S8({next,dark,onGoToPractice}){
         the time gap into a gap in distance is the step that card does not
         take, so that is what is asked, and the hyperbola stays in the
         explanation, where it pays off instead of giving itself away. */}
-    <MCQ dark={dark} topic="From a time gap to a distance gap" accent={pal.warm} flavour="last"
-      coachTip="A speed multiplied by a time is a distance, and that holds when the time is a gap between two arrivals. What is left to get wrong is the power of ten."
-      q={<>Two satellites reach you <b style={{color:pal.warmT,fontWeight:800}}>0.00001 s</b> apart, and the
+    <MCQ dark={dark} topic={tr("From a time gap to a distance gap", "Da una differenza di tempo a una differenza di distanza")} accent={pal.warm} flavour="last"
+      coachTip={tr("A speed multiplied by a time is a distance, and that holds when the time is a gap between two arrivals. What is left to get wrong is the power of ten.", "Una velocità per un tempo è una distanza, e vale anche quando il tempo è lo scarto tra due arrivi. Quello che resta da sbagliare è la potenza di dieci.")}
+      q={<>{tr(<>Two satellites reach you <b style={{color:pal.warmT,fontWeight:800}}>0.00001 s</b> apart, and the
         signal travels at <b className="kaus-nowrap" style={{color:pal.sageT,fontWeight:800}}>3×10⁸ m/s</b>.
         <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
           How big is the <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>gap</b> between your
           two distances to them?
-        </span></>}
+        </span></>, <>Due satelliti ti raggiungono a <b style={{color:pal.warmT,fontWeight:800}}>0,00001 s</b> di distanza, e il segnale viaggia a <b className="kaus-nowrap" style={{color:pal.sageT,fontWeight:800}}>3×10⁸ m/s</b>.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Quanto è grande la <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>differenza</b> tra le tue due distanze da loro?</span></>)}</>}
       options={[
         "3000 m",
         "300 m",
@@ -6018,48 +6068,48 @@ function AG_S8({next,dark,onGoToPractice}){
       ]}
       wrongNotes={[
         null,
-        "A power of ten went missing. 0.00001 is 10⁻⁵, so the exponents come to 8 − 5 = 3, and 3×10³ is 3000.",
-        "A power of ten too many. Count the places after the decimal point in 0.00001: five of them, so it is 10⁻⁵ and not 10⁻⁴.",
-        "The two exponents were added as though both were positive. The time is ten to the MINUS five, so 8 and −5 come to 3.",
+        tr("A power of ten went missing. 0.00001 is 10⁻⁵, so the exponents come to 8 − 5 = 3, and 3×10³ is 3000.", "Si è persa una potenza di dieci. 0,00001 è 10⁻⁵, quindi gli esponenti fanno 8 − 5 = 3, e 3×10³ è 3000."),
+        tr("A power of ten too many. Count the places after the decimal point in 0.00001: five of them, so it is 10⁻⁵ and not 10⁻⁴.", "Una potenza di dieci di troppo. Conta le cifre dopo la virgola in 0,00001: cinque, quindi è 10⁻⁵ e non 10⁻⁴."),
+        tr("The two exponents were added as though both were positive. The time is ten to the MINUS five, so 8 and −5 come to 3.", "I due esponenti sono stati sommati come se fossero entrambi positivi. Il tempo è dieci alla MENO cinque, quindi 8 e −5 fanno 3."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.warm} formula="0.00001 s × 3×10⁸ m/s = 3000 m"
-          caption={<>The time gap, turned into the only thing it can honestly become: a gap in distance.</>}/>
-        <ExNote dark={dark} accent={pal.warm} label="What that number is, and is not">
+          caption={<>{tr(<>The time gap, turned into the only thing it can honestly become: a gap in distance.</>, <>Lo scarto di tempo, trasformato nell'unica cosa che può onestamente diventare: uno scarto di distanza.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.warm} label={tr("What that number is, and is not", "Che cos'è quel numero, e che cosa non è")}>
           <ExBeats dark={dark} accent={pal.warm} beats={[
-            {k:"Not a range, a difference", read:<>Not either satellite’s range, but the{" "}
-              <strong>difference</strong> between the two.</>},
-            {k:"And that names a curve", read:<>A constant difference of distances to two fixed
+            {k:tr("Not a range, a difference", "Non una distanza, una differenza"), read:<>{tr(<>Not either satellite’s range, but the{" "}
+              <strong>difference</strong> between the two.</>, <>Non la distanza da uno dei due satelliti, ma la <strong>differenza</strong> tra le due.</>)}</>},
+            {k:tr("And that names a curve", "E quella dà il nome a una curva"), read:<>{tr(<>A constant difference of distances to two fixed
               points is precisely a <strong>hyperbola</strong>, so the measurement hands you that
-              whole curve at once.</>},
-            {k:"One branch, free", read:<>You know which of the two signals arrived first, so the
+              whole curve at once.</>, <>Una differenza costante di distanze da due punti fissi è proprio un'<strong>iperbole</strong>, quindi la misura ti consegna tutta quella curva in una volta.</>)}</>},
+            {k:tr("One branch, free", "Un ramo, gratis"), read:<>{tr(<>You know which of the two signals arrived first, so the
               difference is signed, and a signed difference picks out{" "}
-              <strong>one branch</strong> rather than the pair.</>},
+              <strong>one branch</strong> rather than the pair.</>, <>Sai quale dei due segnali è arrivato per primo, quindi la differenza ha un segno, e una differenza con segno individua <strong>un ramo</strong> invece della coppia.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>A timing measurement never gives you a position, it gives you a curve. Position is what you get where several of those curves intersect, which is why a fix needs more than one satellite pair.</>}
-      hint="Each distance is a speed times a time, so the gap between the distances is that speed times the gap between the times. Write 0.00001 s as a power of ten before multiplying."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Multiply, do not divide: 3×10⁸ m/s divided by 10⁻⁵ s comes out at 3×10¹³ m, two hundred times the distance to the Sun. Then count the decimal places, because 0.00001 is 10⁻⁵, not 10⁻⁴ or 10⁻⁶.")}}}
+      takeaway={<>{tr(<>A timing measurement never gives you a position, it gives you a curve. Position is what you get where several of those curves intersect, which is why a fix needs more than one satellite pair.</>, <>Una misura di tempo non ti dà mai una posizione, ti dà una curva. La posizione è quello che ottieni dove si incrociano più di quelle curve, ed è per questo che una posizione richiede più di una coppia di satelliti.</>)}</>}
+      hint={tr("Each distance is a speed times a time, so the gap between the distances is that speed times the gap between the times. Write 0.00001 s as a power of ten before multiplying.", "Ogni distanza è una velocità per un tempo, quindi lo scarto tra le distanze è quella velocità per lo scarto tra i tempi. Scrivi 0,00001 s come potenza di dieci prima di moltiplicare.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Multiply, do not divide: 3×10⁸ m/s divided by 10⁻⁵ s comes out at 3×10¹³ m, two hundred times the distance to the Sun. Then count the decimal places, because 0.00001 is 10⁻⁵, not 10⁻⁴ or 10⁻⁶.", "Moltiplica, non dividere: 3×10⁸ m/s diviso 10⁻⁵ s viene 3×10¹³ m, duecento volte la distanza dal Sole. Poi conta le cifre decimali, perché 0,00001 è 10⁻⁵, non 10⁻⁴ né 10⁻⁶."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
         3000 m of difference, and that one number names a whole hyperbola: the conic the Greeks
         studied for pure beauty now navigates the world.
-      </div>
+      </>, <>3000 m di differenza, e quel solo numero dà il nome a un'intera iperbole: la conica che i Greci studiavano per pura bellezza ora fa navigare il mondo.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="GPS=hyperbolas · bridges=parabolas · telescopes=parabolas · graphics=matrices"/>
+      <LevelBadge dark={dark} label={tr("GPS=hyperbolas · bridges=parabolas · telescopes=parabolas · graphics=matrices", "GPS=iperboli · ponti=parabole · telescopi=parabole · grafica=matrici")}/>
       <motion.button onClick={()=>onGoToPractice?.()}
         whileHover={{y:-2,boxShadow:`0 8px 28px ${pal.warm}55`}} whileTap={{scale:0.97}}
         style={{display:"block",width:"100%",padding:"1rem",
           background:`linear-gradient(135deg,${pal.warmF},#e07020)`,
           border:"none",borderRadius:12,color:"#fff",fontSize:"1.2rem",fontWeight:700,
-          cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`,letterSpacing:"0.01em"}}>
+          cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`,letterSpacing:"0.01em"}}>{tr(<>
         Go to Practice →
-      </motion.button>
+      </>, <>Vai alla pratica →</>)}</motion.button>
     </motion.div>}
   </>
 }
@@ -6206,20 +6256,20 @@ export default function AnalyticGeom2DModule({sent,mode,darkMode,onComplete,onGo
     </div>
 
     <ChapterTitle dark={darkMode} pal={pal}
-      title={<>Where algebra and geometry became one.</>}
-      blurb={<>In 1637 Descartes wanted one thing: every shape written as an equation, every equation drawn as a shape. What came out of it was the coordinate plane, and with it <strong style={{color:pal.warmT}}>the whole physical world turned into something you calculate rather than something you draw</strong>.</>}/>
+      title={<>{tr(<>Where algebra and geometry became one.</>, <>Dove algebra e geometria sono diventate una cosa sola.</>)}</>}
+      blurb={<>{tr(<>In 1637 Descartes wanted one thing: every shape written as an equation, every equation drawn as a shape. What came out of it was the coordinate plane, and with it <strong style={{color:pal.warmT}}>the whole physical world turned into something you calculate rather than something you draw</strong>.</>, <>Nel 1637 Cartesio voleva una cosa sola: ogni forma scritta come un'equazione, ogni equazione disegnata come una forma. Ne è venuto fuori il piano cartesiano, e con esso <strong style={{color:pal.warmT}}>tutto il mondo fisico è diventato qualcosa che si calcola invece di qualcosa che si disegna</strong>.</>)}</>}/>
 
 
 <ChapterDoors n={9} dark={darkMode} pal={pal}
       /* The chapter cuts the cone first and then reads two of the slices up
          close, so the door lists them that way round. */
-      learnDesc={"Descartes’s bargain and what it buys: coordinates, lines, the four conics and two of them up close, vectors, transformations, and where all of it turns up."}
-      practiceDesc={"A score at the end, and an explanation after every single answer."}
+      learnDesc={tr("Descartes’s bargain and what it buys: coordinates, lines, the four conics and two of them up close, vectors, transformations, and where all of it turns up.", "Il patto di Cartesio e che cosa compra: coordinate, rette, le quattro coniche e due da vicino, vettori, trasformazioni, e dove compare tutto questo.")}
+      practiceDesc={tr("A score at the end, and an explanation after every single answer.", "Un punteggio alla fine, e una spiegazione dopo ogni singola risposta.")}
       onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
     </motion.div>
   
-  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}>{tr(<><span aria-hidden="true">←</span> Previous</>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per
             far vedere a che punto siamo, non ha senso, lo si sa gia' con

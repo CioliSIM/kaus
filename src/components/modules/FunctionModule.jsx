@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import { motion } from "framer-motion"
@@ -251,6 +252,21 @@ const FN_CORRECT_LINES = [
   "Correct, and the graph was a picture of that rule rather than a separate fact about it.",
   "Yes. A function is a promise about behaviour, and you held it to the promise.",
 ]
+// The same, in Italian.
+const FN_CORRECT_LINES_IT = [
+  markItalian("È la macchina che fa esattamente quello che dice di fare."),
+  markItalian("Adesso stai leggendo la regola invece di tirare a indovinare."),
+  markItalian("Dentro va, la regola gira, fuori esce, e nel mezzo non succede mai nient'altro."),
+  markItalian("Non è fortuna. Hai letto la funzione come si deve."),
+  markItalian("È proprio questa la forma. La stessa regola di prima, solo vestita diversamente."),
+  markItalian("E non hai dovuto memorizzare niente per arrivarci."),
+  markItalian("Hai seguito la regola dove porta, non dove sembra portare."),
+  markItalian("Esatto. Una funzione mantiene la sua promessa, altrimenti non è una funzione."),
+  markItalian("Sì. Un ingresso, un'uscita, nessuna eccezione, e la definizione finisce lì."),
+  markItalian("Giusto. Ti sei chiesto che cosa entra e che cosa può uscire, che è quasi tutto questo capitolo."),
+  markItalian("Corretto, e il grafico era un ritratto di quella regola, non un fatto separato su di essa."),
+  markItalian("Sì. Una funzione è una promessa sul comportamento, e tu l'hai tenuta a quella promessa."),
+]
 // Shared across every wrong pick in the module, so every line here has to
 // be true of every question in it. Lines about a refused input, about the
 // order two operations happen in, or about mixing up inputs and outputs are
@@ -275,6 +291,19 @@ const FN_WRONG_LINES = [
   "Not it. Ask what inputs are allowed at all before you ask what comes out. A function is as much about what it refuses as about what it does.",
   "No. One input giving two outputs would not be a function at all. Check your answer against that one rule.",
   "Not that. Say the rule in words, then do the words. Half of this chapter is translation.",
+]
+// The same, in Italian.
+const FN_WRONG_LINES_IT = [
+  markItalian("No. Una funzione è una regola e non una forma, e la regola è scritta lì davanti a te. Il grafico è solo il suo ritratto."),
+  markItalian("Non è questa. Prendi un numero, mettilo dentro e portalo fino all'uscita. La macchina non improvvisa mai."),
+  markItalian("No. Quello che una funzione sembra fare e quello che dice di fare possono essere diversi, e vince sempre la regola scritta."),
+  markItalian("No. Dalle il numero più semplice che trovi e guarda che cosa esce. Le funzioni sono oneste, solo che non sempre sono ovvie."),
+  markItalian("Non quella. Torna a quello che c'è scritto e rileggilo. La maggior parte degli errori in questo capitolo è una regola letta troppo in fretta."),
+  markItalian("No. Chiediti quale dei due è l'ingresso e quale l'uscita, perché metà degli errori qui sono quella coppia letta al contrario."),
+  markItalian("Ci sei quasi. Lavora le parentesi dall'interno verso l'esterno, perché la macchina più vicina al numero gira per prima."),
+  markItalian("Non è questa. Chiediti quali ingressi sono ammessi prima di chiederti che cosa esce. Una funzione riguarda quello che rifiuta tanto quanto quello che fa."),
+  markItalian("No. Un ingresso che desse due uscite non sarebbe affatto una funzione. Controlla la tua risposta con quell'unica regola."),
+  markItalian("Non quella. Di' la regola a parole, poi fai quello che dicono le parole. Metà di questo capitolo è traduzione."),
 ]
 // A SHUFFLED BAG, NOT A FRESH COIN FLIP EVERY TIME.
 // This used to draw an index at random and refuse only the one immediately
@@ -383,7 +412,7 @@ function SlideIntro({ dark, beats }) {
 // a control the full width of the column that says what is coming and that
 // puts the join at the top of the screen when pressed, so the part that
 // opens is read from its first line.
-function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+function ContinueButton({ dark, onClick, label=tr("Keep going", "Continua"), color, done, step, of }) {
   const pal = P(dark)
   return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
     step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
@@ -600,7 +629,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-export function ExNote({dark,children,accent,label="Watch out"}){
+export function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -858,7 +887,7 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
@@ -976,9 +1005,9 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
           <motion.span aria-hidden="true"
             animate={{rotate:[0,-12,10,-6,0]}}
             transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
-            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
+            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>{tr(<>
           Give me a hint
-        </motion.button>
+        </>, <>Dammi un suggerimento</>)}</motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
           transition={{type:"spring",stiffness:300,damping:20}}>
@@ -997,8 +1026,9 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
@@ -1109,9 +1139,10 @@ function ReasoningHeader({ dark }) {
   const pal = P(dark)
   return (
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.12rem"}}>📐</span>
+      {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
     </div>
   )
 }
@@ -1161,9 +1192,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -1179,7 +1210,7 @@ function Takeaway({ dark, children, col }) {
 // load-bearing idea gets a hero card plus a line on WHEN to reach for it, and
 // a playground says what it lets the reader change, what to watch, and what
 // it proves.
-function KeyIdea({dark,col,kicker,children,reach,reachLabel="When you reach for it"}){
+function KeyIdea({dark,col,kicker,children,reach,reachLabel=tr("When you reach for it", "Quando ti serve")}){
   const pal=P(dark)
   const c=col||pal.sand
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
@@ -1316,21 +1347,21 @@ function Fn_S1({next, dark}) {
   // previous one along with its answer and explanation.
   const rounds = [
     {
-      setup: "You pick an x. The machine gives back exactly one number. Say which one before you look.",
+      setup: tr("You pick an x. The machine gives back exactly one number. Say which one before you look.", "Scegli una x. La macchina restituisce esattamente un numero. Di' quale prima di guardare."),
       xOptions: [-2, 0, 1, 3],
       col: pal.warm,
-      pill: "Every input the machine accepts gives exactly one output",
-      ledger: "Whatever x you chose, one number came back and only one. Hand it the same x tomorrow and the same number comes back, because the law inside it has not moved.",
+      pill: tr("Every input the machine accepts gives exactly one output", "Ogni ingresso che la macchina accetta dà esattamente un'uscita"),
+      ledger: tr("Whatever x you chose, one number came back and only one. Hand it the same x tomorrow and the same number comes back, because the law inside it has not moved.", "Qualunque x tu abbia scelto, è tornato un numero e uno solo. Dalle la stessa x domani e torna lo stesso numero, perché la legge che ha dentro non si è mossa."),
     },
     {
-      setup: "Same machine. Does x = −3 give the same as x = 3?",
-      predictOptions: ["f(−3) = f(3), symmetric","f(−3) ≠ f(3), different results"],
+      setup: tr("Same machine. Does x = −3 give the same as x = 3?", "Stessa macchina. x = −3 dà lo stesso risultato di x = 3?"),
+      predictOptions: ["f(−3) = f(3), symmetric",tr("f(−3) ≠ f(3), different results", "f(−3) ≠ f(3), risultati diversi")],
       correctPred: 0, // f(-3)=8, f(3)=8, equal (even function)
-      reveal: () => `f(−3) = ${f(-3)} and f(3) = ${f(3)}, the same number both times. The squaring throws the sign away before anything else happens, so this machine cannot tell −3 from 3.`,
-      coachRight: "Flip the input across zero and the output does not even notice.", coachWrong: "Work f(−3) out yourself: the squaring comes first, so the minus sign is gone before the −1 arrives.",
+      reveal: () => tr(`f(−3) = ${f(-3)} and f(3) = ${f(3)}, the same number both times. The squaring throws the sign away before anything else happens, so this machine cannot tell −3 from 3.`, `f(−3) = ${f(-3)} e f(3) = ${f(3)}, lo stesso numero tutte e due le volte. Il quadrato butta via il segno prima che succeda qualunque altra cosa, quindi questa macchina non sa distinguere −3 da 3.`),
+      coachRight: tr("Flip the input across zero and the output does not even notice.", "Rifletti l'ingresso rispetto allo zero e l'uscita non se ne accorge nemmeno."), coachWrong: tr("Work f(−3) out yourself: the squaring comes first, so the minus sign is gone before the −1 arrives.", "Calcola tu f(−3): il quadrato viene prima, quindi il segno meno se n'è andato prima che arrivi il −1."),
       col: pal.sage,
-      pill: "f(−3) = f(3), so this f is symmetric around zero",
-      ledger: "f(−3) = 8 and f(3) = 8, the same number both times. The squaring throws the sign away before anything else happens, so this machine cannot tell −3 from 3.",
+      pill: tr("f(−3) = f(3), so this f is symmetric around zero", "f(−3) = f(3), quindi questa f è simmetrica rispetto allo zero"),
+      ledger: tr("f(−3) = 8 and f(3) = 8, the same number both times. The squaring throws the sign away before anything else happens, so this machine cannot tell −3 from 3.", "f(−3) = 8 e f(3) = 8, lo stesso numero tutte e due le volte. Il quadrato butta via il segno prima che succeda qualunque altra cosa, quindi questa macchina non sa distinguere −3 da 3."),
     },
     // This one aims at an output where the symmetry the learner has just been
     // handed gives the WRONG prediction, so it has something of its own to
@@ -1340,14 +1371,14 @@ function Fn_S1({next, dark}) {
     // or none") that the closing card asserts is then something the learner
     // has watched happen.
     {
-      setup: "Round 2 found a mirror pair for the output 8. How many inputs land on −1?",
-      predictOptions: ["Two x values, ±1","Exactly one: x = 0","No x gives −1","Infinitely many"],
+      setup: tr("Round 2 found a mirror pair for the output 8. How many inputs land on −1?", "Il secondo giro ha trovato una coppia speculare per l'uscita 8. Quanti ingressi cadono su −1?"),
+      predictOptions: [tr("Two x values, ±1", "Due valori di x, ±1"),tr("Exactly one: x = 0", "Esattamente uno: x = 0"),tr("No x gives −1", "Nessuna x dà −1"),tr("Infinitely many", "Infiniti")],
       correctPred: 1, // x²−1 = −1 → x² = 0 → x = 0, the one input that is its own mirror
-      reveal: () => `Only x = 0 lands on −1. Every other input arrives with a partner on the far side of zero, and zero is its own mirror, so it turns up on its own. Nothing at all reaches −5: this machine never goes that low.`,
-      coachRight: "Zero is the one input that mirrors onto itself, so it turns up alone.", coachWrong: "Solve x²−1 = −1, so x² = 0. How many numbers square to give you zero?",
+      reveal: () => tr(`Only x = 0 lands on −1. Every other input arrives with a partner on the far side of zero, and zero is its own mirror, so it turns up on its own. Nothing at all reaches −5: this machine never goes that low.`, `Solo x = 0 cade su −1. Ogni altro ingresso arriva con un compagno dall'altra parte dello zero, e lo zero è lo specchio di se stesso, quindi si presenta da solo. Niente arriva a −5: questa macchina non scende mai così in basso.`),
+      coachRight: tr("Zero is the one input that mirrors onto itself, so it turns up alone.", "Lo zero è l'unico ingresso che si riflette su se stesso, quindi si presenta da solo."), coachWrong: tr("Solve x²−1 = −1, so x² = 0. How many numbers square to give you zero?", "Risolvi x²−1 = −1, quindi x² = 0. Quanti numeri hanno quadrato zero?"),
       col: pal.sand,
-      pill: "0 is its own mirror, so −1 has exactly one input",
-      ledger: "Only x = 0 lands on −1. Every other input arrives with a partner on the far side of zero, and zero is its own mirror, so it turns up alone. Nothing at all reaches −5.",
+      pill: tr("0 is its own mirror, so −1 has exactly one input", "0 è lo specchio di se stesso, quindi −1 ha esattamente un ingresso"),
+      ledger: tr("Only x = 0 lands on −1. Every other input arrives with a partner on the far side of zero, and zero is its own mirror, so it turns up alone. Nothing at all reaches −5.", "Solo x = 0 cade su −1. Ogni altro ingresso arriva con un compagno dall'altra parte dello zero, e lo zero è lo specchio di se stesso, quindi si presenta da solo. Niente arriva a −5."),
     },
   ]
 
@@ -1373,7 +1404,7 @@ function Fn_S1({next, dark}) {
     playSound("tick")
     // The line names the two moves the machine is about to make, in the order
     // it makes them, which is the whole of what the next tap tests.
-    coachSay("idle","Square it first, then the minus one lands. In that order.")
+    coachSay("idle",tr("Square it first, then the minus one lands. In that order.", "Prima eleva al quadrato, poi arriva il meno uno. In quest'ordine."))
   }
 
   function predictValue(i, val) {
@@ -1384,8 +1415,8 @@ function Fn_S1({next, dark}) {
     setAt(setPredictionArr, i, val)
     setAt(setRevealedArr, i, true)
     setAt(setReactionArr, i, isRight
-      ? `f(${neg(xv)}) really is ${neg(fxv)}. Come back tomorrow, hand it ${neg(xv)} again, and it will still be ${neg(fxv)}: the law inside it has not moved.`
-      : `Not ${val}. Walk it through once more in the right order: ${xv}² comes to ${xv*xv}, and only then does the 1 come off.`)
+      ? tr(`f(${neg(xv)}) really is ${neg(fxv)}. Come back tomorrow, hand it ${neg(xv)} again, and it will still be ${neg(fxv)}: the law inside it has not moved.`, `f(${neg(xv)}) vale davvero ${neg(fxv)}. Torna domani, dalle di nuovo ${neg(xv)}, e sarà ancora ${neg(fxv)}: la legge che ha dentro non si è mossa.`)
+      : tr(`Not ${val}. Walk it through once more in the right order: ${xv}² comes to ${xv*xv}, and only then does the 1 come off.`, `Non ${val}. Rifallo una volta nell'ordine giusto: ${xv}² fa ${xv*xv}, e solo dopo si toglie l'1.`))
     tally.mark("value"+i, isRight, true)
     playSound(isRight?"correct":"wrong")
   }
@@ -1415,12 +1446,12 @@ function Fn_S1({next, dark}) {
         over a later answer before the learner has picked a single x. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"The machine squares first and subtracts second, and it never changes its mind about the order." },
+        text:tr("The machine squares first and subtracts second, and it never changes its mind about the order.", "La macchina prima eleva al quadrato e poi sottrae, e non cambia mai idea sull'ordine.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
       {/* The title says what the three rounds actually ask of the reader. A
           stage direction such as "then dig deeper" names nothing. */}
-      <SectionTitle dark={dark} eyebrow="Functions · The Core Idea" accent={pal.warm}>Pick an x. Commit to f(x) before the machine answers.</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Functions · The Core Idea", "Funzioni · L'idea centrale")} accent={pal.warm}>{tr(<>Pick an x. Commit to f(x) before the machine answers.</>, <>Scegli una x. Impegnati su f(x) prima che la macchina risponda.</>)}</SectionTitle>
       {/* THE SLIDE USED TO OPEN ON A SUMMARY OF THE ONE BEFORE IT, in grey
           italic, as every slide in this chapter did. Simone: "non voglio che
           ci sia il riassunto nelle slide di cio che e successo prima."
@@ -1442,22 +1473,22 @@ function Fn_S1({next, dark}) {
           cannot yet do, which is <i>run</i> a rule confidently, and point
           at the exact place where almost everybody slips. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.4,letterSpacing:"-0.01em",marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.4,letterSpacing:"-0.01em",marginBottom:"0.5rem"}}>{tr(<>
         The same thing, written in <span style={{color:pal.warmT}}>mathematics</span>.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+      </>, <>La stessa cosa, scritta in <span style={{color:pal.warmT}}>matematica</span>.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
         It starts with a number that you choose. Nothing in the function decides it and nothing
         in the problem decides it, you do, and that is why it is called the{" "}
         <b style={{color:pal.warmT}}>independent variable</b>. Mathematics calls it{" "}
         <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>x</b>.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78,marginTop:"0.6rem"}}>
+      </>, <>Si comincia con un numero che scegli tu. Niente nella funzione lo decide e niente nel problema lo decide, lo decidi tu, ed è per questo che si chiama <b style={{color:pal.warmT}}>variabile indipendente</b>. La matematica la chiama <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>x</b>.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78,marginTop:"0.6rem"}}>{tr(<>
         The function then goes to work on it with its own operations, the same ones every time,
         and hands back a second number. That one is the{" "}
         <b style={{color:TXT(pal.sage, dark)}}>dependent variable</b>, written{" "}
         <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>y</b>, and the
         name says it: it depends on the x you chose. Move your x and y moves with it.
-      </div>
+      </>, <>Poi la funzione ci lavora sopra con le sue operazioni, le stesse ogni volta, e restituisce un secondo numero. Quello è la <b style={{color:TXT(pal.sage, dark)}}>variabile dipendente</b>, scritta <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>y</b>, e il nome lo dice: dipende dalla x che hai scelto. Muovi la tua x e la y si muove con lei.</>)}</div>
       {/* THE TWO NAMES, IN ONE PICTURE. Four paragraphs in a row would be a
           wall again, and the thing they describe is a left-to-right journey
           with a box in the middle, which is a drawing waiting to happen. */}
@@ -1467,9 +1498,9 @@ function Fn_S1({next, dark}) {
           every line has the whole width and the arrows still read. */}
       <div style={{margin:"0.9rem 0 0.2rem"}}>
         {[
-          {lab:"x", note:"the one you choose", c:pal.warm},
-          {lab:"x² − 1", note:"the rule, the same operations every time", mid:true},
-          {lab:"y", note:"the one that comes back", c:pal.sage},
+          {lab:"x", note:tr("the one you choose", "quella che scegli tu"), c:pal.warm},
+          {lab:"x² − 1", note:tr("the rule, the same operations every time", "la regola, le stesse operazioni ogni volta"), mid:true},
+          {lab:"y", note:tr("the one that comes back", "quella che torna indietro"), c:pal.sage},
         ].map((cell,ci)=>(
           <div key={cell.lab}>
             {ci>0 && (
@@ -1503,14 +1534,14 @@ function Fn_S1({next, dark}) {
       background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-        marginBottom:"0.3rem"}}>Why y has a second name</div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>
+        marginBottom:"0.3rem"}}>{tr(<>Why y has a second name</>, <>Perché y ha un secondo nome</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>{tr(<>
         Since y is whatever f makes out of your x, it is also written{" "}
         <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>f(x)</b>, said out loud as{" "}
         <i>f of x</i>. The same number, named twice: once for what it is, once for where it came
         from. That is all{" "}
         <b style={{fontFamily:"'DM Mono',monospace"}}>y = f(x)</b> has ever meant.
-      </div>
+      </>, <>Siccome y è qualunque cosa f costruisca con la tua x, si scrive anche <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>f(x)</b>, che si legge <i>f di x</i>. Lo stesso numero, chiamato due volte: una per quello che è, una per da dove viene. È tutto quello che <b style={{fontFamily:"'DM Mono',monospace"}}>y = f(x)</b> ha mai voluto dire.</>)}</div>
     </div>
 
     {/* WHAT "EXACTLY ONE" RULES OUT, WHICH THIS CHAPTER PROMISED AND NEVER
@@ -1526,13 +1557,13 @@ function Fn_S1({next, dark}) {
       background:dark?`${pal.warm}14`:`${pal.warm}0a`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-        marginBottom:"0.3rem"}}>What exactly one rules out</div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>
+        marginBottom:"0.3rem"}}>{tr(<>What exactly one rules out</>, <>Che cosa esclude esattamente uno</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>{tr(<>
         Hand a circle an x and it answers <b style={{color:pal.warmT}}>twice</b>, once with the
         top of the circle and once with the bottom. Nothing is wrong with a circle. It is simply
         not a function of x, and no machine of this kind can draw one, which is why a circle has
         to be written some other way. Parametric Equations is where that other way gets built.
-      </div>
+      </>, <>Dai una x a una circonferenza e risponde <b style={{color:pal.warmT}}>due volte</b>, una con la parte alta della circonferenza e una con la parte bassa. Una circonferenza non ha niente di sbagliato. Semplicemente non è una funzione di x, e nessuna macchina di questo tipo può disegnarla, ed è per questo che una circonferenza va scritta in un altro modo. Le Equazioni parametriche sono il posto in cui si costruisce quell'altro modo.</>)}</div>
     </div>
     {/* THE READING OF x² − 1 IS GONE, and the sign trap under it with it.
         Simone, having already said that a block spent on how to read one
@@ -1571,7 +1602,7 @@ function Fn_S1({next, dark}) {
       <div style={{marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-          marginBottom:"0.45rem"}}>What you have settled</div>
+          marginBottom:"0.45rem"}}>{tr(<>What you have settled</>, <>Che cosa hai stabilito</>)}</div>
         {[0,1,2].filter(i=>revealedArr[i] && (i<round || allDone)).map(i=>{
           const r=rounds[i], open=openFind[i]
           return (
@@ -1632,9 +1663,9 @@ function Fn_S1({next, dark}) {
           <div style={{textAlign:"center",marginBottom:"0.9rem"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
               color:TXT(r.col, dark),fontWeight:800,letterSpacing:"0.12em",
-              textTransform:"uppercase",marginBottom:"0.35rem"}}>
+              textTransform:"uppercase",marginBottom:"0.35rem"}}>{tr(<>
               question {i+1} of 3
-            </div>
+            </>, <>domanda {i+1} di 3</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.5,fontWeight:600}}>
               {r.setup}
@@ -1646,7 +1677,7 @@ function Fn_S1({next, dark}) {
             <>
               {!xChoseni && (
                 <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-                  <ActionPill dark={dark} col={r.col} icon="▸" axis="x">Pick an x</ActionPill>
+                  <ActionPill dark={dark} col={r.col} icon="▸" axis="x">{tr(<>Pick an x</>, <>Scegli una x</>)}</ActionPill>
                   <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:"0.4rem"}}>
                     {r.xOptions.map(v=>(
                       <motion.button key={v} whileTap={{scale:0.9}} whileHover={{y:-2}}
@@ -1666,13 +1697,13 @@ function Fn_S1({next, dark}) {
               {xChoseni && !revealedi && (
                 <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
                   <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
-                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>you picked </span>
-                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",color:pal.warmT,fontWeight:800}}>x = {neg(pickedXi)}</span>
+                    {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>you picked </span>
+                    <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",color:pal.warmT,fontWeight:800}}>x = {neg(pickedXi)}</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>hai scelto </span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",color:pal.warmT,fontWeight:800}}>x = {neg(pickedXi)}</span></>)}
                   </div>
                   <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
-                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,marginBottom:"0.2rem"}}>
+                    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,marginBottom:"0.2rem"}}>{tr(<>
                       What does the machine output?
-                    </div>
+                    </>, <>Che cosa restituisce la macchina?</>)}</div>
                     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",color:pal.warmT,fontWeight:800}}>
                       f({neg(pickedXi)}) = ?
                     </div>
@@ -1699,7 +1730,7 @@ function Fn_S1({next, dark}) {
                     gap:"0.6rem",alignItems:"center",marginBottom:"0.7rem"}}>
                     <div style={{textAlign:"center",background:pal.bg2,borderRadius:12,padding:"0.7rem",
                       border:`1.5px solid ${pal.bdr}`}}>
-                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.15rem"}}>your guess</div>
+                      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.15rem"}}>{tr(<>your guess</>, <>la tua ipotesi</>)}</div>
                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",
                         color:TXT(predictioni===fxi?pal.sageT:"#A32D2D", dark),fontWeight:800}}>{neg(predictioni)}</div>
                     </div>
@@ -1717,9 +1748,9 @@ function Fn_S1({next, dark}) {
                   </div>}
                   <div style={{marginBottom:"0.7rem"}}>
                     <div style={{marginBottom:"0.6rem"}}><Coach mood={predictioni===fxi?"correct":"wrong"} message={reactioni} size={36} showBubble={true} autoSpeak dark={dark}/></div>
-                    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+                    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
                       One input, one output. Whatever x you chose, the machine gives exactly one answer.
-                    </div>
+                    </>, <>Un ingresso, un'uscita. Qualunque x tu abbia scelto, la macchina dà esattamente una risposta.</>)}</div>
                   </div>
                 </motion.div>
               )}
@@ -1773,9 +1804,9 @@ function Fn_S1({next, dark}) {
           {i===2 && (
             <>
               <div style={{textAlign:"center",marginBottom:"0.8rem"}}>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.3rem"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.3rem"}}>{tr(<>
                   you know f(x) = −1. which x?
-                </div>
+                </>, <>sai che f(x) = −1. quale x?</>)}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
                   letterSpacing:"-0.02em",color:pal.warmT}}>
                   f(?) = −1
@@ -1804,9 +1835,9 @@ function Fn_S1({next, dark}) {
                   <motion.div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
                     gap:"0.5rem",marginBottom:"0.8rem"}}>
                     {[
-                      {c:pal.sage, xs:"x = 3 and x = −3", out:"8", note:"two inputs"},
-                      {c:pal.warm, xs:"x = 0, alone",     out:"−1", note:"exactly one"},
-                      {c:"#A32D2D", xs:"no x at all",     out:"−5", note:"none, the machine never goes that low"},
+                      {c:pal.sage, xs:tr("x = 3 and x = −3", "x = 3 e x = −3"), out:"8", note:tr("two inputs", "due ingressi")},
+                      {c:pal.warm, xs:"x = 0, alone",     out:"−1", note:tr("exactly one", "esattamente uno")},
+                      {c:"#A32D2D", xs:tr("no x at all", "nessuna x"),     out:"−5", note:tr("none, the machine never goes that low", "nessuno, la macchina non scende mai così in basso")},
                     ].map(({c,xs,out,note},ci)=>(
                       <motion.div key={out} initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
                         transition={{type:"spring",stiffness:340,delay:0.1+ci*0.16}}
@@ -1836,7 +1867,7 @@ function Fn_S1({next, dark}) {
               style={{marginTop:"1rem",width:"100%",minHeight:48,padding:"0.7rem",
                 border:`2px solid ${pal.warm}`,borderRadius:12,background:"transparent",
                 color:pal.warmT,fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
-              {i<2 ? "Next question →" : "That is the three of them →"}
+              {i<2 ? tr("Next question →", "Domanda successiva →") : tr("That is the three of them →", "Ecco tutte e tre →")}
             </motion.button>
           )}
         </motion.div>
@@ -1852,27 +1883,27 @@ function Fn_S1({next, dark}) {
             not be. Naming it is what stops a reader finishing the slide with
             three observations and no idea, and it is the whole reason the
             inverse slide later has anything to be difficult about. */}
-        <KeyIdea dark={dark} col={pal.warm} kicker="What the three questions were building"
-          reach={<>Any time you want to run a function backwards, or ask which input gave you this answer. Look for the case where two inputs share one output first, because that is the exact place where running backwards falls over.</>}>
+        <KeyIdea dark={dark} col={pal.warm} kicker={tr("What the three questions were building", "Che cosa stavano costruendo le tre domande")}
+          reach={<>{tr(<>Any time you want to run a function backwards, or ask which input gave you this answer. Look for the case where two inputs share one output first, because that is the exact place where running backwards falls over.</>, <>Ogni volta che vuoi far girare una funzione al contrario, o chiederti quale ingresso ti ha dato questa risposta. Cerca prima il caso in cui due ingressi condividono un'uscita, perché è esattamente il punto in cui girare al contrario cade.</>)}</>}>{tr(<>
           Put the three answers next to each other and they are all saying one thing. A function
           only ever makes its promise about <span style={{color:pal.warmT}}>the way in</span>.
           Hand it an x and you get exactly one answer back, every time, no exceptions.
-          {/* A FORWARD CARD AND A BACKWARD CARD STOOD HERE, restating the
+          </>, <>Metti le tre risposte una accanto all'altra e dicono tutte una cosa sola. Una funzione fa la sua promessa solo sulla <span style={{color:pal.warmT}}>strada d'ingresso</span>. Dalle una x e ottieni esattamente una risposta, ogni volta, senza eccezioni.</>)}{/* A FORWARD CARD AND A BACKWARD CARD STOOD HERE, restating the
               one-answer promise and then counting the inputs behind 8, −1
               and −5 all over again. Simone: "gonfia troppo la slide e con
               concetti non importanti per l'insegnamento." The reader has
               already answered those three questions; the line below says
               the one thing worth carrying out of them. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-            fontWeight:400,marginTop:"0.7rem"}}>
+            fontWeight:400,marginTop:"0.7rem"}}>{tr(<>
             Keep hold of that, because it is the thing that will matter most later: this
             machine sent <b>two different inputs to the same output</b>, and nothing about
             being a function stopped it.
-          </div>
+          </>, <>Tienilo a mente, perché è la cosa che conterà di più più avanti: questa macchina ha mandato <b>due ingressi diversi nella stessa uscita</b>, e il fatto di essere una funzione non l'ha fermata.</>)}</div>
         </KeyIdea>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="f(x): one input → one output"/>
-        <Next dark={dark} onClick={next} label="Now chain two of them →"/>
+        <LevelBadge dark={dark} label={tr("f(x): one input → one output", "f(x): un ingresso → un'uscita")}/>
+        <Next dark={dark} onClick={next} label={tr("Now chain two of them →", "Ora collegane due in catena →")}/>
       </motion.div>
     )}
   </>
@@ -1916,10 +1947,10 @@ function Fn_S2({next, dark}) {
     const mineLbl = order==="fog" ? "f∘g" : "g∘f"
     const otherLbl = order==="fog" ? "g∘f" : "f∘g"
     setOrderReaction(tie
-      ? `At x=${x} they land on the same number, ${mine}. That won’t last as x moves.`
+      ? tr(`At x=${x} they land on the same number, ${mine}. That won’t last as x moves.`, `In x=${x} cadono sullo stesso numero, ${mine}. Non durerà quando x si muove.`)
       : won
-        ? `${mineLbl} does come out bigger here: ${mine} beats ${other}. Move x and that can flip.`
-        : `${otherLbl} is the bigger one at x=${x}: ${other} versus ${mine}. Order changes the outcome.`)
+        ? tr(`${mineLbl} does come out bigger here: ${mine} beats ${other}. Move x and that can flip.`, `${mineLbl} qui viene davvero più grande: ${mine} batte ${other}. Muovi x e può ribaltarsi.`)
+        : tr(`${otherLbl} is the bigger one at x=${x}: ${other} versus ${mine}. Order changes the outcome.`, `${otherLbl} è il più grande in x=${x}: ${other} contro ${mine}. L'ordine cambia il risultato.`))
   }
 
 
@@ -1933,23 +1964,23 @@ function Fn_S2({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Two machines, two orders, eight inputs on the slider. On seven of them the order changes the answer." },
+        text:tr("Two machines, two orders, eight inputs on the slider. On seven of them the order changes the answer.", "Due macchine, due ordini, otto ingressi sullo slider. Su sette di loro l'ordine cambia la risposta.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SectionTitle dark={dark} eyebrow="Function Composition" accent={pal.sage}>f then g, or g then f? Predict which gives the bigger result.</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Function Composition", "Composizione di funzioni")} accent={pal.sage}>{tr(<>f then g, or g then f? Predict which gives the bigger result.</>, <>Prima f e poi g, o prima g e poi f? Prevedi quale dà il risultato più grande.</>)}</SectionTitle>
       {/* THE THREAD. A chapter is one argument, not nine topics sharing a
           folder: every slide opens by picking up what the last one left in
           the reader's hands. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         You chose an x, the machine worked on it, and a y came back. Nothing in that deal says
         the y is the end of the line: it is a number like any other, so it can be the x of a
         second machine. Nobody had to invent anything for that to work, and the two of them
         wired together behave like one bigger machine. There is one thing about doing it which
         catches everybody the first time, and you are better off catching it yourself, so go
         and move the x below.
-      </div>
+      </>, <>Hai scelto una x, la macchina ci ha lavorato sopra ed è tornata una y. Niente in quel patto dice che la y sia il capolinea: è un numero come un altro, quindi può essere la x di una seconda macchina. Nessuno ha dovuto inventare niente perché funzioni, e le due collegate insieme si comportano come un'unica macchina più grande. C'è una cosa, nel farlo, che frega tutti la prima volta, ed è meglio che te ne accorga da solo, quindi vai a muovere la x qui sotto.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.2,duration:0.5}}
@@ -1971,10 +2002,10 @@ function Fn_S2({next, dark}) {
         <span style={{color:pal.ink2,fontSize:"1.12rem",padding:"0 0.55rem",opacity:0.5}}>│</span>
         <span className="kaus-nowrap-wide" style={{color:pal.sageT}}>g(x) = x²</span>
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Wired together like that, the pair has a name,{" "}
         <b style={{color:TXT(pal.sage, dark)}}>composition</b>, and a way of being written.
-      </div>
+      </>, <>Collegata così, la coppia ha un nome, <b style={{color:TXT(pal.sage, dark)}}>composizione</b>, e un modo di essere scritta.</>)}</div>
       {/* THE ORDER, DRAWN. It used to be a paragraph arguing that f∘g reads
           backwards; the reader can simply be shown which of the two is
           holding the x. The argument for WHY still exists, and it now sits
@@ -1991,9 +2022,9 @@ function Fn_S2({next, dark}) {
         {/* A sentence, so it is set as one. In uppercase mono it read as a
             label shouting at the formula above it. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.22rem",fontWeight:600,
-          color:TXT(pal.sage, dark),lineHeight:1.5,textAlign:"center"}}>
+          color:TXT(pal.sage, dark),lineHeight:1.5,textAlign:"center"}}>{tr(<>
           This one is holding the x, so this one runs first.
-        </div>
+        </>, <>Questa tiene la x, quindi questa gira per prima.</>)}</div>
       </div>
     </motion.div>
 
@@ -2011,7 +2042,7 @@ function Fn_S2({next, dark}) {
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink}}>x =</span>
         <div style={{flex:1}}>
           <DragSlider dark={dark} value={x} min={-3} max={4} step={1} color={pal.sand}
-            ariaLabel="x, the input" valueText={`x = ${x}`}
+            ariaLabel={tr("x, the input", "x, l'ingresso")} valueText={`x = ${x}`}
             onChange={v=>{setX(v);setPredicted(null);setRevealed(false);playSound("tick")}}/>
         </div>
         <motion.span key={x} initial={{scale:1.25}} animate={{scale:1}}
@@ -2037,13 +2068,13 @@ function Fn_S2({next, dark}) {
     {!revealed && (
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
         <div style={{fontSize:"1.3rem",color:pal.ink,fontWeight:700,marginBottom:"0.4rem",
-          textAlign:"center",lineHeight:1.5}}>
+          textAlign:"center",lineHeight:1.5}}>{tr(<>
           With x={x}: which order gives the <em>larger</em> result?
-        </div>
-        <ActionPill dark={dark} col={pal.sage} icon="▸" axis="x">Pick an order</ActionPill>
+        </>, <>Con x={x}: quale ordine dà il risultato <em>più grande</em>?</>)}</div>
+        <ActionPill dark={dark} col={pal.sage} icon="▸" axis="x">{tr(<>Pick an order</>, <>Scegli un ordine</>)}</ActionPill>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem"}}>
-          {[{id:"fog",label:"f∘g",sub:"g first, then f",col:pal.sage},
-            {id:"gof",label:"g∘f",sub:"f first, then g",col:pal.warm}].map(({id,label,sub,col})=>(
+          {[{id:"fog",label:"f∘g",sub:tr("g first, then f", "prima g, poi f"),col:pal.sage},
+            {id:"gof",label:"g∘f",sub:tr("f first, then g", "prima f, poi g"),col:pal.warm}].map(({id,label,sub,col})=>(
             <motion.button key={id} whileTap={{scale:0.96}} whileHover={{y:-2,boxShadow:`0 6px 16px ${col}33`}}
               onClick={() => predictOrder(id)}
               style={{padding:"0.9rem 0.6rem",borderRadius:12,border:`2px solid ${col}55`,
@@ -2074,7 +2105,7 @@ function Fn_S2({next, dark}) {
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:TXT(col, dark),
                   fontWeight:700,marginBottom:"0.5rem",display:"flex",justifyContent:"space-between"}}>
                   {label}
-                  {isPredicted && <span style={{fontSize:"1.03rem"}}>← your pick</span>}
+                  {isPredicted && <span style={{fontSize:"1.03rem"}}>{tr(<>← your pick</>, <>← la tua scelta</>)}</span>}
                 </div>
                 {steps.map((s,i)=>(
                   <div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
@@ -2107,9 +2138,9 @@ function Fn_S2({next, dark}) {
             <span style={{color:TXT("#A32D2D", dark)}}>{"  ≠  "}</span>
             <span style={{color:pal.warmT}}>{gof_val}</span>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-              color:pal.ink2,marginTop:"0.2rem"}}>
+              color:pal.ink2,marginTop:"0.2rem"}}>{tr(<>
               f∘g({x}) versus g∘f({x})
-            </div>
+            </>, <>f∘g({x}) contro g∘f({x})</>)}</div>
           </motion.div>
         )}
 
@@ -2131,11 +2162,11 @@ function Fn_S2({next, dark}) {
             <span style={{color:pal.ink2}}>{"  =  "}</span>
             <span style={{color:pal.sageT}}>{gof_val}</span>
             <div style={{fontSize:"1.3rem",fontWeight:400,fontFamily:"'Fraunces',serif",
-              color:pal.ink,marginTop:"0.3rem",lineHeight:1.6}}>
+              color:pal.ink,marginTop:"0.3rem",lineHeight:1.6}}>{tr(<>
               You found the one x where the order stops mattering. Solving x²+3 = (x+3)²
               collapses to 6x = −6, so <strong style={{color:pal.warmT}}>there is exactly one such x and never a second</strong>.
               Everywhere else on this slider the two disagree.
-            </div>
+            </>, <>Hai trovato l'unica x in cui l'ordine smette di contare. Risolvere x²+3 = (x+3)² si riduce a 6x = −6, quindi <strong style={{color:pal.warmT}}>c'è esattamente una x così e mai una seconda</strong>. Ovunque altrove su questo slider le due non vanno d'accordo.</>)}</div>
           </motion.div>
         )}
 
@@ -2150,7 +2181,7 @@ function Fn_S2({next, dark}) {
             question together, which is four things nobody asked for under
             one slider move. Each now waits its turn. */}
         <ContinueButton dark={dark} done={stage>=1} step={1} of={3} onClick={()=>setStage(1)}
-          color={pal.sage} label="Why f∘g runs right to left"/>
+          color={pal.sage} label={tr("Why f∘g runs right to left", "Perché f∘g si legge da destra a sinistra")}/>
 
         {stage>=1&&(<>
         {/* The right-to-left reading of f∘g is the single most common slip in
@@ -2160,8 +2191,8 @@ function Fn_S2({next, dark}) {
             arithmetic. Deriving the order instead of asserting it is what makes
             it stick, and the two facts about what composition does and does not
             obey are the substance beside it. */}
-        <KeyIdea dark={dark} col={pal.sage} kicker="Why the order reads backwards"
-          reach={<>Every time you meet a ∘, or one set of brackets sitting inside another. Find the machine closest to the number and run that one first.</>}>
+        <KeyIdea dark={dark} col={pal.sage} kicker={tr("Why the order reads backwards", "Perché l'ordine si legge al contrario")}
+          reach={<>{tr(<>Every time you meet a ∘, or one set of brackets sitting inside another. Find the machine closest to the number and run that one first.</>, <>Ogni volta che incontri un ∘, o una coppia di parentesi dentro un'altra. Trova la macchina più vicina al numero e falla girare per prima.</>)}</>}>{tr(<>
           You have just run g first, twice, without anybody telling you to. So here is why the
           writing agrees with you.{" "}
           <span style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f∘g</span> is only a
@@ -2171,7 +2202,7 @@ function Fn_S2({next, dark}) {
           <span style={{color:pal.sageT}}>whatever sits inside the brackets gets worked out
           first</span>. Nothing to learn by heart: it is the rule you have been using since you
           first met 2·(3+4).
-          {/* TWO RULE CARDS USED TO SIT HERE, ABOVE THE SLIDER THAT PRODUCES
+          </>, <>Hai appena fatto girare prima g, due volte, senza che nessuno te lo dicesse. Quindi ecco perché la scrittura ti dà ragione. <span style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f∘g</span> è solo un modo breve di scrivere <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f(g(x))</span>, e scritto così sai già che cosa fare, perché <span style={{color:pal.sageT}}>quello che sta dentro le parentesi si calcola per primo</span>. Niente da imparare a memoria: è la regola che usi da quando hai incontrato per la prima volta 2·(3+4).</>)}{/* TWO RULE CARDS USED TO SIT HERE, ABOVE THE SLIDER THAT PRODUCES
               THEM. One of them said so out loud: "on all but one setting of the
               slider BELOW the two cards disagree by a lot", a card pointing
               down at evidence the reader has not reached, which is the house
@@ -2184,7 +2215,7 @@ function Fn_S2({next, dark}) {
         </>)}
 
         {stage>=1&&<ContinueButton dark={dark} done={stage>=2} step={2} of={3} onClick={()=>setStage(2)}
-          color={pal.sage} label="So, the rule"/>}
+          color={pal.sage} label={tr("So, the rule", "Quindi, la regola")}/>}
 
         {stage>=2&&(<>
         {/* A NOTE ABOUT THE DOMAIN OF A COMPOSITION STOOD HERE: that g's
@@ -2204,21 +2235,21 @@ function Fn_S2({next, dark}) {
           background:dark?"rgba(163,45,45,0.14)":"rgba(163,45,45,0.08)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#A32D2D", dark),
-            marginBottom:"0.15rem"}}>So, the rule</div>
+            marginBottom:"0.15rem"}}>{tr(<>So, the rule</>, <>Quindi, la regola</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
             color:TXT("#A32D2D", dark),marginBottom:"0.35rem"}}>f∘g ≠ g∘f</div>
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
-            <b style={{fontWeight:800}}>Socks then shoes</b> is not{" "}
+            {tr(<><b style={{fontWeight:800}}>Socks then shoes</b> is not{" "}
             <b style={{fontWeight:800}}>shoes then socks</b>, and squaring and then adding 3 is
             not adding 3 and then squaring. You have just pulled the two orders apart with your
             own hands, on machine after machine. The only thing missing was somebody giving it
             a name.
-          </div>
+          </>, <><b style={{fontWeight:800}}>Prima i calzini e poi le scarpe</b> non è <b style={{fontWeight:800}}>prima le scarpe e poi i calzini</b>, ed elevare al quadrato e poi sommare 3 non è sommare 3 e poi elevare al quadrato. Hai appena separato i due ordini con le tue mani, una macchina dopo l'altra. Mancava solo qualcuno che desse loro un nome.</>)}</div>
         </div>
         </>)}
 
         {stage>=2&&<ContinueButton dark={dark} done={stage>=3} step={3} of={3} onClick={()=>setStage(3)}
-          color={pal.sage} label="Now one with two new machines"/>}
+          color={pal.sage} label={tr("Now one with two new machines", "Ora una con due macchine nuove")}/>}
 
         {stage>=3&&(<>
         {/* The prompt marks the two machines and the input in the colours
@@ -2233,14 +2264,14 @@ function Fn_S2({next, dark}) {
         {/* The tip names why the four options are hard to separate. Walking
             both orders in words would do the entire calculation the question
             asks for, out loud, before the options are read. */}
-        <QCard dark={dark} col={pal.sage}>
+        <QCard dark={dark} col={pal.sage}>{tr(<>
           New machines:{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>f(x) = 2x</span>{" "}and{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,fontWeight:800}}>g(x) = x+1</span>.
           <br/>
           What is{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.sandT}}>(f∘g)(3)</span>?
-        </QCard>
+        </>, <>Macchine nuove: <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>f(x) = 2x</span> e <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,fontWeight:800}}>g(x) = x+1</span>.<br/>Quanto fa <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.sandT}}>(f∘g)(3)</span>?</>)}</QCard>
         <OptGrid>{deal.map((o,p)=>{
           const opt=["5","7","8","6"][o]; const sel=ans===o; const right=o===2
           return <OptBtn key={o} dark={dark} i={p}
@@ -2250,15 +2281,15 @@ function Fn_S2({next, dark}) {
             disabled={ok}
             onClick={()=>{if(ok)return
               tally.mark("mcq", right)
-              if(right){pi.clearWrong();setAns(o);playSound("correct");setReaction(randomVariant(FN_CORRECT_LINES,correctMsgRef))}
-              else {playSound("wrong");setAns(o);setReaction(randomVariant(FN_WRONG_LINES,wrongMsgRef));pi.bumpWrong("Rewrite the circle as nested brackets first: f∘g means f(g(3)), so the machine next to the 3 runs first.")}}}>
+              if(right){pi.clearWrong();setAns(o);playSound("correct");setReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT),correctMsgRef))}
+              else {playSound("wrong");setAns(o);setReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT),wrongMsgRef));pi.bumpWrong(tr("Rewrite the circle as nested brackets first: f∘g means f(g(3)), so the machine next to the 3 runs first.", "Riscrivi prima il pallino come parentesi annidate: f∘g vuol dire f(g(3)), quindi gira per prima la macchina vicina al 3."))}}}>
             {opt}
           </OptBtn>
         })}</OptGrid>
         <HintButton dark={dark} accent={pal.sage} onOpen={()=>tally.hint("mcq")} hint={[
-          <>Same two machines, same 3, opposite orders. Which one touches the 3 first decides everything.</>,
-          <>The small circle is not a multiplication sign. Work out which of the two machines sits closest to the <strong>3</strong>, because that is the one that runs first.</>,
-          <>Then evaluate that inner machine on its own, and feed whatever comes out of it into the outer one.</>,
+          <>{tr(<>Same two machines, same 3, opposite orders. Which one touches the 3 first decides everything.</>, <>Stesse due macchine, stesso 3, ordini opposti. Quale tocca per prima il 3 decide tutto.</>)}</>,
+          <>{tr(<>The small circle is not a multiplication sign. Work out which of the two machines sits closest to the <strong>3</strong>, because that is the one that runs first.</>, <>Il pallino non è un segno di moltiplicazione. Trova quale delle due macchine sta più vicina al <strong>3</strong>, perché è quella che gira per prima.</>)}</>,
+          <>{tr(<>Then evaluate that inner machine on its own, and feed whatever comes out of it into the outer one.</>, <>Poi calcola da sola quella macchina interna, e dai quello che ne esce in pasto a quella esterna.</>)}</>,
         ]}/>
         {ans!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
           className="kaus-ansx kaus-cardx" style={{marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
@@ -2266,35 +2297,35 @@ function Fn_S2({next, dark}) {
             border:`2px solid ${ok?pal.sage:"#A32D2D"}`,
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
           {ok ? <>
-          <Takeaway dark={dark}>
+          <Takeaway dark={dark}>{tr(<>
             Rewrite every ∘ as nested brackets before you compute. The notation is the only
             hard part; the arithmetic never is.
-          </Takeaway>
+          </>, <>Riscrivi ogni ∘ come parentesi annidate prima di calcolare. La notazione è l'unica parte difficile; l'aritmetica non lo è mai.</>)}</Takeaway>
           {/* The explanation is built from the kit: two ordered moves, then
               the aside that names what the other order would have given. See
               _EXPLANATION_STANDARD.md. */}
           <Reasoning dark={dark}>
             <ExSteps dark={dark} accent={pal.sage} steps={[
-              <>Inner bracket first: <strong style={{color:pal.sageT}}>g(3) = 4</strong>.</>,
-              <>Feed that into the outer machine: <strong style={{color:pal.warmT}}>f(4) = 8</strong>.</>,
+              <>{tr(<>Inner bracket first: <strong style={{color:pal.sageT}}>g(3) = 4</strong>.</>, <>Prima la parentesi interna: <strong style={{color:pal.sageT}}>g(3) = 4</strong>.</>)}</>,
+              <>{tr(<>Feed that into the outer machine: <strong style={{color:pal.warmT}}>f(4) = 8</strong>.</>, <>Dai quello alla macchina esterna: <strong style={{color:pal.warmT}}>f(4) = 8</strong>.</>)}</>,
             ]}/>
-            <ExNote dark={dark} accent={pal.sand} label="Run it the other way and it is not the same">
+            <ExNote dark={dark} accent={pal.sand} label={tr("Run it the other way and it is not the same", "Fallo girare nell'altro verso e non è lo stesso")}>{tr(<>
               g∘f does f first, so f(3) = 6 and then g(6) = <strong style={{color:TXT("#A32D2D", dark)}}>7</strong>. Same two machines, same input, different answer.
-            </ExNote>
+            </>, <>g∘f fa prima f, quindi f(3) = 6 e poi g(6) = <strong style={{color:TXT("#A32D2D", dark)}}>7</strong>. Stesse due macchine, stesso ingresso, risposta diversa.</>)}</ExNote>
           </Reasoning>
           </> : <>
           <WrongNote dark={dark}>
             {ans===0
-              ? <>5 is 3 + 2, which is neither machine run on the other. f doubles and g adds one: no route through the pair adds 2 to the 3.</>
+              ? <>{tr(<>5 is 3 + 2, which is neither machine run on the other. f doubles and g adds one: no route through the pair adds 2 to the 3.</>, <>5 è 3 + 2, che non è nessuna delle due macchine fatta girare sull'altra. f raddoppia e g aggiunge uno: nessun percorso attraverso la coppia aggiunge 2 al 3.</>)}</>
               : ans===1
-              ? <>7 is the other order. That is g∘f: f first gives 6, then g adds one. The machine written closest to the 3 is the one that runs first, and here that is g.</>
-              : <>6 is f(3) on its own, with g never run. f∘g has two machines in it, so the 3 has to pass through both.</>}
+              ? <>{tr(<>7 is the other order. That is g∘f: f first gives 6, then g adds one. The machine written closest to the 3 is the one that runs first, and here that is g.</>, <>7 è l'altro ordine. Quello è g∘f: prima f dà 6, poi g aggiunge uno. La macchina scritta più vicina al 3 è quella che gira per prima, e qui è g.</>)}</>
+              : <>{tr(<>6 is f(3) on its own, with g never run. f∘g has two machines in it, so the 3 has to pass through both.</>, <>6 è f(3) da sola, senza mai far girare g. f∘g ha dentro due macchine, quindi il 3 deve passare per entrambe.</>)}</>}
           </WrongNote>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Card is still open. Go again.
-          </div>
+          </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
           </>}
         </motion.div>}
         </Arena>
@@ -2302,7 +2333,7 @@ function Fn_S2({next, dark}) {
         {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <SlideVerdict dark={dark}/>
           <LevelBadge dark={dark} label="f∘g ≠ g∘f"/>
-          <Next dark={dark} onClick={next} label="Four shapes you will meet everywhere →"/>
+          <Next dark={dark} onClick={next} label={tr("Four shapes you will meet everywhere →", "Quattro forme che incontrerai dappertutto →")}/>
         </motion.div>}
       </motion.div>
     )}
@@ -2310,18 +2341,18 @@ function Fn_S2({next, dark}) {
 }
 
 const FN_S3_WRONG_HINTS = {
-  linear:      [opt=>`${opt} would have to turn somewhere. This graph holds one direction the whole way.`,
-                opt=>`The slope is constant the whole way, which rules out ${opt.toLowerCase()}.`,
-                opt=>`No curve, no fold, just a straight climb.`],
-  quadratic:   [opt=>`${opt} doesn’t have that symmetric U-shape.`,
-                opt=>`Both sides curve the same way, and ${opt.toLowerCase()} doesn’t.`,
-                opt=>`This one bends smoothly into a bowl.`],
-  exponential: [opt=>`Each step here multiplies the last one. ${opt} adds a bigger and bigger amount instead, which is a different machine.`,
-                opt=>`It barely moves, then rockets up. Not how ${opt.toLowerCase()} behaves.`,
-                opt=>`It multiplies every step instead of adding.`],
-  absolute:    [opt=>`See that sharp corner at the bottom? ${opt} has no fold.`,
-                opt=>`Two straight lines meeting in a V. ${opt} won’t make a point.`,
-                opt=>`No smooth curve, just a hard crease in the middle.`],
+  linear:      [opt=>tr(`${opt} would have to turn somewhere. This graph holds one direction the whole way.`, `${opt} dovrebbe girare da qualche parte. Questo grafico tiene una sola direzione per tutto il tragitto.`),
+                opt=>tr(`The slope is constant the whole way, which rules out ${opt.toLowerCase()}.`, `La pendenza è costante per tutto il tragitto, il che esclude ${opt.toLowerCase()}.`),
+                opt=>tr(`No curve, no fold, just a straight climb.`, `Niente curva, niente piega, solo una salita dritta.`)],
+  quadratic:   [opt=>tr(`${opt} doesn’t have that symmetric U-shape.`, `${opt} non ha quella forma a U simmetrica.`),
+                opt=>tr(`Both sides curve the same way, and ${opt.toLowerCase()} doesn’t.`, `Entrambi i lati si curvano nello stesso verso, e ${opt.toLowerCase()} no.`),
+                opt=>tr(`This one bends smoothly into a bowl.`, `Questa si piega dolcemente a forma di ciotola.`)],
+  exponential: [opt=>tr(`Each step here multiplies the last one. ${opt} adds a bigger and bigger amount instead, which is a different machine.`, `Qui ogni passo moltiplica il precedente. ${opt} invece aggiunge una quantità sempre più grande, che è un'altra macchina.`),
+                opt=>tr(`It barely moves, then rockets up. Not how ${opt.toLowerCase()} behaves.`, `Si muove appena, poi schizza in alto. Non è così che si comporta ${opt.toLowerCase()}.`),
+                opt=>tr(`It multiplies every step instead of adding.`, `Moltiplica a ogni passo invece di sommare.`)],
+  absolute:    [opt=>tr(`See that sharp corner at the bottom? ${opt} has no fold.`, `Vedi quell'angolo appuntito in basso? ${opt} non ha pieghe.`),
+                opt=>tr(`Two straight lines meeting in a V. ${opt} won’t make a point.`, `Due rette che si incontrano a V. ${opt} non fa una punta.`),
+                opt=>tr(`No smooth curve, just a hard crease in the middle.`, `Nessuna curva liscia, solo una piega netta nel mezzo.`)],
 }
 
 // ── The scanning dot ────────────────────────────────────────────────────────
@@ -2449,20 +2480,20 @@ function Fn_S3({next, dark}) {
   // call.
   const graphs = [
     {name:"linear",      fn:x=>0.8*x+0.5,         col:pal.warm,
-     shape:"a perfectly straight line, climbing steadily from bottom left to top right, never bending anywhere"},
+     shape:tr("a perfectly straight line, climbing steadily from bottom left to top right, never bending anywhere", "una retta perfettamente dritta, che sale regolare dal basso a sinistra all'alto a destra, senza mai piegarsi")},
     {name:"quadratic",   fn:x=>x*x*0.35-0.8,      col:pal.sage,
-     shape:"a smooth curve that comes down from the upper left, flattens into a rounded lowest point below the origin, and rises again to the upper right, the two sides mirroring each other"},
+     shape:tr("a smooth curve that comes down from the upper left, flattens into a rounded lowest point below the origin, and rises again to the upper right, the two sides mirroring each other", "una curva liscia che scende dall'alto a sinistra, si appiattisce in un punto più basso arrotondato sotto l'origine e risale verso l'alto a destra, con i due lati uno lo specchio dell'altro")},
     {name:"exponential", fn:x=>Math.pow(1.7,x)*0.4, col:pal.sand,
-     shape:"a curve that runs almost flat and low across the left of the frame, barely lifting, then turns upward and climbs more and more steeply towards the right"},
+     shape:tr("a curve that runs almost flat and low across the left of the frame, barely lifting, then turns upward and climbs more and more steeply towards the right", "una curva che corre quasi piatta e bassa sulla parte sinistra della griglia, alzandosi appena, poi gira verso l'alto e sale sempre più ripida verso destra")},
     {name:"absolute",    fn:x=>Math.abs(x)*0.7-0.5, col:"#7b5ea7",
-     shape:"two straight pieces meeting at a sharp corner below the origin, one falling to it from the upper left and one rising from it to the upper right, with no rounding at the join"},
+     shape:tr("two straight pieces meeting at a sharp corner below the origin, one falling to it from the upper left and one rising from it to the upper right, with no rounding at the join", "due tratti dritti che si incontrano in un angolo appuntito sotto l'origine, uno che ci scende dall'alto a sinistra e uno che ne risale verso l'alto a destra, senza nessun arrotondamento nel punto di giunzione")},
   ]
 
   const options = [
-    {id:"linear",      eq:"f(x) = x",   label:"Linear",         col:pal.warm},
-    {id:"quadratic",   eq:"f(x) = x²",  label:"Quadratic",      col:pal.sage},
-    {id:"exponential", eq:"f(x) = aˣ",  label:"Exponential",    col:pal.sand},
-    {id:"absolute",    eq:"f(x) = |x|", label:"Absolute value", col:"#7b5ea7"},
+    {id:"linear",      eq:"f(x) = x",   label:tr("Linear", "Lineare"),         col:pal.warm},
+    {id:"quadratic",   eq:"f(x) = x²",  label:tr("Quadratic", "Quadratica"),      col:pal.sage},
+    {id:"exponential", eq:"f(x) = aˣ",  label:tr("Exponential", "Esponenziale"),    col:pal.sand},
+    {id:"absolute",    eq:"f(x) = |x|", label:tr("Absolute value", "Valore assoluto"), col:"#7b5ea7"},
   ]
 
   const allDone = confirmed.every(Boolean)
@@ -2479,7 +2510,7 @@ function Fn_S3({next, dark}) {
     tally.mark("graph"+active, isRight)
     if (isRight) {
       playSound("discover")
-      const line = ["Yep, straight as an arrow.","That’s the parabola alright.","Whoa, that one takes off.","There’s your V."][active]
+      const line = [tr("Yep, straight as an arrow.", "Sì, dritta come una freccia."),tr("That’s the parabola alright.", "Quella è proprio la parabola."),tr("Whoa, that one takes off.", "Wow, quella decolla."),tr("There’s your V.", "Ecco la tua V.")][active]
       setReaction(line); setReactionOk(true)
       const nc = [...confirmed]; nc[active] = true; setConfirmed(nc)
       setLastWrong(null)
@@ -2516,7 +2547,7 @@ function Fn_S3({next, dark}) {
     // being thrown up the page. The bubble keeps its place and says what the
     // new graph is instead, which is also the one thing worth saying here.
     setActive(i)
-    setReaction(`Graph ${["A","B","C","D"][i]}. Which family is this one?`)
+    setReaction(tr(`Graph ${["A","B","C","D"][i]}. Which family is this one?`, `Grafico ${["A","B","C","D"][i]}. A quale famiglia appartiene?`))
     setReactionOk(null)
   }
   // Done as an effect on `active` rather than inside the handler: the figure
@@ -2584,7 +2615,7 @@ function Fn_S3({next, dark}) {
         than welcoming the reader to the slide. */}
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"You can tell these apart without calculating anything, which is the only reason anybody can read a graph at a glance." },
+        text:tr("You can tell these apart without calculating anything, which is the only reason anybody can read a graph at a glance.", "Si possono distinguere senza calcolare niente, ed è l'unico motivo per cui qualcuno riesce a leggere un grafico a colpo d'occhio.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
       {/* THE BIGGEST TYPE ON THE SLIDE SAID WHAT THE GAME COSTS, NOT WHAT
@@ -2593,17 +2624,17 @@ function Fn_S3({next, dark}) {
           measured and each betrays itself by one feature, was in smaller
           text underneath. A reader arriving at a slide should learn in one
           line what it is FOR, and be asked to do something second. */}
-      <SectionTitle dark={dark} eyebrow="Function Families" accent={pal.warm}>Four shapes, and each one gives itself away.</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Function Families", "Famiglie di funzioni")} accent={pal.warm}>{tr(<>Four shapes, and each one gives itself away.</>, <>Quattro forme, e ognuna si tradisce da sola.</>)}</SectionTitle>
       {/* THE THREAD. A chapter is one argument, not nine topics sharing a
           folder: every slide opens by picking up what the last one left in
           the reader's hands. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         Chaining two machines was done with both rules written out in front of you. Here you
         get the opposite situation: somebody hands you a graph, in a report or crossing a
         screen, and nobody tells you what made it. The rule is the thing you are supposed to
         work out, and you can get most of the way there by looking.
-      </div>
+      </>, <>Collegare due macchine si faceva con entrambe le regole scritte davanti a te. Qui hai la situazione opposta: qualcuno ti dà un grafico, in un rapporto o su uno schermo, e nessuno ti dice che cosa l'ha prodotto. La regola è la cosa che dovresti ricavare, e puoi arrivarci quasi tutta solo guardando.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.2,duration:0.5}}
@@ -2619,15 +2650,15 @@ function Fn_S3({next, dark}) {
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,fontWeight:600}}>
         {/* The bold used to sit on "wrong guesses cost you", which is a rule
             of play. Bold goes on the claim, and the claim is that each of
-            these four betrays itself by exactly one feature. */}
+            these four betrays itself by exactly one feature. */}{tr(<>
         Four families cover most of what physics, biology and economics ever actually measure,
         and{" "}
         <b style={{color:TXT(pal.warm, dark)}}>each one gives itself away by a single feature</b>:
         a corner, a bend, a takeoff, or nothing at all. Find the feature first, then answer.
-      </div>
+      </>, <>Quattro famiglie coprono la maggior parte di quello che la fisica, la biologia e l'economia misurano davvero, e <b style={{color:TXT(pal.warm, dark)}}>ognuna si tradisce con un solo dettaglio</b>: un angolo, una curva, un decollo, oppure niente di niente. Trova prima il dettaglio, poi rispondi.</>)}</div>
     </motion.div>
 
-    <ActionPill dark={dark} col={pal.warm} icon="▸" axis="x">Name the curve</ActionPill>
+    <ActionPill dark={dark} col={pal.warm} icon="▸" axis="x">{tr(<>Name the curve</>, <>Dai un nome alla curva</>)}</ActionPill>
 
     {/* Score row */}
     <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.8rem"}}>
@@ -2639,7 +2670,7 @@ function Fn_S3({next, dark}) {
       {graphs.map((g,i) => (
         <motion.div key={i}
           role="button" tabIndex={0}
-          aria-label={`Curve ${i+1} of ${graphs.length}${confirmed[i]?", already named":i===active?", the one you are on":""}`}
+          aria-label={tr(`Curve ${i+1} of ${graphs.length}${confirmed[i]?", already named":i===active?", the one you are on":""}`, `Curva ${i+1} di ${graphs.length}${confirmed[i]?", già riconosciuta":i===active?", quella su cui sei":""}`)}
           aria-current={i===active?"true":undefined}
           onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();pickGraph(i)}}}
           animate={{
@@ -2663,13 +2694,14 @@ function Fn_S3({next, dark}) {
 
         <div style={{padding:"0.6rem 1rem",display:"flex",justifyContent:"space-between",
           alignItems:"center",background:dark?`${graphs[active].col}22`:`${graphs[active].col}0f`}}>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+          {tr(<><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             color:TXT(graphs[active].col, dark),fontWeight:700}}>
             Graph {["A","B","C","D"][active]}
-          </span>
+          </span></>, <><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
+            color:TXT(graphs[active].col, dark),fontWeight:700}}>Grafico {["A","B","C","D"][active]}</span></>)}
           {scores[active]>0 && (
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-              color:TXT("#A32D2D", dark)}}>{scores[active]} wrong</span>
+              color:TXT("#A32D2D", dark)}}>{tr(<>{scores[active]} wrong</>, <>{scores[active]} sbagliata</>)}</span>
           )}
         </div>
 
@@ -2677,7 +2709,7 @@ function Fn_S3({next, dark}) {
             guesses it has cost; the four buttons below are the answer. The
             frame gives the shape and nothing else, which is exactly what a
             reader looking at it has to work from. */}
-        <svg ref={scanRef} role="img" aria-label={`Graph ${["A","B","C","D"][active]} on a numbered frame: ${graphs[active].shape}.`}
+        <svg ref={scanRef} role="img" aria-label={tr(`Graph ${["A","B","C","D"][active]} on a numbered frame: ${graphs[active].shape}.`, `Grafico ${["A","B","C","D"][active]} su una griglia numerata: ${graphs[active].shape}.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* A numbered frame rather than two unlabelled hairlines, so the
               scanning dot’s live (x, y) readout can be checked against the
@@ -2799,7 +2831,7 @@ function Fn_S3({next, dark}) {
           color:confirmed[active]?pal.sageT:pal.ink2,
           fontSize:"1.12rem",fontWeight:700,
           cursor:confirmed[active]?"pointer":"default"}}>
-        {confirmed[active] ? "Next graph →" : "Finish this one first"}
+        {confirmed[active] ? tr("Next graph →", "Grafico successivo →") : tr("Finish this one first", "Prima finisci questo")}
       </motion.button>
     )}
 
@@ -2829,11 +2861,11 @@ function Fn_S3({next, dark}) {
               do, which is the reason the next card exists. Reciting the four
               silhouettes back here would contradict the card directly
               beneath, which opens "Do not look at the shape". */}
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             All four named from their outlines. That only ever works on a shape you have
             already been shown once, and <strong style={{color:pal.warmT}}>most data arrives as a column of numbers with no
             picture attached</strong>.
-          </div>
+          </>, <>Tutte e quattro riconosciute dalla sagoma. Funziona solo su una forma che ti è già stata mostrata una volta, e <strong style={{color:pal.warmT}}>la maggior parte dei dati arriva come una colonna di numeri senza nessun disegno</strong>.</>)}</div>
         </div>
 
         {/* Four families identified by the shape of their picture is pattern
@@ -2859,45 +2891,46 @@ function Fn_S3({next, dark}) {
             slide has asked, and it was being answered with machinery the
             reader has not been given. What a slide about the families owes
             them is what each family will take and what it can give back. */}
-        <KeyIdea dark={dark} col={pal.warm} kicker="Where each family lives">
+        <KeyIdea dark={dark} col={pal.warm} kicker={tr("Where each family lives", "Dove vive ogni famiglia")}>{tr(<>
           A function is not only its rule. It also carries the numbers it is willing to{" "}
           <b style={{color:pal.warmT}}>accept</b>, which is its domain, and the numbers it can
           ever <b style={{color:TXT(pal.sage, dark)}}>hand back</b>, which is its range. Those
           two belong to the function as much as the formula does, and the four families differ
           in them.
-          <div style={{marginTop:"0.85rem"}}>
+          </>, <>Una funzione non è solo la sua regola. Si porta dietro anche i numeri che è disposta ad <b style={{color:pal.warmT}}>accettare</b>, cioè il suo dominio, e i numeri che può mai <b style={{color:TXT(pal.sage, dark)}}>restituire</b>, cioè la sua immagine. Quei due appartengono alla funzione tanto quanto la formula, e le quattro famiglie si distinguono anche lì.</>)}<div style={{marginTop:"0.85rem"}}>
             {[
-              {c:pal.sage,  name:"x",  takes:"any number at all", gives:"any number at all"},
-              {c:pal.sand,  name:"x²", takes:"any number at all", gives:"zero and up, never below"},
-              {c:pal.warm,  name:"|x|",takes:"any number at all", gives:"zero and up, never below"},
-              {c:"#7b5ea7", name:"2ˣ", takes:"any number at all", gives:"above zero, and never zero itself"},
+              {c:pal.sage,  name:"x",  takes:tr("any number at all", "qualunque numero"), gives:tr("any number at all", "qualunque numero")},
+              {c:pal.sand,  name:"x²", takes:tr("any number at all", "qualunque numero"), gives:tr("zero and up, never below", "da zero in su, mai sotto")},
+              {c:pal.warm,  name:"|x|",takes:tr("any number at all", "qualunque numero"), gives:tr("zero and up, never below", "da zero in su, mai sotto")},
+              {c:"#7b5ea7", name:"2ˣ", takes:tr("any number at all", "qualunque numero"), gives:tr("above zero, and never zero itself", "sopra lo zero, e mai lo zero stesso")},
             ].map(({c,name,takes,gives})=>(
               <div key={name} style={{display:"flex",alignItems:"flex-start",gap:"0.7rem",
                 padding:"0.5rem 0.75rem",borderRadius:10,marginBottom:"0.35rem",
                 border:`1.5px solid ${c}66`,background:dark?`${c}12`:`${c}08`}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+                {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
                   color:TXT(c, dark),minWidth:"3rem",flexShrink:0}}>{name}</span>
                 <span style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.5,minWidth:0}}>
                   takes {takes}, gives back {gives}
-                </span>
+                </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
+                  color:TXT(c, dark),minWidth:"3rem",flexShrink:0}}>{name}</span><span style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.5,minWidth:0}}>prende {takes}, restituisce {gives}</span></>)}
               </div>
             ))}
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,
-            fontWeight:400,marginTop:"0.8rem"}}>
+            fontWeight:400,marginTop:"0.8rem"}}>{tr(<>
             All four take anything you hand over, and three of them refuse to produce certain
             answers. Plenty of functions do the opposite and refuse the{" "}
             <b style={{color:pal.warmT}}>input</b> instead, and a domain stops being a
             formality the moment one of them does.
-          </div>
+          </>, <>Tutte e quattro prendono qualunque cosa gli dai, e tre di loro si rifiutano di produrre certe risposte. Molte funzioni fanno il contrario e rifiutano invece l'<b style={{color:pal.warmT}}>ingresso</b>, e un dominio smette di essere una formalità appena una di loro lo fa.</>)}</div>
           {/* THE TWO EXAMPLES WERE INSIDE THAT PARAGRAPH, and so was the
               point they exist to make. Three ideas in one block of eleven
               lines: the two examples are two lines now, and the point gets
               the sentence it deserves. */}
           <div style={{display:"grid",gap:"0.5rem",marginTop:"0.7rem",
             gridTemplateColumns:"repeat(auto-fit,minmax(min(240px,100%),1fr))"}}>
-            {[["√x","nothing to give for a negative x, because no number times itself comes out negative"],
-              ["1/(x − 2)","nothing to give at x = 2, because nothing can be divided by zero"]].map(([f,why])=>(
+            {[["√x",tr("nothing to give for a negative x, because no number times itself comes out negative", "niente da dare per una x negativa, perché nessun numero moltiplicato per se stesso viene negativo")],
+              ["1/(x − 2)",tr("nothing to give at x = 2, because nothing can be divided by zero", "niente da dare in x = 2, perché non si può dividere niente per zero")]].map(([f,why])=>(
               <div key={f} style={{borderRadius:12,padding:"0.75rem 0.9rem",
                 border:`2px solid ${pal.warm}55`,
                 background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
@@ -2907,10 +2940,10 @@ function Fn_S3({next, dark}) {
               </div>
             ))}
           </div>
-          <div style={{fontSize:"1.24rem",color:pal.ink,lineHeight:1.7,marginTop:"0.7rem"}}>
+          <div style={{fontSize:"1.24rem",color:pal.ink,lineHeight:1.7,marginTop:"0.7rem"}}>{tr(<>
             Those x are not in the domain at all, and that is stronger than it sounds: it is not
             that the answer is hard to find, it is that there is <b>no answer to find</b>.
-          </div>
+          </>, <>Quelle x non sono proprio nel dominio, e questo è più forte di quanto sembri: non è che la risposta sia difficile da trovare, è che <b>non c'è nessuna risposta da trovare</b>.</>)}</div>
         </KeyIdea>
 
         {/* The topic label names the subject of this question, and the prompt
@@ -2922,11 +2955,11 @@ function Fn_S3({next, dark}) {
         {/* The tip names what is actually being tested. Carrying the
             reasoning that settles the question would steer straight at one
             option and repeat what the hint below already says. */}
-        <QCard dark={dark} col={pal.warm}>
+        <QCard dark={dark} col={pal.warm}>{tr(<>
           Three of these four will take <b>any</b> number you hand them.
           <br/>
           <b style={{color:pal.warmT}}>One of them refuses an input.</b> Which one?
-        </QCard>
+        </>, <>Tre di queste quattro prendono <b>qualunque</b> numero gli dai.<br/><b style={{color:pal.warmT}}>Una di loro rifiuta un ingresso.</b> Quale?</>)}</QCard>
         <OptGrid>{deal.map((o,p)=>{
           const opt=["f(x) = x² − 5","f(x) = 2ˣ","f(x) = 1/(x − 3)","f(x) = |x| + 1"][o]; const sel=ans===o; const right=o===2
           return <OptBtn key={o} dark={dark} i={p}
@@ -2936,15 +2969,15 @@ function Fn_S3({next, dark}) {
             disabled={ok}
             onClick={()=>{if(ok)return
               tally.mark("mcq", right)
-              if(right){pi.clearWrong();setAns(o);playSound("correct");setMcqReaction(randomVariant(FN_CORRECT_LINES,mcqCorrectRef))}
-              else {playSound("wrong");setAns(o);setMcqReaction(randomVariant(FN_WRONG_LINES,mcqWrongRef));pi.bumpWrong("Try each one on an awkward number. Which of the four has an x where the arithmetic simply cannot be carried out?")}}}>
+              if(right){pi.clearWrong();setAns(o);playSound("correct");setMcqReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT),mcqCorrectRef))}
+              else {playSound("wrong");setAns(o);setMcqReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT),mcqWrongRef));pi.bumpWrong(tr("Try each one on an awkward number. Which of the four has an x where the arithmetic simply cannot be carried out?", "Prova ciascuna su un numero scomodo. Quale delle quattro ha una x in cui l'aritmetica semplicemente non si può svolgere?"))}}}>
             {opt}
           </OptBtn>
         })}</OptGrid>
         <HintButton dark={dark} accent={pal.warm} onOpen={()=>tally.hint("mcq")} hint={[
-          <>Take each one in turn and ask whether there is an x where the arithmetic cannot be carried out at all, not merely where the answer is ugly.</>,
-          <>Squaring, doubling and taking the size off a number work on anything you hand them, negatives included.</>,
-          <>There are only two ways arithmetic ever stops dead: a square root of a negative, and a division by <strong>zero</strong>. Look for either.</>,
+          <>{tr(<>Take each one in turn and ask whether there is an x where the arithmetic cannot be carried out at all, not merely where the answer is ugly.</>, <>Prendile una alla volta e chiediti se c'è una x in cui l'aritmetica non si può svolgere affatto, non solo dove la risposta è brutta.</>)}</>,
+          <>{tr(<>Squaring, doubling and taking the size off a number work on anything you hand them, negatives included.</>, <>Elevare al quadrato, raddoppiare e togliere il segno a un numero funzionano su qualunque cosa, negativi compresi.</>)}</>,
+          <>{tr(<>There are only two ways arithmetic ever stops dead: a square root of a negative, and a division by <strong>zero</strong>. Look for either.</>, <>L'aritmetica si blocca del tutto solo in due modi: una radice quadrata di un negativo, e una divisione per <strong>zero</strong>. Cerca una delle due.</>)}</>,
         ]}/>
         {ans!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
           className="kaus-ansx kaus-cardx" style={{marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
@@ -2953,17 +2986,17 @@ function Fn_S3({next, dark}) {
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <ScrollTo deps={[ans]}/>
-          <Coach mood={ok?"correct":"wrong"} message={mcqReaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={mcqReaction||(ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
           {ok ? <>
           {/* The generalisable line, leading the block. */}
-          <Takeaway dark={dark}>
+          <Takeaway dark={dark}>{tr(<>
             Before you use a function, ask what it refuses. The rule tells you how to work out
             an answer; the domain tells you which x you are allowed to ask about at all.
-          </Takeaway>
+          </>, <>Prima di usare una funzione, chiediti che cosa rifiuta. La regola ti dice come calcolare una risposta; il dominio ti dice di quali x ti è permesso chiedere.</>)}</Takeaway>
           <Reasoning dark={dark}>
             <>
               <ExFormula dark={dark} accent={pal.sage} formula="x = 3  →  1 / 0"
-                caption={<>Nothing can be divided by zero, so there is no answer here to find.</>}/>
+                caption={<>{tr(<>Nothing can be divided by zero, so there is no answer here to find.</>, <>Non si può dividere niente per zero, quindi qui non c'è nessuna risposta da trovare.</>)}</>}/>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(78px,100%),1fr))",
                 gap:"0.3rem",margin:"0.75rem 0",textAlign:"center"}}>
                 {[["x = 2","−1"],["x = 2.9","−10"],["x = 3","none"],["x = 3.1","10"],["x = 4","1"]].map(([xx,vv])=>(
@@ -2977,24 +3010,24 @@ function Fn_S3({next, dark}) {
                   </div>
                 ))}
               </div>
-              <ExNote dark={dark} accent={pal.sand} label="Every other number is fine">
+              <ExNote dark={dark} accent={pal.sand} label={tr("Every other number is fine", "Ogni altro numero va bene")}>{tr(<>
                 The hole is one single point. Walk up to 3 from either side and the machine
                 answers perfectly well, and it answers with bigger and bigger numbers. At 3
                 itself it has nothing at all, which is why x = 3 is not in the domain.
-              </ExNote>
+              </>, <>Il buco è un singolo punto. Avvicinati a 3 da una parte o dall'altra e la macchina risponde benissimo, e risponde con numeri sempre più grandi. In 3 stesso non ha proprio niente, ed è per questo che x = 3 non è nel dominio.</>)}</ExNote>
             </>
           </Reasoning>
           </> : <>
           <WrongNote dark={dark}>
             {ans===0
-              ? <>Squaring takes anything you hand it, negatives included, since a negative times a negative comes out positive. The −5 only drags every answer down by five, and dragging answers down never refuses an input.</>
+              ? <>{tr(<>Squaring takes anything you hand it, negatives included, since a negative times a negative comes out positive. The −5 only drags every answer down by five, and dragging answers down never refuses an input.</>, <>Elevare al quadrato prende qualunque cosa, negativi compresi, perché un negativo per un negativo viene positivo. Il −5 abbassa solo ogni risposta di cinque, e abbassare le risposte non rifiuta mai un ingresso.</>)}</>
               : ans===1
-              ? <>2ˣ works for every exponent there is, negative and fractional ones too. What it never does is hand back zero or anything below it, and that is a restriction on what comes OUT, not on what you are allowed to put in.</>
-              : <>The two bars take the sign off whatever arrives, so nothing is ever turned away, and the +1 just lifts every answer by one. Both of those are things done to the number, not conditions on it.</>}
+              ? <>{tr(<>2ˣ works for every exponent there is, negative and fractional ones too. What it never does is hand back zero or anything below it, and that is a restriction on what comes OUT, not on what you are allowed to put in.</>, <>2ˣ funziona per ogni esponente che esista, anche negativi e frazionari. Quello che non fa mai è restituire zero o qualcosa di più basso, e quella è una restrizione su quello che ESCE, non su quello che ti è permesso mettere dentro.</>)}</>
+              : <>{tr(<>The two bars take the sign off whatever arrives, so nothing is ever turned away, and the +1 just lifts every answer by one. Both of those are things done to the number, not conditions on it.</>, <>Le due sbarre tolgono il segno a qualunque cosa arrivi, quindi niente viene mai respinto, e il +1 alza solo ogni risposta di uno. Sono entrambe cose fatte al numero, non condizioni su di esso.</>)}</>}
           </WrongNote>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Card is still open. Go again.
-          </div>
+          </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
           </>}
         </motion.div>}
         </Arena>
@@ -3003,8 +3036,8 @@ function Fn_S3({next, dark}) {
 
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="Four families · what each one takes and gives back"/>
-      <Next dark={dark} onClick={next} label="Can a machine run backwards? →"/>
+      <LevelBadge dark={dark} label={tr("Four families · what each one takes and gives back", "Quattro famiglie · che cosa prende e che cosa restituisce ciascuna")}/>
+      <Next dark={dark} onClick={next} label={tr("Can a machine run backwards? →", "Una macchina può girare al contrario? →")}/>
     </motion.div>}
 
     {/* The pill that stood here read "Hover to preview". Most of the people
@@ -3047,11 +3080,11 @@ function HLineCount({ dark }) {
     if (sy > 8) pts.push(`${px(v).toFixed(1)},${sy.toFixed(1)}`)
   }
   const roots = n === 2 ? [-Math.sqrt(y+1), Math.sqrt(y+1)] : n === 1 ? [0] : []
-  const verdict = n === 2 ? "two x behind it" : n === 1 ? "one x behind it" : "no x at all"
+  const verdict = n === 2 ? tr("two x behind it", "due x dietro") : n === 1 ? tr("one x behind it", "una x dietro") : tr("no x at all", "nessuna x")
   return (
     <div>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}} role="img"
-        aria-label={`The curve x squared minus one, with a horizontal line at y equals ${y}. It meets the curve in ${n === 0 ? "no points" : n === 1 ? "one point" : "two points"}.`}>
+        aria-label={tr(`The curve x squared minus one, with a horizontal line at y equals ${y}. It meets the curve in ${n === 0 ? "no points" : n === 1 ? "one point" : "two points"}.`, `La curva x al quadrato meno uno, con una retta orizzontale a y uguale a ${y}. Incontra la curva in ${n === 0 ? "nessun punto" : n === 1 ? "un punto" : "due punti"}.`)}>
         <line x1={10} y1={Y0} x2={290} y2={Y0} stroke={pal.ink2} strokeWidth={1.2} opacity={0.35}/>
         <line x1={X0} y1={8} x2={X0} y2={170} stroke={pal.ink2} strokeWidth={1.2} opacity={0.35}/>
         <polyline points={pts.join(" ")} fill="none" stroke={pal.warm} strokeWidth={3}
@@ -3068,8 +3101,8 @@ function HLineCount({ dark }) {
       <div style={{marginTop:"0.5rem"}}>
         <DragSlider dark={dark} value={y} onChange={v=>{ setY(v); playSound("tick") }}
           min={-2} max={9} step={1} color={pal.sage}
-          ariaLabel="Height of the horizontal line"
-          valueText={`y equals ${y}, ${n} crossings`}/>
+          ariaLabel={tr("Height of the horizontal line", "Altezza della retta orizzontale")}
+          valueText={tr(`y equals ${y}, ${n} crossings`, `y uguale a ${y}, ${n} intersezioni`)}/>
       </div>
       <div style={{marginTop:"0.5rem",textAlign:"center",lineHeight:1.3}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -3100,11 +3133,11 @@ function Fn_S4({next, dark}) {
     const opts = [
       {label:"(x − 1) / 2", correct:true},
       {label:"(x + 1) / 2", correct:false,
-        note:"Isolating x in y = 2x + 1 takes the 1 off, it does not add it. Check it against the pair you have: f(1) = 3, so f⁻¹(3) has to be 1, and this one gives (3 + 1)/2 = 2."},
+        note:tr("Isolating x in y = 2x + 1 takes the 1 off, it does not add it. Check it against the pair you have: f(1) = 3, so f⁻¹(3) has to be 1, and this one gives (3 + 1)/2 = 2.", "Isolare x in y = 2x + 1 toglie l'1, non lo aggiunge. Controllalo con la coppia che hai: f(1) = 3, quindi f⁻¹(3) deve fare 1, e questa dà (3 + 1)/2 = 2.")},
       {label:"2x − 1",      correct:false,
-        note:"That is f with one sign changed, not f rearranged: it still multiplies by 2 where it should divide. Check it: f(1) = 3, so f⁻¹(3) has to be 1, and this one gives 2·3 − 1 = 5."},
+        note:tr("That is f with one sign changed, not f rearranged: it still multiplies by 2 where it should divide. Check it: f(1) = 3, so f⁻¹(3) has to be 1, and this one gives 2·3 − 1 = 5.", "Questa è f con un segno cambiato, non f rigirata: moltiplica ancora per 2 dove dovrebbe dividere. Controllala: f(1) = 3, quindi f⁻¹(3) deve fare 1, e questa dà 2·3 − 1 = 5.")},
       {label:"x / 2 + 1",  correct:false,
-        note:"Both pieces are there and both are in the wrong place: isolating x divides the whole of y − 1, not y on its own. Check it: f(1) = 3, so f⁻¹(3) has to be 1, and this one gives 3/2 + 1 = 2.5."},
+        note:tr("Both pieces are there and both are in the wrong place: isolating x divides the whole of y − 1, not y on its own. Check it: f(1) = 3, so f⁻¹(3) has to be 1, and this one gives 3/2 + 1 = 2.5.", "Ci sono entrambi i pezzi e sono entrambi nel posto sbagliato: isolare x divide tutto y − 1, non y da solo. Controllala: f(1) = 3, quindi f⁻¹(3) deve fare 1, e questa dà 3/2 + 1 = 2,5.")},
     ]
     for (let i=opts.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [opts[i],opts[j]]=[opts[j],opts[i]] }
     return opts
@@ -3150,7 +3183,7 @@ function Fn_S4({next, dark}) {
     if (tests.some(t => t.y === y)) return
     setTests(t => [...t.slice(-4), {y, result: finv(y)}])
     playSound("tick")
-    if (tests.length >= 2) coachSay("idle","The inverse is whatever x hands that y back to you.")
+    if (tests.length >= 2) coachSay("idle",tr("The inverse is whatever x hands that y back to you.", "L'inversa è qualunque x ti restituisca quella y."))
   }
 
   const W=240,H=180,cxW=W/2,cyH=H/2,sc=18
@@ -3176,19 +3209,19 @@ function Fn_S4({next, dark}) {
         is about to make the reader rediscover. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Undo the last thing that happened first." },
+        text:tr("Undo the last thing that happened first.", "Disfa per prima l'ultima cosa che è successa.") },
       ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SectionTitle dark={dark} eyebrow="Inverse Functions" accent={pal.sage}>f goes forward. Can you build the machine that goes back?</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Inverse Functions", "Funzioni inverse")} accent={pal.sage}>{tr(<>f goes forward. Can you build the machine that goes back?</>, <>f va in avanti. Sai costruire la macchina che torna indietro?</>)}</SectionTitle>
       {/* THE THREAD. A chapter is one argument, not nine topics sharing a
           folder: every slide opens by picking up what the last one left in
           the reader's hands. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         Up to now you have always been the one holding the x: you chose it, you handed it over,
         and the machine gave you back a y. Now turn the whole thing round. Somebody hands{" "}
         <b>you</b> a y and asks which x produced it.
-      </div>
+      </>, <>Finora sei sempre stato tu a tenere la x: l'hai scelta, l'hai data, e la macchina ti ha restituito una y. Ora gira tutto al contrario. Qualcuno dà <b>a te</b> una y e ti chiede quale x l'ha prodotta.</>)}</div>
     </motion.div>
 
     {/* THE PROPERTY COMES BEFORE THE MACHINE, AND SAYING IT IN HALF WAS
@@ -3206,21 +3239,21 @@ function Fn_S4({next, dark}) {
         plus the one case where it works. So the counting is shown, the two
         failures are named where each one appears, and the prose between
         them is four short sentences instead of four paragraphs. */}
-    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
       To go backwards you need one thing: for every y handed to you,{" "}
       <b style={{color:pal.warmT}}>exactly one</b> x waiting behind it. Here is the curve you
       were counting on three slides ago. Take any y you like and see how many x it finds.
-    </div>
+    </>, <>Per tornare indietro ti serve una cosa: per ogni y che ti viene data, <b style={{color:pal.warmT}}>esattamente una</b> x che aspetta dietro. Ecco la curva su cui contavi tre slide fa. Prendi una y qualsiasi e guarda quante x trova.</>)}</div>
 
     <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
       <HLineCount dark={dark}/>
     </div>
 
-    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
       Two is too many to choose between. None is nothing to hand back. A reverse machine can
       live with neither, and this one does both. Each failure has a name of its own.
-    </div>
+    </>, <>Due sono troppe per sceglierne una. Nessuna è niente da restituire. Una macchina al contrario non può convivere con nessuno dei due casi, e questa li fa tutti e due. Ogni fallimento ha un nome tutto suo.</>)}</div>
 
     {/* THE TWO FAILURES ARE TWO PICTURES. "Two x behind one y" and "a y
         with none" were being held in the reader's head from a sentence,
@@ -3228,7 +3261,7 @@ function Fn_S4({next, dark}) {
         oldest drawing in the subject and the quickest to read. Nothing new
         is claimed here, it is the sentence above, drawn. */}
     <svg viewBox="0 0 330 128" role="img"
-      aria-label="Two small diagrams. On the left, two inputs both sending their arrow to the same output, which is the failure called not injective. On the right, three outputs and only two arrows, so one output is never produced at all, which is the failure called not surjective."
+      aria-label={tr("Two small diagrams. On the left, two inputs both sending their arrow to the same output, which is the failure called not injective. On the right, three outputs and only two arrows, so one output is never produced at all, which is the failure called not surjective.", "Due piccoli diagrammi. A sinistra, due ingressi che mandano entrambi la loro freccia alla stessa uscita, il fallimento che si chiama non iniettiva. A destra, tre uscite e solo due frecce, quindi un'uscita non viene mai prodotta, il fallimento che si chiama non suriettiva.")}
       style={{width:"100%",maxWidth:360,display:"block",margin:"0 auto 0.8rem"}}>
       {[0,1].map(half=>{
         const ox = half*172
@@ -3237,7 +3270,7 @@ function Fn_S4({next, dark}) {
         return <g key={half}>
           <text x={ox+74} y={14} textAnchor="middle" fontSize={15} fontWeight={800}
             fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-            {half===0 ? "two x, one y" : "a y with none"}
+            {half===0 ? tr("two x, one y", "due x, una y") : tr("a y with none", "una y senza nessuna")}
           </text>
           {[0,1].map(i=>(
             <circle key={i} cx={ox+24} cy={44+i*42} r={7} fill={pal.ink2}/>
@@ -3257,7 +3290,7 @@ function Fn_S4({next, dark}) {
           </>}
           <text x={ox+74} y={122} textAnchor="middle" fontSize={15} fontWeight={700}
             fontFamily="'DM Mono',monospace" fill={TXT(col, dark)}>
-            {half===0 ? "which x was it?" : "never produced"}
+            {half===0 ? tr("which x was it?", "quale x era?") : tr("never produced", "mai prodotta")}
           </text>
         </g>
       })}
@@ -3266,8 +3299,8 @@ function Fn_S4({next, dark}) {
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px,100%),1fr))",
       gap:"0.5rem",marginBottom:"0.8rem"}}>
       {[
-        {name:"Injective", c:pal.warm, body:<>No two inputs ever share an output, so you can never be handed a y with <b>two</b> x behind it.</>},
-        {name:"Surjective", c:pal.sage, body:<>Every y you could ask for really is produced by some x, so you can never be handed one with <b>none</b>.</>},
+        {name:tr("Injective", "Iniettiva"), c:pal.warm, body:<>{tr(<>No two inputs ever share an output, so you can never be handed a y with <b>two</b> x behind it.</>, <>Due ingressi non condividono mai un'uscita, quindi non ti può mai capitare una y con <b>due</b> x dietro.</>)}</>},
+        {name:tr("Surjective", "Suriettiva"), c:pal.sage, body:<>{tr(<>Every y you could ask for really is produced by some x, so you can never be handed one with <b>none</b>.</>, <>Ogni y che potresti chiedere viene davvero prodotta da qualche x, quindi non te ne può mai capitare una con <b>nessuna</b>.</>)}</>},
       ].map(({name,c,body})=>(
         <div key={name} style={{borderRadius:12,padding:"0.72rem 0.85rem",
           border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -3289,23 +3322,23 @@ function Fn_S4({next, dark}) {
         to the failure it rules out. _TEACHING_STANDARD rule 5, and rule 1:
         the load-bearing idea gets weight rather than a clause. */}
     <div style={{fontSize:"1.44rem",fontFamily:"'Fraunces',serif",fontWeight:600,
-      color:pal.ink,lineHeight:1.52,marginBottom:"0.65rem"}}>
+      color:pal.ink,lineHeight:1.52,marginBottom:"0.65rem"}}>{tr(<>
       Both at once has a name: <b style={{color:TXT(pal.sand, dark),fontWeight:800}}>bijective</b>.
       That is the one kind of function, and the only kind, you can turn round.
-    </div>
+    </>, <>Entrambe insieme ha un nome: <b style={{color:TXT(pal.sand, dark),fontWeight:800}}>biiettiva</b>. È l'unico tipo di funzione, e il solo, che puoi far girare al contrario.</>)}</div>
     <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65,marginBottom:"0.6rem"}}>
-      <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>2x + 1</b> is both, and each
+      {tr(<><b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>2x + 1</b> is both, and each
       half takes one line to check.
-    </div>
+    </>, <><b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>2x + 1</b> è entrambe, e ogni metà si controlla in una riga.</>)}</div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px,100%),1fr))",
       gap:"0.5rem",marginBottom:"0.75rem"}}>
       {[
-        {c:pal.warm, k:"never two",
-         body:<>Double two different numbers and they stay different. Add one and they stay
-           different. So no y ever has a second x behind it.</>},
-        {c:pal.sage, k:"never none",
-         body:<>Name any y you like and <b style={{fontFamily:"'DM Mono',monospace"}}>(y − 1)/2</b> is
-           an x that produces it. So no y is ever left without one.</>},
+        {c:pal.warm, k:tr("never two", "mai due"),
+         body:<>{tr(<>Double two different numbers and they stay different. Add one and they stay
+           different. So no y ever has a second x behind it.</>, <>Raddoppia due numeri diversi e restano diversi. Aggiungi uno e restano diversi. Quindi nessuna y ha mai una seconda x dietro.</>)}</>},
+        {c:pal.sage, k:tr("never none", "mai nessuna"),
+         body:<>{tr(<>Name any y you like and <b style={{fontFamily:"'DM Mono',monospace"}}>(y − 1)/2</b> is
+           an x that produces it. So no y is ever left without one.</>, <>Scegli una y qualsiasi e <b style={{fontFamily:"'DM Mono',monospace"}}>(y − 1)/2</b> è una x che la produce. Quindi nessuna y resta mai senza.</>)}</>},
       ].map(({c,k,body})=>(
         <div key={k} style={{borderRadius:12,padding:"0.7rem 0.85rem",
           borderLeft:`4px solid ${c}`,background:dark?`${c}10`:`${c}08`}}>
@@ -3316,9 +3349,9 @@ function Fn_S4({next, dark}) {
         </div>
       ))}
     </div>
-    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>
+    <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>{tr(<>
       Exactly one x, every time. A reverse machine asks for nothing else.
-    </div>
+    </>, <>Esattamente una x, ogni volta. Una macchina al contrario non chiede nient'altro.</>)}</div>
 
     <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.2,duration:0.5}}
       className="kaus-cardx" style={{borderLeft:`4px solid ${pal.sage}`,background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
@@ -3335,31 +3368,31 @@ function Fn_S4({next, dark}) {
           it was the third sentence of four, set in the same ink at the same
           size as everything around it. It is the sentence worth stopping on,
           so it stops on its own. _TEACHING_STANDARD rule 5. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
         So the reverse machine is allowed to exist. It is called{" "}
         <strong style={{color:pal.sageT}}>the inverse</strong> and written{" "}
         <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f⁻¹</b>, said out loud as{" "}
         <i>f inverse</i>.
-      </div>
+      </>, <>Quindi la macchina al contrario può esistere. Si chiama <strong style={{color:pal.sageT}}>l'inversa</strong> e si scrive <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f⁻¹</b>, che si legge <i>f inversa</i>.</>)}</div>
       <div style={{borderRadius:10,padding:"0.6rem 0.8rem",marginBottom:"0.6rem",
         border:`1.5px dashed ${pal.warm}88`,background:dark?`${pal.warm}12`:`${pal.warm}0a`,
         fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
-        <b style={{color:pal.warmT}}>That small −1 is not a power.</b> It is the mark for the
+        {tr(<><b style={{color:pal.warmT}}>That small −1 is not a power.</b> It is the mark for the
         machine that undoes this one, and nothing is being raised to anything.
-        {/* AND THE REASON IT IS THAT MARK AND NOT ANOTHER. "Not a power" tells
+        </>, <><b style={{color:pal.warmT}}>Quel piccolo −1 non è una potenza.</b> È il segno della macchina che disfa questa, e niente viene elevato a niente.</>)}{/* AND THE REASON IT IS THAT MARK AND NOT ANOTHER. "Not a power" tells
             the reader what to stop doing and leaves the notation looking like
             a trap somebody set. It is not one: the exponent −1 has meant the
             undoer since long before functions, and saying so turns a thing to
             memorise into a thing that follows. _TEACHING_STANDARD rule 13. */}
-        {" "}Nor is it a cruel choice: <b style={{fontFamily:"'DM Mono',monospace"}}>3⁻¹</b>{" "}
+        {tr(<>{" "}Nor is it a cruel choice: <b style={{fontFamily:"'DM Mono',monospace"}}>3⁻¹</b>{" "}
         is already the thing that undoes multiplying by 3, since 3 × 3⁻¹ puts you back
         at 1. <b style={{color:pal.warmT}}>The −1 has always been the mark of the
         undoer.</b> Here the undoer is a machine instead of a number.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      </>, <>{" "}E non è nemmeno una scelta crudele: <b style={{fontFamily:"'DM Mono',monospace"}}>3⁻¹</b> è già la cosa che disfa la moltiplicazione per 3, visto che 3 × 3⁻¹ ti riporta a 1. <b style={{color:pal.warmT}}>Il −1 è sempre stato il segno di quello che disfa.</b> Qui chi disfa è una macchina invece di un numero.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Inside it the two variables have swapped jobs, so what you choose now is a{" "}
         <b>y</b> and what comes back is the <b>x</b> behind it.
-      </div>
+      </>, <>Dentro di lei le due variabili si sono scambiate il lavoro, quindi quello che scegli adesso è una <b>y</b> e quello che torna è la <b>x</b> dietro di lei.</>)}</div>
     </motion.div>
 
     {/* Reverse machine tester */}
@@ -3395,7 +3428,7 @@ function Fn_S4({next, dark}) {
 
       {/* What probing the reverse machine is for. */}
 
-      <ActionPill dark={dark} col={pal.sage} icon="→" axis="x">Press a y and watch which x comes back</ActionPill>
+      <ActionPill dark={dark} col={pal.sage} icon="→" axis="x">{tr(<>Press a y and watch which x comes back</>, <>Premi una y e guarda quale x torna</>)}</ActionPill>
 
       {/* A nowrap button next to a flex:1 input cannot fit on a phone: the
           input refuses to go under its content width and the button refuses
@@ -3406,9 +3439,11 @@ function Fn_S4({next, dark}) {
         {/* The pill above already carries the instruction; a second label in
             different words beside the chips was two instructions for one
             press. This says what the chips ARE. */}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-          marginRight:"0.15rem"}}>y values</span>
+          marginRight:"0.15rem"}}>y values</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
+          marginRight:"0.15rem"}}>valori di y</span></>)}
         {Y_CHIPS.map(y=>{
           const used = tests.some(t=>t.y===y)
           return (
@@ -3438,7 +3473,7 @@ function Fn_S4({next, dark}) {
           the answer to the question at the bottom of the slide, arrived at
           rather than told. */}
       <svg role="img" viewBox={`0 0 ${W} ${H}`} width="100%"
-        aria-label={`A numbered square frame. The line f of x equals two x plus one is drawn through it, with a faint dashed diagonal marked y equals x. ${tests.length} pair${tests.length===1?"":"s"} tested so far, each marked once on f and once with its coordinates swapped, on the opposite side of the diagonal.`}
+        aria-label={tr(`A numbered square frame. The line f of x equals two x plus one is drawn through it, with a faint dashed diagonal marked y equals x. ${tests.length} pair${tests.length===1?"":"s"} tested so far, each marked once on f and once with its coordinates swapped, on the opposite side of the diagonal.`, `Una griglia quadrata numerata. La retta f di x uguale a due x più uno la attraversa, con una diagonale tratteggiata tenue segnata y uguale a x. ${tests.length===1?"1 coppia provata":`${tests.length} coppie provate`} finora, ognuna segnata una volta su f e una volta con le coordinate scambiate, dall'altra parte della diagonale.`)}
         style={{display:"block",maxWidth:252,margin:"0 auto 0.75rem"}}>
         <Axes ox={cxW} oy={cyH} W={W} H={H} sx={sc} sy={sc} dark={dark} part="lines"/>
         <polyline points={diagpts} fill="none"
@@ -3489,7 +3524,7 @@ function Fn_S4({next, dark}) {
               style={{display:"flex",alignItems:"center",gap:"0.7rem",padding:"0.35rem 0.7rem",
                 borderRadius:6,background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)",
                 border:`1px solid ${pal.sage}33`}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
                 y={neg(y)}
               </span>
               <span style={{color:pal.ink2,fontSize:"1.12rem"}}>→</span>
@@ -3500,7 +3535,9 @@ function Fn_S4({next, dark}) {
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                 color:pal.ink2,marginLeft:"auto"}}>
                 check: f({neg(result)}) = {neg(Math.round(f(result)*1e9)/1e9)} {Math.abs(f(result)-y)<1e-9?"✓":""}
-              </span>
+              </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>y={neg(y)}</span><span style={{color:pal.ink2,fontSize:"1.12rem"}}>→</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
+                color:pal.sageT,fontWeight:800}}>f⁻¹({neg(y)}) = {neg(result)}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+                color:pal.ink2,marginLeft:"auto"}}>verifica: f({neg(result)}) = {neg(Math.round(f(result)*1e9)/1e9)} {Math.abs(f(result)-y)<1e-9?"✓":""}</span></>)}
             </motion.div>
           ))}
         </div>
@@ -3526,17 +3563,17 @@ function Fn_S4({next, dark}) {
       style={{textAlign:"center",fontSize:"1.12rem",fontWeight:500,
         color:tests.length>=2?pal.ink2:pal.ink}}>
       {tests.length >= 2
-        ? "✓ Two sent back, and the pattern is in front of you."
-        : "Send two of them back and the pattern shows itself."}
+        ? tr("✓ Two sent back, and the pattern is in front of you.", "✓ Due rimandate indietro, e lo schema è davanti a te.")
+        : tr("Send two of them back and the pattern shows itself.", "Rimandane indietro due e lo schema si fa vedere.")}
     </motion.div>
 
     {/* Formula choice, appearing after 2 probes */}
     {tests.length >= 2 && !done && (
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}>
         <div style={{fontSize:"1.3rem",color:pal.ink,fontWeight:700,
-          marginBottom:"0.4rem",lineHeight:1.5,textAlign:"center"}}>
+          marginBottom:"0.4rem",lineHeight:1.5,textAlign:"center"}}>{tr(<>
           Which formula matches these two?
-        </div>
+        </>, <>Quale formula corrisponde a queste due?</>)}</div>
         <div style={{padding:"0.8rem 1rem",borderRadius:12,marginBottom:"0.7rem",
           background:dark?"rgba(168,137,62,0.11)":"rgba(168,137,62,0.11)",
           border:`1.5px solid ${pal.sand}44`}}>
@@ -3546,23 +3583,23 @@ function Fn_S4({next, dark}) {
                 padding:"0.4rem 0.7rem",borderRadius:6,
                 background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
                 border:`1px solid ${pal.warm}44`}}>
-                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>f(1) = 3</span>
+                {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>f(1) = 3</span>
                 <span style={{color:pal.ink2,fontSize:"1.12rem"}}>→ reverse:</span>
-                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>f⁻¹(3) = 1</span>
+                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>f⁻¹(3) = 1</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>f(1) = 3</span><span style={{color:pal.ink2,fontSize:"1.12rem"}}>→ al contrario:</span><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>f⁻¹(3) = 1</span></>)}
               </div>
               <div style={{display:"flex",alignItems:"center",gap:"0.5rem",
                 padding:"0.4rem 0.7rem",borderRadius:6,
                 background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
                 border:`1px solid ${pal.warm}44`}}>
-                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>f(3) = 7</span>
+                {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>f(3) = 7</span>
                 <span style={{color:pal.ink2,fontSize:"1.12rem"}}>→ reverse:</span>
-                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>f⁻¹(7) = 3</span>
+                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>f⁻¹(7) = 3</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.warmT}}>f(3) = 7</span><span style={{color:pal.ink2,fontSize:"1.12rem"}}>→ al contrario:</span><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>f⁻¹(7) = 3</span></>)}
               </div>
             </div>
-            <strong style={{color:pal.warmT}}>Isolate x</strong> in y = 2x + 1, the way you
+            {tr(<><strong style={{color:pal.warmT}}>Isolate x</strong> in y = 2x + 1, the way you
             just did, and see which of these four falls out. If you would rather check than
             derive, use the pair above: f⁻¹(3) has to come back as 1.
-          </div>
+          </>, <><strong style={{color:pal.warmT}}>Isola x</strong> in y = 2x + 1, come hai appena fatto, e guarda quale di queste quattro viene fuori. Se preferisci controllare invece di ricavare, usa la coppia qui sopra: f⁻¹(3) deve tornare 1.</>)}</div>
         </div>
         {/* These options render from `invOptions`, the same array the click
             guard above reads. A second character-for-character copy of the
@@ -3583,11 +3620,11 @@ function Fn_S4({next, dark}) {
                   tally.mark("inverse", correct)
                   if (correct) {
                     setInvGuessResult("correct")
-                    setInvReaction(randomVariant(FN_CORRECT_LINES,invCorrectRef))
+                    setInvReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT),invCorrectRef))
                     playSound("discover")
                   } else {
                     setInvGuessResult("wrong")
-                    setInvReaction(randomVariant(FN_WRONG_LINES,invWrongRef))
+                    setInvReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT),invWrongRef))
                     playSound("wrong")
                     // The wrong pick and its reading stay until another option is chosen.
                   }
@@ -3613,15 +3650,15 @@ function Fn_S4({next, dark}) {
             <div style={{marginBottom:"0.6rem"}}>
               <Coach mood="correct" message={invReaction || "f⁻¹(x) = (x−1)/2 ✓"} size={36} showBubble={true} autoSpeak dark={dark}/>
             </div>
-            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
               f(x) = 2x+1 does two things: <strong style={{color:pal.warmT}}>multiplies by 2</strong>, then <strong style={{color:pal.warmT}}>adds 1</strong>.
               To undo it, you reverse the order and reverse each operation:
               first <strong style={{color:pal.sageT}}>subtract 1</strong>, then <strong style={{color:pal.sageT}}>divide by 2</strong>.
               No formula to memorise: undo each step, backwards.
-            </div>
+            </>, <>f(x) = 2x+1 fa due cose: <strong style={{color:pal.warmT}}>moltiplica per 2</strong>, poi <strong style={{color:pal.warmT}}>aggiunge 1</strong>. Per disfarla inverti l'ordine e inverti ogni operazione: prima <strong style={{color:pal.sageT}}>sottrai 1</strong>, poi <strong style={{color:pal.sageT}}>dividi per 2</strong>. Nessuna formula da memorizzare: disfa ogni passo, all'indietro.</>)}</div>
             <div style={{marginTop:"0.7rem",display:"flex",gap:"0.6rem",
               alignItems:"center",flexWrap:"wrap"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>verify:</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>verify:</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>verifica:</span></>)}
               {[1,3,5].map(xv=>(
                 <span key={xv} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
                   color:pal.sageT}}>
@@ -3640,9 +3677,9 @@ function Fn_S4({next, dark}) {
                 <WrongNote dark={dark}>{invOptions[invPick].note}</WrongNote>
               </div>
             )}
-            <div style={{fontSize:"1.2rem",color:TXT("#A32D2D", dark),lineHeight:1.6}}>
+            <div style={{fontSize:"1.2rem",color:TXT("#A32D2D", dark),lineHeight:1.6}}>{tr(<>
               f(1)=3, so f⁻¹(3) should give back 1. Which formula does that?
-            </div>
+            </>, <>f(1)=3, quindi f⁻¹(3) deve restituire 1. Quale formula lo fa?</>)}</div>
           </div>
         )}
       </motion.div>
@@ -3658,9 +3695,9 @@ function Fn_S4({next, dark}) {
             letterSpacing:"-0.02em",color:pal.sageT,fontWeight:800,lineHeight:1.25,marginBottom:"0.35rem"}}>
             f⁻¹(x) = (x−1)/2
           </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Pick any x, apply f, then f⁻¹, and you land back where you started. Every time.
-          </div>
+          </>, <>Scegli una x qualsiasi, applica f, poi f⁻¹, e torni al punto di partenza. Ogni volta.</>)}</div>
         </div>
 
         {/* WHAT STOOD HERE: a card defining the inverse as "whatever machine
@@ -3682,12 +3719,12 @@ function Fn_S4({next, dark}) {
           background:dark?`${pal.sage}12`:`${pal.sage}09`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sage, dark),
-            marginBottom:"0.4rem"}}>How you actually build one</div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            marginBottom:"0.4rem"}}>{tr(<>How you actually build one</>, <>Come se ne costruisce davvero una</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             A function is normally written with the y on its own and the x buried inside:{" "}
             <b style={{fontFamily:"'DM Mono',monospace"}}>y = 2x + 1</b>. The inverse is that
             same relationship with the two jobs swapped, so do exactly that.{" "}
-            <b style={{color:TXT(pal.sage, dark)}}>Isolate the x instead.</b>
+            <b style={{color:TXT(pal.sage, dark)}}>Isolate the x instead.</b></>, <>Di solito una funzione si scrive con la y da sola e la x sepolta dentro: <b style={{fontFamily:"'DM Mono',monospace"}}>y = 2x + 1</b>. L'inversa è quella stessa relazione con i due ruoli scambiati, quindi fai esattamente questo. <b style={{color:TXT(pal.sage, dark)}}>Isola invece la x.</b></>)}
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.3rem",margin:"0.8rem 0 0.2rem"}}>
             {["y = 2x + 1","y − 1 = 2x","(y − 1) / 2 = x"].map((line,li)=>(
@@ -3701,13 +3738,13 @@ function Fn_S4({next, dark}) {
               </div>
             ))}
           </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginTop:"0.7rem"}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginTop:"0.7rem"}}>{tr(<>
             And there it is. Hand that last line a y and it gives back the x it came from, which
             is the one job{" "}
             <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f⁻¹</b> exists for. No new
             technique, no rule to remember: the same algebra you have always used, pointed at
             the other letter.
-          </div>
+          </>, <>Ed eccola. Dai a quell'ultima riga una y e ti restituisce la x da cui veniva, che è l'unico lavoro per cui esiste <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>f⁻¹</b>. Nessuna tecnica nuova, nessuna regola da ricordare: la stessa algebra di sempre, puntata sull'altra lettera.</>)}</div>
         </div>
 
         {/* A WHOLE SECOND HALF STOOD HERE: a slider that walked x through f
@@ -3722,8 +3759,8 @@ function Fn_S4({next, dark}) {
             costing a question and nine hundred pixels. */}
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <SlideVerdict dark={dark}/>
-          <LevelBadge dark={dark} label="isolate x, and you have f⁻¹"/>
-          <Next dark={dark} onClick={next} label="Push one of them around →"/>
+          <LevelBadge dark={dark} label={tr("isolate x, and you have f⁻¹", "isola x, e hai f⁻¹")}/>
+          <Next dark={dark} onClick={next} label={tr("Push one of them around →", "Spingine una in giro →")}/>
         </motion.div>
 
       </motion.div>
@@ -3782,18 +3819,18 @@ function Fn_S5({next, dark}) {
   }
   const vx=cx+h*sc, vy=cy-k*sc*0.5
 
-  const EFFECTS={h:"moves left/right",k:"moves up/down",a:"stretches or flips"}
+  const EFFECTS={h:tr("moves left/right", "sposta a sinistra/destra"),k:tr("moves up/down", "sposta su/giù"),a:tr("stretches or flips", "allunga o capovolge")}
   const EFFECT_OPTS=[EFFECTS.h, EFFECTS.k, EFFECTS.a]
   // Six wrong combinations, six different things to say. The shared pool line
   // above the note can only ask; what names the slip is written per lever and
   // per wrong effect, keyed [the lever being asked about][the effect picked].
   const PARAM_NOTES={
-    h:{ k:"The vertex travelled sideways, not up. h sits INSIDE the bracket, right next to the x, so it acts on the input before the squaring ever happens. Up and down is the one added outside.",
-        a:"The width never changed while you dragged it. A stretch shows as the arms closing in or opening out, and both arms stayed exactly as wide apart as they were." },
-    k:{ h:"The vertex went straight up and down. k is added AFTER the squaring, so it lifts every point by the same amount and no input is touched at all.",
-        a:"Adding the same number to every output cannot change the shape, because the gaps between the outputs stay exactly what they were. Only their common height moved." },
-    a:{ h:"The vertex stayed where it was while the arms moved. a multiplies the output, so it scales the heights rather than shifting any input sideways.",
-        k:"Multiplying leaves zero at zero, so the lowest point does not travel. What changes is how fast the curve climbs away from it." },
+    h:{ k:tr("The vertex travelled sideways, not up. h sits INSIDE the bracket, right next to the x, so it acts on the input before the squaring ever happens. Up and down is the one added outside.", "Il vertice è andato di lato, non in alto. h sta DENTRO la parentesi, proprio accanto alla x, quindi agisce sull'ingresso prima che avvenga il quadrato. Su e giù è quello aggiunto fuori."),
+        a:tr("The width never changed while you dragged it. A stretch shows as the arms closing in or opening out, and both arms stayed exactly as wide apart as they were.", "La larghezza non è cambiata mentre trascinavi. Un allungamento si vede come i bracci che si stringono o si aprono, e tutti e due i bracci sono rimasti distanti esattamente quanto prima.") },
+    k:{ h:tr("The vertex went straight up and down. k is added AFTER the squaring, so it lifts every point by the same amount and no input is touched at all.", "Il vertice è andato dritto su e giù. k si aggiunge DOPO il quadrato, quindi alza ogni punto della stessa quantità e non tocca nessun ingresso."),
+        a:tr("Adding the same number to every output cannot change the shape, because the gaps between the outputs stay exactly what they were. Only their common height moved.", "Aggiungere lo stesso numero a ogni uscita non può cambiare la forma, perché gli spazi tra le uscite restano esattamente quelli di prima. Si è mossa solo la loro altezza comune.") },
+    a:{ h:tr("The vertex stayed where it was while the arms moved. a multiplies the output, so it scales the heights rather than shifting any input sideways.", "Il vertice è rimasto dov'era mentre i bracci si muovevano. a moltiplica l'uscita, quindi scala le altezze invece di spostare di lato un ingresso."),
+        k:tr("Multiplying leaves zero at zero, so the lowest point does not travel. What changes is how fast the curve climbs away from it.", "Moltiplicare lascia lo zero a zero, quindi il punto più basso non si sposta. Quello che cambia è quanto in fretta la curva si allontana salendo.") },
   }
   const PARAM_KEY={[EFFECTS.h]:"h",[EFFECTS.k]:"k",[EFFECTS.a]:"a"}
   const effDeal = useDeal(3)
@@ -3806,8 +3843,8 @@ function Fn_S5({next, dark}) {
     // rather than wrong-in-general.
     setParamPick(p=>({...p,[param]:PARAM_KEY[guess]}))
     setParamReaction(p=>({...p,[param]: correct
-      ? randomVariant(FN_CORRECT_LINES, correctMsgRef)
-      : randomVariant(FN_WRONG_LINES, wrongMsgRef)}))
+      ? randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT), correctMsgRef)
+      : randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT), wrongMsgRef)}))
     if (correct) {
       // Only a correct pick locks the question in. Marking a wrong pick
       // "discovered" too would close it with no visible right or wrong
@@ -3830,25 +3867,25 @@ function Fn_S5({next, dark}) {
         the move instead of on the verdict. */}
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Move one lever at a time and watch which letter in the equation answers." },
+        text:tr("Move one lever at a time and watch which letter in the equation answers.", "Muovi una leva alla volta e guarda quale lettera dell'equazione risponde.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
       {/* The title asks the question the three levers answer. A stage
           direction followed by a promise to explain later teaches nothing,
           and the instruction is already a pill on the sliders themselves. */}
-      <SectionTitle dark={dark} eyebrow="Transformations" accent={pal.warm}>Which lever moves it, which lifts it, which reshapes it?</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Transformations", "Trasformazioni")} accent={pal.warm}>{tr(<>Which lever moves it, which lifts it, which reshapes it?</>, <>Quale leva la sposta, quale la alza, quale la rimodella?</>)}</SectionTitle>
       {/* THE THREAD. A chapter is one argument, not nine topics sharing a
           folder: every slide opens by picking up what the last one left in
           the reader's hands. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         Whether a machine could be run backwards turned on the shape of its curve and nothing
         else. So it is worth knowing what you are allowed to do to a shape. Take a parabola and
         start pushing it about: shove it as hard as you like and it slides, it lifts, it gets
         wider and narrower, and it never once stops being a parabola. There are three levers on
         it below, one job each. Two of them do exactly what you would expect. Go and find the
         one that does not.
-      </div>
+      </>, <>Se una macchina potesse girare al contrario dipendeva dalla forma della sua curva e da nient'altro. Quindi vale la pena sapere che cosa ti è permesso fare a una forma. Prendi una parabola e comincia a spingerla in giro: spingila forte quanto vuoi e scivola, si alza, diventa più larga e più stretta, e non smette mai di essere una parabola. Qui sotto ci sono tre leve, ognuna con un compito. Due fanno esattamente quello che ti aspetteresti. Vai a trovare quella che non lo fa.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.2,duration:0.5}}
@@ -3862,9 +3899,9 @@ function Fn_S5({next, dark}) {
         fontWeight:700,letterSpacing:"-0.02em",lineHeight:1.25,color:pal.ink,marginBottom:"0.45rem"}}>
         f(x) = <span style={{color:pal.sandT}}>a</span>(x−<span style={{color:pal.warmT}}>h</span>)²+<span style={{color:pal.sageT}}>k</span>
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,textAlign:"center"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,textAlign:"center"}}>{tr(<>
         Three levers. Each one does exactly one thing to the shape.
-      </div>
+      </>, <>Tre leve. Ognuna fa esattamente una cosa alla forma.</>)}</div>
     </motion.div>
 
     {/* What the three levers are for. The claim they really share is that
@@ -3901,9 +3938,9 @@ function Fn_S5({next, dark}) {
           obeyed takes the only statement of what the controls are for with
           it, and a reader coming back up the page finds nothing. */}
       {(hMoved||kMoved||aMoved) ? (
-        <ActionPill dark={dark} col={pal.sage} icon="✓" axis="x">Levers in your hands</ActionPill>
+        <ActionPill dark={dark} col={pal.sage} icon="✓" axis="x">{tr(<>Levers in your hands</>, <>Le leve in mano a te</>)}</ActionPill>
       ) : (
-        <ActionPill dark={dark} col={pal.warm} icon="↔" axis="x">Drag a lever</ActionPill>
+        <ActionPill dark={dark} col={pal.warm} icon="↔" axis="x">{tr(<>Drag a lever</>, <>Trascina una leva</>)}</ActionPill>
       )}
 
       {/* a, h, k, the order they are read in a(x−h)²+k directly above.
@@ -3928,7 +3965,7 @@ function Fn_S5({next, dark}) {
           </span>
           <div className="kaus-lever-track" style={{flex:1}}>
             <DragSlider dark={dark} value={val} min={min} max={max} step={step} color={col}
-              ariaLabel={`the parameter ${param}`} valueText={`${param} = ${val}`}
+              ariaLabel={tr(`the parameter ${param}`, `il parametro ${param}`)} valueText={`${param} = ${val}`}
               onChange={v=>{set(v);playSound("tick")}}/>
           </div>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:TXT(col, dark),minWidth:28,textAlign:"right"}}>
@@ -3954,10 +3991,11 @@ function Fn_S5({next, dark}) {
           while a is the only one that changes its shape. The description
           therefore names the position first, as an address, and the shape
           second, as the one property an address cannot touch. */}
-      <svg ref={figRef} role="img" aria-label={`A parabola on a numbered plane, its turning point at ${say(h,0)}, ${say(k,0)}, ${
+      <svg ref={figRef} role="img" aria-label={tr(`A parabola on a numbered plane, its turning point at ${say(h,0)}, ${say(k,0)}, ${
           a === 0 ? "flattened completely into a horizontal line, no longer a parabola at all" : a === 1 ? "the same shape it started as" : a === -1 ? "turned upside down, the same width it started as"
           : `${a < 0 ? "turned upside down and " : ""}${Math.abs(a) > 1 ? "pinched narrower" : "opened out wider"}`
-        }.`}
+        }.`, `Una parabola su un piano numerato, con il vertice in ${say(h,0)}, ${say(k,0)}, ${a === 0 ? "schiacciata del tutto in una retta orizzontale, non più una parabola" : a === 1 ? "la stessa forma da cui è partita" : a === -1 ? "capovolta, con la stessa larghezza da cui è partita"
+          : `${a < 0 ? "capovolta e " : ""}${Math.abs(a) > 1 ? "resa più stretta" : "allargata"}`}.`)}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",maxWidth:440,margin:"0 auto"}}>
         {/* THE REFERENCE CURVE IS A WIDE PALE BAND, NOT A HAIRLINE DASH. At
             rest a = 1, h = 0 and k = 0, so the solid curve IS x² and a dashed
@@ -3989,7 +4027,7 @@ function Fn_S5({next, dark}) {
             nine-unit grey stroke drawn through its own words. The band
             only ever occupies the two upper corners, since it is y = x²
             about the middle, so the bottom left is clear at every width. */}
-        <text x={6} y={H-8} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono" fontWeight="bold" fill={dark?"#5a5048":"#726e69"}>pale band = x²</text>
+        <text x={6} y={H-8} fontSize={figPx(12.2, figK, 13)} fontFamily="DM Mono" fontWeight="bold" fill={dark?"#5a5048":"#726e69"}>{tr("pale band = x²", "banda chiara = x²")}</text>
         {/* The numbers go on last: an SVG has no z-index, so drawn
             where the axes are they end up under the curve. */}
         <Axes ox={cx} oy={cy} W={W} H={H} sx={sc} sy={sc*0.5} dark={dark} part="labels"/>
@@ -4009,10 +4047,10 @@ function Fn_S5({next, dark}) {
             reader has done. "You moved h. What did it do?" was a report, and
             a report is wrong for anyone who arrived here with the lever
             already off zero, or who nudged a different one. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,marginBottom:"0.45rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,marginBottom:"0.45rem"}}>{tr(<>
           What does <strong style={{color:TXT({h:pal.warmT,k:pal.sageT,a:pal.sandT}[param], dark)}}>{param}</strong> do to the curve?
-          {discovered.size < 2 && <span style={{fontSize:"1.12rem",color:pal.ink2,marginLeft:"0.4rem"}}>
-            ({2-discovered.size} more lever{discovered.size===1?"":"s"} to explore)
+          </>, <>Che cosa fa <strong style={{color:TXT({h:pal.warmT,k:pal.sageT,a:pal.sandT}[param], dark)}}>{param}</strong> alla curva?</>)}{discovered.size < 2 && <span style={{fontSize:"1.12rem",color:pal.ink2,marginLeft:"0.4rem"}}>
+            {tr(<>({2-discovered.size} more lever{discovered.size===1?"":"s"} to explore)</>, discovered.size===1 ? <>(ancora 1 leva da esplorare)</> : <>(ancora {2-discovered.size} leve da esplorare)</>)}
           </span>}
         </div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
@@ -4060,11 +4098,11 @@ function Fn_S5({next, dark}) {
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
           border:`1.5px solid ${pal.sage}44`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
             What you were pulling on is called a{" "}
             <span style={{color:pal.sageT}}>transformation</span>: it moves a curve without
             changing what kind of curve it is.
-          </div>
+          </>, <>Quello che stavi tirando si chiama <span style={{color:pal.sageT}}>trasformazione</span>: sposta una curva senza cambiare che tipo di curva è.</>)}</div>
           {/* A FOURTH ROW STOOD HERE, f(b·x), squeezing the curve sideways by
               1/b. There is no b lever on this slide, so the reader was handed
               a transformation they had never touched, in the one place where
@@ -4074,9 +4112,9 @@ function Fn_S5({next, dark}) {
               textbook uses for the thing the reader has been watching. */}
           <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",marginBottom:"0.75rem"}}>
             {[
-              {k:"h", formula:"f(x−h)", does:"slides it sideways", c:pal.warm},
-              {k:"k", formula:"f(x)+k", does:"lifts it or drops it", c:pal.sage},
-              {k:"a", formula:"a·f(x)", does:"stretches it tall or squashes it flat, and turns it upside down when a is negative", c:pal.sand},
+              {k:"h", formula:"f(x−h)", does:tr("slides it sideways", "la fa scivolare di lato"), c:pal.warm},
+              {k:"k", formula:"f(x)+k", does:tr("lifts it or drops it", "la alza o la abbassa"), c:pal.sage},
+              {k:"a", formula:"a·f(x)", does:tr("stretches it tall or squashes it flat, and turns it upside down when a is negative", "la allunga in altezza o la schiaccia, e la capovolge quando a è negativo"), c:pal.sand},
             ].map(({k,formula,does,c})=>(
               <div key={k} style={{display:"flex",alignItems:"center",gap:"0.75rem",
                 padding:"0.5rem 0.8rem",borderRadius:9,
@@ -4089,11 +4127,11 @@ function Fn_S5({next, dark}) {
               </div>
             ))}
           </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Any function at all can be shifted, stretched or flipped like this, which is why the
             parabola in a physics problem, in an economics model and on an engineering drawing
             all look so alike. They are not similar curves.{" "}
-            <b style={{color:pal.sageT}}>They are the same x², wearing different numbers.</b>
+            <b style={{color:pal.sageT}}>They are the same x², wearing different numbers.</b></>, <>Qualunque funzione si può traslare, allungare o capovolgere così, ed è per questo che la parabola di un problema di fisica, quella di un modello economico e quella di un disegno tecnico si somigliano tanto. Non sono curve simili. <b style={{color:pal.sageT}}>Sono la stessa x², con addosso numeri diversi.</b></>)}
           </div>
         </div>
 
@@ -4106,21 +4144,21 @@ function Fn_S5({next, dark}) {
             outside acts on outputs and behaves, inside acts on inputs and
             inverts, which is the thing worth carrying past this one
             parabola. */}
-        <KeyIdea dark={dark} col={pal.warm} kicker="Inside acts backwards, and here is why"
-          >
+        <KeyIdea dark={dark} col={pal.warm} kicker={tr("Inside acts backwards, and here is why", "Dentro agisce al contrario, ed ecco perché")}
+          >{tr(<>
           The way through this is to ask what the machine{" "}
           <span style={{color:pal.warmT}}>actually receives</span>, instead of reading the sign
           you wrote.
-          {/* A PARAGRAPH STOOD HERE walking through f(x−h) from the
+          </>, <>Il modo per venirne a capo è chiedersi che cosa <span style={{color:pal.warmT}}>riceve davvero</span> la macchina, invece di leggere il segno che hai scritto.</>)}{/* A PARAGRAPH STOOD HERE walking through f(x−h) from the
               machine's point of view. Simone: "e solo un'aggiunta inutile e
               poi e troppo lungo il blocco." The two cards below say the same
               thing in a form that can be taken in at a glance. */}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem"}}>
             {[
-              {c:pal.sage, head:"Outside the brackets", eg:"f(x) + k,  a·f(x)",
-                body:<>Acts on what comes out, so it behaves exactly as written. Plus 2 really does mean up 2.</>},
-              {c:pal.warm, head:"Inside the brackets", eg:"f(x − h)",
-                body:<>Acts on what goes in, so it <b style={{color:pal.warmT}}>runs backwards</b>. Minus h moves the curve h to the right, which is the opposite of what the sign looks like.</>},
+              {c:pal.sage, head:tr("Outside the brackets", "Fuori dalle parentesi"), eg:"f(x) + k,  a·f(x)",
+                body:<>{tr(<>Acts on what comes out, so it behaves exactly as written. Plus 2 really does mean up 2.</>, <>Agisce su quello che esce, quindi si comporta esattamente come è scritto. Più 2 vuol dire davvero su di 2.</>)}</>},
+              {c:pal.warm, head:tr("Inside the brackets", "Dentro le parentesi"), eg:"f(x − h)",
+                body:<>{tr(<>Acts on what goes in, so it <b style={{color:pal.warmT}}>runs backwards</b>. Minus h moves the curve h to the right, which is the opposite of what the sign looks like.</>, <>Agisce su quello che entra, quindi <b style={{color:pal.warmT}}>va al contrario</b>. Meno h sposta la curva di h verso destra, che è l'opposto di quello che sembra dire il segno.</>)}</>},
             ].map(({c,head,eg,body})=>(
               <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
                 border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -4143,7 +4181,7 @@ function Fn_S5({next, dark}) {
             discovered was read with a question already waiting underneath
             it. The question is asked for. */}
         <ContinueButton dark={dark} done={asked} onClick={()=>setAsked(true)}
-          color={pal.warm} label="The lever that catches everyone"/>
+          color={pal.warm} label={tr("The lever that catches everyone", "La leva che frega tutti")}/>
 
         {asked&&<Arena dark={dark} col={pal.warm}>
         {/* `trap`: option A is x = −2, the minus in the bracket read straight
@@ -4152,13 +4190,13 @@ function Fn_S5({next, dark}) {
         {/* The tip names the trap and stops there. A second sentence telling
             the reader to solve the bracket would be the hint, in the hint’s
             own words, sitting above the hint button. */}
-        <QCard dark={dark} col={pal.warm}>
+        <QCard dark={dark} col={pal.warm}>{tr(<>
           The lever that catches everyone. Set{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT}}>h = 2</span>,
           so the curve is{" "}
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.ink}}>(x−2)²</span>.
           <br/>
-          <b style={{color:pal.warmT}}>Where does the vertex, the lowest point of the curve, land?</b>
+          <b style={{color:pal.warmT}}>Where does the vertex, the lowest point of the curve, land?</b></>, <>La leva che frega tutti. Metti <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT}}>h = 2</span>, così la curva è <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.ink}}>(x−2)²</span>.<br/><b style={{color:pal.warmT}}>Dove finisce il vertice, il punto più basso della curva?</b></>)}
         </QCard>
         <OptGrid>{deal.map((o,p)=>{
           const opt=["x = −2","x = 2","x = 0","x = 4"][o]; const sel=ans===o,right=o===1
@@ -4169,15 +4207,15 @@ function Fn_S5({next, dark}) {
             disabled={ok}
             onClick={()=>{if(ok)return
               tally.mark("mcq", right)
-              if(right){setAns(o);playSound("correct");setReaction(randomVariant(FN_CORRECT_LINES,mcqCorrectRef))}
-              else{playSound("wrong");setAns(o);setReaction(randomVariant(FN_WRONG_LINES,mcqWrongRef))}}}>
+              if(right){setAns(o);playSound("correct");setReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT),mcqCorrectRef))}
+              else{playSound("wrong");setAns(o);setReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT),mcqWrongRef))}}}>
             {opt}
           </OptBtn>
         })}</OptGrid>
         <HintButton dark={dark} accent={pal.warm} onOpen={()=>tally.hint("mcq")} hint={[
-          <>The sign inside the bracket is not a direction of travel. It catches everybody once.</>,
-          <>A square sits at its lowest exactly where it is <strong>zero</strong>, and a square is zero only when the thing inside it is.</>,
-          <>So solve the bracket rather than reading a direction off the sign in front of the 2.</>,
+          <>{tr(<>The sign inside the bracket is not a direction of travel. It catches everybody once.</>, <>Il segno dentro la parentesi non è una direzione di marcia. Frega tutti una volta.</>)}</>,
+          <>{tr(<>A square sits at its lowest exactly where it is <strong>zero</strong>, and a square is zero only when the thing inside it is.</>, <>Un quadrato sta al minimo esattamente dove vale <strong>zero</strong>, e un quadrato è zero solo quando lo è quello che ha dentro.</>)}</>,
+          <>{tr(<>So solve the bracket rather than reading a direction off the sign in front of the 2.</>, <>Quindi risolvi la parentesi invece di leggere una direzione dal segno davanti al 2.</>)}</>,
         ]}/>
         {ans!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
           className="kaus-ansx kaus-cardx" style={{marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
@@ -4186,39 +4224,39 @@ function Fn_S5({next, dark}) {
             display:"flex",flexDirection:"column",gap:"0.7rem",
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <ScrollTo deps={[ans]}/>
-          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
           {ok ? <>
-          <Takeaway dark={dark}>
+          <Takeaway dark={dark}>{tr(<>
             To read any shift off a formula, solve for the x that makes the bracket zero.
             That works for every function, not just squares.
-          </Takeaway>
+          </>, <>Per leggere qualunque traslazione da una formula, trova la x che rende zero la parentesi. Funziona per ogni funzione, non solo per i quadrati.</>)}</Takeaway>
           <Reasoning dark={dark}>
             <ExSteps dark={dark} accent={pal.warm} steps={[
-              <>(x−2)² is zero exactly when <strong style={{color:pal.warmT}}>x = 2</strong>, so the vertex lands at 2: to the <strong style={{color:pal.sageT}}>right</strong>, not the left.</>,
-              <>The machine is handed x−2, so you have to feed it a bigger x to give it the same input it used to get.</>,
+              <>{tr(<>(x−2)² is zero exactly when <strong style={{color:pal.warmT}}>x = 2</strong>, so the vertex lands at 2: to the <strong style={{color:pal.sageT}}>right</strong>, not the left.</>, <>(x−2)² vale zero esattamente quando <strong style={{color:pal.warmT}}>x = 2</strong>, quindi il vertice finisce in 2: a <strong style={{color:pal.sageT}}>destra</strong>, non a sinistra.</>)}</>,
+              <>{tr(<>The machine is handed x−2, so you have to feed it a bigger x to give it the same input it used to get.</>, <>Alla macchina arriva x−2, quindi devi darle una x più grande perché riceva lo stesso ingresso di prima.</>)}</>,
             ]}/>
-            <ExNote dark={dark} accent={pal.sand} label="Go and watch it happen">
+            <ExNote dark={dark} accent={pal.sand} label={tr("Go and watch it happen", "Vai a vederlo succedere")}>{tr(<>
               Set h = 2 on the lever above and the dot moves the “wrong” way, exactly as the bracket said it would.
-            </ExNote>
+            </>, <>Metti h = 2 sulla leva qui sopra e il punto si sposta dalla parte “sbagliata”, esattamente come diceva la parentesi.</>)}</ExNote>
           </Reasoning>
           </> : <>
           <WrongNote dark={dark}>
             {ans===0
-              ? <>This is the one the slide is named after. The minus sign is not a direction: it is part of the input the machine receives. Ask instead which x makes the bracket zero, because that is where a square sits lowest, and x − 2 is zero at x = 2.</>
+              ? <>{tr(<>This is the one the slide is named after. The minus sign is not a direction: it is part of the input the machine receives. Ask instead which x makes the bracket zero, because that is where a square sits lowest, and x − 2 is zero at x = 2.</>, <>È questa quella da cui prende il nome la slide. Il segno meno non è una direzione: è parte dell'ingresso che riceve la macchina. Chiediti invece quale x rende zero la parentesi, perché è lì che un quadrato sta al minimo, e x − 2 vale zero in x = 2.</>)}</>
               : ans===2
-              ? <>x = 0 is where the vertex sat BEFORE the shift, when the formula was plain x². The bracket now reads x − 2, so the lowest point has moved off zero.</>
-              : <>x = 4 would need the bracket to be zero at 4, which means x − 4. The 2 in the formula carries the shift on its own, not half of it: check it by putting x = 4 into (x−2)² and you get 4, not 0.</>}
+              ? <>{tr(<>x = 0 is where the vertex sat BEFORE the shift, when the formula was plain x². The bracket now reads x − 2, so the lowest point has moved off zero.</>, <>x = 0 è dove stava il vertice PRIMA della traslazione, quando la formula era solo x². Ora la parentesi dice x − 2, quindi il punto più basso si è spostato dallo zero.</>)}</>
+              : <>{tr(<>x = 4 would need the bracket to be zero at 4, which means x − 4. The 2 in the formula carries the shift on its own, not half of it: check it by putting x = 4 into (x−2)² and you get 4, not 0.</>, <>x = 4 vorrebbe che la parentesi valesse zero in 4, cioè x − 4. Il 2 nella formula porta da solo tutta la traslazione, non la metà: controllalo mettendo x = 4 in (x−2)² e ottieni 4, non 0.</>)}</>}
           </WrongNote>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Card is still open. Go again.
-          </div>
+          </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
           </>}
         </motion.div>}
         </Arena>}
         {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <SlideVerdict dark={dark}/>
-          <LevelBadge dark={dark} label="a(x−h)²+k mapped"/>
-          <Next dark={dark} onClick={next} label="The one input it refuses →"/>
+          <LevelBadge dark={dark} label={tr("a(x−h)²+k mapped", "a(x−h)²+k, la mappa")}/>
+          <Next dark={dark} onClick={next} label={tr("The one input it refuses →", "L'unico ingresso che rifiuta →")}/>
         </motion.div>}
       </motion.div>
     )}
@@ -4263,9 +4301,9 @@ function Fn_S6({next, dark}) {
   useEffect(()=>{ return piPresence("reading", 5000) },[])
 
   const FAMS = {
-    sq: { label:"x²", f:x=>x*x,           xmax:3,   ymin:-1,  ymax:9.5, verdict:"same" },
-    cu: { label:"x³", f:x=>x*x*x,         xmax:2.2, ymin:-10, ymax:10,  verdict:"opposite" },
-    ex: { label:"2ˣ", f:x=>Math.pow(2,x), xmax:3,   ymin:-1,  ymax:8.5, verdict:"neither" },
+    sq: { label:"x²", f:x=>x*x,           xmax:3,   ymin:-1,  ymax:9.5, verdict:tr("same", "uguale") },
+    cu: { label:"x³", f:x=>x*x*x,         xmax:2.2, ymin:-10, ymax:10,  verdict:tr("opposite", "opposta") },
+    ex: { label:"2ˣ", f:x=>Math.pow(2,x), xmax:3,   ymin:-1,  ymax:8.5, verdict:tr("neither", "né uguale né opposta") },
   }
   const F = FAMS[fam]
   const W=300, H=190
@@ -4301,17 +4339,17 @@ function Fn_S6({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Put the same number in on both sides of zero and compare what comes back." },
+        text:tr("Put the same number in on both sides of zero and compare what comes back.", "Metti lo stesso numero da entrambe le parti dello zero e confronta quello che torna.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SectionTitle dark={dark} eyebrow="Function properties" accent={pal.sage}>Symmetry, and the lines a curve never reaches.</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Function properties", "Proprietà delle funzioni")} accent={pal.sage}>{tr(<>Symmetry, and the lines a curve never reaches.</>, <>La simmetria, e le rette che una curva non raggiunge mai.</>)}</SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         You found the first of these yourself and nobody named it. On{" "}
         <b style={{fontFamily:"'DM Mono',monospace"}}>x² − 1</b>, 3 and −3 came back as the same
         answer. Try the same trick on three different machines and watch what the pair does.
-      </div>
+      </>, <>La prima di queste l'hai trovata da solo e nessuno le ha dato un nome. Su <b style={{fontFamily:"'DM Mono',monospace"}}>x² − 1</b>, 3 e −3 sono tornati con la stessa risposta. Prova lo stesso trucco su tre macchine diverse e guarda che cosa fa la coppia.</>)}</div>
     </motion.div>
 
     {/* ── the mirror pair ───────────────────────────────────────────────── */}
@@ -4333,7 +4371,7 @@ function Fn_S6({next, dark}) {
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" focusable="false" role="img"
-        aria-label={`The curve f of x equals ${F.label}, with the points at x = ${fmt(-xv)} and x = ${fmt(xv)} marked. They sit at ${fmt(yNeg)} and ${fmt(yPos)}.`}
+        aria-label={tr(`The curve f of x equals ${F.label}, with the points at x = ${fmt(-xv)} and x = ${fmt(xv)} marked. They sit at ${fmt(yNeg)} and ${fmt(yPos)}.`, `La curva f di x uguale a ${F.label}, con segnati i punti in x = ${fmt(-xv)} e x = ${fmt(xv)}. Stanno a ${fmt(yNeg)} e ${fmt(yPos)}.`)}
         style={{display:"block",marginBottom:"0.6rem"}}>
         <Axes ox={OX} oy={OY} W={W} H={H} sx={SX} sy={SY} dark={dark} part="lines"/>
         <polyline points={curve()} fill="none" stroke={pal.sage} strokeWidth={2.4}
@@ -4355,12 +4393,12 @@ function Fn_S6({next, dark}) {
         })}
       </svg>
 
-      <ActionPill dark={dark} col={pal.sage} icon="↔" axis="x">Move x and compare the pair</ActionPill>
+      <ActionPill dark={dark} col={pal.sage} icon="↔" axis="x">{tr(<>Move x and compare the pair</>, <>Muovi x e confronta la coppia</>)}</ActionPill>
       <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.8rem"}}>
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink}}>x =</span>
         <div style={{flex:1}}>
           <DragSlider dark={dark} value={xv} min={0.2} max={F.xmax} step={0.1} color={pal.sage}
-            ariaLabel="x, the input" valueText={`x = ${fmt(xv)}`}
+            ariaLabel={tr("x, the input", "x, l'ingresso")} valueText={`x = ${fmt(xv)}`}
             onChange={v=>{setXv(v);playSound("tick")}}/>
         </div>
       </div>
@@ -4369,7 +4407,7 @@ function Fn_S6({next, dark}) {
         {[
           {lab:`f(${fmt(-xv)})`, val:fmt(yNeg), c:pal.warm},
           {lab:`f(${fmt(xv)})`,  val:fmt(yPos), c:pal.sand},
-          {lab:"the pair is", val:F.verdict, c:pal.sage},
+          {lab:tr("the pair is", "la coppia è"), val:F.verdict, c:pal.sage},
         ].map(({lab,val,c})=>(
           <div key={lab} style={{textAlign:"center",borderRadius:10,padding:"0.5rem 0.3rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -4380,26 +4418,26 @@ function Fn_S6({next, dark}) {
         ))}
       </div>
       {!allSeen && (
-        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.6rem",textAlign:"center"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.6rem",textAlign:"center"}}>{tr(<>
           Three machines up there. Try all three.
-        </div>
+        </>, <>Lassù ci sono tre macchine. Provale tutte e tre.</>)}</div>
       )}
     </div>
 
     {allSeen && <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
       <ScrollTo deps={[allSeen]}/>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>{tr(<>
         Three machines, three different answers, and the first two have names you will meet
         everywhere.
-      </div>
+      </>, <>Tre macchine, tre risposte diverse, e le prime due hanno nomi che incontrerai dappertutto.</>)}</div>
 
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px,100%),1fr))",
         gap:"0.5rem",marginBottom:"0.9rem"}}>
         {[
-          {name:"Even", c:pal.warm, eq:"f(−x) = f(x)",
-            body:<>The pair comes back equal, like x². Fold the picture along the y-axis and the two halves land exactly on each other.</>},
-          {name:"Odd", c:pal.sand, eq:"f(−x) = −f(x)",
-            body:<>The pair comes back opposite, like x³. Spin the picture half a turn about the origin and it lands on itself.</>},
+          {name:tr("Even", "Pari"), c:pal.warm, eq:"f(−x) = f(x)",
+            body:<>{tr(<>The pair comes back equal, like x². Fold the picture along the y-axis and the two halves land exactly on each other.</>, <>La coppia torna uguale, come per x². Piega il disegno lungo l'asse y e le due metà cadono esattamente una sull'altra.</>)}</>},
+          {name:tr("Odd", "Dispari"), c:pal.sand, eq:"f(−x) = −f(x)",
+            body:<>{tr(<>The pair comes back opposite, like x³. Spin the picture half a turn about the origin and it lands on itself.</>, <>La coppia torna opposta, come per x³. Fai fare al disegno mezzo giro attorno all'origine e cade su se stesso.</>)}</>},
         ].map(({name,c,eq,body})=>(
           <div key={name} style={{borderRadius:12,padding:"0.72rem 0.85rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -4412,31 +4450,31 @@ function Fn_S6({next, dark}) {
         ))}
       </div>
 
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>{tr(<>
         And 2ˣ is neither, which is the ordinary case: most functions have no symmetry at all.
         Being even or odd is worth spotting precisely because it is rare, and because it halves
         the work. Know one side of an even curve and you know the other.
-      </div>
+      </>, <>E 2ˣ non è né l'una né l'altra, che è il caso normale: la maggior parte delle funzioni non ha nessuna simmetria. Essere pari o dispari vale la pena notarlo proprio perché è raro, e perché dimezza il lavoro. Conosci un lato di una curva pari e conosci anche l'altro.</>)}</div>
 
       {/* ONE PRESS, ONE THING. Seeing the third machine used to open the
           two names, the lines a curve never reaches and a fresh question
           at once. Even and odd are the reward for the three machines; the
           rest is asked for. */}
       <ContinueButton dark={dark} done={part>=1} step={1} of={2} onClick={()=>setPart(1)}
-        color={pal.warm} label="The lines a curve never reaches"/>
+        color={pal.warm} label={tr("The lines a curve never reaches", "Le rette che una curva non raggiunge mai")}/>
 
       {part>=1&&(<>
       {/* ── part two: the lines it never reaches ───────────────────────── */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>{tr(<>
         The second property you have half met too. You found that{" "}
         <b style={{fontFamily:"'DM Mono',monospace"}}>1/(x − 2)</b> has nothing to give at
         x = 2. Here is what the curve does around that hole.
-      </div>
+      </>, <>Anche la seconda proprietà l'hai già incontrata a metà. Hai scoperto che <b style={{fontFamily:"'DM Mono',monospace"}}>1/(x − 2)</b> non ha niente da dare in x = 2. Ecco che cosa fa la curva attorno a quel buco.</>)}</div>
 
       <div style={{background:dark?"#1a1510":"#faf7f2",borderRadius:16,
         padding:"0.9rem 1rem",marginBottom:"0.9rem",border:`1.5px solid ${pal.bdr}`}}>
         <svg viewBox="0 0 300 200" width="100%" focusable="false" role="img"
-          aria-label="The curve of one over x minus two, in two branches either side of a dashed vertical line at x = 2. Each branch climbs along that line without touching it, and flattens onto the horizontal axis far out."
+          aria-label={tr("The curve of one over x minus two, in two branches either side of a dashed vertical line at x = 2. Each branch climbs along that line without touching it, and flattens onto the horizontal axis far out.", "La curva di uno su x meno due, in due rami da una parte e dall'altra di una retta verticale tratteggiata in x = 2. Ogni ramo sale lungo quella retta senza toccarla, e si appiattisce sull'asse orizzontale lontano.")}
           style={{display:"block"}}>
           <Axes ox={60} oy={100} W={300} H={200} sx={30} sy={22} dark={dark} part="lines"/>
           {[[-1.2,1.74],[2.26,7.2]].map(([a,b],bi)=>{
@@ -4462,44 +4500,44 @@ function Fn_S6({next, dark}) {
           so they lead; the word that names what they saw comes after it, and
           the two names it brings are a line of their own rather than the tail
           of a sentence. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
         Walk x towards 2 and the answers grow with no ceiling, so the curve runs up the dashed
         line for ever and never touches it. Walk x far out the other way and the answers shrink
         towards zero and never arrive there either.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+      </>, <>Avvicina x a 2 e le risposte crescono senza un tetto, quindi la curva corre su per la retta tratteggiata per sempre e non la tocca mai. Porta x lontano dall'altra parte e le risposte si rimpiccioliscono verso zero e non ci arrivano mai nemmeno loro.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
         A line a curve approaches and never reaches is an{" "}
         <b style={{color:TXT("#A32D2D", dark)}}>asymptote</b>. This curve has two, the vertical
         one at the x its domain refuses and the horizontal one it flattens onto far from home,
         and the two branches together are a <b style={{color:pal.warmT}}>hyperbola</b>.
-      </div>
+      </>, <>Una retta a cui una curva si avvicina senza mai raggiungerla è un <b style={{color:TXT("#A32D2D", dark)}}>asintoto</b>. Questa curva ne ha due, quello verticale nella x che il suo dominio rifiuta e quello orizzontale su cui si appiattisce lontano da casa, e i due rami insieme sono un'<b style={{color:pal.warmT}}>iperbole</b>.</>)}</div>
 
       {/* Polynomials already drove a curve up a vertical line, by putting a
           polynomial underneath another one and dragging the bottom onto a
           zero. Naming the debt costs a line and buys the difference: there
           it was something a fraction does, here it is a property any
           function can be asked about. */}
-      <div style={{fontSize:"1.25rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+      <div style={{fontSize:"1.25rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
         You have watched this happen once already, in Polynomials, where putting a polynomial
         underneath another one blew the graph apart wherever the bottom hit zero. The difference
         is what you do with it now: that was a thing fractions do, and this is a question you can
         put to any function at all.
-      </div>
+      </>, <>L'hai già visto succedere una volta, nei Polinomi, dove mettere un polinomio sotto un altro faceva esplodere il grafico ovunque il denominatore arrivasse a zero. La differenza è che cosa ci fai adesso: quella era una cosa che fanno le frazioni, e questa è una domanda che puoi fare a qualunque funzione.</>)}</div>
       </>)}
 
       {part>=1&&<ContinueButton dark={dark} done={part>=2} step={2} of={2} onClick={()=>setPart(2)}
-        color={pal.sage} label="Now say which one this is"/>}
+        color={pal.sage} label={tr("Now say which one this is", "Ora di' quale è questa")}/>}
 
       {part>=2&&(<>
       {/* ── the question ─────────────────────────────────────────────────── */}
       <Arena dark={dark} col={pal.sage}>
       <QCard dark={dark} col={pal.sage}>
-        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sageT}}>f(x) = x³ + 2</span>
+        {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sageT}}>f(x) = x³ + 2</span>
         <br/>
-        <b style={{color:pal.sageT}}>Even, odd, or neither?</b>
+        <b style={{color:pal.sageT}}>Even, odd, or neither?</b></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sageT}}>f(x) = x³ + 2</span><br/><b style={{color:pal.sageT}}>Pari, dispari, o nessuna delle due?</b></>)}
       </QCard>
       <OptGrid>{deal.map((o,pi2)=>{
-        const opt=["Even","Odd","Neither","Both at once"][o]; const sel=ans===o, right=o===2
+        const opt=[tr("Even", "Pari"),tr("Odd", "Dispari"),tr("Neither", "Nessuna delle due"),tr("Both at once", "Entrambe insieme")][o]; const sel=ans===o, right=o===2
         return <OptBtn key={o} dark={dark} i={pi2}
           mark={sel?(right?"correct":"wrong"):null}
           dim={ok&&!sel}
@@ -4507,15 +4545,15 @@ function Fn_S6({next, dark}) {
           disabled={ok}
           onClick={()=>{if(ok)return
             tally.mark("mcq", right)
-            if(right){setAns(o);playSound("correct");setReaction(randomVariant(FN_CORRECT_LINES,correctMsgRef))}
-            else{playSound("wrong");setAns(o);setReaction(randomVariant(FN_WRONG_LINES,wrongMsgRef))}}}>
+            if(right){setAns(o);playSound("correct");setReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT),correctMsgRef))}
+            else{playSound("wrong");setAns(o);setReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT),wrongMsgRef))}}}>
           {opt}
         </OptBtn>
       })}</OptGrid>
       <HintButton dark={dark} accent={pal.sage} onOpen={()=>tally.hint("mcq")} hint={[
-        <>Do not look at the picture. Put −x in where the x is and see what comes back.</>,
-        <>f(−x) = (−x)³ + 2, and (−x)³ is −x³. So f(−x) = −x³ + 2.</>,
-        <>Now compare that with f(x) = x³ + 2 and with −f(x) = −x³ − 2. Does it match either of them?</>,
+        <>{tr(<>Do not look at the picture. Put −x in where the x is and see what comes back.</>, <>Non guardare il disegno. Metti −x al posto della x e guarda che cosa torna.</>)}</>,
+        <>{tr(<>f(−x) = (−x)³ + 2, and (−x)³ is −x³. So f(−x) = −x³ + 2.</>, <>f(−x) = (−x)³ + 2, e (−x)³ è −x³. Quindi f(−x) = −x³ + 2.</>)}</>,
+        <>{tr(<>Now compare that with f(x) = x³ + 2 and with −f(x) = −x³ − 2. Does it match either of them?</>, <>Ora confrontalo con f(x) = x³ + 2 e con −f(x) = −x³ − 2. Coincide con una delle due?</>)}</>,
       ]}/>
       {ans!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}}
         className="kaus-ansx kaus-cardx" style={{marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
@@ -4524,32 +4562,32 @@ function Fn_S6({next, dark}) {
           display:"flex",flexDirection:"column",gap:"0.7rem",
           boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <ScrollTo deps={[ans]}/>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
         {ok ? <>
-        <Takeaway dark={dark}>
+        <Takeaway dark={dark}>{tr(<>
           Symmetry is settled by substitution, never by eye. Put −x in, and compare what comes
           back with f(x) and with −f(x).
-        </Takeaway>
+        </>, <>La simmetria si decide sostituendo, mai a occhio. Metti dentro −x, e confronta quello che torna con f(x) e con −f(x).</>)}</Takeaway>
         <Reasoning dark={dark}>
           <ExFormula dark={dark} accent={pal.sage} formula="f(−x) = −x³ + 2"
-            caption={<>Compare that with f(x) = x³ + 2 and with −f(x) = −x³ − 2. It is neither.</>}/>
-          <ExNote dark={dark} accent={pal.sand} label="The 2 is what breaks it">
+            caption={<>{tr(<>Compare that with f(x) = x³ + 2 and with −f(x) = −x³ − 2. It is neither.</>, <>Confrontalo con f(x) = x³ + 2 e con −f(x) = −x³ − 2. Non è nessuna delle due.</>)}</>}/>
+          <ExNote dark={dark} accent={pal.sand} label={tr("The 2 is what breaks it", "È il 2 a romperla")}>{tr(<>
             x³ on its own is odd. Adding 2 lifts every point of the curve two units up, so the
             centre of the spin is no longer the origin, and a half turn about the origin no
             longer lands the curve on itself.
-          </ExNote>
+          </>, <>x³ da sola è dispari. Aggiungere 2 alza ogni punto della curva di due unità, quindi il centro della rotazione non è più l'origine, e mezzo giro attorno all'origine non fa più cadere la curva su se stessa.</>)}</ExNote>
         </Reasoning>
         </> : <>
         <WrongNote dark={dark}>
           {ans===0
-            ? <>Even would need f(−x) to come back equal to f(x). It comes back as −x³ + 2, and x³ + 2 is not the same thing: at x = 1 one is 3 and the other is 1.</>
+            ? <>{tr(<>Even would need f(−x) to come back equal to f(x). It comes back as −x³ + 2, and x³ + 2 is not the same thing: at x = 1 one is 3 and the other is 1.</>, <>Pari vorrebbe che f(−x) tornasse uguale a f(x). Torna come −x³ + 2, e x³ + 2 non è la stessa cosa: in x = 1 una vale 3 e l'altra 1.</>)}</>
             : ans===1
-            ? <>Odd would need f(−x) = −f(x), that is −x³ − 2. What you get is −x³ + 2. The cube behaves; the 2 does not flip with it.</>
-            : <>Only one function is both even and odd at once, and it is f(x) = 0. Everything else is at most one of the two, and this one is neither.</>}
+            ? <>{tr(<>Odd would need f(−x) = −f(x), that is −x³ − 2. What you get is −x³ + 2. The cube behaves; the 2 does not flip with it.</>, <>Dispari vorrebbe f(−x) = −f(x), cioè −x³ − 2. Quello che ottieni è −x³ + 2. Il cubo si comporta bene; il 2 non si capovolge con lui.</>)}</>
+            : <>{tr(<>Only one function is both even and odd at once, and it is f(x) = 0. Everything else is at most one of the two, and this one is neither.</>, <>Una sola funzione è insieme pari e dispari, ed è f(x) = 0. Tutte le altre sono al più una delle due, e questa non è nessuna delle due.</>)}</>}
         </WrongNote>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Card is still open. Go again.
-        </div>
+        </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
         </>}
       </motion.div>}
       </Arena>
@@ -4557,8 +4595,8 @@ function Fn_S6({next, dark}) {
 
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="even · odd · asymptote · hyperbola"/>
-        <Next dark={dark} onClick={next} label="Two rules, one seam →"/>
+        <LevelBadge dark={dark} label={tr("even · odd · asymptote · hyperbola", "pari · dispari · asintoto · iperbole")}/>
+        <Next dark={dark} onClick={next} label={tr("Two rules, one seam →", "Due regole, una cucitura →")}/>
       </motion.div>}
     </motion.div>}
   </>
@@ -4602,12 +4640,12 @@ function Fn_S7({next, dark}) {
     // the rule you are LEAVING and picking the rule you are entering are not
     // the same mistake, and a pooled line cannot tell them apart.
     setCrossNote(correct ? null : (going==="right"
-      ? "x + 2 is the rule for x below zero, which is the side you are leaving. Crossing to the right hands the input to the piece that owns x from zero upward, and that piece squares it."
-      : "Squaring is the rule for x from zero upward, which is the side you are leaving. Crossing to the left hands the input to the piece that owns the negative numbers, and that piece adds 2."))
+      ? tr("x + 2 is the rule for x below zero, which is the side you are leaving. Crossing to the right hands the input to the piece that owns x from zero upward, and that piece squares it.", "x + 2 è la regola per x sotto lo zero, che è il lato che stai lasciando. Passando a destra l'ingresso va al pezzo che possiede x da zero in su, e quel pezzo lo eleva al quadrato.")
+      : tr("Squaring is the rule for x from zero upward, which is the side you are leaving. Crossing to the left hands the input to the piece that owns the negative numbers, and that piece adds 2.", "Elevare al quadrato è la regola per x da zero in su, che è il lato che stai lasciando. Passando a sinistra l'ingresso va al pezzo che possiede i numeri negativi, e quel pezzo aggiunge 2.")))
     playSound(correct?"correct":"wrong")
       // The note above already names the side a wrong pick came from, so Pi
       // only speaks on a right one and does not correct twice over.
-      if(correct) coachSay("correct","Right piece for the right side. You took the border seriously, which is the only hard part of a piecewise rule.")
+      if(correct) coachSay("correct",tr("Right piece for the right side. You took the border seriously, which is the only hard part of a piecewise rule.", "Il pezzo giusto per il lato giusto. Hai preso sul serio il confine, che è l'unica parte difficile di una regola a tratti."))
     later(()=>{
       if(pendingX!==null){setX(pendingX);setPendingX(null);setCrossCount(c=>c+1)}
     }, 500)
@@ -4629,7 +4667,7 @@ function Fn_S7({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"One function, two rules, and a messy border between them." },
+        text:tr("One function, two rules, and a messy border between them.", "Una funzione, due regole, e un confine disordinato tra loro.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
@@ -4637,12 +4675,12 @@ function Fn_S7({next, dark}) {
           you cross" is the instruction, and the thing being taught is that
           one function can be made of two rules with a seam between them.
           The instruction already lives on the slider’s own pill. */}
-      <SectionTitle dark={dark} eyebrow="Piecewise Functions" accent={pal.sand}>One function. Two rules. A seam where they meet.</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Piecewise Functions", "Funzioni definite a tratti")} accent={pal.sand}>{tr(<>One function. Two rules. A seam where they meet.</>, <>Una funzione. Due regole. Una cucitura dove si incontrano.</>)}</SectionTitle>
       {/* THE THREAD. A chapter is one argument, not nine topics sharing a
           folder: every slide opens by picking up what the last one left in
           the reader's hands. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         Symmetry and the lines a curve never reaches were both read off a single rule running
         the whole length of the line, and every function in this chapter has been built that
         way. Some are not: two rules instead of one, each in charge of its own stretch. Nothing
@@ -4650,7 +4688,7 @@ function Fn_S7({next, dark}) {
         are both written this way. What makes it interesting is
         the <b style={{color:pal.sandT}}>seam</b>, the place where one rule hands over to the
         other, because that is the only spot where anything can go wrong.
-      </div>
+      </>, <>La simmetria e le rette che una curva non raggiunge mai si leggevano entrambe da un'unica regola che correva per tutta la retta, e ogni funzione di questo capitolo è stata costruita così. Alcune no: due regole invece di una, ognuna responsabile del suo tratto. Non c'è niente di rotto, qualcuno l'ha fatto apposta, e la tua bolletta del telefono e il tuo scaglione delle tasse sono scritti così. Quello che la rende interessante è la <b style={{color:pal.sandT}}>cucitura</b>, il punto in cui una regola passa la mano all'altra, perché è l'unico posto in cui qualcosa può andare storto.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.2,duration:0.5}}
@@ -4696,11 +4734,11 @@ function Fn_S7({next, dark}) {
           rules lighting up and never said in words what the machine does
           before it does any arithmetic. Simone: "lo devi presentare un po'
           meglio come lavori." */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
         Only one of the two rules is ever in force. Before it calculates anything the machine
         looks at where your x is, picks the rule that owns that stretch, and uses that one
         alone. The other might as well not exist.
-      </div>
+      </>, <>È in vigore sempre una sola delle due regole. Prima di calcolare qualunque cosa, la macchina guarda dove sta la tua x, sceglie la regola che possiede quel tratto e usa solo quella. L'altra è come se non esistesse.</>)}</div>
 
       {/* Active rule display */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.8rem"}}>
@@ -4713,7 +4751,7 @@ function Fn_S7({next, dark}) {
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
               color:TXT(active?col:pal.ink2, dark),fontWeight:active?800:500,lineHeight:1.1}}>{rule}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.2rem"}}>
-              {cond}{active&&<span style={{color:TXT(col, dark),fontWeight:800}}> ← now</span>}
+              {cond}{active&&<span style={{color:TXT(col, dark),fontWeight:800}}>{tr(<> ← now</>, <> ← ora</>)}</span>}
             </div>
           </motion.div>
         ))}
@@ -4725,9 +4763,9 @@ function Fn_S7({next, dark}) {
           style={{padding:"0.8rem",borderRadius:12,marginBottom:"0.8rem",
             background:dark?"rgba(168,137,62,0.15)":"rgba(168,137,62,0.11)",
             border:`2px solid ${pal.sand}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,marginBottom:"0.5rem",textAlign:"center"}}>
-            Crossing to x = {neg(pendingX)}. What reading does the graph hand back there?
-          </div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,marginBottom:"0.5rem",textAlign:"center"}}>{tr(<>
+            Crossing to x = </>, <>Passando a x = </>)}{neg(pendingX)}{tr(<>. What reading does the graph hand back there?
+          </>, <>. Che valore ti restituisce lì il grafico?</>)}</div>
           <div style={{display:"flex",gap:"0.5rem"}}>
             {/* The two candidate values rather than the two rule names: the
                 rule names are printed in the definition above and in the two
@@ -4763,7 +4801,7 @@ function Fn_S7({next, dark}) {
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink}}>x=</span>
         <div style={{flex:1}}>
           <DragSlider dark={dark} value={pendingX??x} min={-4} max={4} step={0.5} color={col}
-            ariaLabel="x, the input" valueText={`x = ${pendingX??x}`}
+            ariaLabel={tr("x, the input", "x, l'ingresso")} valueText={`x = ${pendingX??x}`}
             onChange={v=>handleSlide(v)}/>
         </div>
         <motion.span key={x} initial={{scale:1.25}} animate={{scale:1}}
@@ -4774,7 +4812,7 @@ function Fn_S7({next, dark}) {
       {crossCount<1&&pendingX===null&&(
         <>
           {/* What crossing zero settles. */}
-          <ActionPill dark={dark} col={pal.sand} icon="↔" axis="x">Cross zero</ActionPill>
+          <ActionPill dark={dark} col={pal.sand} icon="↔" axis="x">{tr(<>Cross zero</>, <>Attraversa lo zero</>)}</ActionPill>
         </>
       )}
 
@@ -4817,8 +4855,8 @@ function Fn_S7({next, dark}) {
             labels stay, because they say what is about to be measured, and
             the numbers arrive on the first crossing. */}
         {[
-          {k:"l", c:pal.warm,  lab:"approaching 0 from the left", v:"2", live:isLeft},
-          {k:"g", c:"#A32D2D", lab:"the break at x=0",            v:"2", live:false},
+          {k:"l", c:pal.warm,  lab:tr("approaching 0 from the left", "avvicinandosi a 0 da sinistra"), v:"2", live:isLeft},
+          {k:"g", c:"#A32D2D", lab:tr("the break at x=0", "la rottura in x=0"),            v:"2", live:false},
           {k:"r", c:pal.sage,  lab:"f(0) itself",                 v:"0", live:!isLeft},
         ].map(({k,c,lab,v,live})=>(
           <div key={k} style={{borderRadius:12,padding:"0.55rem 0.4rem",textAlign:"center",
@@ -4845,7 +4883,7 @@ function Fn_S7({next, dark}) {
           marker is on, because that is what decides which rule is running,
           and how big the step across the seam is, because that number IS
           the discontinuity. */}
-      <svg role="img" aria-label={`Two pieces of a curve meeting at x = 0 and not joining: the left piece arrives at 2 and the right piece starts at 0, a step of 2. The marker sits at x = ${say(pendingX??x,1)}, on the ${(pendingX??x) < 0 ? "left piece, where the rule is x plus 2" : "right piece, where the rule is x squared"}, reading ${say(f(pendingX??x))}.`}
+      <svg role="img" aria-label={tr(`Two pieces of a curve meeting at x = 0 and not joining: the left piece arrives at 2 and the right piece starts at 0, a step of 2. The marker sits at x = ${say(pendingX??x,1)}, on the ${(pendingX??x) < 0 ? "left piece, where the rule is x plus 2" : "right piece, where the rule is x squared"}, reading ${say(f(pendingX??x))}.`, `Due pezzi di una curva che si incontrano in x = 0 senza unirsi: il pezzo di sinistra arriva a 2 e quello di destra parte da 0, un gradino di 2. Il segnalino sta in x = ${say(pendingX??x,1)}, sul ${(pendingX??x) < 0 ? "pezzo di sinistra, dove la regola è x più 2" : "pezzo di destra, dove la regola è x al quadrato"}, e legge ${say(f(pendingX??x))}.`)}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",maxWidth:330,margin:"0 auto"}}>
         {/* The size of the jump at the seam is a number (2, not "some gap"),
             and a numbered frame is what turns it into one. The y ticks are
@@ -4881,29 +4919,29 @@ function Fn_S7({next, dark}) {
             follow as its shorthand. Leading with the three-quantity formula
             puts the definition’s own shape first and buries that sentence at
             the end of the paragraph under it. */}
-        <KeyIdea dark={dark} col={pal.sand} kicker="The test, in one line"
-          reach={<>Every function written in cases. Check the seams and nothing else: inside a piece the curve is doing whatever its own formula does, and a formula does not break on its own.</>}>
+        <KeyIdea dark={dark} col={pal.sand} kicker={tr("The test, in one line", "Il test, in una riga")}
+          reach={<>{tr(<>Every function written in cases. Check the seams and nothing else: inside a piece the curve is doing whatever its own formula does, and a formula does not break on its own.</>, <>Ogni funzione scritta per casi. Controlla le cuciture e nient'altro: dentro un pezzo la curva fa quello che fa la sua formula, e una formula non si rompe da sola.</>)}</>}>{tr(<>
           Where the curve is <span style={{color:pal.sandT}}>heading</span> and where it
           actually <span style={{color:pal.sandT}}>is</span> have to be the same place. That is
           the whole of it, and it is three numbers that have to agree:
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.sandT,lineHeight:1.45,margin:"0.5rem 0"}}>
+          </>, <>Dove la curva è <span style={{color:pal.sandT}}>diretta</span> e dove <span style={{color:pal.sandT}}>sta</span> davvero devono essere lo stesso posto. È tutto qui, e sono tre numeri che devono andare d'accordo:</>)}<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
+            color:pal.sandT,lineHeight:1.45,margin:"0.5rem 0"}}>{tr(<>
             where the left piece is heading = where the right piece is heading = the value at
             the seam itself
-          </div>
+          </>, <>dove è diretto il pezzo di sinistra = dove è diretto il pezzo di destra = il valore nella cucitura stessa</>)}</div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,fontWeight:400}}>
-            <strong style={{color:pal.sageT}}>Three numbers, one claim: they are all the same number</strong>. When they
+            {tr(<><strong style={{color:pal.sageT}}>Three numbers, one claim: they are all the same number</strong>. When they
             are, the curve runs through the seam without a break and is called{" "}
             <b style={{color:pal.sandT}}>continuous</b> there. When they are not, as here, there
             is a jump at that one x and the function is{" "}
             <b style={{color:TXT("#A32D2D", dark)}}>discontinuous</b> at it.
-          </div>
+          </>, <><strong style={{color:pal.sageT}}>Tre numeri, un'affermazione: sono tutti lo stesso numero</strong>. Quando lo sono, la curva attraversa la cucitura senza interruzioni e lì si dice <b style={{color:pal.sandT}}>continua</b>. Quando non lo sono, come qui, c'è un salto in quella x e la funzione è <b style={{color:TXT("#A32D2D", dark)}}>discontinua</b> lì.</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(178px, 100%), 1fr))",
             gap:"0.5rem",marginTop:"0.85rem"}}>
             {[
-              {c:pal.warm, head:"From the left", v:"2", body:"where x+2 is heading as x reaches 0"},
-              {c:pal.sage, head:"From the right", v:"0", body:"where x² is heading as x reaches 0"},
-              {c:"#A32D2D", head:"f(0) itself", v:"0", body:"the x≥0 piece owns the seam"},
+              {c:pal.warm, head:tr("From the left", "Da sinistra"), v:"2", body:tr("where x+2 is heading as x reaches 0", "dove è diretto x+2 quando x arriva a 0")},
+              {c:pal.sage, head:tr("From the right", "Da destra"), v:"0", body:tr("where x² is heading as x reaches 0", "dove è diretto x² quando x arriva a 0")},
+              {c:"#A32D2D", head:tr("f(0) itself", "f(0) stesso"), v:"0", body:tr("the x≥0 piece owns the seam", "il pezzo x≥0 possiede la cucitura")},
             ].map(({c,head,v,body})=>(
               <div key={head} style={{borderRadius:12,padding:"0.66rem 0.8rem",textAlign:"center",
                 border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -4933,8 +4971,8 @@ function Fn_S7({next, dark}) {
             finished; Practice is where it is tested. */}
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <SlideVerdict dark={dark}/>
-          <LevelBadge dark={dark} label="Jump discontinuity"/>
-          <Next dark={dark} onClick={next} label="Build one yourself →"/>
+          <LevelBadge dark={dark} label={tr("Jump discontinuity", "Discontinuità di salto")}/>
+          <Next dark={dark} onClick={next} label={tr("Build one yourself →", "Costruiscine una da solo →")}/>
         </motion.div>
       </motion.div>
     )}
@@ -5017,11 +5055,11 @@ function Fn_S8({next, dark, onGoToPractice}) {
     tally.mark("forward", allGood)
     if (allGood) {
       setFwdResult("correct")
-      setFwdReaction(randomVariant(FN_CORRECT_LINES, fwdCorrectRef))
+      setFwdReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT), fwdCorrectRef))
       playSound("discover")
     } else {
       setFwdResult("wrong")
-      setFwdReaction(randomVariant(FN_WRONG_LINES, fwdWrongRef))
+      setFwdReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT), fwdWrongRef))
       playSound("wrong")
       const xv=2
       setFwdWrong({x:xv, got:seqApply(fwdSeq,FWD_OPS,xv), want:fogVal(xv)})
@@ -5048,11 +5086,11 @@ function Fn_S8({next, dark, onGoToPractice}) {
     tally.mark("undo", back1===startVal && back2===otherStart)
     if (back1===startVal && back2===otherStart) {
       setInvResult("correct")
-      setInvReaction(randomVariant(FN_CORRECT_LINES, invCorrectRef))
+      setInvReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT), invCorrectRef))
       playSound("discover")
     } else {
       setInvResult("wrong")
-      setInvReaction(randomVariant(FN_WRONG_LINES, invWrongRef))
+      setInvReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT), invWrongRef))
       playSound("wrong")
       setInvWrong({got:back1, want:startVal})
       // Same rule as the forward builder: the failed order and the number it
@@ -5063,8 +5101,8 @@ function Fn_S8({next, dark, onGoToPractice}) {
   function advance() {
     playSound("tick")
     coachSay("idle", step===0
-      ? "That is the composition, start to finish. Now build the machine that undoes it."
-      : "That is the undo, in the only order that works. Now see whether it survives numbers you did not build it on.")
+      ? tr("That is the composition, start to finish. Now build the machine that undoes it.", "Questa è la composizione, dall'inizio alla fine. Ora costruisci la macchina che la disfa.")
+      : tr("That is the undo, in the only order that works. Now see whether it survives numbers you did not build it on.", "Questo è il disfare, nell'unico ordine che funziona. Ora guarda se regge su numeri su cui non l'hai costruito."))
     setStep(s=>s+1)
   }
 
@@ -5072,7 +5110,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
     if (startVal===null) return
     setRan(true)
     playSound("discover")
-    coachSay("correct", "That one makes the whole round trip and lands back on itself.")
+    coachSay("correct", tr("That one makes the whole round trip and lands back on itself.", "Quello fa tutto il giro e torna su se stesso."))
   }
 
   function ChipRow({ops, order, seq, onToggle, disabled, col}) {
@@ -5143,22 +5181,22 @@ function Fn_S8({next, dark, onGoToPractice}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Compose it, invert it, and see if you land back where you started." },
+        text:tr("Compose it, invert it, and see if you land back where you started.", "Componila, invertila, e guarda se torni al punto di partenza.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SectionTitle dark={dark} eyebrow="Putting It Together" accent={pal.sand}>Build the composition. Then build the machine that undoes it.</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("Putting It Together", "Mettere tutto insieme")} accent={pal.sand}>{tr(<>Build the composition. Then build the machine that undoes it.</>, <>Costruisci la composizione. Poi costruisci la macchina che la disfa.</>)}</SectionTitle>
       {/* THE THREAD. A chapter is one argument, not nine topics sharing a
           folder: every slide opens by picking up what the last one left in
           the reader's hands. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.8,marginTop:"0.75rem",marginBottom:"0.95rem"}}>{tr(<>
         Everything in one place. Two machines chained into one, and then the single machine
         that undoes the pair. Build both, and then throw any number you like at them: it goes
         out, gets scrambled past recognition, and comes home exactly as it left. Nobody is
         going to tell you which order to undo them in, and you already know enough to work
         that out.
-      </div>
+      </>, <>Tutto in un posto solo. Due macchine collegate in una, e poi l'unica macchina che disfa la coppia. Costruiscile entrambe, e poi tirale addosso qualunque numero: esce, viene rimescolato fino a diventare irriconoscibile, e torna a casa esattamente com'era partito. Nessuno ti dirà in che ordine disfarle, e ne sai già abbastanza per ricavarlo.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{delay:0.2,duration:0.5}}
@@ -5185,9 +5223,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
             name of the function on one line and what it does on the next. */}
         <span className="kaus-nowrap-wide" style={{color:pal.sageT}}>g(x) = x+3</span>
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,textAlign:"center"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,textAlign:"center"}}>{tr(<>
         Composing them chains two machines into one.
-      </div>
+      </>, <>Comporle collega due macchine in una.</>)}</div>
     </motion.div>
 
     {/* THE THREE STEPS STACK, they do not replace each other. Each one is
@@ -5211,15 +5249,15 @@ function Fn_S8({next, dark, onGoToPractice}) {
             which turned f, g and x into F, G and X on the one slide that
             spends itself insisting they are three different things. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.warmT,
-          fontWeight:800,letterSpacing:"0.08em",marginBottom:"0.6rem"}}>
+          fontWeight:800,letterSpacing:"0.08em",marginBottom:"0.6rem"}}>{tr(<>
           Build (f∘g)(x), one move at a time
-        </div>
+        </>, <>Costruisci (f∘g)(x), una mossa alla volta</>)}</div>
 
         <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.8rem"}}>
-          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink}}>test x =</span>
+          {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink}}>test x =</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink}}>prova x =</span></>)}
           <div style={{flex:1}}>
             <DragSlider dark={dark} value={fwdTestX} min={-2} max={4} step={1} color={pal.warm}
-              ariaLabel="the x being tested" valueText={`x = ${fwdTestX}`}
+              ariaLabel={tr("the x being tested", "la x che stai provando")} valueText={`x = ${fwdTestX}`}
               onChange={v=>setFwdTestX(v)}/>
           </div>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.warmT,minWidth:30,textAlign:"right"}}>{neg(fwdTestX)}</span>
@@ -5230,7 +5268,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
         {/* What ordering the moves settles. The stage direction that would
             sit here is a pill with a motion cue instead, which also keeps
             this block above the 1.15rem body floor. */}
-        <ActionPill dark={dark} col={pal.warm} icon="▸" axis="x">Tap in running order</ActionPill>
+        <ActionPill dark={dark} col={pal.warm} icon="▸" axis="x">{tr(<>Tap in running order</>, <>Tocca in ordine di esecuzione</>)}</ActionPill>
         <ChipRow ops={FWD_OPS} order={fwdPoolOrder} seq={fwdSeq} onToggle={toggleFwd}
           disabled={fwdResult==="correct"} col={pal.warm}/>
 
@@ -5239,10 +5277,10 @@ function Fn_S8({next, dark, onGoToPractice}) {
             style={{padding:"0.7rem 0.9rem",borderRadius:12,marginBottom:"0.6rem",
               background:"rgba(163,45,45,0.1)",border:"2px solid #A32D2D"}}>
             <div style={{marginBottom:"0.6rem"}}><Coach mood="wrong" message={fwdReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
-            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
               At x={fwdWrong.x} that order gives {fwdWrong.got}, but (f∘g)({fwdWrong.x}) should be {fwdWrong.want}.
               Order matters here. Tap a tile to take it back out and try another order.
-            </div>
+            </>, <>In x={fwdWrong.x} quell'ordine dà {fwdWrong.got}, ma (f∘g)({fwdWrong.x}) dovrebbe fare {fwdWrong.want}. Qui l'ordine conta. Tocca una tessera per toglierla e prova un altro ordine.</>)}</div>
           </motion.div>
         )}
 
@@ -5255,9 +5293,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
                 the learner just found actually built, so it is set above the
                 reading baseline and not under it. */}
             <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-              <strong style={{color:pal.warmT}}>(f∘g)(x) = 2x + 7.</strong> g runs first, since it is the
+              {tr(<><strong style={{color:pal.warmT}}>(f∘g)(x) = 2x + 7.</strong> g runs first, since it is the
               one directly touching x, then f’s own two moves run on whatever g handed back.
-            </div>
+            </>, <><strong style={{color:pal.warmT}}>(f∘g)(x) = 2x + 7.</strong> g gira per prima, visto che è quella che tocca direttamente x, poi le due mosse di f girano su quello che g ha restituito.</>)}</div>
           </motion.div>
         )}
 
@@ -5265,9 +5303,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
           <motion.button initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
             whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={advance}
             style={{padding:"0.6rem 1.3rem",background:pal.warmF,border:"none",
-              borderRadius:9,color:"#fff",fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>
+              borderRadius:9,color:"#fff",fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>{tr(<>
             Now build the machine that undoes it →
-          </motion.button>
+          </>, <>Ora costruisci la macchina che la disfa →</>)}</motion.button>
         )}
       </motion.div>
     )}
@@ -5278,9 +5316,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
           borderRadius:12,background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
           border:`1.5px solid ${pal.warm}44`}}>
         <span style={{color:pal.warmT,fontWeight:700,flexShrink:0}}>✓</span>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>{tr(<>
           (f∘g)(x) = 2x + 7, with g first, then f’s two moves.
-        </div>
+        </>, <>(f∘g)(x) = 2x + 7, con prima g, poi le due mosse di f.</>)}</div>
       </motion.div>
     )}
 
@@ -5292,19 +5330,19 @@ function Fn_S8({next, dark, onGoToPractice}) {
           padding:"1.1rem 1.2rem",marginBottom:"0.9rem"}}>
         <ScrollTo deps={[step]}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sageT,
-          fontWeight:800,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.5rem"}}>
+          fontWeight:800,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.5rem"}}>{tr(<>
           Build (f∘g)⁻¹(x)
-        </div>
+        </>, <>Costruisci (f∘g)⁻¹(x)</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontStyle:"italic",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.6,marginBottom:"0.9rem"}}>
+          color:pal.ink,lineHeight:1.6,marginBottom:"0.9rem"}}>{tr(<>
           Socks on, then shoes. Taking them off again: same order, or the other way around?
-        </div>
+        </>, <>Prima i calzini, poi le scarpe. Per toglierli: stesso ordine, o al contrario?</>)}</div>
 
         {startVal===null ? (
           <>
-            <div style={{fontSize:"1.12rem",color:pal.ink,fontWeight:700,marginBottom:"0.6rem"}}>
+            <div style={{fontSize:"1.12rem",color:pal.ink,fontWeight:700,marginBottom:"0.6rem"}}>{tr(<>
               Pick a number to send through the machine you just built:
-            </div>
+            </>, <>Scegli un numero da mandare nella macchina che hai appena costruito:</>)}</div>
             <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
               {[3,5,-2,8].map(v=>(
                 <motion.button key={v} whileTap={{scale:0.92}} whileHover={{y:-2}}
@@ -5322,12 +5360,12 @@ function Fn_S8({next, dark, onGoToPractice}) {
           <>
             <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.6,marginBottom:"0.5rem"}}>
-              <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{startVal}</b> goes in,
+              {tr(<><b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{startVal}</b> goes in,
               (f∘g) runs, and it lands on{" "}
               <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{mid}</b>. Now bring it back.
-            </div>
+            </>, <><b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{startVal}</b> entra, (f∘g) gira, e finisce su <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>{mid}</b>. Ora riportalo indietro.</>)}</div>
             <Pipeline ops={INV_OPS} seq={invSeq} start={mid} col={pal.sage}/>
-            <ActionPill dark={dark} col={pal.sage} icon="↺" axis="x">Tap the undo order</ActionPill>
+            <ActionPill dark={dark} col={pal.sage} icon="↺" axis="x">{tr(<>Tap the undo order</>, <>Tocca l'ordine per disfare</>)}</ActionPill>
             <ChipRow ops={INV_OPS} order={invPoolOrder} seq={invSeq} onToggle={toggleInv}
               disabled={invResult==="correct"} col={pal.sage}/>
 
@@ -5336,10 +5374,10 @@ function Fn_S8({next, dark, onGoToPractice}) {
                 style={{padding:"0.7rem 0.9rem",borderRadius:12,marginBottom:"0.6rem",
                   background:"rgba(163,45,45,0.1)",border:"2px solid #A32D2D"}}>
                 <div style={{marginBottom:"0.6rem"}}><Coach mood="wrong" message={invReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
-                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
+                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
                   Starting from {mid}, that order lands on {invWrong.got}, not back at {startVal}.
                   Try flipping the order.
-                </div>
+                </>, <>Partendo da {mid}, quell'ordine finisce su {invWrong.got}, non di nuovo su {startVal}. Prova a invertire l'ordine.</>)}</div>
               </motion.div>
             )}
 
@@ -5349,10 +5387,10 @@ function Fn_S8({next, dark, onGoToPractice}) {
                   background:dark?"rgba(45,90,78,0.14)":"rgba(45,90,78,0.11)",border:`2px solid ${pal.sage}`}}>
                 <div style={{marginBottom:"0.6rem"}}><Coach mood="correct" message={invReaction} size={36} showBubble={true} autoSpeak dark={dark}/></div>
                 <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
-                  <strong style={{color:pal.sageT}}>(f∘g)⁻¹(x) = (x − 7) / 2.</strong> The order you needed
+                  {tr(<><strong style={{color:pal.sageT}}>(f∘g)⁻¹(x) = (x − 7) / 2.</strong> The order you needed
                   is the forward pipeline run backwards, with every move flipped: undo +1 first (the
                   last thing (f∘g) did), then undo ×2, then undo +3. That is why the shoes come off before the socks.
-                </div>
+                </>, <><strong style={{color:pal.sageT}}>(f∘g)⁻¹(x) = (x − 7) / 2.</strong> L'ordine che ti serviva è la catena in avanti fatta girare all'indietro, con ogni mossa capovolta: prima disfa +1 (l'ultima cosa che ha fatto (f∘g)), poi disfa ×2, poi disfa +3. È per questo che le scarpe si tolgono prima dei calzini.</>)}</div>
               </motion.div>
             )}
 
@@ -5360,9 +5398,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
               <motion.button initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
                 whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={advance}
                 style={{padding:"0.6rem 1.3rem",background:pal.sageF,border:"none",
-                  borderRadius:9,color:"#fff",fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>
+                  borderRadius:9,color:"#fff",fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>{tr(<>
                 Now prove it holds for any number →
-              </motion.button>
+              </>, <>Ora dimostra che vale per qualunque numero →</>)}</motion.button>
             )}
           </>
         )}
@@ -5375,9 +5413,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
           borderRadius:12,background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)",
           border:`1.5px solid ${pal.sage}44`}}>
         <span style={{color:pal.sageT,fontWeight:700,flexShrink:0}}>✓</span>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink}}>{tr(<>
           (f∘g)⁻¹(x) = (x − 7) / 2, so undo +1, then undo ×2, then undo +3.
-        </div>
+        </>, <>(f∘g)⁻¹(x) = (x − 7) / 2, quindi disfa +1, poi disfa ×2, poi disfa +3.</>)}</div>
       </motion.div>
     )}
 
@@ -5389,29 +5427,29 @@ function Fn_S8({next, dark, onGoToPractice}) {
         composition slide: the order reverses here for the same reason f∘g ≠
         g∘f there. */}
     {step>=2 && ans!==null && (
-      <KeyIdea dark={dark} col={pal.sage} kicker="The rule you just built by hand"
-        reach={<>Undoing anything with more than one step: solving an equation, reversing a chain of unit conversions, decoding something that was encoded in stages.</>}>
+      <KeyIdea dark={dark} col={pal.sage} kicker={tr("The rule you just built by hand", "La regola che hai appena costruito a mano")}
+        reach={<>{tr(<>Undoing anything with more than one step: solving an equation, reversing a chain of unit conversions, decoding something that was encoded in stages.</>, <>Disfare qualunque cosa con più di un passo: risolvere un'equazione, invertire una catena di conversioni di unità, decodificare qualcosa che è stato codificato a tappe.</>)}</>}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
           color:pal.sageT,lineHeight:1.35,letterSpacing:"-0.01em",marginBottom:"0.5rem"}}>
           (f∘g)⁻¹ = g⁻¹ ∘ f⁻¹
         </div>
         <ExBeats dark={dark} accent={pal.sage} beats={[
-          {k:"The order flips", read:<>Look at the right-hand side: f and g have{" "}
+          {k:tr("The order flips", "L'ordine si capovolge"), read:<>{tr(<>Look at the right-hand side: f and g have{" "}
             <b style={{color:pal.sageT}}>swapped places</b>. Undo the last thing that happened
             first, and work backwards to the first thing. That is the socks and shoes rule
             written in symbols, and it is the same order-sensitivity that made f∘g ≠ g∘f where
-            the two machines were first chained.</>},
-          {k:"Check it rather than take it", read:<>(g⁻¹∘f⁻¹)((f∘g)(x)) =
+            the two machines were first chained.</>, <>Guarda il secondo membro: f e g si sono <b style={{color:pal.sageT}}>scambiate di posto</b>. Disfa per prima l'ultima cosa che è successa, e procedi all'indietro fino alla prima. È la regola dei calzini e delle scarpe scritta in simboli, ed è la stessa sensibilità all'ordine che rendeva f∘g ≠ g∘f quando le due macchine sono state collegate per la prima volta.</>)}</>},
+          {k:tr("Check it rather than take it", "Controllalo invece di prenderlo per buono"), read:<>{tr(<>(g⁻¹∘f⁻¹)((f∘g)(x)) =
             g⁻¹(f⁻¹(f(g(x)))). The inner f⁻¹ meets f and cancels, leaving g⁻¹(g(x)), and that
-            cancels too, leaving x.</>},
-          {k:"So nothing was chosen here", read:<>The reversed order is the only one that lets
-            each inverse meet its own machine.</>},
+            cancels too, leaving x.</>, <>(g⁻¹∘f⁻¹)((f∘g)(x)) = g⁻¹(f⁻¹(f(g(x)))). La f⁻¹ interna incontra f e si cancella, lasciando g⁻¹(g(x)), e si cancella anche quella, lasciando x.</>)}</>},
+          {k:tr("So nothing was chosen here", "Quindi qui non si è scelto niente"), read:<>{tr(<>The reversed order is the only one that lets
+            each inverse meet its own machine.</>, <>L'ordine invertito è l'unico che lascia incontrare a ogni inversa la propria macchina.</>)}</>},
         ]}/>
         <div style={{fontSize:"1.3rem",fontWeight:500,color:pal.ink,lineHeight:1.7,
-          marginTop:"0.6rem"}}>
+          marginTop:"0.6rem"}}>{tr(<>
           Here g added 3, then f doubled and added 1, so the inverse subtracts 1, halves, and only
           then subtracts 3. <strong style={{color:pal.warmT}}>Walk the chain backwards, undo every move on the way, and the number comes home</strong>.
-        </div>
+        </>, <>Qui g aggiungeva 3, poi f raddoppiava e aggiungeva 1, quindi l'inversa sottrae 1, dimezza, e solo dopo sottrae 3. <strong style={{color:pal.warmT}}>Percorri la catena all'indietro, disfa ogni mossa lungo la strada, e il numero torna a casa</strong>.</>)}</div>
       </KeyIdea>
     )}
 
@@ -5420,9 +5458,9 @@ function Fn_S8({next, dark, onGoToPractice}) {
     {step>=2 && (
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
         <ScrollTo deps={[step]}/>
-        <div style={{fontSize:"1.2rem",color:pal.ink,fontWeight:700,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink,fontWeight:700,marginBottom:"0.6rem"}}>{tr(<>
           You proved it for {startVal}. Does a different number survive the round trip too?
-        </div>
+        </>, <>L'hai dimostrato per {startVal}. Anche un numero diverso sopravvive al giro completo?</>)}</div>
         <div style={{display:"flex",gap:"0.5rem",marginBottom:"0.9rem",flexWrap:"wrap"}}>
           {[3,5,-2,8].map(v=>(
             <motion.button key={v} whileTap={{scale:0.92}} whileHover={{y:-2}}
@@ -5474,12 +5512,12 @@ function Fn_S8({next, dark, onGoToPractice}) {
             style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"1rem",
               background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)",
               border:`2px solid ${pal.sage}`}}>
-            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-              (f∘g)({startVal}) = {mid}. Then (f∘g)⁻¹({mid}) = {back}
-              {back===startVal ? ", right back where it started." : "."}
-              {" "}Try a different number above: it always lands back on itself, because the
+            <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
+              (f∘g)({startVal}) = {mid}. Then (f∘g)⁻¹({mid}) = {back}</>, <>(f∘g)({startVal}) = {mid}. Poi (f∘g)⁻¹({mid}) = {back}</>)}
+              {back===startVal ? tr(", right back where it started.", ", di nuovo dove era partito.") : "."}
+              {tr(<>{" "}Try a different number above: it always lands back on itself, because the
               inverse was built, step by step, specifically to reverse everything (f∘g) does.
-            </div>
+            </>, <>{" "}Prova un numero diverso qui sopra: torna sempre su se stesso, perché l'inversa è stata costruita, passo dopo passo, apposta per invertire tutto quello che fa (f∘g).</>)}</div>
           </motion.div>
         )}
 
@@ -5495,16 +5533,16 @@ function Fn_S8({next, dark, onGoToPractice}) {
                 undo the composed pair rules out one option and points at
                 another before the options have been read, and a reverse-order
                 clause after it answers a question this one does not ask. */}
-            <QCard dark={dark} col={pal.warm}>
+            <QCard dark={dark} col={pal.warm}>{tr(<>
               You ran <span style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.warmT}}>f∘g</span>{" "}
               first and its inverse second, and the circuit closed.
               <br/>
               Run them the <b style={{color:pal.warmT}}>other way round</b>:{" "}
               <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT}}>(f∘g)((f∘g)⁻¹(x))</span>{" "}
-              <b style={{color:pal.warmT}}>equals what?</b>
+              <b style={{color:pal.warmT}}>equals what?</b></>, <>Hai fatto girare prima <span style={{fontFamily:"'DM Mono',monospace",fontWeight:800,color:pal.warmT}}>f∘g</span> e poi la sua inversa, e il circuito si è chiuso.<br/>Falle girare <b style={{color:pal.warmT}}>al contrario</b>: <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.warmT}}>(f∘g)((f∘g)⁻¹(x))</span> <b style={{color:pal.warmT}}>a che cosa è uguale?</b></>)}
             </QCard>
             <OptGrid>{deal.map((o,p)=>{
-              const opt=["x","0","f(x)","depends on x"][o]; const sel=ans===o,right=o===0
+              const opt=["x","0","f(x)",tr("depends on x", "dipende da x")][o]; const sel=ans===o,right=o===0
               return <OptBtn key={o} dark={dark} i={p}
                 mark={sel?(right?"correct":"wrong"):null}
                 dim={ok&&!sel}
@@ -5512,15 +5550,15 @@ function Fn_S8({next, dark, onGoToPractice}) {
                 disabled={ok}
                 onClick={()=>{if(ok)return
                   tally.mark("mcq", right)
-                  if(right){setAns(o);playSound("correct");setReaction(randomVariant(FN_CORRECT_LINES,mcqCorrectRef))}
-                  else{playSound("wrong");setAns(o);setReaction(randomVariant(FN_WRONG_LINES,mcqWrongRef))}}}>
+                  if(right){setAns(o);playSound("correct");setReaction(randomVariant(tr(FN_CORRECT_LINES, FN_CORRECT_LINES_IT),mcqCorrectRef))}
+                  else{playSound("wrong");setAns(o);setReaction(randomVariant(tr(FN_WRONG_LINES, FN_WRONG_LINES_IT),mcqWrongRef))}}}>
                 {opt}
               </OptBtn>
             })}</OptGrid>
             <HintButton dark={dark} accent={pal.warm} onOpen={()=>tally.hint("mcq")} hint={[
-              <>You have not run this direction. Ask what the inverse hands to f∘g, and what f∘g was built to do with it.</>,
-              <>Call whatever (f∘g)⁻¹ hands back from x by a name, say u. Then the question is just: what is (f∘g)(u)?</>,
-              <>By the definition of the inverse, u is the number f∘g sends to x. So feeding u to f∘g gets you back to x.</>,
+              <>{tr(<>You have not run this direction. Ask what the inverse hands to f∘g, and what f∘g was built to do with it.</>, <>Questa direzione non l'hai fatta girare. Chiediti che cosa passa l'inversa a f∘g, e che cosa f∘g è stata costruita per farne.</>)}</>,
+              <>{tr(<>Call whatever (f∘g)⁻¹ hands back from x by a name, say u. Then the question is just: what is (f∘g)(u)?</>, <>Dai un nome a quello che (f∘g)⁻¹ restituisce da x, diciamo u. Allora la domanda è solo: quanto fa (f∘g)(u)?</>)}</>,
+              <>{tr(<>By the definition of the inverse, u is the number f∘g sends to x. So feeding u to f∘g gets you back to x.</>, <>Per la definizione di inversa, u è il numero che f∘g manda in x. Quindi dare u a f∘g ti riporta a x.</>)}</>,
             ]}/>
             {/* This MCQ carries the same inline feedback panel and
                 Coach-in-box treatment as every other MCQ in the module. */}
@@ -5530,27 +5568,27 @@ function Fn_S8({next, dark, onGoToPractice}) {
                 border:`2px solid ${ok?pal.sage:"#A32D2D"}`,
                 display:"flex",flexDirection:"column",gap:"0.7rem",
                 boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-              <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
               {ok ? <>
-              <Takeaway dark={dark}>
+              <Takeaway dark={dark}>{tr(<>
                 A function and its inverse, run one after the other, hand you back the number you started with, whichever of the two goes first. That
                 round trip is not a property of an inverse, it is the whole definition of one.
-              </Takeaway>
+              </>, <>Una funzione e la sua inversa, fatte girare una dopo l'altra, ti restituiscono il numero da cui sei partito, qualunque delle due vada per prima. Quel giro completo non è una proprietà dell'inversa, è tutta la sua definizione.</>)}</Takeaway>
               <Reasoning dark={dark}>
                 <ExFormula dark={dark} accent={pal.sage} formula="(f∘g)((f∘g)⁻¹(x)) = x"
-                  caption={<>Call u the number the inverse hands back from x. By definition u is the one that f∘g sends to x, so running f∘g on u returns x. The round trip closes in both directions, and that two-sidedness is what an inverse is, not an accident of these numbers.</>}/>
+                  caption={<>{tr(<>Call u the number the inverse hands back from x. By definition u is the one that f∘g sends to x, so running f∘g on u returns x. The round trip closes in both directions, and that two-sidedness is what an inverse is, not an accident of these numbers.</>, <>Chiama u il numero che l'inversa restituisce da x. Per definizione u è quello che f∘g manda in x, quindi far girare f∘g su u restituisce x. Il giro si chiude in entrambe le direzioni, e quel doppio verso è quello che un'inversa è, non un caso di questi numeri.</>)}</>}/>
               </Reasoning>
               </> : <>
               <WrongNote dark={dark}>
                 {ans===1
-                  ? <>0 would mean the pair destroys whatever you put in, and an inverse is built to do the opposite of that. Try it on the machines you had: run (f∘g)⁻¹ on 8, then run f∘g on whatever comes back.</>
+                  ? <>{tr(<>0 would mean the pair destroys whatever you put in, and an inverse is built to do the opposite of that. Try it on the machines you had: run (f∘g)⁻¹ on 8, then run f∘g on whatever comes back.</>, <>0 vorrebbe dire che la coppia distrugge qualunque cosa ci metti dentro, e un'inversa è costruita per fare l'opposto. Provalo sulle macchine che avevi: fai girare (f∘g)⁻¹ su 8, poi fai girare f∘g su quello che torna.</>)}</>
                   : ans===2
-                  ? <>f(x) would be true if only g had been undone, leaving f still to run. But (f∘g)⁻¹ is the inverse of the PAIR, not of g alone, so there is nothing of f left outstanding.</>
-                  : <>It does not depend on x, and that is the point worth having. Name the middle number: call u whatever (f∘g)⁻¹ hands back from x. By definition u is the input f∘g sends to x, so f∘g run on u gives x back, whatever x was.</>}
+                  ? <>{tr(<>f(x) would be true if only g had been undone, leaving f still to run. But (f∘g)⁻¹ is the inverse of the PAIR, not of g alone, so there is nothing of f left outstanding.</>, <>f(x) sarebbe vero se fosse stata disfatta solo g, lasciando ancora f da far girare. Ma (f∘g)⁻¹ è l'inversa della COPPIA, non della sola g, quindi di f non resta niente in sospeso.</>)}</>
+                  : <>{tr(<>It does not depend on x, and that is the point worth having. Name the middle number: call u whatever (f∘g)⁻¹ hands back from x. By definition u is the input f∘g sends to x, so f∘g run on u gives x back, whatever x was.</>, <>Non dipende da x, ed è questa la cosa che vale la pena avere. Dai un nome al numero di mezzo: chiama u quello che (f∘g)⁻¹ restituisce da x. Per definizione u è l'ingresso che f∘g manda in x, quindi f∘g fatta girare su u restituisce x, qualunque fosse x.</>)}</>}
               </WrongNote>
-              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+              <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
                 Card is still open. Go again.
-              </div>
+              </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
               </>}
             </motion.div>}
             </Arena>
@@ -5565,23 +5603,23 @@ function Fn_S8({next, dark, onGoToPractice}) {
           border:`2px solid ${pal.warm}`,borderRadius:16,padding:"1.4rem",textAlign:"center",marginTop:"0.6rem"}}>
         <ScrollTo deps={[done]}/>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-          color:pal.ink,marginBottom:"0.5rem",letterSpacing:"-0.01em"}}>
+          color:pal.ink,marginBottom:"0.5rem",letterSpacing:"-0.01em"}}>{tr(<>
           Function Analysis, complete.
-        </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,marginBottom:"1rem",lineHeight:1.7}}>
+        </>, <>Studio di funzione, completato.</>)}</div>
+        <div style={{fontSize:"1.2rem",color:pal.ink,marginBottom:"1rem",lineHeight:1.7}}>{tr(<>
           You opened this chapter in front of a vending machine. You are closing it having
           built a machine, chained it to another, and worked out the one machine that undoes
           the pair.
-        </div>
+        </>, <>Hai aperto questo capitolo davanti a un distributore automatico. Lo chiudi dopo aver costruito una macchina, averla collegata a un'altra, e aver ricavato l'unica macchina che disfa la coppia.</>)}</div>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="✓ Function Analysis"/>
+        <LevelBadge dark={dark} label={tr("✓ Function Analysis", "✓ Studio di funzione")}/>
         <motion.button onClick={()=>onGoToPractice?.()}
           whileHover={{y:-2}} whileTap={{scale:0.97}}
           className="kaus-cardx" style={{marginTop:"1rem",padding:"0.85rem 2.4rem",background:pal.warmF,border:"none",
             borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",
-            display:"block",margin:"1rem auto 0"}}>
+            display:"block",margin:"1rem auto 0"}}>{tr(<>
           Go to Practice →
-        </motion.button>
+        </>, <>Vai alla pratica →</>)}</motion.button>
       </motion.div>
     )}
   </>
@@ -5693,7 +5731,7 @@ function VendingMachine({ dark, onPressed }) {
             return (
               <motion.button key={it.code} onClick={()=>press(it)}
                 whileHover={{y:-2}} whileTap={{scale:0.94}}
-                aria-label={`Press ${it.code}`}
+                aria-label={tr(`Press ${it.code}`, `Premi ${it.code}`)}
                 style={{cursor:"pointer",borderRadius:11,padding:"0.5rem 0.2rem 0.38rem",
                   minHeight:48,
                   border:`2px solid ${isOut?pal.warm:pal.bdr}`,
@@ -5713,8 +5751,9 @@ function VendingMachine({ dark, onPressed }) {
       <div style={{borderTop:`2px solid ${pal.bdr}`,padding:"0.8rem 0.9rem",
         background: dark ? "rgba(0,0,0,0.22)" : "rgba(26,24,20,0.055)"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.7rem",minHeight:"2.6rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,flexShrink:0}}>Tray</span>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,flexShrink:0}}>Tray</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,flexShrink:0}}>Vassoio</span></>)}
           {out ? (
             <motion.span key={drops} initial={{y:-26,opacity:0}} animate={{y:0,opacity:1}}
               transition={{type:"spring",stiffness:420,damping:22}}
@@ -5724,19 +5763,19 @@ function VendingMachine({ dark, onPressed }) {
                 color:TXT(pal.warm, dark)}}>{out.code}</span>
             </motion.span>
           ) : (
-            <span style={{fontSize:"1.2rem",color:pal.ink2,opacity:0.8}}>empty</span>
+            <span style={{fontSize:"1.2rem",color:pal.ink2,opacity:0.8}}>{tr(<>empty</>, <>vuoto</>)}</span>
           )}
         </div>
         <div role="status" aria-live="polite"
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,
             lineHeight:1.65,marginTop:"0.5rem"}}>
           {!out
-            ? <>Find a code and press it.</>
+            ? <>{tr(<>Find a code and press it.</>, <>Trova un codice e premilo.</>)}</>
             : again
-            ? <>Same code, same thing in the tray. It was never going to be anything else.</>
-            : <>You pressed <b style={{color:pal.warmT}}>{out.code}</b>, and{" "}
+            ? <>{tr(<>Same code, same thing in the tray. It was never going to be anything else.</>, <>Stesso codice, stessa cosa nel vassoio. Non poteva essere nient'altro.</>)}</>
+            : <>{tr(<>You pressed <b style={{color:pal.warmT}}>{out.code}</b>, and{" "}
                <b style={{color:pal.warmT}}>{out.code}</b> is what came out. Press it again and
-               see what you get.</>}
+               see what you get.</>, <>Hai premuto <b style={{color:pal.warmT}}>{out.code}</b>, ed è uscito <b style={{color:pal.warmT}}>{out.code}</b>. Premilo di nuovo e guarda che cosa ottieni.</>)}</>}
         </div>
       </div>
     </div>
@@ -5834,7 +5873,7 @@ function TheMachine({ dark, onProved }) {
 
         <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
           fontSize:"0.93rem",fontWeight:800,letterSpacing:"0.1em",
-          textTransform:"uppercase",color:pal.ink2}}>out</div>
+          textTransform:"uppercase",color:pal.ink2}}>{tr(<>out</>, <>esce</>)}</div>
 
         {/* the number travelling through it */}
         {flight && (
@@ -5862,7 +5901,7 @@ function TheMachine({ dark, onProved }) {
           {INPUTS.map(v => (
             <motion.button key={v} whileTap={{scale:0.94}} onClick={()=>send(v)}
               disabled={!!flight}
-              aria-label={`send ${v} into the machine`}
+              aria-label={tr(`send ${v} into the machine`, `manda ${v} nella macchina`)}
               style={{minWidth:58,minHeight:48,borderRadius:12,cursor: flight?"default":"pointer",
                 border:`2px solid ${pal.warm}`, opacity: flight ? 0.5 : 1,
                 background: dark ? `${pal.warm}16` : `${pal.warm}0c`,
@@ -5886,7 +5925,7 @@ function TheMachine({ dark, onProved }) {
                   <span>{e.x}</span><span aria-hidden="true">→</span><span>{e.y}</span>
                   {e.dup && (
                     <span style={{fontFamily:"'Inter',sans-serif",fontSize:"1.03rem",
-                      fontWeight:700}}>✓ same as last time</span>
+                      fontWeight:700}}>{tr(<>✓ same as last time</>, <>✓ come l'ultima volta</>)}</span>
                   )}
                 </motion.div>
               ))}
@@ -5899,11 +5938,11 @@ function TheMachine({ dark, onProved }) {
           style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.5rem",
             minHeight:"3.3em"}}>
           {log.length === 0
-            ? <>Send a number in and watch what comes back out. Then send the same one again.</>
+            ? <>{tr(<>Send a number in and watch what comes back out. Then send the same one again.</>, <>Manda dentro un numero e guarda che cosa torna fuori. Poi manda di nuovo lo stesso.</>)}</>
             : repeated
-            ? <>Same number in, same number out, and it will do that for ever. That, and nothing
-                more, is what the word <b style={{color:colT}}>function</b> means.</>
-            : <>Now send the <b>same number</b> in again.</>}
+            ? <>{tr(<>Same number in, same number out, and it will do that for ever. That, and nothing
+                more, is what the word <b style={{color:colT}}>function</b> means.</>, <>Stesso numero dentro, stesso numero fuori, e lo farà per sempre. Questo, e niente di più, è quello che vuol dire la parola <b style={{color:colT}}>funzione</b>.</>)}</>
+            : <>{tr(<>Now send the <b>same number</b> in again.</>, <>Ora manda di nuovo dentro lo <b>stesso numero</b>.</>)}</>}
         </div>
       </div>
     </div>
@@ -5925,13 +5964,13 @@ function Fn_S0({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Press a code, then press the same one again. The whole slide comes out of what happens." },
+        text:tr("Press a code, then press the same one again. The whole slide comes out of what happens.", "Premi un codice, poi premi di nuovo lo stesso. Tutta la slide viene da quello che succede.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="Start here" accent={pal.warm}>
+      <SectionTitle dark={dark} eyebrow={tr("Start here", "Comincia da qui")} accent={pal.warm}>{tr(<>
         What even is a function?
-      </SectionTitle>
+      </>, <>Ma che cos'è una funzione?</>)}</SectionTitle>
     </motion.div>
 
     {/* THE OPENING, REWRITTEN IN SIMONE'S VOICE (round 110), AND THEN BROKEN
@@ -5950,24 +5989,24 @@ function Fn_S0({next, dark}) {
         one paragraph, the machine, the sentence that names it, the rule
         inside it, then the two machines. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",color:pal.ink,
-      lineHeight:1.82,marginBottom:"1rem"}}>
+      lineHeight:1.82,marginBottom:"1rem"}}>{tr(<>
       Imagine you are standing in front of a vending machine and you want the chocolate bar.
       You find the code printed under it and you press that code. Go on, press one.
-    </div>
+    </>, <>Immagina di stare davanti a un distributore automatico e di volere la barretta di cioccolato. Trovi il codice stampato sotto e premi quel codice. Dai, premine uno.</>)}</div>
 
     <VendingMachine dark={dark} onPressed={()=>setPressed(true)}/>
 
     {pressed&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.42rem",fontWeight:700,color:pal.ink,
-        lineHeight:1.58,marginBottom:"0.9rem"}}>
+        lineHeight:1.58,marginBottom:"0.9rem"}}>{tr(<>
         That is a function. You have been using one all along, you have just never been shown it
         this way.
-      </div>
+      </>, <>Quella è una funzione. Ne hai sempre usata una, solo che nessuno te l'aveva mai mostrata così.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.85,marginBottom:"1rem"}}>
+        lineHeight:1.85,marginBottom:"1rem"}}>{tr(<>
         A function is exactly that machine: whatever you put into it, it hands you back the one
         thing that belongs to it, and never a second thing.
-      </div>
+      </>, <>Una funzione è esattamente quella macchina: qualunque cosa ci metti dentro, ti restituisce l'unica cosa che le appartiene, e mai una seconda.</>)}</div>
 
       {/* The rule inside the box, set apart from the prose rather than left
           as the third sentence of a paragraph. It is the part people skim
@@ -5976,22 +6015,22 @@ function Fn_S0({next, dark}) {
         marginBottom:"1rem",borderLeft:`5px solid ${pal.warm}`,
         background:dark?`${pal.warm}14`:`${pal.warm}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.3rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.3rem"}}>{tr(<>
           What makes it that precise
-        </div>
+        </>, <>Che cosa la rende così precisa</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.8}}>
+          lineHeight:1.8}}>{tr(<>
           Inside the machine there is a <b style={{color:pal.warmT}}>mathematical law</b>: a rule
           that takes whatever you hand it and does something fixed to it. You decide what goes
           in. The law decides what comes out, and it decides it the same way every single time.
-        </div>
+        </>, <>Dentro la macchina c'è una <b style={{color:pal.warmT}}>legge matematica</b>: una regola che prende qualunque cosa le dai e ci fa sopra qualcosa di fisso. Tu decidi che cosa entra. La legge decide che cosa esce, e lo decide nello stesso modo ogni singola volta.</>)}</div>
       </div>
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.85,marginBottom:"1.1rem"}}>
+        lineHeight:1.85,marginBottom:"1.1rem"}}>{tr(<>
         Here is one that takes numbers instead of coins. Send something in, see what comes
         back, and then send the same thing again.
-      </div>
+      </>, <>Eccone una che prende numeri invece di monete. Manda dentro qualcosa, guarda che cosa torna, e poi manda di nuovo la stessa cosa.</>)}</div>
     </motion.div>}
 
     {pressed&&<TheMachine dark={dark} onProved={()=>setProved(true)}/>}
@@ -6008,12 +6047,12 @@ function Fn_S0({next, dark}) {
         of them, and the room it frees goes to the thing the slide was
         actually missing, which is why any of this matters at all. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"1.1rem"}}>
+      lineHeight:1.85,marginBottom:"1.1rem"}}>{tr(<>
       Mathematics calls that machine <b style={{color:pal.warmT}}>f</b> and writes one press of
       it as <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>f(3) = 7</b>, said out
       loud as <i>f of 3 equals 7</i>. The brackets mean{" "}
       <i>hand it a 3 and see what comes back</i>. That is all they have ever meant.
-    </div>
+    </>, <>La matematica chiama quella macchina <b style={{color:pal.warmT}}>f</b> e scrive una pressione come <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>f(3) = 7</b>, che si legge <i>f di 3 uguale 7</i>. Le parentesi vogliono dire <i>dalle un 3 e guarda che cosa torna</i>. È tutto quello che hanno mai voluto dire.</>)}</div>
 
     {/* THE COLLISION NOBODY WARNS ABOUT. f(3) is the first thing in
         mathematics where brackets do not mean multiply, and the reader has
@@ -6023,7 +6062,7 @@ function Fn_S0({next, dark}) {
         this looks exactly like the multiplication they already know. Naming
         the collision is what stops it quietly costing them a fortnight. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"1.1rem"}}>
+      lineHeight:1.85,marginBottom:"1.1rem"}}>{tr(<>
       One thing about that line out loud, because it catches nearly everybody:{" "}
       <b style={{color:pal.warmT}}>f(3) is not f times 3.</b> You have read{" "}
       <b style={{fontFamily:"'DM Mono',monospace"}}>2(3)</b> as six for years, so the eye
@@ -6033,7 +6072,7 @@ function Fn_S0({next, dark}) {
       handed it to. Mathematics borrowed a mark that was already taken, which is
       nobody’s fault and still worth two seconds of suspicion the first few times
       you meet it.
-    </div>
+    </>, <>Una cosa su quella riga letta ad alta voce, perché frega quasi tutti: <b style={{color:pal.warmT}}>f(3) non è f per 3.</b> Per anni hai letto <b style={{fontFamily:"'DM Mono',monospace"}}>2(3)</b> come sei, quindi l'occhio arriva a quelle parentesi aspettandosi una moltiplicazione e trova tutt'altro. Qui non si moltiplica niente. Le parentesi tengono quello che hai dato, e la lettera davanti è il nome della macchina a cui l'hai dato. La matematica ha preso in prestito un segno che era già occupato, il che non è colpa di nessuno e vale comunque due secondi di sospetto le prime volte che lo incontri.</>)}</div>
 
 
     {/* ONE PRESS, ONE THING. Proving the machine used to open the whole
@@ -6041,7 +6080,7 @@ function Fn_S0({next, dark}) {
         the dots-and-curve figure and the pair of questions a function
         cannot take. Read in three sittings instead. */}
     <ContinueButton dark={dark} done={read>=1} step={1} of={2} onClick={()=>setRead(1)}
-      color={pal.sage} label="So why is this worth a whole chapter?"/>
+      color={pal.sage} label={tr("So why is this worth a whole chapter?", "Allora perché vale un capitolo intero?")}/>
 
     {read>=1&&<>
     {/* ── WHY ANY OF THIS MATTERS ──────────────────────────────────────────
@@ -6054,16 +6093,16 @@ function Fn_S0({next, dark}) {
         sottostare a leggi matematiche che vale la pena analizzare e studiare
         per comprenderle realmente." */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-      color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>
+      color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>{tr(<>
       So why is this worth a whole chapter?
-    </div>
+    </>, <>Allora perché vale un capitolo intero?</>)}</div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"1rem"}}>
+      lineHeight:1.85,marginBottom:"1rem"}}>{tr(<>
       Because almost nothing you want to know is a single number. A car’s speed right now is a
       number, and a second later it is a different one. What you actually want is the rule
       underneath all of them, the one that answers for any moment you care to name. That rule
       is a function, and once you have it you can stop measuring.
-    </div>
+    </>, <>Perché quasi niente di quello che vuoi sapere è un numero solo. La velocità di un'auto in questo momento è un numero, e un secondo dopo è un altro. Quello che vuoi davvero è la regola sotto a tutti, quella che risponde per qualunque istante tu voglia nominare. Quella regola è una funzione, e una volta che ce l'hai puoi smettere di misurare.</>)}</div>
 
     {/* THE DOTS AND THE CURVE. The paragraph above turns on the difference
         between the moments somebody happened to watch and the rule that was
@@ -6074,7 +6113,7 @@ function Fn_S0({next, dark}) {
     <div className="kaus-cardx" style={{borderRadius:16,padding:"0.95rem 1rem",marginBottom:"1rem",
       border:`1.5px solid ${pal.bdr}`,background:pal.card}}>
       <svg viewBox="-3 -4 306 164" width="100%" focusable="false" role="img"
-        aria-label="Five measured dots, with one smooth curve running through every one of them and carrying on in between."
+        aria-label={tr("Five measured dots, with one smooth curve running through every one of them and carrying on in between.", "Cinque punti misurati, con un'unica curva liscia che passa per ognuno e continua anche nel mezzo.")}
         style={{display:"block"}}>
         <path d="M 0 70 L 5 65.82 L 10 61.68 L 15 57.64 L 20 53.73 L 25 50 L 30 46.49 L 35 43.23 L 40 40.27 L 45 37.64 L 50 35.36 L 55 33.46 L 60 31.96 L 65 30.87 L 70 30.22 L 75 30 L 80 30.22 L 85 30.87 L 90 31.96 L 95 33.46 L 100 35.36 L 105 37.64 L 110 40.27 L 115 43.23 L 120 46.49 L 125 50 L 130 53.73 L 135 57.64 L 140 61.68 L 145 65.82 L 150 70 L 155 74.18 L 160 78.32 L 165 82.36 L 170 86.27 L 175 90 L 180 93.51 L 185 96.77 L 190 99.73 L 195 102.36 L 200 104.64 L 205 106.54 L 210 108.04 L 215 109.13 L 220 109.78 L 225 110 L 230 109.78 L 235 109.13 L 240 108.04 L 245 106.54 L 250 104.64 L 255 102.36 L 260 99.73 L 265 96.77 L 270 93.51 L 275 90 L 280 86.27 L 285 82.36 L 290 78.32 L 295 74.18 L 300 70"
           fill="none" stroke={pal.sage} strokeWidth={2.4} strokeLinecap="round" opacity={0.9}/>
@@ -6086,22 +6125,22 @@ function Fn_S0({next, dark}) {
             a line of its own: the dot is drawn, the curve is drawn, and the
             words sit beside their own mark. */}
         <circle cx={7} cy={133} r={5.4} fill={pal.warm}/>
-        <text x={21} y={137.5} fontSize={12.5} fontFamily="'DM Mono',monospace" fill={TXT(pal.warm, dark)}>
+        <text x={21} y={137.5} fontSize={12.5} fontFamily="'DM Mono',monospace" fill={TXT(pal.warm, dark)}>{tr(<>
           the moments somebody measured
-        </text>
+        </>, <>gli istanti che qualcuno ha misurato</>)}</text>
         <path d="M 1 151 L 14 151" stroke={pal.sage} strokeWidth={2.4} strokeLinecap="round"/>
-        <text x={21} y={155.5} fontSize={12.5} fontFamily="'DM Mono',monospace" fill={TXT(pal.sage, dark)}>
+        <text x={21} y={155.5} fontSize={12.5} fontFamily="'DM Mono',monospace" fill={TXT(pal.sage, dark)}>{tr(<>
           the rule running the whole time
-        </text>
+        </>, <>la regola che gira tutto il tempo</>)}</text>
       </svg>
     </div>
 
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"0.85rem"}}>
+      lineHeight:1.85,marginBottom:"0.85rem"}}>{tr(<>
       And that is what makes it indispensable. A handful of measurements only ever tells you
       about the moments somebody happened to watch. A function tells you about all of them at
       once, the ones nobody was there for included.
-    </div>
+    </>, <>Ed è questo che la rende indispensabile. Una manciata di misure ti dice solo degli istanti che qualcuno si è trovato a guardare. Una funzione ti dice di tutti insieme, compresi quelli in cui non c'era nessuno.</>)}</div>
 
     {/* THREE BEATS STOOD HERE, naming what a function lets you ask: for a
         value nobody measured, for where it turns, for which input gave an
@@ -6110,16 +6149,16 @@ function Fn_S0({next, dark}) {
         dressed as an insight, and the paragraph above and the one below
         already carry the claim between them. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"1.1rem"}}>
+      lineHeight:1.85,marginBottom:"1.1rem"}}>{tr(<>
       That is why so much of the world ends up written this way. The moment something is a
       function it is sitting under a mathematical law, and a law is something you can take
       apart, study and rely on. Everything in this chapter is you doing exactly that.
-    </div>
+    </>, <>Ecco perché tanta parte del mondo finisce scritta così. Appena qualcosa è una funzione, sta sotto una legge matematica, e una legge è qualcosa che puoi smontare, studiare e su cui puoi contare. Tutto in questo capitolo sei tu che fai esattamente questo.</>)}</div>
 
     </>}
 
     {read>=1&&<ContinueButton dark={dark} done={read>=2} step={2} of={2} onClick={()=>setRead(2)}
-      color={pal.warm} label="What it refuses to answer"/>}
+      color={pal.warm} label={tr("What it refuses to answer", "A che cosa si rifiuta di rispondere")}/>}
 
     {read>=2&&<>
     {/* A FOUR-QUESTION SORTING LIST USED TO STAND HERE — how tall are you,
@@ -6133,14 +6172,14 @@ function Fn_S0({next, dark}) {
         back two chapters later as the inverse problem, and it is now a
         question about the machine the reader has just been feeding. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-      color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>
+      color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>{tr(<>
       And here is the one kind of question it cannot take.
-    </div>
+    </>, <>Ed ecco l'unico tipo di domanda che non può prendere.</>)}</div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"0.85rem"}}>
+      lineHeight:1.85,marginBottom:"0.85rem"}}>{tr(<>
       Here are two questions with exactly the same two numbers in them. Read them both, and
       count the answers.
-    </div>
+    </>, <>Ecco due domande con dentro esattamente gli stessi due numeri. Leggile entrambe, e conta le risposte.</>)}</div>
 
     {/* TWO CELLS RATHER THAN A SEVENTH PARAGRAPH. The whole point is a
         comparison, and a comparison put side by side is read in a second
@@ -6148,10 +6187,10 @@ function Fn_S0({next, dark}) {
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",
       gap:"0.5rem",marginBottom:"0.9rem"}}>
       {[
-        {c:pal.sage, q:"What is 7 squared?", a:"49", body:<>One answer, today, tomorrow and in
-          ten years, and never a second one. A machine can take this.</>},
-        {c:"#A32D2D", q:"Which number squares to 49?", a:"7 and −7", body:<>Two answers, and
-          both of them completely correct. A machine jams on this.</>},
+        {c:pal.sage, q:tr("What is 7 squared?", "Quanto fa 7 al quadrato?"), a:"49", body:<>{tr(<>One answer, today, tomorrow and in
+          ten years, and never a second one. A machine can take this.</>, <>Una risposta, oggi, domani e tra dieci anni, e mai una seconda. Una macchina può prendere questa.</>)}</>},
+        {c:"#A32D2D", q:tr("Which number squares to 49?", "Quale numero al quadrato fa 49?"), a:tr("7 and −7", "7 e −7"), body:<>{tr(<>Two answers, and
+          both of them completely correct. A machine jams on this.</>, <>Due risposte, ed entrambe perfettamente corrette. Su questa una macchina si inceppa.</>)}</>},
       ].map(({c,q,a,body})=>(
         <div key={q} style={{borderRadius:12,padding:"0.75rem 0.9rem",
           border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -6165,25 +6204,25 @@ function Fn_S0({next, dark}) {
     </div>
 
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"0.9rem"}}>
+      lineHeight:1.85,marginBottom:"0.9rem"}}>{tr(<>
       The second one has two things to give back and no way of choosing between them, so it
       jams. And notice that none of the arithmetic changed between the two cards. Only the
       direction did, and that was enough.
-    </div>
+    </>, <>La seconda ha due cose da restituire e nessun modo di scegliere tra loro, quindi si inceppa. E nota che tra le due schede l'aritmetica non è cambiata per niente. È cambiata solo la direzione, ed è bastato.</>)}</div>
 
     {(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
         {/* The two words, in one sentence of prose, where the reader has just
             used both of them. They were two cards in a glossary before. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.85,marginBottom:"0.9rem"}}>
+          lineHeight:1.85,marginBottom:"0.9rem"}}>{tr(<>
           So that one restriction, one answer and never two, is the whole of what a function
           promises you, and everything in this chapter is built on top of it. Two words come
           with it, and you have already used both of them without being told their names. The{" "}
           <b style={{color:pal.warmT}}>domain</b> is everything the machine will accept from
           you. The <b style={{color:TXT(pal.sage, dark)}}>range</b> is everything it ever
           actually hands back.
-        </div>
+        </>, <>Quindi quell'unica restrizione, una risposta e mai due, è tutto quello che una funzione ti promette, e tutto in questo capitolo è costruito sopra di essa. Con lei vengono due parole, e le hai già usate entrambe senza che nessuno ti dicesse come si chiamano. Il <b style={{color:pal.warmT}}>dominio</b> è tutto quello che la macchina accetta da te. L'<b style={{color:TXT(pal.sage, dark)}}>immagine</b> è tutto quello che restituisce davvero.</>)}</div>
 
         {/* THE CIRCLE CARD IS GONE. It drew x² + y² = 9, stood the reader at
             x = 0 and found two heights there, which is the same judgement the
@@ -6195,13 +6234,13 @@ function Fn_S0({next, dark}) {
             is what the reader DID, twice, and it comes back as a real
             question on the families slide. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-          color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
           Everything ahead of you is one of these machines, with you at the controls. Nothing
           in this chapter arrives as a rule you are asked to accept. You work the machine
           first, and the rule turns out to be the name of what you have just done.
-        </div>
+        </>, <>Tutto quello che ti aspetta è una di queste macchine, con te ai comandi. Niente in questo capitolo arriva come una regola che ti si chiede di accettare. Prima fai funzionare la macchina, e la regola si rivela il nome di quello che hai appena fatto.</>)}</div>
 
-        <Next dark={dark} onClick={next} label="One rule, three rounds →"/>
+        <Next dark={dark} onClick={next} label={tr("One rule, three rounds →", "Una regola, tre giri →")}/>
       </motion.div>
     )}
     </>}
@@ -6317,11 +6356,11 @@ export default function FunctionModule({sent,mode,darkMode,onComplete,onGoToPrac
       </svg>
     </div>
     <ChapterTitle dark={darkMode} pal={pal}
-      title={<>A machine that never<br/>changes its mind.</>}
-      blurb={<><strong style={{color:pal.sageT}}>A rule that gives exactly one answer for each thing you hand it, and never two.</strong> Nearly every law in physics clears that bar. A circle does not, and that failure is the first interesting thing about circles, because it is the reason they need a completely different kind of description.</>}/>
+      title={<>{tr(<>A machine that never<br/>changes its mind.</>, <>Una macchina che non<br/>cambia mai idea.</>)}</>}
+      blurb={<>{tr(<><strong style={{color:pal.sageT}}>A rule that gives exactly one answer for each thing you hand it, and never two.</strong> Nearly every law in physics clears that bar. A circle does not, and that failure is the first interesting thing about circles, because it is the reason they need a completely different kind of description.</>, <><strong style={{color:pal.sageT}}>Una regola che dà esattamente una risposta per ogni cosa che le dai, e mai due.</strong> Quasi ogni legge della fisica supera questa soglia. Una circonferenza no, e quel fallimento è la prima cosa interessante delle circonferenze, perché è il motivo per cui hanno bisogno di un tipo di descrizione completamente diverso.</>)}</>}/>
 <ChapterDoors n={5} dark={darkMode} pal={pal}
-      learnDesc={"What a function will take, what it hands back and what it refuses: composition, families, inverses, transformations, symmetry and asymptotes, and rules written in cases."}
-      practiceDesc={"Nothing is timed, so the only pressure is the one you bring."}
+      learnDesc={tr("What a function will take, what it hands back and what it refuses: composition, families, inverses, transformations, symmetry and asymptotes, and rules written in cases.", "Che cosa prende una funzione, che cosa restituisce e che cosa rifiuta: composizione, famiglie, inverse, trasformazioni, simmetria e asintoti, e regole scritte per casi.")}
+      practiceDesc={tr("Nothing is timed, so the only pressure is the one you bring.", "Niente è a tempo, quindi l'unica pressione è quella che porti tu.")}
       onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
     
@@ -6335,9 +6374,9 @@ export default function FunctionModule({sent,mode,darkMode,onComplete,onGoToPrac
             fontFamily:"'DM Mono',monospace",letterSpacing:"0.1em",
             textTransform:"uppercase",cursor:"pointer",minHeight:40,
             display:"flex",alignItems:"center",gap:"0.4rem",
-            boxShadow:`0 2px 8px ${pal.warm}14`,transition:"background 0.15s"}}>
+            boxShadow:`0 2px 8px ${pal.warm}14`,transition:"background 0.15s"}}>{tr(<>
           ← Previous
-        </motion.button>
+        </>, <>← Precedente</>)}</motion.button>
         {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per

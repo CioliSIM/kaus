@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, useId, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import Path from "../SlidePath"
@@ -212,6 +213,21 @@ const CORRECT_LINES=[
   "Got it. A plane needs one fact about direction and one about position, and you used both.",
   "Right. Flat problems are three dimensional problems with one coordinate asleep.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT=[
+  markItalian("Giusto, e una volta che lo vedi il numero smette di essere una sorpresa."),
+  markItalian("Tre coordinate, un'idea, nessun macchinario in più."),
+  markItalian("Sì, ed è esattamente il passaggio a cui mi sono rifiutato di credere per circa una settimana."),
+  markItalian("È la geometria che parla. I numeri si sono solo trovati d'accordo."),
+  markItalian("Sì. Lo spazio smette di fare paura nel momento in cui cominci a indicare le cose."),
+  markItalian("Giusto. Non ti serviva mai un disegno perfetto, solo uno corretto."),
+  markItalian("Sì. Niente nello spazio è più difficile di questo, solo più lungo."),
+  markItalian("Corretto. La terza coordinata si comporta esattamente come le prime due, che è il sollievo di questo capitolo."),
+  markItalian("Quella. Hai pensato all'oggetto invece che al disegno dell'oggetto."),
+  markItalian("Sì, e lo stesso ragionamento funziona in quattro dimensioni, dove nessuno sa disegnare niente."),
+  markItalian("Preso. Un piano ha bisogno di un fatto sulla direzione e di uno sulla posizione, e li hai usati entrambi."),
+  markItalian("Giusto. I problemi piatti sono problemi tridimensionali con una coordinata addormentata."),
+]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
 // landed on. Lines that asserted what the reader had just done were therefore
@@ -232,6 +248,19 @@ const G3D_WRONG_LINES=[
   "Not that. Check the z coordinate on its own. It is the one that gets left behind.",
   "No. Say what the object is, a point, a line or a plane, before deciding what it does. Space is forgiving if you name things.",
 ]
+// The same, in Italian.
+const G3D_WRONG_LINES_IT=[
+  markItalian("No. Chiediti che cosa sta facendo davvero ogni freccia prima di combinarle. Una freccia porta una direzione e una lunghezza, e rispondono a domande diverse."),
+  markItalian("Non questa. Torna a quello che mostrava la slide, perché non è d'accordo con te."),
+  markItalian("No. La mossa familiare è quella a cui tutti ricorrono per prima, io compreso. Controlla quale serve davvero a questa domanda."),
+  markItalian("No. Ognuna di queste si decide con un calcolo breve, non guardando quale opzione somiglia di più alla slide."),
+  markItalian("Non è questa. Tre dimensioni danno a un segno un posto in più dove nascondersi rispetto a due."),
+  markItalian("Quasi. Controlla che ogni pezzo stia facendo il lavoro che pensi, poi rileggili prima di scegliere."),
+  markItalian("No. La risposta è un numero, una direzione o un punto? Sono tre forme diverse di risposta e se ne vuole una sola."),
+  markItalian("Quasi. Nomina l'operazione che hai usato e di' che cosa restituisce. Metà degli errori qui sono un calcolo giusto che risponde a un'altra domanda."),
+  markItalian("Non quella. Controlla la coordinata z da sola. È quella che resta indietro."),
+  markItalian("No. Di' che cos'è l'oggetto, un punto, una retta o un piano, prima di decidere che cosa fa. Lo spazio perdona, se dai un nome alle cose."),
+]
 // A challenge declares what KIND of moment it is: a quick check, a trap, a
 // prediction, the last one on this idea. Consecutive questions then do not
 // look identical. The companion to this table is `bridge`, a line written for
@@ -247,6 +276,16 @@ const CHALLENGE_FLAVOURS = {
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT = {
+  work:    { icon:"🛠",  label:markItalian("Mettilo all'opera"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Occhio alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
+}
 
 // The banner every question in this module opens with: an icon, the words for
 // this flavour, the per-question topic as a filled pill, and a rule under it
@@ -257,7 +296,7 @@ const CHALLENGE_FLAVOURS = {
 function ChallengeBanner({col,topic,dark,flavour="work"}){
   const pal=P(dark)
   const c=col||pal.sand
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return <>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
@@ -316,9 +355,10 @@ function ExplainPanel({dark,children}){
   return <div className="mcq-explain" style={{marginTop:"0.95rem"}}>
     <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.12rem"}}>📐</span>
+      {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
     </div>
     <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
   </div>
@@ -352,9 +392,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -642,7 +682,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -678,7 +718,7 @@ function HintButton({hint,dark,accent, onOpen}){
         <motion.span animate={{rotate:[0,-14,12,-8,0]}}
           transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
           style={{fontSize:"1.3rem",display:"inline-block"}}>💡</motion.span>
-        <span>Need a hint?</span>
+        {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
       </motion.button>
     :
       <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -697,8 +737,9 @@ function HintButton({hint,dark,accent, onOpen}){
             <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
               transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
               style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
-              textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
+              textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
+              textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
           </div>
           {/* The hint payload carries the weight here, not the button: the
               text is set at 1.23rem, it arrives one sentence at a time, and
@@ -871,14 +912,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour="work",bridge,accent,coachTip,
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),flavour="work",bridge,accent,coachTip,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const col=accent||pal.sand
@@ -933,7 +974,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
+        {sel===null?tr(`Pick one of ${options.length}`, `Scegli una delle ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
@@ -960,7 +1001,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             : {delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
           whileTap={!ok?{scale:0.975}:{}}
-          onClick={()=>{if(ok)return;setSel(i);if(i===newCorrect){playSound("correct");setReaction(randomVariant(CORRECT_LINES,correctMsgRef));onAnswer(true)}else{playSound("wrong");setReaction(randomVariant(G3D_WRONG_LINES,wrongMsgRef));onAnswer(false)}}}
+          onClick={()=>{if(ok)return;setSel(i);if(i===newCorrect){playSound("correct");setReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef));onAnswer(true)}else{playSound("wrong");setReaction(randomVariant(tr(G3D_WRONG_LINES, G3D_WRONG_LINES_IT),wrongMsgRef));onAnswer(false)}}}
           style={{background:bg,border:`2px solid ${brd}`,borderRadius:16,padding:"0.95rem 1.05rem",
             textAlign:"left",color:TXT(txt, dark),fontSize:"1.3rem",fontWeight:fw,cursor:ok?"default":"pointer",
             display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",fontFamily:"inherit",
@@ -981,7 +1022,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
         background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That’s it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("That’s it.", "È quella."):tr("Not that one.", "Non quella."))} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
           back through the order before it can index a source-ordered list. */}
       {!ok && <WrongNote dark={dark}>
@@ -1000,7 +1041,7 @@ function NumQ(props){
   return <NumQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",flavour="work",bridge,accent,coachTip,
+function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic=tr("Put it to work", "Mettila al lavoro"),flavour="work",bridge,accent,coachTip,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
   const col=accent||pal.sand
@@ -1014,7 +1055,7 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
   // A call site hands Pi a real `coachTip`, the rule that applies, the trap,
   // what to look at first, and it is rendered under the ask further down.
   // Nothing about the question is withheld from the reader while it speaks.
-  async function check(){if(!val.trim())return;try{const ok2=checkNumeric(val,answer);setRes(ok2);setReaction(ok2?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(G3D_WRONG_LINES,wrongMsgRef));onAnswer?.(ok2)}catch{setRes(false);setReaction(randomVariant(G3D_WRONG_LINES,wrongMsgRef))}}
+  async function check(){if(!val.trim())return;try{const ok2=checkNumeric(val,answer);setRes(ok2);setReaction(ok2?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(G3D_WRONG_LINES, G3D_WRONG_LINES_IT),wrongMsgRef));onAnswer?.(ok2)}catch{setRes(false);setReaction(randomVariant(tr(G3D_WRONG_LINES, G3D_WRONG_LINES_IT),wrongMsgRef))}}
   {/* The challenge is a self-contained arena rather than more page: its own
       bordered, tinted panel with a soft glow in the slide's colour, the
       question in a card of its own, and one typed answer with a Check button
@@ -1046,28 +1087,28 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {res===true?"Solved":res===false?"Try another":"Type your answer"}
+        {res===true?tr("Solved", "Risolto"):res===false?tr("Try another", "Provane un'altra"):tr("Type your answer", "Scrivi la tua risposta")}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
     <div style={{position:"relative",display:"flex",flexWrap:"wrap",gap:"0.6rem"}}>
       <input value={val} onChange={e=>{setVal(e.target.value);setRes(null)}}
-        aria-label="Type your answer"
-        onKeyDown={e=>e.key==="Enter"&&check()}  placeholder="Your answer"
+        aria-label={tr("Type your answer", "Scrivi la tua risposta")}
+        onKeyDown={e=>e.key==="Enter"&&check()}  placeholder={tr("Your answer", "La tua risposta")}
         style={{flex:"1 1 170px",minWidth:0,padding:"0.75rem 1.1rem",borderRadius:12,
           border:`2px solid ${res===true?"#2D5A4E":res===false?"#A32D2D":pal.bdr}`,
           background:pal.card,color:pal.ink,fontSize:"1.2rem",fontFamily:"'DM Mono',monospace",outline:"none"}}/>
       <motion.button whileHover={{scale:1.04,boxShadow:`0 6px 18px ${col}33`}} whileTap={{scale:0.97}}
         onClick={check}
         style={{background:whiteOn(col),border:"none",borderRadius:12,padding:"0.75rem 1.5rem",color:"#fff",
-          fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>Check</motion.button>
+          fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>{tr(<>Check</>, <>Verifica</>)}</motion.button>
     </div>
     <AnimatePresence>{res!==null&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}
       className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,
         background:res?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
         boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?"That’s it.":"Not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
+      <div style={{marginBottom:"0.7rem"}}><Coach mood={res?"correct":"wrong"} message={reaction||(res?tr("That’s it.", "È quella."):tr("Not that one.", "Non quella."))} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       <Takeaway dark={dark}>{takeaway}</Takeaway>
       <ExplainPanel dark={dark}>{explanation}</ExplainPanel>
     </motion.div>}</AnimatePresence>
@@ -1127,7 +1168,7 @@ function FactAccordion({dark,pal,label,labelCol,items}){
         </motion.div>
       })}
     </div>
-    {open.size===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,fontStyle:"italic",marginTop:"0.45rem"}}>All folded away. Tap a header to read one again.</div>}
+    {open.size===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,fontStyle:"italic",marginTop:"0.45rem"}}>{tr(<>All folded away. Tap a header to read one again.</>, <>Tutto ripiegato. Tocca un'intestazione per rileggerne una.</>)}</div>}
   </div>
 }
 
@@ -1179,17 +1220,17 @@ function G3D_S0({next,dark}){
   ]
 
   return<>
-    <SlideIntro dark={dark} beats={[{mood:"exploring",eyebrow:"Coach Pi",text:"Keep an eye on that flat paper. It does not stay flat."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"exploring",eyebrow:"Coach Pi",text:tr("Keep an eye on that flat paper. It does not stay flat.", "Tieni d'occhio quel foglio piatto. Non resta piatto.")}]}/>
 
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Two numbers, then three</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.45rem"}}>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Two numbers, then three</>, <>Due numeri, poi tre</>)}</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.45rem"}}>{tr(<>
         Everything in space is three numbers in a row.<br/>
-        <span style={{color:TXT(pal.warm, dark)}}>Everything.</span>
+        <span style={{color:TXT(pal.warm, dark)}}>Everything.</span></>, <>Tutto nello spazio è tre numeri in fila.<br/><span style={{color:TXT(pal.warm, dark)}}>Tutto.</span></>)}
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.4rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.4rem"}}>{tr(<>
         That flat page underneath? Give it a second.
-      </div>
+      </>, <>Quel foglio piatto lì sotto? Dagli un secondo.</>)}</div>
     </motion.div>
 
     {/* ── The pop-up: a flat net folding itself into a cube ────────────────── */}
@@ -1216,9 +1257,9 @@ function G3D_S0({next,dark}){
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:700,letterSpacing:"0.02em",color:pal.ink2}}>
                   <span style={{color:pal.warmT}}>x</span>{","}<span style={{color:pal.sageT}}>y</span>{","}<span style={{color:TXT("#7050d0", dark)}}>z</span>
                 </div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,marginTop:"0.15rem",letterSpacing:"0.03em",textAlign:"center",padding:"0 4px"}}>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,marginTop:"0.15rem",letterSpacing:"0.03em",textAlign:"center",padding:"0 4px"}}>{tr(<>
                   one point
-                </div>
+                </>, <>un punto</>)}</div>
               </>
               :null}
           </div>
@@ -1230,11 +1271,11 @@ function G3D_S0({next,dark}){
       {folded&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.9}}
         style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
           lineHeight:1.75,marginBottom:"1rem",padding:"0 0.5rem"}}>
-        <strong style={{color:pal.warmT}}>x</strong>: left/right &nbsp;·&nbsp;
+        {tr(<><strong style={{color:pal.warmT}}>x</strong>: left/right &nbsp;·&nbsp;
         <strong style={{color:pal.sageT}}>y</strong>: front/back &nbsp;·&nbsp;
         <strong style={{color:TXT("#7050d0", dark)}}>z</strong>: up/down.
         <br/>Three numbers pin down one exact point, anywhere in the room.
-      </motion.div>}
+      </>, <><strong style={{color:pal.warmT}}>x</strong>: sinistra/destra  · <strong style={{color:pal.sageT}}>y</strong>: avanti/indietro  · <strong style={{color:TXT("#7050d0", dark)}}>z</strong>: su/giù.<br/>Tre numeri fissano un punto esatto, ovunque nella stanza.</>)}</motion.div>}
     </AnimatePresence>
 
     {/* WHY THE THIRD NUMBER IS NOT A TECHNICALITY. The slide can show that
@@ -1245,16 +1286,16 @@ function G3D_S0({next,dark}){
     <AnimatePresence>
       {folded&&<motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.1}}
         style={{marginBottom:"1.1rem"}}>
-        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>
+        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>{tr(<>
           It is easy to treat that third number as a technicality. It is not. Picture two
           aircraft on a controller&rsquo;s screen, and the two blips are sitting on top of each
           other, same spot on the map, exactly. On flat coordinates that is a collision. <b style={{color:pal.sandT,fontWeight:800}}>In the air it is a completely ordinary Tuesday</b>, because one of them is three thousand feet above the other.
-        </p>
-        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>
+        </>, <>È facile trattare quel terzo numero come un dettaglio tecnico. Non lo è. Immagina due aerei sullo schermo di un controllore, con i due puntini uno sopra l'altro, stesso punto sulla mappa, esattamente. In coordinate piatte è una collisione. <b style={{color:pal.sandT,fontWeight:800}}>In aria è un martedì del tutto normale</b>, perché uno dei due sta mille metri sopra l'altro.</>)}</p>
+        <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>{tr(<>
           Same two numbers, two totally different situations, and nothing on the map can tell
           them apart. That is what the third number is for: <b style={{color:pal.sandT,fontWeight:800}}>the world has a direction that a sheet of paper does not</b>, and the moment anything leaves the ground, a pair of
           numbers stops being able to describe where it is.
-        </p>
+        </>, <>Stessi due numeri, due situazioni del tutto diverse, e niente sulla mappa riesce a distinguerle. È a questo che serve il terzo numero: <b style={{color:pal.sandT,fontWeight:800}}>il mondo ha una direzione che un foglio di carta non ha</b>, e nel momento in cui qualcosa si stacca da terra, una coppia di numeri non riesce più a dire dove si trova.</>)}</p>
       </motion.div>}
     </AnimatePresence>
 
@@ -1282,15 +1323,15 @@ function G3D_S0({next,dark}){
         <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.3}}
           style={{marginBottom:"0.9rem"}}>
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>
+            fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>{tr(<>
             The floor holds two of the numbers. Take the dot off the floor.
-          </div>
+          </>, <>Il pavimento tiene due dei numeri. Stacca il punto dal pavimento.</>)}</div>
 
           <svg viewBox="0 0 240 220" width="100%" role="img"
             style={{display:"block",maxWidth:330,margin:"0 auto"}}
             aria-label={up
-              ? `A flat floor drawn in perspective with a dot hovering ${hz} units above it, joined to its own shadow on the floor by an upright line.`
-              : "A flat floor drawn in perspective with a dot resting on it."}>
+              ? tr(`A flat floor drawn in perspective with a dot hovering ${hz} units above it, joined to its own shadow on the floor by an upright line.`, `Un pavimento piatto disegnato in prospettiva con un punto sospeso ${hz} unità sopra, unito alla propria ombra sul pavimento da una linea verticale.`)
+              : tr("A flat floor drawn in perspective with a dot resting on it.", "Un pavimento piatto disegnato in prospettiva con un punto appoggiato sopra.")}>
             {/* the floor, four by four */}
             {[0,1,2,3,4].map(v => (
               <g key={"f"+v}>
@@ -1344,7 +1385,7 @@ function G3D_S0({next,dark}){
             <div style={{flex:1}}>
               <DragGauge value={hz} onChange={setHz} min={0} max={4} step={0.5} dark={dark}
                 accent={"#7050d0"} pulse
-                ariaLabel="how high above the floor the dot sits"
+                ariaLabel={tr("how high above the floor the dot sits", "quanto sta in alto il punto sopra il pavimento")}
                 valueText={`z = ${hz}`}/>
             </div>
             {/* whiteOn darkens the hue until white type on it clears the
@@ -1367,9 +1408,9 @@ function G3D_S0({next,dark}){
             style={{textAlign:"center",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
               marginTop:"0.4rem",maxWidth:"46ch",marginLeft:"auto",marginRight:"auto"}}>
             {up
-              ? <>The dot has left the paper, and nothing written on that paper can reach it. Only the{" "}
-                <b style={{color:TXT("#7050d0", dark)}}>third number</b> says how far up it has gone.</>
-              : <>Flat on the floor, two numbers were enough to say where it is.</>}
+              ? <>{tr(<>The dot has left the paper, and nothing written on that paper can reach it. Only the{" "}
+                <b style={{color:TXT("#7050d0", dark)}}>third number</b> says how far up it has gone.</>, <>Il punto ha lasciato il foglio, e niente di scritto su quel foglio può raggiungerlo. Solo il <b style={{color:TXT("#7050d0", dark)}}>terzo numero</b> dice quanto è salito.</>)}</>
+              : <>{tr(<>Flat on the floor, two numbers were enough to say where it is.</>, <>Appoggiato sul pavimento, due numeri bastavano per dire dov'è.</>)}</>}
           </motion.div>
         </motion.div>
       )
@@ -1380,7 +1421,7 @@ function G3D_S0({next,dark}){
         dragged the dot off the floor, and a page that compliments its own
         method directly afterwards is spending the reader's attention on
         itself. */}
-    <Next dark={dark} onClick={next} label="Your phone, in three numbers →"/>
+    <Next dark={dark} onClick={next} label={tr("Your phone, in three numbers →", "Il tuo telefono, in tre numeri →")}/>
   </>
 }
 
@@ -1427,10 +1468,10 @@ function G3D_S1({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Everything you already know about measuring distance survives the move into space. Exactly one thing gets added." },
+        text:tr("Everything you already know about measuring distance survives the move into space. Exactly one thing gets added.", "Tutto quello che sai già sul misurare le distanze sopravvive al passaggio nello spazio. Si aggiunge esattamente una cosa.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Analytic Geometry · 3D</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Analytic Geometry · 3D</>, <>Geometria analitica · 3D</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
         {/* THIS SLIDE OPENED ON THE SLIDE BEFORE IT. Its heading said that
             three numbers pin a point in space, which is the whole of slide
@@ -1442,16 +1483,16 @@ function G3D_S1({next,dark}){
             the recap: naming GPS, air traffic control, surgical robots and
             game engines in a row tells a reader nothing they did not
             already suspect. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           How far apart are two things<br/>
-          <span style={{color:TXT(pal.warm, dark)}}>you cannot put a ruler between?</span>
+          <span style={{color:TXT(pal.warm, dark)}}>you cannot put a ruler between?</span></>, <>Quanto distano due cose<br/><span style={{color:TXT(pal.warm, dark)}}>tra cui non puoi mettere un righello?</span></>)}
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9,
-          marginTop:"0.7rem"}}>
+          marginTop:"0.7rem"}}>{tr(<>
           Two aircraft, two sets of three numbers, and a controller who has to know whether they
           are about to meet. Nobody is going out there with a tape measure, so the distance has
           to come out of the six numbers and nothing else.
-        </div>
+        </>, <>Due aerei, due terne di numeri, e un controllore che deve sapere se stanno per incontrarsi. Nessuno andrà lassù con un metro a nastro, quindi la distanza deve uscire dai sei numeri e da nient'altro.</>)}</div>
         {/* Fifteen lines in one block, with a double break doing the work of
             a paragraph. Two blocks now, so the gap is real. */}
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.6rem"}}>
@@ -1460,12 +1501,12 @@ function G3D_S1({next,dark}){
               (CHAPTER_ORDER in skillChapters.js), so the ninth chapter a
               reader actually passes is Logarithms, and Analytic Geometry 2D
               is the thirteenth. Everywhere else in the project a chapter is
-              referred to by its name, which is true in any order. */}
+              referred to by its name, which is true in any order. */}{tr(<>
           On flat ground that is √(Δx²+Δy²), and Analytic Geometry 2D built it out of
           Pythagoras. Add the
           third coordinate and a third square turns up under the root. Where that square comes
           from is the one thing on this slide worth asking about.
-        </div>
+        </>, <>Su un terreno piatto è √(Δx²+Δy²), e Geometria analitica 2D l'ha costruita con Pitagora. Aggiungi la terza coordinata e sotto la radice compare un terzo quadrato. Da dove venga quel quadrato è l'unica cosa su cui vale la pena farsi domande in questa slide.</>)}</div>
       </div>
       {/* The distance formula is the object of this slide, so it leads at
           hero size with each squared term already wearing the colour of the
@@ -1485,7 +1526,7 @@ function G3D_S1({next,dark}){
               axis points. Violet is written as a literal here rather than
               taken from the palette, so it brings its own text colour for
               each surface; the other two go through TXT as usual. */}
-          {[{col:pal.warm,sym:"→",label:"x",desc:"left/right"},{col:pal.sage,sym:"↙",label:"y",desc:"front/back"},{col:"#7050d0",tc:dark?"#a98cf0":"#5a28b8",sym:"↑",label:"z",desc:"up/down"}].map(({col,tc,sym,label,desc},i)=>(
+          {[{col:pal.warm,sym:"→",label:"x",desc:tr("left/right", "sinistra/destra")},{col:pal.sage,sym:"↙",label:"y",desc:tr("front/back", "avanti/indietro")},{col:"#7050d0",tc:dark?"#a98cf0":"#5a28b8",sym:"↑",label:"z",desc:tr("up/down", "su/giù")}].map(({col,tc,sym,label,desc},i)=>(
             <div key={label} style={{padding:"0.65rem 0.5rem",textAlign:"center",background:dark?`${col}09`:`${col}06`,borderRight:i<2?`1px solid ${col}22`:"none"}}>
               <div style={{fontSize:"1.3rem",marginBottom:"0.1rem",lineHeight:1,color:TXT(tc||TXT(col, dark), dark)}}>{sym}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:TXT(tc||TXT(col, dark), dark),fontWeight:700,marginBottom:"0.1rem"}}>{label}</div>
@@ -1511,7 +1552,7 @@ function G3D_S1({next,dark}){
 
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",border:`2px solid ${pal.warm}55`,boxShadow:dark?`0 8px 32px ${pal.warm}22`:`0 6px 24px ${pal.warm}12`}}>
       <div style={{background:dark?"linear-gradient(135deg,#1c0a04,#341408)":"linear-gradient(135deg,#7a2800,#c04020)",padding:"0.7rem 1.1rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.6)"}}>A=(1,1,0) fixed</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.6)"}}>{tr(<>A=(1,1,0) fixed</>, <>A=(1,1,0) fisso</>)}</div>
         <motion.div key={dist.toFixed(2)} initial={{scale:1.2}} animate={{scale:1}} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>d = {dist.toFixed(2)}</motion.div>
       </div>
       <div style={{background:dark?"#0e0c08":"#faf8f4"}}>
@@ -1521,7 +1562,7 @@ function G3D_S1({next,dark}){
             staircase, and one dashed line cutting the corner. Said that way
             the formula stops being three numbers added and becomes what the
             picture shows it to be, Pythagoras taken twice. */}
-        <svg ref={figRef} role="img" aria-label={`A three-dimensional grid drawn in perspective, x running to the right, y back into the picture and z straight up. A sits fixed at 1, 1, 0 and B sits at ${bx}, ${by}, ${bz}. Three coloured legs climb from A to B as a staircase: ${say(dx,1)} along x, then ${say(dy2,1)} along y across the floor, then ${say(dz,1)} straight up. A dashed line cuts the corner from A straight to B, the distance ${dist.toFixed(2)}, with a dot halfway along it marking the midpoint.`}
+        <svg ref={figRef} role="img" aria-label={tr(`A three-dimensional grid drawn in perspective, x running to the right, y back into the picture and z straight up. A sits fixed at 1, 1, 0 and B sits at ${bx}, ${by}, ${bz}. Three coloured legs climb from A to B as a staircase: ${say(dx,1)} along x, then ${say(dy2,1)} along y across the floor, then ${say(dz,1)} straight up. A dashed line cuts the corner from A straight to B, the distance ${dist.toFixed(2)}, with a dot halfway along it marking the midpoint.`, `Una griglia tridimensionale disegnata in prospettiva, con x verso destra, y verso il fondo dell'immagine e z dritta in alto. A sta fisso in 1, 1, 0 e B sta in ${bx}, ${by}, ${bz}. Tre segmenti colorati salgono da A a B come una scala: ${say(dx,1)} lungo x, poi ${say(dy2,1)} lungo y sul pavimento, poi ${say(dz,1)} dritto in su. Una linea tratteggiata taglia l'angolo da A dritta a B, la distanza ${dist.toFixed(2)}, con un punto a metà che segna il punto medio.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {gridLines.map(([[x1,y1],[x2,y2]],i)=><line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(128,128,128,0.11)" strokeWidth={1}/>)}
           {[[O,AxE,pal.warm,6,4,"x"],[O,AyE,pal.sage,-16,4,"y"],[O,AzE,"#7050d0",5,-5,"z"]].map(([p1,p2,col,dx,dy,l],i)=><g key={i}><line x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke={col} strokeWidth={1.8} opacity={0.35}/><text x={p2[0]+dx} y={p2[1]+dy} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono" fill={TXT(col, dark)} fontWeight={700}>{l}</text></g>)}
@@ -1564,13 +1605,13 @@ function G3D_S1({next,dark}){
           {/* "average of A and B" is the definition of the midpoint, the one
               piece of mathematics in this pair of cards. Both labels go up
               together so the pair stays balanced. */}
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:TXT("#7050d0", dark),fontWeight:700,marginBottom:"0.1rem"}}>distance</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:TXT("#7050d0", dark),fontWeight:700,marginBottom:"0.1rem"}}>{tr(<>distance</>, <>distanza</>)}</div>
           <motion.div key={dist.toFixed(2)} initial={{scale:1.12}} animate={{scale:1}} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#7050d0", dark),fontWeight:700}}>
             √({sq(dx)}+{sq(dy2)}+{sq(dz)}) = {dist.toFixed(2)}
           </motion.div>
         </div>
         <div style={{padding:"0.5rem 0.9rem",background:dark?`${pal.sage}12`:`${pal.sage}08`,borderLeft:`1px solid ${pal.bdr}`}}>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sageT,fontWeight:700,marginBottom:"0.1rem",lineHeight:1.3}}>midpoint M · average of A and B</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.sageT,fontWeight:700,marginBottom:"0.1rem",lineHeight:1.3}}>{tr(<>midpoint M · average of A and B</>, <>punto medio M · media di A e B</>)}</div>
           <motion.div key={mid.join()} initial={{scale:1.12}} animate={{scale:1}} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:700}}>
             ({mid[0].toFixed(1)}, {mid[1].toFixed(1)}, {mid[2].toFixed(1)})
           </motion.div>
@@ -1586,7 +1627,7 @@ function G3D_S1({next,dark}){
           </div>
         ))}
         <div style={{marginTop:"0.5rem"}}>
-          <DoPill dark={dark} col={pal.warm}>Move B</DoPill>
+          <DoPill dark={dark} col={pal.warm}>{tr(<>Move B</>, <>Sposta B</>)}</DoPill>
         </div>
         {/* Three gauges need a line saying what moving them settles. */}
       </div>
@@ -1601,16 +1642,16 @@ function G3D_S1({next,dark}){
         dimensions and beyond. */}
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>{tr(<>
         Flat distance squares two gaps. This one squares{" "}
         <span style={{color:pal.warmT}}>three</span>. Call it before you read on:
-      </div>
+      </>, <>La distanza piatta eleva al quadrato due scarti. Questa ne eleva <span style={{color:pal.warmT}}>tre</span>. Dillo prima di leggere oltre:</>)}</div>
       {/* Both options stay on the page. They used to unmount the moment one
           was pressed, which took away the sentence the reader had just
           committed to at the exact moment the answer arrived. */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(190px, 100%), 1fr))",gap:"0.5rem"}}>
-          {[{k:"new",t:"The third square is a new rule that only 3D needs"},
-            {k:"twice",t:"The third square is the same theorem used a second time"}].map(({k,t})=>(
+          {[{k:"new",t:tr("The third square is a new rule that only 3D needs", "Il terzo quadrato è una regola nuova che serve solo in 3D")},
+            {k:"twice",t:tr("The third square is the same theorem used a second time", "Il terzo quadrato è lo stesso teorema usato una seconda volta")}].map(({k,t})=>(
             <motion.button key={k} whileHover={why?{}:{y:-2,scale:1.02}} whileTap={{scale:0.97}}
               onClick={()=>{if(!why){setWhy(k);whyTally.mark(k==="twice", true)}}}
               style={{padding:"0.75rem 0.85rem",borderRadius:12,cursor:why?"default":"pointer",
@@ -1624,8 +1665,8 @@ function G3D_S1({next,dark}){
         </div>
       {why!==null&&<div style={{marginTop:"0.6rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
           {why==="twice"
-            ?<>You called it the same theorem twice. Here is the hidden middle step that makes that true.</>
-            :<>You called it a new rule. It is not: there is a hidden middle step, and it is Pythagoras again.</>}
+            ?<>{tr(<>You called it the same theorem twice. Here is the hidden middle step that makes that true.</>, <>L'hai detto lo stesso teorema due volte. Ecco il passaggio nascosto in mezzo che lo rende vero.</>)}</>
+            :<>{tr(<>You called it a new rule. It is not: there is a hidden middle step, and it is Pythagoras again.</>, <>L'hai detta una regola nuova. Non lo è: c'è un passaggio nascosto in mezzo, ed è di nuovo Pitagora.</>)}</>}
         </div>}
     </div>
 
@@ -1634,22 +1675,22 @@ function G3D_S1({next,dark}){
       boxShadow:dark?`0 8px 30px ${pal.warm}22`:`0 6px 22px ${pal.warm}18`}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?`${pal.warm}16`:`${pal.warm}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.4rem"}}>{tr(<>
           Why there are three terms and not some other number
-        </div>
+        </>, <>Perché ci sono tre termini e non un altro numero</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           There is a hidden step in the middle, and it is Pythagoras again.
-        </div>
+        </>, <>C'è un passaggio nascosto in mezzo, ed è di nuovo Pitagora.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
-            {col:pal.sage,h:"first, across the floor",eq:"f² = Δx² + Δy²",
-             b:<>The dashed ghost line in the picture. Ignore height for a moment and you have an ordinary 2D problem.</>},
-            {col:"#7050d0",h:"then, straight up",eq:"d² = f² + Δz²",
-             b:<>That floor diagonal and the vertical rise meet at a right angle, so Pythagoras applies a second time.</>},
+            {col:pal.sage,h:tr("first, across the floor", "prima, sul pavimento"),eq:"f² = Δx² + Δy²",
+             b:<>{tr(<>The dashed ghost line in the picture. Ignore height for a moment and you have an ordinary 2D problem.</>, <>La linea fantasma tratteggiata nel disegno. Ignora per un momento l'altezza e hai un normale problema in 2D.</>)}</>},
+            {col:"#7050d0",h:tr("then, straight up", "poi, dritto in su"),eq:"d² = f² + Δz²",
+             b:<>{tr(<>That floor diagonal and the vertical rise meet at a right angle, so Pythagoras applies a second time.</>, <>Quella diagonale sul pavimento e la salita verticale si incontrano ad angolo retto, quindi Pitagora si applica una seconda volta.</>)}</>},
           ].map(({col,h,eq,b})=>(
             <div key={h} style={{borderRadius:12,padding:"0.75rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -1663,20 +1704,20 @@ function G3D_S1({next,dark}){
         </div>
         <div style={{textAlign:"center",padding:"0.75rem 0.9rem",borderRadius:12,marginBottom:"0.75rem",
           background:dark?`${pal.warm}14`:`${pal.warm}09`,border:`1.5px solid ${pal.warm}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginBottom:"0.25rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginBottom:"0.25rem"}}>{tr(<>
             substitute the first into the second
-          </div>
+          </>, <>sostituisci la prima nella seconda</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
             color:pal.ink,lineHeight:1.35}}>
             d² = <span style={{color:pal.warmT}}>Δx²</span> + <span style={{color:pal.sageT}}>Δy²</span> + <span style={{color:TXT("#7050d0", dark)}}>Δz²</span>
           </div>
         </div>
-        <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>{tr(<>
           So the third term is not a rule bolted on for 3D:{" "}
           <strong style={{color:pal.sageT}}>it is the same theorem, used twice</strong>. And it
           never stops. A fourth coordinate adds a fourth square, which is how distance works in
           the thousand-dimensional space a language model lives in.
-        </div>
+        </>, <>Quindi il terzo termine non è una regola avvitata sopra per il 3D: <strong style={{color:pal.sageT}}>è lo stesso teorema, usato due volte</strong>. E non si ferma mai. Una quarta coordinata aggiunge un quarto quadrato, ed è così che funziona la distanza nello spazio a mille dimensioni in cui vive un modello linguistico.</>)}</div>
       </div>
     </div>}
 
@@ -1690,14 +1731,14 @@ function G3D_S1({next,dark}){
     {/* The slide closed on a question that asked the reader to run, alone, the move the slide had just finished teaching. The reading ends when the reading is finished; Practice is where it is tested. */}
     {why!==null && <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>The midpoint needed no formula.</b> Halfway along the segment
+        {tr(<><b style={{color:pal.sageT}}>The midpoint needed no formula.</b> Halfway along the segment
         means halfway along in each direction on its own: average the xs, average the ys, average
         the zs. Everything here works one axis at a time. Distance is the one thing that has to
         mix them.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>Il punto medio non aveva bisogno di formule.</b> A metà del segmento vuol dire a metà in ogni direzione per conto suo: fai la media delle x, delle y, delle z. Tutto qui funziona un asse alla volta. La distanza è l'unica cosa che deve mescolarli.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="d=√(Δx²+Δy²+Δz²) · Pythagoras twice · midpoint=average · GPS · robotics"/>
-      <Next dark={dark} onClick={next} label="A move, not a place →"/>
+      <LevelBadge dark={dark} label={tr("d=√(Δx²+Δy²+Δz²) · Pythagoras twice · midpoint=average · GPS · robotics", "d=√(Δx²+Δy²+Δz²) · Pitagora due volte · punto medio=media · GPS · robotica")}/>
+      <Next dark={dark} onClick={next} label={tr("A move, not a place →", "Una mossa, non un posto →")}/>
     </motion.div>}
   </>
 }
@@ -1737,7 +1778,7 @@ function G3D_S2({next,dark}){
   const PO=isoS(0,0,0),PA3=isoS(3,1,0),PB3=isoS(1,3,2),PS3=isoS(4,4,2)
 
   const stepColors=[pal.warm,pal.sage,pal.sage,"#7050d0"]
-  const stepLabels=["1 · Vector a","2 · Vector b","3 · Tip to tail","4 · Dot product"]
+  const stepLabels=[tr("1 · Vector a", "1 · Vettore a"),tr("2 · Vector b", "2 · Vettore b"),tr("3 · Tip to tail", "3 · Punta e coda"),tr("4 · Dot product", "4 · Prodotto scalare")]
 
 
   // Pi watched this question in silence before. A miss now brings a real
@@ -1748,14 +1789,14 @@ function G3D_S2({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Four things get built on this one slide, and the fourth is the one every GPU in the world runs." },
+        text:tr("Four things get built on this one slide, and the fourth is the one every GPU in the world runs.", "In questa sola slide si costruiscono quattro cose, e la quarta è quella che fa girare ogni GPU del mondo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Vectors</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Vectors</>, <>Vettori</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           A vector is not a point.<br/>
-          <span style={{color:TXT(pal.sage, dark)}}>It’s a move.</span>
+          <span style={{color:TXT(pal.sage, dark)}}>It’s a move.</span></>, <>Un vettore non è un punto.<br/><span style={{color:TXT(pal.sage, dark)}}>È una mossa.</span></>)}
         </div>
         {/* THE THREAD: a quiet hand-off from the slide before, kept out of the
             paragraph below so neither of them reads as a wall. */}
@@ -1764,31 +1805,31 @@ function G3D_S2({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A distance squeezes a number out of two points and the points then vanish. Keep the gap and throw the positions away instead.
-        </div>
+        </>, <>Una distanza spreme un numero da due punti e poi i punti spariscono. Tieni invece lo scarto e butta via le posizioni.</>)}</div>
         {/* THE SAME DEFINITION WAS BUILT FROM SCRATCH IN TWO CHAPTERS.
             Analytic Geometry 2D has a vectors slide of its own, with this
             same arrow and this same "a direction and a magnitude, not a
             position", and this page opened as though the idea were new, on
             a two-component example at that. One line, so the reader is
             told what is being extended rather than taught it twice. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           Analytic Geometry 2D made this arrow on the flat page. Nothing here contradicts a word
           of it, and that is the useful part: a third number joins the row and every rule you had
           carries over untouched. Watch for the one operation that could not exist in 2D, two
           slides from now.
-        </div>
+        </>, <>Geometria analitica 2D ha costruito questa freccia sulla pagina piatta. Qui niente contraddice una sola parola, ed è questa la parte utile: un terzo numero si unisce alla fila e ogni regola che avevi passa intatta. Tieni d'occhio l'unica operazione che in 2D non poteva esistere, tra due slide.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
           {/* The example is b, the green arrow in the picture below, so the
               sentence and the arrow are the same object. A vector that
               appears nowhere else on the slide sends the reader hunting
               through two arrows that are nearly it. */}
-          <strong style={{color:pal.sageT}}>(1, 3)</strong> is not <em>where</em> you are, it is{" "}
+          {tr(<><strong style={{color:pal.sageT}}>(1, 3)</strong> is not <em>where</em> you are, it is{" "}
           <em>how</em> to get somewhere: one right, three up, starting anywhere. A vector is a
           relationship, not a position, which is why it is the same green arrow wherever you
           begin drawing it.
-        </div>
+        </>, <><strong style={{color:pal.sageT}}>(1, 3)</strong> non è <em>dove</em> sei, è <em>come</em> arrivare da qualche parte: uno a destra, tre su, partendo da dove vuoi. Un vettore è una relazione, non una posizione, ed è per questo che è la stessa freccia verde ovunque cominci a disegnarla.</>)}</div>
       </div>
     </motion.div>
 
@@ -1804,9 +1845,9 @@ function G3D_S2({next,dark}){
           collapsed accordion and one phase of the player. */}
       {[
         {col:pal.sage,tag:"a + b",eq:"(a₁+b₁, a₂+b₂, a₃+b₃)",
-         text:<>chains two moves into one. <b style={{color:pal.sageT}}>Add component by component</b>, and the answer is another vector.</>},
+         text:<>{tr(<>chains two moves into one. <b style={{color:pal.sageT}}>Add component by component</b>, and the answer is another vector.</>, <>concatena due mosse in una. <b style={{color:pal.sageT}}>Somma componente per componente</b>, e la risposta è un altro vettore.</>)}</>},
         {col:"#7050d0",tag:"a · b",eq:"a₁b₁ + a₂b₂ + a₃b₃",
-         text:<>measures how much two moves agree. <b style={{color:TXT("#7050d0", dark)}}>Multiply matching components and add them up</b>, and the answer is a single number, not a vector.</>},
+         text:<>{tr(<>measures how much two moves agree. <b style={{color:TXT("#7050d0", dark)}}>Multiply matching components and add them up</b>, and the answer is a single number, not a vector.</>, <>misura quanto due mosse sono d'accordo. <b style={{color:TXT("#7050d0", dark)}}>Moltiplica le componenti corrispondenti e sommale</b>, e la risposta è un numero solo, non un vettore.</>)}</>},
       ].map(({col,tag,eq,text})=>(
         <div key={tag} style={{padding:"0.65rem 0.95rem",borderRadius:12,
           background:dark?`${col}12`:`${col}08`,border:`1.5px solid ${col}55`}}>
@@ -1824,7 +1865,7 @@ function G3D_S2({next,dark}){
     </div>
 
     <div style={{marginBottom:"0.7rem"}}>
-      <DoPill dark={dark} col={stepColors[phase]} icon="→">Build it in four</DoPill>
+      <DoPill dark={dark} col={stepColors[phase]} icon="→">{tr(<>Build it in four</>, <>Costruiscilo in quattro</>)}</DoPill>
     </div>
 
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",border:`2px solid ${stepColors[phase]}55`,boxShadow:dark?`0 8px 32px ${stepColors[phase]}22`:`0 6px 24px ${stepColors[phase]}12`,transition:"border-color 0.3s,box-shadow 0.3s"}}>
@@ -1853,7 +1894,7 @@ function G3D_S2({next,dark}){
                 the swap is that nothing about a + b changes when the third
                 axis appears, so each view says what it shows and the 3D one
                 says it is the same two arrows. */}
-            {show3D?<svg ref={figR2} role="img" aria-label="The same two arrows drawn in perspective on a three-dimensional grid, with the x, y and z axes shown. Arrow a leaves the origin and arrow b leaves it too, each broken into its steps along the axes by faint legs, and a third arrow runs from the origin to the far corner of the parallelogram they span, marked a + b. A tag in the corner reads 3D view."
+            {show3D?<svg ref={figR2} role="img" aria-label={tr("The same two arrows drawn in perspective on a three-dimensional grid, with the x, y and z axes shown. Arrow a leaves the origin and arrow b leaves it too, each broken into its steps along the axes by faint legs, and a third arrow runs from the origin to the far corner of the parallelogram they span, marked a + b. A tag in the corner reads 3D view.", "Le stesse due frecce disegnate in prospettiva su una griglia tridimensionale, con gli assi x, y e z. La freccia a parte dall'origine e anche la freccia b, ognuna scomposta nei suoi passi lungo gli assi da segmenti tenui, e una terza freccia va dall'origine al vertice opposto del parallelogramma che formano, segnata a + b. Un'etichetta nell'angolo dice vista 3D.")}
               viewBox={`0 0 ${W2} 200`} width="100%" style={{display:"block"}}>
               {/* 3D iso view */}
               {Array.from({length:7},(_,i)=>i-1).flatMap(i=>[[isoS(i,-1,0),isoS(i,5,0)],[isoS(-1,i,0),isoS(5,i,0)]]).map(([p1,p2],i)=><line key={i} x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke="rgba(45,90,78,0.11)" strokeWidth={1}/>)}
@@ -1884,12 +1925,15 @@ function G3D_S2({next,dark}){
               <Arrow x1={PO[0]} y1={PO[1]} x2={PS3[0]} y2={PS3[1]} col="#7050d0" w={4.5}/>
               <text x={PS3[0]} y={PS3[1]-14} fontSize={15} fontFamily="DM Mono" fill="#7050d0" fontWeight={700} textAnchor="middle">a+b</text>
               <rect x={8} y={8} width={62} height={20} rx={5} fill={dark?"rgba(112,80,208,0.2)":"rgba(112,80,208,0.12)"}/>
-              <text x={39} y={22} fontSize={figPx(12.2, figK2, 12)} fontFamily="DM Mono" fill="#7050d0" textAnchor="middle" fontWeight={700}>3D view</text>
-            </svg>:<svg ref={figR2} role="img" aria-label={`A flat numbered grid. ${
+              <text x={39} y={22} fontSize={figPx(12.2, figK2, 12)} fontFamily="DM Mono" fill="#7050d0" textAnchor="middle" fontWeight={700}>{tr(<>3D view</>, <>vista 3D</>)}</text>
+            </svg>:<svg ref={figR2} role="img" aria-label={tr(`A flat numbered grid. ${
                 phase===0?`One arrow, a, leaves the origin, and its two steps are marked with dashed legs: ${ax} across and ${ay} up, length about 3.16.`
                 :phase===1?`Arrow a is drawn, and a second arrow b leaves the origin as well, with its own dashed legs marked ${bx} across and ${by} up, length about 3.16.`
                 :phase===2?`Arrows a and b are drawn from the origin, and a copy of b is laid starting at the tip of a, so the two run nose to tail. Its far end sits at ${sx}, ${sy}, with nothing yet drawn from the origin to it.`
-                :`Arrows a and b leave the origin side by side, with the angle between them marked.`}`}
+                :`Arrows a and b leave the origin side by side, with the angle between them marked.`}`, `Una griglia piatta numerata. ${phase===0?`Una freccia, a, parte dall'origine, e i suoi due passi sono segnati con segmenti tratteggiati: ${ax} di lato e ${ay} in su, lunghezza circa 3,16.`
+                :phase===1?`La freccia a è disegnata, e una seconda freccia b parte anche lei dall'origine, con i suoi segmenti tratteggiati segnati ${bx} di lato e ${by} in su, lunghezza circa 3,16.`
+                :phase===2?`Le frecce a e b sono disegnate dall'origine, e una copia di b è messa a partire dalla punta di a, così le due vanno punta contro coda. Il suo estremo sta in ${sx}, ${sy}, senza ancora niente disegnato dall'origine fino a lì.`
+                :`Le frecce a e b partono dall'origine una accanto all'altra, con l'angolo tra loro segnato.`}`)}
               viewBox={`0 0 300 ${H2}`} width="100%" style={{display:"block"}}>
               {[-1,1,2,3,4,5].map(v=>[<line key={`h${v}`} x1={12} y1={py(v)} x2={290} y2={py(v)} stroke="rgba(45,90,78,0.11)" strokeWidth={1}/>,<line key={`v${v}`} x1={px(v)} y1={8} x2={px(v)} y2={H2-8} stroke="rgba(45,90,78,0.11)" strokeWidth={1}/>])}
               <line x1={10} y1={oy} x2={290} y2={oy} stroke="rgba(45,90,78,0.18)" strokeWidth={1.5}/>
@@ -1913,7 +1957,7 @@ function G3D_S2({next,dark}){
               {/* Phase 2: tip-to-tail */}
               {phase>=2&&<><circle cx={px(ax)} cy={py(ay)} r={8} fill={pal.warm} stroke={dark?"#0c100e":"#f2faf5"} strokeWidth={2.5}/>
               <rect x={px(ax)-82} y={py(ay)-30} width={74} height={22} rx={5} fill={dark?"rgba(200,96,42,0.22)":"rgba(200,96,42,0.14)"}/>
-              <text x={px(ax)-45} y={py(ay)-14} fontSize={figPx(12.2, figK2, 12)} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>tip of a</text>
+              <text x={px(ax)-45} y={py(ay)-14} fontSize={figPx(12.2, figK2, 12)} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight={700}>{tr(<>tip of a</>, <>punta di a</>)}</text>
               <Arrow x1={px(ax)} y1={py(ay)} x2={px(sx)} y2={py(sy)} col={pal.sage} w={3.5} op={0.9}/>
               <text x={(px(ax)+px(sx))/2-14} y={(py(ay)+py(sy))/2-14} fontSize={figPx(12.2, figK2, 14)} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} fontWeight={700} textAnchor="end">b</text></>}
               {/* Phase 3: sum + angle + projection */}
@@ -1927,9 +1971,9 @@ function G3D_S2({next,dark}){
               <circle cx={px(projX)} cy={py(projY)} r={4} fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.32)"}/>
               <rect x={8} y={H2-50} width={120} height={42} rx={8} fill={dark?"rgba(45,90,78,0.22)":"rgba(45,90,78,0.12)"} stroke={pal.sage} strokeWidth={1.5}/>
               <text x={68} y={H2-30} fontSize={figPx(12.2, figK2, 14)} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} textAnchor="middle" fontWeight={700}>a · b = {dot}</text>
-              <text x={68} y={H2-13} fontSize={figPx(12.2, figK2, 13)} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} textAnchor="middle" opacity={0.85}>θ = {angle}° (acute)</text></>}
+              <text x={68} y={H2-13} fontSize={figPx(12.2, figK2, 13)} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} textAnchor="middle" opacity={0.85}>{tr(<>θ = {angle}° (acute)</>, <>θ = {angle}° (acuto)</>)}</text></>}
               <rect x={8} y={8} width={58} height={20} rx={5} fill={dark?"rgba(45,90,78,0.2)":"rgba(45,90,78,0.12)"}/>
-              <text x={37} y={22} fontSize={figPx(12.2, figK2, 12)} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} fontWeight={700} textAnchor="middle">2D view</text>
+              <text x={37} y={22} fontSize={figPx(12.2, figK2, 12)} fontFamily="DM Mono" fill={TXT(pal.sage, dark)} fontWeight={700} textAnchor="middle">{tr(<>2D view</>, <>vista 2D</>)}</text>
             </svg>}
           </motion.div>
         </AnimatePresence>
@@ -1952,13 +1996,13 @@ function G3D_S2({next,dark}){
         <div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
           {[
             {k:0,col:pal.warm,colT:pal.warmT,head:"a=(3,1) · Δx=3, Δy=1",
-             body:<>One arrow, two independent steps: 3 right, 1 up. The dashed legs are those two steps drawn separately, and the arrow is where they land you. Length |a|=√(3²+1²)=√10≈3.16.</>},
-            {k:1,col:pal.sage,colT:pal.sageT,head:"b=(1,3) · mainly upward",
-             body:<>Same length as a, √10 again, and a completely different direction: b goes mostly up, so Δy dominates where a’s Δx did. The angle between them: {angle}°.</>},
-            {k:2,col:pal.sage,colT:pal.sageT,head:"tip to tail: place b’s tail at a’s tip",
-             body:<>Walk a, then keep going along b. Where you stop is a+b. Swap the order and you land in the same place: a+b = b+a.</>},
+             body:<>{tr(<>One arrow, two independent steps: 3 right, 1 up. The dashed legs are those two steps drawn separately, and the arrow is where they land you. Length |a|=√(3²+1²)=√10≈3.16.</>, <>Una freccia, due passi indipendenti: 3 a destra, 1 in su. I segmenti tratteggiati sono quei due passi disegnati separati, e la freccia è dove ti portano. Lunghezza |a|=√(3²+1²)=√10≈3,16.</>)}</>},
+            {k:1,col:pal.sage,colT:pal.sageT,head:tr("b=(1,3) · mainly upward", "b=(1,3) · soprattutto verso l'alto"),
+             body:<>{tr(<>Same length as a, √10 again, and a completely different direction: b goes mostly up, so Δy dominates where a’s Δx did. The angle between them: {angle}°.</>, <>Stessa lunghezza di a, di nuovo √10, e una direzione del tutto diversa: b va soprattutto in su, quindi domina Δy dove in a dominava Δx. L'angolo tra loro: {angle}°.</>)}</>},
+            {k:2,col:pal.sage,colT:pal.sageT,head:tr("tip to tail: place b’s tail at a’s tip", "punta e coda: metti la coda di b sulla punta di a"),
+             body:<>{tr(<>Walk a, then keep going along b. Where you stop is a+b. Swap the order and you land in the same place: a+b = b+a.</>, <>Percorri a, poi continua lungo b. Dove ti fermi è a+b. Scambia l'ordine e arrivi nello stesso posto: a+b = b+a.</>)}</>},
             {k:3,col:"#7050d0",colT:TXT("#7050d0", dark),head:`a+b=(${sx},${sy}) · a·b=${dot} · θ=${angle}°`,
-             body:<>The purple arrow is the diagonal of the parallelogram. a·b=(3)(1)+(1)(3)=<strong>6</strong>, and positive means the angle is acute. The dashed drop is b’s shadow on a.</>},
+             body:<>{tr(<>The purple arrow is the diagonal of the parallelogram. a·b=(3)(1)+(1)(3)=<strong>6</strong>, and positive means the angle is acute. The dashed drop is b’s shadow on a.</>, <>La freccia viola è la diagonale del parallelogramma. a·b=(3)(1)+(1)(3)=<strong>6</strong>, e positivo vuol dire che l'angolo è acuto. La caduta tratteggiata è l'ombra di b su a.</>)}</>},
           ].filter(s=>s.k<=phase).map(s=>(
             <motion.div key={s.k} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:0.22}}
               style={{borderLeft:`3px solid ${s.k===phase&&!show3D?s.col:`${s.col}33`}`,paddingLeft:"0.75rem",
@@ -1969,19 +2013,19 @@ function G3D_S2({next,dark}){
           ))}
           {show3D&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:0.22}}
             style={{borderLeft:`3px solid ${"#7050d0"}`,paddingLeft:"0.75rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#7050d0", dark),fontWeight:700,marginBottom:"0.25rem"}}>same vectors, now in 3D</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>a=(3,1,<strong style={{color:TXT("#7050d0", dark)}}>0</strong>) lies on the floor. b=(1,3,<strong style={{color:TXT("#7050d0", dark)}}>2</strong>) climbs. Add each component and a+b=(4,4,2). The dot product does not flinch either: a·b=(3)(1)+(1)(3)+(0)(2)=6.</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#7050d0", dark),fontWeight:700,marginBottom:"0.25rem"}}>{tr(<>same vectors, now in 3D</>, <>gli stessi vettori, ora in 3D</>)}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>a=(3,1,<strong style={{color:TXT("#7050d0", dark)}}>0</strong>) lies on the floor. b=(1,3,<strong style={{color:TXT("#7050d0", dark)}}>2</strong>) climbs. Add each component and a+b=(4,4,2). The dot product does not flinch either: a·b=(3)(1)+(1)(3)+(0)(2)=6.</>, <>a=(3,1,<strong style={{color:TXT("#7050d0", dark)}}>0</strong>) sta sul pavimento. b=(1,3,<strong style={{color:TXT("#7050d0", dark)}}>2</strong>) sale. Somma ogni componente e a+b=(4,4,2). Neanche il prodotto scalare batte ciglio: a·b=(3)(1)+(1)(3)+(0)(2)=6.</>)}</div>
           </motion.div>}
-          {phase>=3&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.sageT,fontWeight:600,lineHeight:1.7}}>
+          {phase>=3&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.sageT,fontWeight:600,lineHeight:1.7}}>{tr(<>
             In 3D you add a third component. Nothing else changes.
-          </div>}
+          </>, <>In 3D aggiungi una terza componente. Non cambia nient'altro.</>)}</div>}
         </div>
       </div>
 
       <div style={{display:"flex",gap:"0.5rem",padding:"0.5rem 1rem",background:dark?"rgba(0,0,0,0.18)":"rgba(0,0,0,0.04)",borderTop:"1px solid rgba(128,128,128,0.1)"}}>
         {!show3D&&<>
           <motion.button whileHover={{x:-2}} whileTap={{scale:0.97}} onClick={()=>setPhase(p=>Math.max(0,p-1))} disabled={phase===0}
-            style={{padding:"0.38rem 0.9rem",border:`1.5px solid ${pal.sage}55`,borderRadius:6,background:"none",cursor:phase===0?"default":"pointer",color:phase===0?quietText(dark):TXT(pal.sageT, dark),fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>← back</motion.button>
+            style={{padding:"0.38rem 0.9rem",border:`1.5px solid ${pal.sage}55`,borderRadius:6,background:"none",cursor:phase===0?"default":"pointer",color:phase===0?quietText(dark):TXT(pal.sageT, dark),fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>{tr(<>← back</>, <>← indietro</>)}</motion.button>
           {phase<3?<motion.button
             whileHover={{scale:1.03,y:-2}}
             whileTap={{scale:0.96}}
@@ -1992,13 +2036,13 @@ function G3D_S2({next,dark}){
               fontSize:"0.93rem",fontWeight:700,letterSpacing:"0.02em",
               boxShadow:`0 4px 14px ${stepColors[Math.min(phase+1,3)]}44`,
               transition:"box-shadow 0.2s"}}>
-            {phase===0?"add b →":phase===1?"tip-to-tail →":"show sum & dot →"}</motion.button>
+            {phase===0?"add b →":phase===1?tr("tip-to-tail →", "punta e coda →"):tr("show sum & dot →", "mostra somma e prodotto →")}</motion.button>
           :<motion.button whileHover={{scale:1.02}} whileTap={{scale:0.97}} onClick={()=>setShow3D(true)}
-            style={{flex:1,padding:"0.38rem",border:"none",borderRadius:6,background:"linear-gradient(135deg,#4030a0,#7050d0)",cursor:"pointer",color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,boxShadow:"0 4px 14px rgba(112,80,208,0.4)"}}>✦ now see it in 3D →</motion.button>}
+            style={{flex:1,padding:"0.38rem",border:"none",borderRadius:6,background:"linear-gradient(135deg,#4030a0,#7050d0)",cursor:"pointer",color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,boxShadow:"0 4px 14px rgba(112,80,208,0.4)"}}>{tr(<>✦ now see it in 3D →</>, <>✦ ora guardalo in 3D →</>)}</motion.button>}
         </>}
         {show3D&&<><motion.button whileHover={{x:-2}} whileTap={{scale:0.97}} onClick={()=>setShow3D(false)}
-          style={{padding:"0.38rem 0.9rem",border:"1.5px solid rgba(112,80,208,0.4)",borderRadius:6,background:"none",cursor:"pointer",color:TXT("#7050d0", dark),fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>← back to 2D</motion.button>
-        <div style={{flex:1,display:"flex",alignItems:"center",paddingLeft:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,fontStyle:"italic"}}>same logic · one extra component</div></>}
+          style={{padding:"0.38rem 0.9rem",border:"1.5px solid rgba(112,80,208,0.4)",borderRadius:6,background:"none",cursor:"pointer",color:TXT("#7050d0", dark),fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700}}>{tr(<>← back to 2D</>, <>← torna al 2D</>)}</motion.button>
+        <div style={{flex:1,display:"flex",alignItems:"center",paddingLeft:"0.5rem",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,fontStyle:"italic"}}>{tr(<>same logic · one extra component</>, <>stessa logica · una componente in più</>)}</div></>}
       </div>
       {/* Four tabs and a 3D switch need a line saying what walking through
           them establishes. */}
@@ -2020,12 +2064,12 @@ function G3D_S2({next,dark}){
         is the third side of the triangle the law of cosines is applied to.
         A reader who has been given add, dot and cross has no rule for
         either, and both are one line. */}
-    <FactAccordion dark={dark} pal={pal} label="The operations" labelCol={pal.sage} items={[
-      {col:pal.warm,sym:"a + b",desc:"One slot at a time, and the slots never mix, which is why the rule reads the same in two dimensions or in two hundred."},
-      {col:pal.warm,sym:"a − b",desc:"Slot by slot again, and on the picture it is the move from the tip of b to the tip of a: put them tail to tail and a − b is the arrow closing the triangle."},
-      {col:pal.sand,sym:"t·a = (t·a₁, t·a₂, t·a₃)",desc:"A plain number times a vector stretches it and leaves its direction alone. 2·a is twice as long the same way, and −1·a is the same length backwards."},
-      {col:pal.sage,sym:"a · b",desc:"The one number it hands back is about the angle. Zero means square on, as long as neither arrow has collapsed to a point."},
-      {col:"#7050d0",sym:"a × b = (a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁)",desc:"Hands back a whole new vector instead, perpendicular to both of them, and the only one of the three operations that two dimensions have no room for."},
+    <FactAccordion dark={dark} pal={pal} label={tr("The operations", "Le operazioni")} labelCol={pal.sage} items={[
+      {col:pal.warm,sym:"a + b",desc:tr("One slot at a time, and the slots never mix, which is why the rule reads the same in two dimensions or in two hundred.", "Un posto alla volta, e i posti non si mescolano mai, ed è per questo che la regola si legge uguale in due dimensioni come in duecento.")},
+      {col:pal.warm,sym:"a − b",desc:tr("Slot by slot again, and on the picture it is the move from the tip of b to the tip of a: put them tail to tail and a − b is the arrow closing the triangle.", "Di nuovo posto per posto, e sul disegno è la mossa dalla punta di b alla punta di a: mettile coda contro coda e a − b è la freccia che chiude il triangolo.")},
+      {col:pal.sand,sym:"t·a = (t·a₁, t·a₂, t·a₃)",desc:tr("A plain number times a vector stretches it and leaves its direction alone. 2·a is twice as long the same way, and −1·a is the same length backwards.", "Un semplice numero per un vettore lo allunga e lascia stare la sua direzione. 2·a è lungo il doppio nello stesso verso, e −1·a è della stessa lunghezza all'indietro.")},
+      {col:pal.sage,sym:"a · b",desc:tr("The one number it hands back is about the angle. Zero means square on, as long as neither arrow has collapsed to a point.", "L'unico numero che restituisce riguarda l'angolo. Zero vuol dire ad angolo retto, purché nessuna delle due frecce si sia ridotta a un punto.")},
+      {col:"#7050d0",sym:"a × b = (a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁)",desc:tr("Hands back a whole new vector instead, perpendicular to both of them, and the only one of the three operations that two dimensions have no room for.", "Restituisce invece un vettore del tutto nuovo, perpendicolare a entrambi, ed è l'unica delle tre operazioni per cui due dimensioni non hanno spazio.")},
     ]}/>
 
     {/* The two vectors lead instead of carrying no weight inside a fragment,
@@ -2041,10 +2085,10 @@ function G3D_S2({next,dark}){
         the bridge leaves open instead: every option here names a reason, so
         the number has to exist before one of them can be picked. */}
     <MCQ dark={dark}
-      topic="Dot product from components"
+      topic={tr("Dot product from components", "Prodotto scalare dalle componenti")}
       flavour="trap"
       accent={pal.sage}
-      coachTip="Every option names a reason, so work the number out first and then go looking for the line that matches it."
+      coachTip={tr("Every option names a reason, so work the number out first and then go looking for the line that matches it.", "Ogni opzione nomina una ragione, quindi calcola prima il numero e poi vai a cercare la riga che gli corrisponde.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,6.3vw,1.85rem)",fontWeight:800,
           color:pal.sageT,lineHeight:1.25,marginBottom:"0.5rem"}}>a = (1, 0, 0)&nbsp;&nbsp;&nbsp;b = (0, 1, 0)</div>
@@ -2052,42 +2096,42 @@ function G3D_S2({next,dark}){
             axis", which hands over the correct option, "0 : perpendicular",
             to anybody who knows the axes meet at a right angle. The point of
             the question is to run the component form instead. */}
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What is <b style={{color:pal.sageT}}>a · b</b>?
-        </div>
+        </>, <>Quanto fa <b style={{color:pal.sageT}}>a · b</b>?</>)}</div>
       </>}
       options={/* Every option names a reason in three or four words. The
           correct one must not also carry the finished multiplication: that
           makes it the longest line on the grid and pickable on shape without
           reading a value. The hint going in names the component form and the
           ExSteps coming out runs exactly that arithmetic. */
-        ["0 : perpendicular","1 : unit vectors always dot to 1","2 : sum of components","√2 : diagonal"]}
+        ["0 : perpendicular",tr("1 : unit vectors always dot to 1", "1 : i versori danno sempre 1"),tr("2 : sum of components", "2 : somma delle componenti"),"√2 : diagonal"]}
       wrongNotes={[
         null,
-        "Unit length is a fact about each arrow on its own, and a dot product is about the pair. Two arrows of length 1 can dot to anything from −1 to 1. Run it position by position: (1)(0) + (0)(1) + (0)(0).",
-        "That is the components added up, not multiplied off against each other. The dot product pairs them first: a₁b₁ + a₂b₂ + a₃b₃.",
-        "√2 is the LENGTH of a + b, the diagonal of the square the two arrows open. A dot product is not a length: it is one number, and it is allowed to be negative.",
+        tr("Unit length is a fact about each arrow on its own, and a dot product is about the pair. Two arrows of length 1 can dot to anything from −1 to 1. Run it position by position: (1)(0) + (0)(1) + (0)(0).", "La lunghezza unitaria è un fatto su ciascuna freccia da sola, e un prodotto scalare riguarda la coppia. Due frecce di lunghezza 1 possono dare qualunque cosa da −1 a 1. Fallo posto per posto: (1)(0) + (0)(1) + (0)(0)."),
+        tr("That is the components added up, not multiplied off against each other. The dot product pairs them first: a₁b₁ + a₂b₂ + a₃b₃.", "Quelle sono le componenti sommate, non moltiplicate tra loro. Il prodotto scalare prima le accoppia: a₁b₁ + a₂b₂ + a₃b₃."),
+        tr("√2 is the LENGTH of a + b, the diagonal of the square the two arrows open. A dot product is not a length: it is one number, and it is allowed to be negative.", "√2 è la LUNGHEZZA di a + b, la diagonale del quadrato che le due frecce aprono. Un prodotto scalare non è una lunghezza: è un numero, e può essere negativo."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Line the two triples up and multiply position by position: <strong>(1)(0) + (0)(1) + (0)(0)</strong>.</>,
-          <>Every product carries a zero, so the sum is <strong>0</strong> without any thought about angles.</>,
+          <>{tr(<>Line the two triples up and multiply position by position: <strong>(1)(0) + (0)(1) + (0)(0)</strong>.</>, <>Allinea le due terne e moltiplica posto per posto: <strong>(1)(0) + (0)(1) + (0)(0)</strong>.</>)}</>,
+          <>{tr(<>Every product carries a zero, so the sum is <strong>0</strong> without any thought about angles.</>, <>Ogni prodotto contiene uno zero, quindi la somma è <strong>0</strong> senza pensare agli angoli.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Two roads, one answer">
+        <ExNote dark={dark} accent={pal.sage} label={tr("Two roads, one answer", "Due strade, una risposta")}>
           <ExBeats dark={dark} accent={pal.sage} beats={[
-            {k:"Why both roads land on 0", read:<>These two vectors are the x and y axes, which
-              meet at a right angle, and <strong>cos(90°) = 0</strong>.</>},
-            {k:"What they agree about", read:<>The dashed drop on the picture: that shadow has
-              length |b|cos θ, and a·b is |a| times it.</>},
-            {k:"And not only here", read:<>The two forms have to give the same number at every
-              angle, not just at this one, and the reason is one triangle.</>},
+            {k:tr("Why both roads land on 0", "Perché entrambe le strade arrivano a 0"), read:<>{tr(<>These two vectors are the x and y axes, which
+              meet at a right angle, and <strong>cos(90°) = 0</strong>.</>, <>Questi due vettori sono gli assi x e y, che si incontrano ad angolo retto, e <strong>cos(90°) = 0</strong>.</>)}</>},
+            {k:tr("What they agree about", "Su che cosa sono d'accordo"), read:<>{tr(<>The dashed drop on the picture: that shadow has
+              length |b|cos θ, and a·b is |a| times it.</>, <>La caduta tratteggiata nel disegno: quell'ombra ha lunghezza |b|cos θ, e a·b è |a| volte quella.</>)}</>},
+            {k:tr("And not only here", "E non solo qui"), read:<>{tr(<>The two forms have to give the same number at every
+              angle, not just at this one, and the reason is one triangle.</>, <>Le due forme devono dare lo stesso numero a ogni angolo, non solo a questo, e la ragione è un triangolo.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>For two arrows that have a length, a dot product of zero is the algebraic test for perpendicular, and it is the cheapest test in all of geometry: three multiplications, two additions, no square roots, no angles, no trigonometry anywhere.</>}
-      hint={<>Use the component form, not the angle form: <strong>a₁b₁ + a₂b₂ + a₃b₃</strong>. Then line the two triples up slot by slot and look at what each of the three products is actually made of.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Pair the components up slot by slot and look at what each product is made of before you add anything. Every one of the three has a zero in it.")}}}/>
+      takeaway={<>{tr(<>For two arrows that have a length, a dot product of zero is the algebraic test for perpendicular, and it is the cheapest test in all of geometry: three multiplications, two additions, no square roots, no angles, no trigonometry anywhere.</>, <>Per due frecce che hanno una lunghezza, un prodotto scalare uguale a zero è il test algebrico della perpendicolarità, ed è il test più economico di tutta la geometria: tre moltiplicazioni, due addizioni, niente radici quadrate, niente angoli, niente trigonometria da nessuna parte.</>)}</>}
+      hint={<>{tr(<>Use the component form, not the angle form: <strong>a₁b₁ + a₂b₂ + a₃b₃</strong>. Then line the two triples up slot by slot and look at what each of the three products is actually made of.</>, <>Usa la forma con le componenti, non quella con l'angolo: <strong>a₁b₁ + a₂b₂ + a₃b₃</strong>. Poi allinea le due terne posto per posto e guarda di che cosa è fatto davvero ciascuno dei tre prodotti.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Pair the components up slot by slot and look at what each product is made of before you add anything. Every one of the three has a zero in it.", "Accoppia le componenti posto per posto e guarda di che cosa è fatto ogni prodotto prima di sommare qualcosa. Ciascuno dei tre contiene uno zero."))}}}/>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
         {/* THIS BLOCK USED TO REPEAT THE TAKEAWAY. It opened, in bold, with
@@ -2101,10 +2145,10 @@ function G3D_S2({next,dark}){
             brightness on S3 is max(0, cos) precisely because the number goes
             negative once the lamp is behind. */}
         <div className="kaus-prose">
-          <b style={{color:pal.sageT}}>Zero is a crossing, not a special case.</b> The dot
+          {tr(<><b style={{color:pal.sageT}}>Zero is a crossing, not a special case.</b> The dot
           product stays positive while the two lean the same way and turns negative once they
           lean apart, so it passes through zero exactly at the right angle.
-        </div>
+        </>, <><b style={{color:pal.sageT}}>Zero è un attraversamento, non un caso speciale.</b> Il prodotto scalare resta positivo finché le due pendono dalla stessa parte e diventa negativo quando si allontanano, quindi passa per zero esattamente all'angolo retto.</>)}</div>
         {/* A LIST OF THREE USES AND A TRAILER CAME OUT OF HERE. The three,
             a renderer finding a shadow edge, a physics engine splitting a
             force and a search engine judging two things unrelated, are the
@@ -2114,8 +2158,8 @@ function G3D_S2({next,dark}){
             of them in full. */}
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="vector=displacement · tip-to-tail · a·b=|a||b|cosθ · zero=perpendicular"/>
-      <Next dark={dark} onClick={next} label="The angle between two directions →"/>
+      <LevelBadge dark={dark} label={tr("vector=displacement · tip-to-tail · a·b=|a||b|cosθ · zero=perpendicular", "vettore=spostamento · punta e coda · a·b=|a||b|cosθ · zero=perpendicolari")}/>
+      <Next dark={dark} onClick={next} label={tr("The angle between two directions →", "L'angolo tra due direzioni →")}/>
     </motion.div>}
   </>
 }
@@ -2166,16 +2210,16 @@ function G3D_S3({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"The slider below is a lamp. Watch the meter, not the hand: it does something at the quarter turn that nobody predicts." },
+        text:tr("The slider below is a lamp. Watch the meter, not the hand: it does something at the quarter turn that nobody predicts.", "Il cursore qui sotto è una lampada. Guarda l'indicatore, non la mano: al quarto di giro fa qualcosa che nessuno si aspetta.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"}>Dot Product</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"}>{tr(<>Dot Product</>, <>Prodotto scalare</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>{tr(<>
           Hold your hand under a lamp and turn it. The brightness tracks one thing only: the
           angle between the surface and the light.
-        </div>
+        </>, <>Tieni la mano sotto una lampada e girala. La luminosità segue una cosa sola: l'angolo tra la superficie e la luce.</>)}</div>
         {/* THE THREAD: a quiet hand-off from the slide before, kept out of the
             hero above so the headline stays a headline. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -2183,13 +2227,13 @@ function G3D_S3({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           The dot product turned up on the last slide as a formula with nothing to do. This is what
           it is for.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
+        </>, <>Il prodotto scalare è comparso nella slide precedente come una formula senza niente da fare. Ecco a che cosa serve.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           That’s it. That’s the dot product.
-        </div>
+        </>, <>Tutto qui. Questo è il prodotto scalare.</>)}</div>
       </div>
     </motion.div>
 
@@ -2204,14 +2248,14 @@ function G3D_S3({next,dark}){
         // sign panel and the question at the bottom all assume the first.
         // Saying which one, once, here, is what makes every sign below
         // checkable.
-        {n:"①",text:<>Your hand has a direction it faces, and mathematicians call it the <em>normal</em>, <strong style={{color:TXT("#7050d0", dark)}}>N</strong>. <strong style={{color:TXT("#c09030", dark)}}>L</strong> points from the hand out <em>towards</em> the lamp, not the way the light travels: turn that round and every sign below flips.</>},
+        {n:"①",text:<>{tr(<>Your hand has a direction it faces, and mathematicians call it the <em>normal</em>, <strong style={{color:TXT("#7050d0", dark)}}>N</strong>. <strong style={{color:TXT("#c09030", dark)}}>L</strong> points from the hand out <em>towards</em> the lamp, not the way the light travels: turn that round and every sign below flips.</>, <>La tua mano ha una direzione verso cui è rivolta, e i matematici la chiamano <em>normale</em>, <strong style={{color:TXT("#7050d0", dark)}}>N</strong>. <strong style={{color:TXT("#c09030", dark)}}>L</strong> punta dalla mano <em>verso</em> la lampada, non nel verso in cui viaggia la luce: girala e ogni segno qui sotto si inverte.</>)}</>},
         // This list keeps only what the lamp cannot show: what the two
         // letters mean, and how far the formula reaches. Align them and
         // brightness is maximum, perpendicular and there is none, is the
         // verdict on a call taken first, in the strip below the hero. As a
         // beat standing above the lamp it would hand the reader the result
         // the lamp exists to produce.
-        {n:"②",text:"Every surface in every 3D game, film and simulation runs this for every pixel, every frame. One dot product, billions of times a second."},
+        {n:"②",text:tr("Every surface in every 3D game, film and simulation runs this for every pixel, every frame. One dot product, billions of times a second.", "Ogni superficie in ogni videogioco, film e simulazione in 3D fa girare questo per ogni pixel, a ogni fotogramma. Un prodotto scalare, miliardi di volte al secondo.")},
       ].map(({n,text},i)=>(
         <div key={i} style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -2223,9 +2267,9 @@ function G3D_S3({next,dark}){
     </div>
 
     <Hero dark={dark} fit={7.0}
-      sub={<>with L and N both set to length 1: L · N = cos({lightAngle}°) = {Math.cos(rad).toFixed(3)}</>} subCol={"#c09030"}>
+      sub={<>{tr(<>with L and N both set to length 1: L · N = cos({lightAngle}°) = </>, <>con L e N entrambi di lunghezza 1: L · N = cos({lightAngle}°) = </>)}{Math.cos(rad).toFixed(3)}</>} subCol={"#c09030"}>{tr(<>
       brightness = max( <span style={{color:TXT("#c09030", dark)}}>L</span> · <span style={{color:TXT("#7050d0", dark)}}>N</span> , 0 )
-    </Hero>
+    </>, <>luminosità = max( <span style={{color:TXT("#c09030", dark)}}>L</span> · <span style={{color:TXT("#7050d0", dark)}}>N</span> , 0 )</>)}</Hero>
 
 
     {/* A route: the way on names where it goes, one beat fills the
@@ -2246,7 +2290,7 @@ function G3D_S3({next,dark}){
             with it, and how far the two arrows at the top of the ball have
             opened. The dark side past 90 degrees is named as something seen,
             because that is the one place the formula alone would mislead. */}
-        <svg role="img" aria-label={`A ball lit by one lamp against a night sky. The lamp stands ${lightAngle} degrees round from straight overhead and the bright patch on the ball has slid the same way with it, leaving the surface at the top ${pct} per cent as bright as it would be with the lamp directly above. Two arrows rise from that top point: a purple one pointing straight out of the surface and a gold one tilted ${lightAngle} degrees away from it, lying along the direction the light arrives from, with an arc between them marking that angle. ${lightAngle>90?"They have splayed open past a right angle, the lamp is below the surface it is meant to light, and the brightness is held at nothing.":lightAngle===90?"They stand exactly square to each other and the light grazes the surface without landing on it.":"They lean the same way, which is why any light lands at all."}`}
+        <svg role="img" aria-label={tr(`A ball lit by one lamp against a night sky. The lamp stands ${lightAngle} degrees round from straight overhead and the bright patch on the ball has slid the same way with it, leaving the surface at the top ${pct} per cent as bright as it would be with the lamp directly above. Two arrows rise from that top point: a purple one pointing straight out of the surface and a gold one tilted ${lightAngle} degrees away from it, lying along the direction the light arrives from, with an arc between them marking that angle. ${lightAngle>90?"They have splayed open past a right angle, the lamp is below the surface it is meant to light, and the brightness is held at nothing.":lightAngle===90?"They stand exactly square to each other and the light grazes the surface without landing on it.":"They lean the same way, which is why any light lands at all."}`, `Una sfera illuminata da una lampada contro un cielo notturno. La lampada sta a ${lightAngle} gradi dalla verticale e la macchia luminosa sulla sfera si è spostata dalla stessa parte, lasciando la superficie in cima luminosa al ${pct} per cento di quanto lo sarebbe con la lampada proprio sopra. Due frecce salgono da quel punto in cima: una viola che esce dritta dalla superficie e una dorata inclinata di ${lightAngle} gradi rispetto a lei, lungo la direzione da cui arriva la luce, con un arco tra loro che segna quell'angolo. ${lightAngle>90?"Si sono aperte oltre un angolo retto, la lampada sta sotto la superficie che dovrebbe illuminare, e la luminosità è tenuta a zero.":lightAngle===90?"Stanno esattamente ad angolo retto e la luce sfiora la superficie senza posarcisi.":"Pendono dalla stessa parte, ed è per questo che un po' di luce arriva."}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <defs>
             <radialGradient id={ID.sg}
@@ -2347,10 +2391,10 @@ function G3D_S3({next,dark}){
                   and a bare letter on an arrow never said which was which. */}
               <text x={12} y={20} fontSize={14} fontFamily="DM Mono"
                 fill="#a890ff" fontWeight={700}
-                stroke="#12092a" strokeWidth={3} paintOrder="stroke">N  normal</text>
+                stroke="#12092a" strokeWidth={3} paintOrder="stroke">{tr(<>N  normal</>, <>N normale</>)}</text>
               <text x={12} y={40} fontSize={14} fontFamily="DM Mono"
                 fill="#ffd060" fontWeight={700}
-                stroke="#12092a" strokeWidth={3} paintOrder="stroke">L  light</text>
+                stroke="#12092a" strokeWidth={3} paintOrder="stroke">{tr(<>L  light</>, <>L luce</>)}</text>
               {lightAngle>18&&<text x={labA[0]} y={labA[1]+5} fontSize={15} fontFamily="DM Mono"
                 fill="rgba(255,255,255,0.75)" fontWeight={700} textAnchor="middle"
                 stroke="#12092a" strokeWidth={3} paintOrder="stroke">θ</text>}
@@ -2372,9 +2416,9 @@ function G3D_S3({next,dark}){
           {/* Shadow label when fully dark */}
           {brightness<0.04&&<text x={cx} y={cy+5}
             fontSize={15} fontFamily="DM Mono"
-            fill="rgba(255,255,255,0.45)" textAnchor="middle" fontWeight={700}>
+            fill="rgba(255,255,255,0.45)" textAnchor="middle" fontWeight={700}>{tr(<>
             shadow
-          </text>}
+          </>, <>ombra</>)}</text>}
 
         </svg>
       </div>
@@ -2409,12 +2453,12 @@ function G3D_S3({next,dark}){
             </div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:"rgba(255,255,255,0.8)",marginTop:"0.35rem",lineHeight:1.45}}>
-              {lightAngle===0?"Direct hit: L·N = 1.000":
-               lightAngle===90?"Edge-on: L·N = 0, the shadow edge.":
-               lightAngle===180?"Behind: clamped to 0, full shadow.":
+              {lightAngle===0?tr("Direct hit: L·N = 1.000", "Colpo diretto: L·N = 1.000"):
+               lightAngle===90?tr("Edge-on: L·N = 0, the shadow edge.", "Di taglio: L·N = 0, il bordo dell'ombra."):
+               lightAngle===180?tr("Behind: clamped to 0, full shadow.", "Da dietro: bloccato a 0, ombra piena."):
                br>0.6?`L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}`:
-               br>0.01?`L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}, dim.`:
-               `L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3))} → clamped to 0.`}
+               br>0.01?tr(`L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}, dim.`, `L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}, fioca.`):
+               tr(`L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3))} → clamped to 0.`, `L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3))} → bloccato a 0.`)}
             </div>
           </div>
         </div>
@@ -2437,11 +2481,11 @@ function G3D_S3({next,dark}){
         <div style={{display:"flex",justifyContent:"space-between",
           fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:"rgba(255,255,255,0.6)",marginBottom:"0.25rem"}}>
-          <span style={{whiteSpace:"nowrap"}}>direct (0°)</span>
-          <span style={{whiteSpace:"nowrap"}}>behind (180°)</span>
+          {tr(<><span style={{whiteSpace:"nowrap"}}>direct (0°)</span>
+          <span style={{whiteSpace:"nowrap"}}>behind (180°)</span></>, <><span style={{whiteSpace:"nowrap"}}>diretta (0°)</span><span style={{whiteSpace:"nowrap"}}>da dietro (180°)</span></>)}
         </div>
         <DragGauge value={lightAngle} onChange={setLightAngle} min={0} max={180} step={5} pulse
-          ariaLabel="where the lamp sits, in degrees from straight on" valueText={`${lightAngle} degrees`}
+          ariaLabel={tr("where the lamp sits, in degrees from straight on", "dove sta la lampada, in gradi dalla posizione frontale")} valueText={tr(`${lightAngle} degrees`, `${lightAngle} gradi`)}
           dark accent="#ffd060" trackBg="#0d0a1a" trackBorder="rgba(255,255,255,0.14)"/>
         {/* Three chips: what the gauge changes, what to watch, what it
             proves. */}
@@ -2462,19 +2506,19 @@ function G3D_S3({next,dark}){
       border:"2px solid #c09030",
       background:dark?"rgba(192,144,48,0.14)":"rgba(192,144,48,0.11)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c09030", dark),marginBottom:"0.35rem"}}>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c09030", dark),marginBottom:"0.35rem"}}>{tr(<>
         Now say why
-      </div>
+      </>, <>Ora di' perché</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
         Straight on, all of the light lands; at the quarter turn, none of it does. Put the lamp
-        halfway between those two, at 45°. <em>Does the meter read half?</em>
+        halfway between those two, at 45°. <em>Does the meter read half?</em></>, <>Di fronte, arriva tutta la luce; al quarto di giro, niente. Metti la lampada a metà strada, a 45°. <em>L'indicatore segna la metà?</em></>)}
       </div>
       {/* Both options stay. They used to unmount on the tap, so the claim
           the reader had just chosen left the page as the verdict arrived. */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px, 100%), 1fr))",gap:"0.5rem"}}>
-          {[{k:"cosine",t:"No: brightness is the cosine of the angle, and cos 45° is about 0.71, not 0.5"},
-            {k:"steady",t:"Yes: halfway in angle is halfway in brightness, the meter falls at a steady rate"}].map(({k,t})=>(
+          {[{k:"cosine",t:tr("No: brightness is the cosine of the angle, and cos 45° is about 0.71, not 0.5", "No: la luminosità è il coseno dell'angolo, e cos 45° vale circa 0,71, non 0,5")},
+            {k:"steady",t:tr("Yes: halfway in angle is halfway in brightness, the meter falls at a steady rate", "Sì: a metà dell'angolo corrisponde metà della luminosità, l'indicatore scende a ritmo costante")}].map(({k,t})=>(
             <motion.button key={k} whileHover={call?{}:{y:-2,scale:1.02}} whileTap={{scale:0.97}}
               onClick={()=>{if(!call)setCall(k)}}
               style={{padding:"0.75rem 0.85rem",borderRadius:12,cursor:call?"default":"pointer",
@@ -2490,20 +2534,20 @@ function G3D_S3({next,dark}){
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
             lineHeight:1.6,marginBottom:"0.6rem"}}>
             {call==="cosine"
-              ?<>That is it. Brightness is cos θ, and cos 45° = 0.707, so a surface tilted halfway
+              ?<>{tr(<>That is it. Brightness is cos θ, and cos 45° = 0.707, so a surface tilted halfway
                 to the quarter turn still catches over seventy per cent of the light. The curve is
                 nearly flat at the top and steepest at the quarter turn: the first few degrees of
-                tilt cost almost nothing and the last few cost everything.</>
-              :<>Not quite. Set the lamp to 45° and the meter reads 71 per cent, not 50. Degrees
+                tilt cost almost nothing and the last few cost everything.</>, <>È così. La luminosità è cos θ, e cos 45° = 0,707, quindi una superficie inclinata a metà strada verso il quarto di giro prende ancora più del settanta per cento della luce. La curva è quasi piatta in cima e più ripida al quarto di giro: i primi gradi di inclinazione non costano quasi niente e gli ultimi costano tutto.</>)}</>
+              :<>{tr(<>Not quite. Set the lamp to 45° and the meter reads 71 per cent, not 50. Degrees
                 and brightness are not the same scale, because what sits between them is a cosine,
-                and a cosine leaves the top of its range slowly and crosses zero fast.</>}
+                and a cosine leaves the top of its range slowly and crosses zero fast.</>, <>Non proprio. Metti la lampada a 45° e l'indicatore segna 71 per cento, non 50. Gradi e luminosità non sono sulla stessa scala, perché tra loro c'è un coseno, e un coseno lascia lentamente la cima del suo intervallo e attraversa lo zero in fretta.</>)}</>}
           </div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem"}}>
             {[
-              {col:"#c09030",head:"face-on · θ = 0°",
-               text:<>L and N point the same way, cos 0 = <strong>1</strong>, and all of the light lands. Nothing beats it.</>},
-              {col:"#7050d0",head:"edge-on · θ = 90°",
-               text:<>L and N are square, cos 90° = <strong>0</strong>, and none of it lands. Exactly none, not merely dim.</>},
+              {col:"#c09030",head:tr("face-on · θ = 0°", "di fronte · θ = 0°"),
+               text:<>{tr(<>L and N point the same way, cos 0 = <strong>1</strong>, and all of the light lands. Nothing beats it.</>, <>L e N puntano nello stesso verso, cos 0 = <strong>1</strong>, e arriva tutta la luce. Niente fa di meglio.</>)}</>},
+              {col:"#7050d0",head:tr("edge-on · θ = 90°", "di taglio · θ = 90°"),
+               text:<>{tr(<>L and N are square, cos 90° = <strong>0</strong>, and none of it lands. Exactly none, not merely dim.</>, <>L e N sono ad angolo retto, cos 90° = <strong>0</strong>, e non arriva niente. Esattamente niente, non solo poca.</>)}</>},
             ].map(({col,head,text})=>(
               <div key={head} style={{borderRadius:12,padding:"0.6rem 0.8rem",
                 border:`2px solid ${col}`,background:dark?`${col}20`:`${col}12`}}>
@@ -2518,11 +2562,11 @@ function G3D_S3({next,dark}){
     </div>
 
     <div style={{marginBottom:"0.8rem"}}>
-      <DoPill dark={dark} col={"#c09030"}>Move the lamp</DoPill>
+      <DoPill dark={dark} col={"#c09030"}>{tr(<>Move the lamp</>, <>Sposta la lampada</>)}</DoPill>
     </div>
 
       </>},
-      {cue:"The three jobs one dot product does", node:<>
+      {cue:tr("The three jobs one dot product does", "I tre lavori che fa un prodotto scalare"), node:<>
     {/* ── The question at the bottom of this slide needs L·N to come out
         NEGATIVE and then be clamped, so the sign is taught here as this
         slide's load-bearing idea rather than left inside a hint: nothing else
@@ -2536,24 +2580,24 @@ function G3D_S3({next,dark}){
       boxShadow:dark?"0 8px 30px rgba(112,80,208,0.22)":"0 6px 22px rgba(112,80,208,0.16)"}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(112,80,208,0.16)":"rgba(112,80,208,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.4rem"}}>{tr(<>
           What the dot product detects
-        </div>
+        </>, <>Che cosa rileva il prodotto scalare</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Before the number, read the sign. The sign is most of the answer.
-        </div>
+        </>, <>Prima del numero, leggi il segno. Il segno è gran parte della risposta.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(175px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
-            {col:pal.sage, sign:"a · b > 0",head:"broadly the same way",
-             b:<>The angle is under 90°. For the lamp, some light lands.</>},
-            {col:pal.sand, sign:"a · b = 0",head:"exactly perpendicular",
-             b:<>Dead on 90°, the knife edge. For the lamp, the shadow boundary.</>},
-            {col:"#A32D2D",sign:"a · b < 0",head:"broadly opposite",
-             b:<>The angle is over 90°. For the lamp, it is behind the surface, so the number comes out negative and is meaningless as a brightness.</>},
+            {col:pal.sage, sign:"a · b > 0",head:tr("broadly the same way", "più o meno nello stesso verso"),
+             b:<>{tr(<>The angle is under 90°. For the lamp, some light lands.</>, <>L'angolo è sotto 90°. Per la lampada, un po' di luce arriva.</>)}</>},
+            {col:pal.sand, sign:"a · b = 0",head:tr("exactly perpendicular", "esattamente perpendicolari"),
+             b:<>{tr(<>Dead on 90°, the knife edge. For the lamp, the shadow boundary.</>, <>Proprio 90°, il filo del coltello. Per la lampada, il confine dell'ombra.</>)}</>},
+            {col:"#A32D2D",sign:"a · b < 0",head:tr("broadly opposite", "più o meno opposti"),
+             b:<>{tr(<>The angle is over 90°. For the lamp, it is behind the surface, so the number comes out negative and is meaningless as a brightness.</>, <>L'angolo è sopra 90°. Per la lampada, sta dietro la superficie, quindi il numero viene negativo e come luminosità non ha senso.</>)}</>},
           ].map(({col,sign,head,b})=>(
             <div key={sign} style={{borderRadius:12,padding:"0.72rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -2572,7 +2616,7 @@ function G3D_S3({next,dark}){
           borderLeft:`5px solid #7050d0`,background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.07)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#7050d0", dark),
-            marginBottom:"0.35rem"}}>Why the two forms are one number</div>
+            marginBottom:"0.35rem"}}>{tr(<>Why the two forms are one number</>, <>Perché le due forme sono un numero solo</>)}</div>
           {/* TWENTY-TWO RENDERED LINES for a proof that is four moves long:
               name the side, measure it by the angle, measure it by the
               components, make the two agree. Run together they read as one
@@ -2580,46 +2624,46 @@ function G3D_S3({next,dark}){
               a reader can check before going on to the next. */}
           <StepChain dark={dark} col="#7050d0" bare
             steps={[
-              <>Put <b style={{color:TXT("#7050d0", dark)}}>a</b> and{" "}
+              <>{tr(<>Put <b style={{color:TXT("#7050d0", dark)}}>a</b> and{" "}
                 <b style={{color:TXT("#7050d0", dark)}}>b</b> tail to tail and look at the third
-                side of the triangle, <b>a − b</b>.</>,
-              <>The law of cosines measures it by the angle:{" "}
-                <b>|a − b|² = |a|² + |b|² − 2|a||b| cos θ</b>.</>,
-              <>The distance formula from slide one measures the same side by components, and
+                side of the triangle, <b>a − b</b>.</>, <>Metti <b style={{color:TXT("#7050d0", dark)}}>a</b> e <b style={{color:TXT("#7050d0", dark)}}>b</b> coda contro coda e guarda il terzo lato del triangolo, <b>a − b</b>.</>)}</>,
+              <>{tr(<>The law of cosines measures it by the angle:{" "}
+                <b>|a − b|² = |a|² + |b|² − 2|a||b| cos θ</b>.</>, <>Il teorema del coseno lo misura con l'angolo: <b>|a − b|² = |a|² + |b|² − 2|a||b| cos θ</b>.</>)}</>,
+              <>{tr(<>The distance formula from slide one measures the same side by components, and
                 multiplying the brackets out gives{" "}
-                <b>|a − b|² = |a|² + |b|² − 2(a₁b₁ + a₂b₂ + a₃b₃)</b>.</>,
-              <>Two measurements of one length have to agree, so the two subtracted terms are
+                <b>|a − b|² = |a|² + |b|² − 2(a₁b₁ + a₂b₂ + a₃b₃)</b>.</>, <>La formula della distanza della prima slide misura lo stesso lato con le componenti, e sviluppando le parentesi dà <b>|a − b|² = |a|² + |b|² − 2(a₁b₁ + a₂b₂ + a₃b₃)</b>.</>)}</>,
+              <>{tr(<>Two measurements of one length have to agree, so the two subtracted terms are
                 equal:{" "}
-                <b style={{color:TXT("#7050d0", dark)}}>a₁b₁ + a₂b₂ + a₃b₃ = |a||b| cos θ</b>.</>,
+                <b style={{color:TXT("#7050d0", dark)}}>a₁b₁ + a₂b₂ + a₃b₃ = |a||b| cos θ</b>.</>, <>Due misure della stessa lunghezza devono coincidere, quindi i due termini sottratti sono uguali: <b style={{color:TXT("#7050d0", dark)}}>a₁b₁ + a₂b₂ + a₃b₃ = |a||b| cos θ</b>.</>)}</>,
             ]}
-            coda={{k:"And it cost no assumption", read:<>Nothing was assumed about θ, which is
-              why the sign rules below hold at every angle.</>}}/>
+            coda={{k:tr("And it cost no assumption", "E non è costata nessuna ipotesi"), read:<>{tr(<>Nothing was assumed about θ, which is
+              why the sign rules below hold at every angle.</>, <>Su θ non si è assunto niente, ed è per questo che le regole sul segno qui sotto valgono a ogni angolo.</>)}</>}}/>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
           All three come from that one identity, and a length is never negative. So the sign of the
           whole thing is the sign of
           <b style={{color:TXT("#7050d0", dark)}}> cos θ</b>, and cosine changes sign at exactly 90°.
-        </div>
+        </>, <>Tutte e tre vengono da quell'unica identità, e una lunghezza non è mai negativa. Quindi il segno del tutto è il segno di<b style={{color:TXT("#7050d0", dark)}}> cos θ</b>, e il coseno cambia segno esattamente a 90°.</>)}</div>
         <div style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Which is what the <b style={{color:TXT("#c09030", dark)}}>max( … , 0)</b> in the brightness formula is
           for. The dot product is perfectly happy to hand back a negative number when the lamp is
           behind the surface, and light is not. The clamp throws that case away rather than
           pretending it cannot arise.
-        </div>
+        </>, <>Ed è a questo che serve il <b style={{color:TXT("#c09030", dark)}}>max( … , 0)</b> nella formula della luminosità. Il prodotto scalare restituisce tranquillamente un numero negativo quando la lampada sta dietro la superficie, e la luce no. Il blocco butta via quel caso invece di fingere che non possa capitare.</>)}</div>
       </div>
     </div>
 
     {/* Three concepts, no yellow, readable colors */}
-    <FactAccordion dark={dark} pal={pal} label="The dot product in three roles" labelCol="#7050d0" items={[
-      {col:"#7050d0",sym:"Lighting: max(L·N, 0)",
-       desc:"The formula above. L is where the light comes from, N is the way the surface faces. The clamp is there because negative brightness is not a thing. Every GPU runs this for every visible surface pixel, every frame."},
+    <FactAccordion dark={dark} pal={pal} label={tr("The dot product in three roles", "Il prodotto scalare in tre ruoli")} labelCol="#7050d0" items={[
+      {col:"#7050d0",sym:tr("Lighting: max(L·N, 0)", "Illuminazione: max(L·N, 0)"),
+       desc:tr("The formula above. L is where the light comes from, N is the way the surface faces. The clamp is there because negative brightness is not a thing. Every GPU runs this for every visible surface pixel, every frame.", "La formula qui sopra. L è da dove viene la luce, N è verso dove è rivolta la superficie. Il blocco c'è perché una luminosità negativa non esiste. Ogni GPU lo fa girare per ogni pixel di superficie visibile, a ogni fotogramma.")},
       // The example leads and the formula follows: leading with the formula
       // buries the one case that makes it obvious four clauses deep.
-      {col:pal.sage,sym:"Projection: how much of b lies along a",
-       desc:"Every time you split a force into a horizontal part and a vertical part, you are projecting. proj = (a·b)/|a| is that split written down, and physics, signal processing and linear systems all run on it."},
-      {col:"#9060c0",sym:"Cosine similarity (language models)",
-       desc:"Inside a language model every word is a vector with thousands of dimensions. Two words count as similar when their dot product, once both lengths are divided out, is close to 1. Same formula, absurdly different scale."},
+      {col:pal.sage,sym:tr("Projection: how much of b lies along a", "Proiezione: quanto di b sta lungo a"),
+       desc:tr("Every time you split a force into a horizontal part and a vertical part, you are projecting. proj = (a·b)/|a| is that split written down, and physics, signal processing and linear systems all run on it.", "Ogni volta che dividi una forza in una parte orizzontale e una verticale, stai proiettando. proj = (a·b)/|a| è quella divisione messa per iscritto, e la fisica, l'elaborazione dei segnali e i sistemi lineari ci girano sopra.")},
+      {col:"#9060c0",sym:tr("Cosine similarity (language models)", "Similarità del coseno (modelli linguistici)"),
+       desc:tr("Inside a language model every word is a vector with thousands of dimensions. Two words count as similar when their dot product, once both lengths are divided out, is close to 1. Same formula, absurdly different scale.", "Dentro un modello linguistico ogni parola è un vettore con migliaia di dimensioni. Due parole contano come simili quando il loro prodotto scalare, una volta divise via entrambe le lunghezze, è vicino a 1. Stessa formula, scala assurdamente diversa.")},
     ]}/>
 
     {/* The two directions lead as labelled chips, the formula sits apart as
@@ -2630,10 +2674,10 @@ function G3D_S3({next,dark}){
         question is the one case that claim is made for, so the reader is
         checking an argument, not just executing a formula. */}
     <MCQ dark={dark}
-      topic="When the lamp is behind"
+      topic={tr("When the lamp is behind", "Quando la lampada sta dietro")}
       flavour="prove"
       accent={"#7050d0"}
-      coachTip="Both vectors lie along one axis here, so only one of the three products survives."
+      coachTip={tr("Both vectors lie along one axis here, so only one of the three products survives.", "Qui entrambi i vettori stanno lungo un asse, quindi sopravvive solo uno dei tre prodotti.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
           {/* The pair sits on z, the module's own up/down axis: slide one
@@ -2642,8 +2686,8 @@ function G3D_S3({next,dark}){
               because L in this slide points towards the lamp. Naming the
               direction light travels instead would turn the setup into the
               brightest case there is while the marked answer says shadow. */}
-          {[{t:"N = (0, 0, 1)",c:"#7050d0",tc:dark?"#a584f0":"#5a28b8",s:"surface faces up"},
-            {t:"L = (0, 0, −1)",c:"#c09030",tc:dark?"#d8ac48":"#8a6410",s:"the lamp is below it"}].map(({t,c,tc,s})=>(
+          {[{t:"N = (0, 0, 1)",c:"#7050d0",tc:dark?"#a584f0":"#5a28b8",s:tr("surface faces up", "la superficie è rivolta in su")},
+            {t:"L = (0, 0, −1)",c:"#c09030",tc:dark?"#d8ac48":"#8a6410",s:tr("the lamp is below it", "la lampada sta sotto")}].map(({t,c,tc,s})=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
               // The chip carries two things: the vector and what it is for.
               // Both are type, so both go through TXT; the lighter weight is
@@ -2656,12 +2700,12 @@ function G3D_S3({next,dark}){
           ))}
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.3,marginBottom:"0.45rem"}}>
+          color:pal.ink,lineHeight:1.3,marginBottom:"0.45rem"}}>{tr(<>
           brightness = max( <span style={{color:TXT("#c09030", dark)}}>L</span> · <span style={{color:TXT("#7050d0", dark)}}>N</span> , 0 )
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        </>, <>luminosità = max( <span style={{color:TXT("#c09030", dark)}}>L</span> · <span style={{color:TXT("#7050d0", dark)}}>N</span> , 0 )</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What does this surface <b style={{color:TXT("#7050d0", dark)}}>actually render as</b>?
-        </div>
+        </>, <>Come viene <b style={{color:TXT("#7050d0", dark)}}>davvero resa</b> questa superficie?</>)}</div>
       </>}
       options={/* Every option is about the same length and none of them
           prints the working. An option carrying both the dot product and the
@@ -2669,45 +2713,45 @@ function G3D_S3({next,dark}){
           for the components, the ExSteps below runs them and the ExFormula
           states max(-1,0)=0. */
         [
-        "0 : full shadow",
-        "1 : opposite vectors give maximum brightness",
+        tr("0 : full shadow", "0 : ombra piena"),
+        tr("1 : opposite vectors give maximum brightness", "1 : vettori opposti danno la luminosità massima"),
         "0.5 : halfway",
-        "−1 : negative brightness",
+        tr("−1 : negative brightness", "−1 : luminosità negativa"),
       ]}
       wrongNotes={[
         null,
-        "Opposite is the darkest case, not the brightest. cos(180°) is −1, and a surface facing straight away from the lamp catches nothing.",
-        "Brightness does not fall in a straight line with the angle, it follows the cosine, and the cosine of half a turn is −1 rather than a half.",
-        "The dot product really is −1, so that half is right. What a surface cannot do is carry less light than none, and the max(…, 0) around it is exactly where that gets said.",
+        tr("Opposite is the darkest case, not the brightest. cos(180°) is −1, and a surface facing straight away from the lamp catches nothing.", "Opposti è il caso più buio, non il più luminoso. cos(180°) vale −1, e una superficie rivolta dalla parte opposta alla lampada non prende niente."),
+        tr("Brightness does not fall in a straight line with the angle, it follows the cosine, and the cosine of half a turn is −1 rather than a half.", "La luminosità non scende in linea retta con l'angolo, segue il coseno, e il coseno di mezzo giro è −1, non una metà."),
+        tr("The dot product really is −1, so that half is right. What a surface cannot do is carry less light than none, and the max(…, 0) around it is exactly where that gets said.", "Il prodotto scalare vale davvero −1, quindi quella metà è giusta. Quello che una superficie non può fare è portare meno luce di nessuna, e il max(…, 0) attorno è esattamente dove questo viene detto."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={"#7050d0"} formula="max(−1, 0) = 0"
-          caption={<>Full shadow. The clamp is the whole second half of this question.</>}/>
+          caption={<>{tr(<>Full shadow. The clamp is the whole second half of this question.</>, <>Ombra piena. Il blocco è tutta la seconda metà di questa domanda.</>)}</>}/>
         <ExSteps dark={dark} accent={"#7050d0"} steps={[
-          <>Component by component, <strong>L·N = (0)(0) + (0)(0) + (−1)(1) = −1</strong>.</>,
-          <>A negative dot product means the two directions point broadly opposite, so the light is arriving from <strong>behind</strong> the surface and never reaches it.</>,
-          <>Picking <strong>−1</strong> is the interesting mistake: the dot product really is −1, so the slip is not in the arithmetic, it is in stopping one step early.</>,
+          <>{tr(<>Component by component, <strong>L·N = (0)(0) + (0)(0) + (−1)(1) = −1</strong>.</>, <>Componente per componente, <strong>L·N = (0)(0) + (0)(0) + (−1)(1) = −1</strong>.</>)}</>,
+          <>{tr(<>A negative dot product means the two directions point broadly opposite, so the light is arriving from <strong>behind</strong> the surface and never reaches it.</>, <>Un prodotto scalare negativo vuol dire che le due direzioni puntano più o meno in versi opposti, quindi la luce arriva da <strong>dietro</strong> la superficie e non la raggiunge mai.</>)}</>,
+          <>{tr(<>Picking <strong>−1</strong> is the interesting mistake: the dot product really is −1, so the slip is not in the arithmetic, it is in stopping one step early.</>, <>Scegliere <strong>−1</strong> è l'errore interessante: il prodotto scalare vale davvero −1, quindi lo scivolone non è nei conti, è nel fermarsi un passo prima.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>A raw dot product can be negative, and the physical quantity it is standing in for often cannot. Clamping is not a fudge, it is the exact place where the geometry hands off to the physics.</>}
-      hint={<>Work the components first and leave brightness out of it: <strong>L·N = L₁N₁ + L₂N₂ + L₃N₃</strong>. Then look at what the formula wraps around that number, and ask what <strong>max(something, 0)</strong> is capable of returning and what it never is.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("If you picked −1, the arithmetic was right and you stopped at the comma. The 1 answer is a different claim: that a lamp behind a wall lights its front face.")}}}
+      takeaway={<>{tr(<>A raw dot product can be negative, and the physical quantity it is standing in for often cannot. Clamping is not a fudge, it is the exact place where the geometry hands off to the physics.</>, <>Un prodotto scalare grezzo può essere negativo, e spesso la grandezza fisica che rappresenta non può. Bloccare non è un trucco, è il punto esatto in cui la geometria passa la palla alla fisica.</>)}</>}
+      hint={<>{tr(<>Work the components first and leave brightness out of it: <strong>L·N = L₁N₁ + L₂N₂ + L₃N₃</strong>. Then look at what the formula wraps around that number, and ask what <strong>max(something, 0)</strong> is capable of returning and what it never is.</>, <>Calcola prima le componenti e lascia fuori la luminosità: <strong>L·N = L₁N₁ + L₂N₂ + L₃N₃</strong>. Poi guarda che cosa avvolge la formula attorno a quel numero, e chiediti che cosa è capace di restituire <strong>max(qualcosa, 0)</strong> e che cosa non restituisce mai.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("If you picked −1, the arithmetic was right and you stopped at the comma. The 1 answer is a different claim: that a lamp behind a wall lights its front face.", "Se hai scelto −1, i conti erano giusti e ti sei fermato alla virgola. La risposta 1 è un'altra affermazione: che una lampada dietro un muro illumini la sua faccia anteriore."))}}}
     />
       </>},
     ]}/>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
         Lambert published this formula in 1760, working with a candle and a sheet of paper.
         <b style={{color:pal.sageT}}> Every shadow edge you have ever seen in a game is the set of
         points where L·N crosses zero</b>, and everything darker than that edge is where it went
         negative and got clamped.
-      </div>
+      </>, <>Lambert pubblicò questa formula nel 1760, lavorando con una candela e un foglio di carta.<b style={{color:pal.sageT}}> Ogni bordo d'ombra che hai mai visto in un videogioco è l'insieme dei punti in cui L·N attraversa lo zero</b>, e tutto quello che è più scuro di quel bordo è dove è diventato negativo ed è stato bloccato.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="a·b=|a||b|cosθ · sign: same way / ⊥ / opposite · max(L·N,0) · projection · cosine similarity"/>
-      <Next dark={dark} onClick={next} label="The arrow that rises out of the plane →"/>
+      <LevelBadge dark={dark} label={tr("a·b=|a||b|cosθ · sign: same way / ⊥ / opposite · max(L·N,0) · projection · cosine similarity", "a·b=|a||b|cosθ · segno: stesso verso / ⊥ / opposti · max(L·N,0) · proiezione · similarità del coseno")}/>
+      <Next dark={dark} onClick={next} label={tr("The arrow that rises out of the plane →", "La freccia che esce dal piano →")}/>
     </motion.div>}
   </>
 }
@@ -2758,19 +2802,19 @@ function G3D_S4({next,dark}){
 
   return<>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"This is the one that hands you back an arrow instead of a number."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:tr("This is the one that hands you back an arrow instead of a number.", "Questo è quello che ti restituisce una freccia invece di un numero.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={"#c04000"}>Cross Product</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c04000"}>{tr(<>Cross Product</>, <>Prodotto vettoriale</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c04000",paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Two vectors lie in a plane, and a third one rises out of it.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>
+        </>, <>Due vettori stanno in un piano, e un terzo ne esce.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           The dot product gave you a <em>number</em>. The cross product gives you a{" "}
           <em>vector</em>, always perpendicular to both inputs: if{" "}
           <strong style={{color:pal.warmT}}>a</strong> and <strong style={{color:pal.sageT}}>b</strong> lie
           flat on the floor, <strong style={{color:TXT("#7050d0", dark)}}>a×b</strong> points straight up.
-        </div>
+        </>, <>Il prodotto scalare ti dava un <em>numero</em>. Il prodotto vettoriale ti dà un <em>vettore</em>, sempre perpendicolare a entrambi i dati: se <strong style={{color:pal.warmT}}>a</strong> e <strong style={{color:pal.sageT}}>b</strong> stanno piatti sul pavimento, <strong style={{color:TXT("#7050d0", dark)}}>a×b</strong> punta dritto in su.</>)}</div>
         {/* "ALWAYS PERPENDICULAR TO BOTH" IS THE STRANGEST SENTENCE IN THE
             CHAPTER AND IT WAS STATED FLAT. Multiplying two things and getting
             back something at right angles to both of them is not what
@@ -2786,13 +2830,13 @@ function G3D_S4({next,dark}){
             everything. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
           lineHeight:1.9,marginTop:"0.7rem"}}>
-          <b style={{color:TXT("#c04000", dark)}}>And if that sounds invented, it is worth a
+          {tr(<><b style={{color:TXT("#c04000", dark)}}>And if that sounds invented, it is worth a
           second.</b> Nothing else you multiply behaves like this. But ask for a direction that
           belongs to the <i>pair</i> and favours neither one: any direction lying in their own
           plane leans towards one of them, so every candidate inside the plane is out. What is
           left is the one line that leaves the plane, and there is exactly one.{" "}
           <b style={{color:TXT("#c04000", dark)}}>Perpendicular is not a choice somebody made,
-          it is the only thing still standing.</b>
+          it is the only thing still standing.</b></>, <><b style={{color:TXT("#c04000", dark)}}>E se ti sembra inventato, vale la pena fermarsi un secondo.</b> Nient'altro che moltiplichi si comporta così. Ma chiedi una direzione che appartenga alla <i>coppia</i> e non favorisca nessuno dei due: qualunque direzione che stia nel loro piano pende verso uno dei due, quindi ogni candidato dentro il piano è escluso. Quello che resta è l'unica retta che esce dal piano, e ce n'è esattamente una. <b style={{color:TXT("#c04000", dark)}}>Perpendicolare non è una scelta fatta da qualcuno, è l'unica cosa rimasta in piedi.</b></>)}
         </div>
       </div>
     </motion.div>
@@ -2801,13 +2845,13 @@ function G3D_S4({next,dark}){
         of the parallelogram it measures. The "parallel gives none,
         perpendicular gives the maximum" clauses are the pair of end-cards
         below, and dragging is a pill. */}
-    <Hero dark={dark} sub={<>= {area}</>} subCol={"#c04000"}>
-      | <span style={{color:pal.warmT}}>a</span> × <span style={{color:pal.sageT}}>b</span> | = |a||b| sin<span style={{color:pal.sandT}}>θ</span>
+    <Hero dark={dark} sub={<>= {area}</>} subCol={"#c04000"}>{tr(<>
+      | <span style={{color:pal.warmT}}>a</span> × <span style={{color:pal.sageT}}>b</span> | = |a||b| sin<span style={{color:pal.sandT}}>θ</span></>, <>| <span style={{color:pal.warmT}}>a</span> × <span style={{color:pal.sageT}}>b</span> | = |a||b| sin<span style={{color:pal.sandT}}>θ</span></>)}
     </Hero>
 
 
     <div style={{marginBottom:"0.8rem"}}>
-      <DoPill dark={dark} col={"#c04000"}>Rotate b</DoPill>
+      <DoPill dark={dark} col={"#c04000"}>{tr(<>Rotate b</>, <>Ruota b</>)}</DoPill>
     </div>
 
     {/* A route: the way on names where it goes, one beat fills the
@@ -2816,7 +2860,7 @@ function G3D_S4({next,dark}){
       {node:<>
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",border:"2px solid rgba(192,64,0,0.45)",boxShadow:dark?"0 8px 32px rgba(192,64,0,0.18)":"0 6px 24px rgba(192,64,0,0.1)"}}>
       <div style={{background:dark?"linear-gradient(135deg,#1c0800,#341408)":"linear-gradient(135deg,#6a1c00,#a03010)",padding:"0.6rem 1.1rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.6)"}}>a=(3,0,0) fixed</div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"rgba(255,255,255,0.6)"}}>{tr(<>a=(3,0,0) fixed</>, <>a=(3,0,0) fisso</>)}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>θ={theta}°</div>
       </div>
       <div style={{background:dark?"#100a06":"#fdf8f4"}}>
@@ -2825,7 +2869,7 @@ function G3D_S4({next,dark}){
             it. So the description puts the parallelogram and the rising
             arrow in the same breath, and at the two ends of the gauge it
             says what has collapsed rather than quoting a zero. */}
-        <svg ref={figRef} role="img" aria-label={`Two arrows lying flat on the floor of a three-dimensional grid, both leaving the origin: an orange one, a, running three units along x, and a green one, b, the same length turned ${theta} degrees away from it with an arc drawn between them. ${crossMag>0.03?`The parallelogram they span is shaded in between and covers ${area} square units of floor, and a purple arrow, a cross b, rises straight up out of it, growing and shrinking with that area, with a small square marking that it stands square to a.`:`They lie along one another, so the parallelogram between them has flattened to a line with no area, and no purple arrow rises at all: a cross b is nothing.`}`}
+        <svg ref={figRef} role="img" aria-label={tr(`Two arrows lying flat on the floor of a three-dimensional grid, both leaving the origin: an orange one, a, running three units along x, and a green one, b, the same length turned ${theta} degrees away from it with an arc drawn between them. ${crossMag>0.03?`The parallelogram they span is shaded in between and covers ${area} square units of floor, and a purple arrow, a cross b, rises straight up out of it, growing and shrinking with that area, with a small square marking that it stands square to a.`:`They lie along one another, so the parallelogram between them has flattened to a line with no area, and no purple arrow rises at all: a cross b is nothing.`}`, `Due frecce piatte sul pavimento di una griglia tridimensionale, entrambe in partenza dall'origine: una arancione, a, lunga tre unità lungo x, e una verde, b, della stessa lunghezza ruotata di ${theta} gradi rispetto a lei con un arco tracciato tra le due. ${crossMag>0.03?`Il parallelogramma che formano è ombreggiato in mezzo e copre ${area} unità quadrate di pavimento, e una freccia viola, a vettor b, esce dritta in su, crescendo e calando con quell'area, con un quadratino che segna che sta ad angolo retto con a.`:`Stanno una sull'altra, quindi il parallelogramma tra loro si è schiacciato in un segmento senza area, e non sale nessuna freccia viola: a vettor b è nullo.`}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {gridLines.map(([[x1,y1],[x2,y2]],i)=><line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(128,128,128,0.055)" strokeWidth={1}/>)}
           {[[O,AxE,pal.warm],[O,AyE,pal.sage],[O,AzE,"#7050d0"]].map(([p1,p2,col],i)=><line key={i} x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke={col} strokeWidth={1.8} opacity={0.32}/>)}
@@ -2886,7 +2930,7 @@ function G3D_S4({next,dark}){
         <div style={{display:"flex",alignItems:"stretch",gap:"0.45rem"}}>
           <div style={{flex:"0 0 76px",borderRadius:12,padding:"0.4rem 0.25rem",textAlign:"center",
             background:dark?`${pal.sand}14`:`${pal.sand}0d`,border:`1.5px solid ${pal.sand}55`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sandT,fontWeight:700,marginBottom:"0.06rem"}}>angle θ</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sandT,fontWeight:700,marginBottom:"0.06rem"}}>{tr(<>angle θ</>, <>angolo θ</>)}</div>
             <motion.div key={theta} initial={{scale:1.18}} animate={{scale:1}}
               style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:pal.sandT,fontWeight:800}}>{theta}°</motion.div>
           </div>
@@ -2898,7 +2942,7 @@ function G3D_S4({next,dark}){
               background:"linear-gradient(90deg,#c04000,#7050d0)"}}>
             <div style={{position:"relative",borderRadius:9.5,display:"grid",gridTemplateColumns:"1fr 1fr",
               background:dark?"#140d08":"#fffaf6"}}>
-              {[{col:"#c04000",label:"area"},{col:"#7050d0",label:"|a×b|"}].map(({col,label})=>(
+              {[{col:"#c04000",label:tr("area", "area")},{col:"#7050d0",label:tr("|a×b|", "|a×b|")}].map(({col,label})=>(
                 <div key={label} style={{padding:"0.4rem 0.2rem",textAlign:"center"}}>
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(col, dark),fontWeight:700,opacity:0.85,marginBottom:"0.06rem"}}>{label}</div>
                   <motion.div key={area} initial={{scale:1.18}} animate={{scale:1}}
@@ -2926,25 +2970,25 @@ function G3D_S4({next,dark}){
         <div style={{marginTop:"0.42rem",padding:"0 0.15rem",display:"flex",
           flexDirection:"column",gap:"0.3rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-            lineHeight:1.55}}>
+            lineHeight:1.55}}>{tr(<>
             One number under two names. The length of that arrow is not close to the
             area of the patch below it, it <em>is</em> that area, which is why the two
             cells can only ever move together.
-          </div>
+          </>, <>Un numero con due nomi. La lunghezza di quella freccia non è vicina all'area della zona sotto di lei, <em>è</em> quell'area, ed è per questo che le due caselle possono solo muoversi insieme.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,
-            lineHeight:1.6}}>
+            lineHeight:1.6}}>{tr(<>
             And it has to be. A parallelogram’s area is base times height: the base is{" "}
             <b style={{color:pal.sandT}}>|a|</b>, and the height is not |b| but the part of
             b standing square to a, which is <b style={{color:pal.sandT}}>|b|·sinθ</b>.
-          </div>
+          </>, <>E deve esserlo. L'area di un parallelogramma è base per altezza: la base è <b style={{color:pal.sandT}}>|a|</b>, e l'altezza non è |b| ma la parte di b che sta ad angolo retto con a, cioè <b style={{color:pal.sandT}}>|b|·sinθ</b>.</>)}</div>
         </div>
       </div>
       <div style={{padding:"0.65rem 1rem",background:dark?"rgba(0,0,0,0.2)":"rgba(0,0,0,0.04)",borderTop:"1px solid rgba(192,64,0,0.1)"}}>
-        <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#c04000", dark),marginBottom:"0.22rem"}}><span>0° parallel</span><span style={{fontWeight:800,fontSize:"1.2rem",color:pal.sandT}}>θ={theta}°</span><span>180°</span></div>
+        <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#c04000", dark),marginBottom:"0.22rem"}}>{tr(<><span>0° parallel</span><span style={{fontWeight:800,fontSize:"1.2rem",color:pal.sandT}}>θ={theta}°</span><span>180°</span></>, <><span>0° paralleli</span><span style={{fontWeight:800,fontSize:"1.2rem",color:pal.sandT}}>θ={theta}°</span><span>180°</span></>)}</div>
         <DragGauge value={theta} onChange={setTheta} min={0} max={180} step={3} dark={dark} accent="#c04000" pulse
-          ariaLabel="angle between the two vectors, in degrees" valueText={`${theta} degrees`}/>
+          ariaLabel={tr("angle between the two vectors, in degrees", "angolo tra i due vettori, in gradi")} valueText={tr(`${theta} degrees`, `${theta} gradi`)}/>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,marginTop:"0.3rem",lineHeight:1.5}}>
-          {theta===0?"Lined up. No parallelogram, nothing to measure.":theta===90?"90°. Biggest parallelogram there is, biggest cross product. ✓":theta===180?"Pointing opposite ways, and it collapses to nothing again.":theta<90?`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, growing.`:`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, shrinking.`}
+          {theta===0?tr("Lined up. No parallelogram, nothing to measure.", "Allineati. Nessun parallelogramma, niente da misurare."):theta===90?tr("90°. Biggest parallelogram there is, biggest cross product. ✓", "90°. Il parallelogramma più grande che ci sia, il prodotto vettoriale più grande. ✓"):theta===180?tr("Pointing opposite ways, and it collapses to nothing again.", "Puntano in versi opposti, e si riduce di nuovo a niente."):theta<90?tr(`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, growing.`, `sin(${theta}°)=${Math.sin(rad).toFixed(3)}, in crescita.`):tr(`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, shrinking.`, `sin(${theta}°)=${Math.sin(rad).toFixed(3)}, in calo.`)}
         </div>
         {/* Three chips: what the slider changes, what to watch, what it
             proves. */}
@@ -2952,7 +2996,7 @@ function G3D_S4({next,dark}){
     </div>
 
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(190px,100%),1fr))",gap:"0.5rem",marginBottom:"0.9rem"}}>
-      {[{col:"#c04000",label:"magnitude",val:"|a×b|=|a||b|sinθ",desc:"area of the parallelogram"},{col:"#7050d0",label:"direction",val:"right-hand rule",desc:"⊥ to both a and b"}].map(({col,label,val,desc})=>(
+      {[{col:"#c04000",label:tr("magnitude", "modulo"),val:"|a×b|=|a||b|sinθ",desc:tr("area of the parallelogram", "area del parallelogramma")},{col:"#7050d0",label:tr("direction", "direzione"),val:tr("right-hand rule", "regola della mano destra"),desc:tr("⊥ to both a and b", "⊥ sia ad a sia a b")}].map(({col,label,val,desc})=>(
         <div key={label} style={{borderRadius:12,padding:"0.75rem 0.95rem",background:dark?`${col}0d`:`${col}08`,border:`1.5px solid ${col}35`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(col, dark),fontWeight:700,textTransform:"uppercase",marginBottom:"0.2rem"}}>{label}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT(col, dark),fontWeight:700,marginBottom:"0.18rem"}}>{val}</div>
@@ -2980,17 +3024,17 @@ function G3D_S4({next,dark}){
       background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.045)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#7050d0", dark),
-        marginBottom:"0.35rem"}}>
+        marginBottom:"0.35rem"}}>{tr(<>
         Those six products in the formula
-      </div>
+      </>, <>Quei sei prodotti nella formula</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,
-        lineHeight:1.72}}>
+        lineHeight:1.72}}>{tr(<>
         Written out, <b style={{fontFamily:"'DM Mono',monospace"}}>a × b = (a₂b₃−a₃b₂,
         a₃b₁−a₁b₃, a₁b₂−a₂b₁)</b> looks like six products in an order somebody drew out of a
         hat, and it is the one part of this slide you have to put on paper.{" "}
         <b style={{color:TXT("#7050d0", dark)}}>It is the same thing three times, and you
         already own it.</b> Each slot ignores its own coordinate and crosses the other two:
-        {/* THREE SLOTS, THREE WALLS. The paragraph under these lines says
+        </>, <>Scritto per esteso, <b style={{fontFamily:"'DM Mono',monospace"}}>a × b = (a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁)</b> sembra sei prodotti in un ordine tirato fuori da un cappello, ed è l'unica parte di questa slide che devi mettere su carta. <b style={{color:TXT("#7050d0", dark)}}>È la stessa cosa tre volte, e ce l'hai già.</b> Ogni posto ignora la propria coordinata e incrocia le altre due:</>)}{/* THREE SLOTS, THREE WALLS. The paragraph under these lines says
             each slot is the area of the shadow the two arrows cast on one
             of the three coordinate planes, which is three little pictures
             and was three clauses. Each line keeps its own wall beside it,
@@ -2998,9 +3042,9 @@ function G3D_S4({next,dark}){
             wall" is a thing the reader has already seen by the time they
             read it. */}
         <div style={{marginTop:"0.45rem",display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-          {[{k:"slot x",f:"forget the x’s",v:"a₂b₃ − a₃b₂",w:"yz"},
-            {k:"slot y",f:"forget the y’s",v:"a₃b₁ − a₁b₃",w:"zx"},
-            {k:"slot z",f:"forget the z’s",v:"a₁b₂ − a₂b₁",w:"xy"}].map(({k,f,v,w})=>(
+          {[{k:"slot x",f:tr("forget the x’s", "dimentica le x"),v:"a₂b₃ − a₃b₂",w:"yz"},
+            {k:"slot y",f:tr("forget the y’s", "dimentica le y"),v:"a₃b₁ − a₁b₃",w:"zx"},
+            {k:"slot z",f:tr("forget the z’s", "dimentica le z"),v:"a₁b₂ − a₂b₁",w:"xy"}].map(({k,f,v,w})=>(
             /* No wrapping on the ROW: the mono line is wider than a phone
                leaves beside a glyph, so a wrapping row put the whole line
                underneath its own wall. The text column wraps inside itself
@@ -3009,7 +3053,7 @@ function G3D_S4({next,dark}){
                sitting in front of the element. */
             <div key={k} style={{display:"flex",alignItems:"flex-start",gap:"0.6rem"}}>
               <svg viewBox="0 0 40 40" role="img"
-                aria-label={`the ${w} wall, with the patch the two arrows cast on it`}
+                aria-label={tr(`the ${w} wall, with the patch the two arrows cast on it`, `la parete ${w}, con la zona che le due frecce ci proiettano sopra`)}
                 style={{width:34,height:34,flexShrink:0}}>
                 <rect x="3" y="3" width="34" height="34" rx="4" fill="none"
                   stroke={pal.bdr} strokeWidth="1.6"/>
@@ -3023,20 +3067,20 @@ function G3D_S4({next,dark}){
             </div>
           ))}
         </div>
-        <div style={{marginTop:"0.5rem"}}>
+        <div style={{marginTop:"0.5rem"}}>{tr(<>
           Every line is <b style={{fontFamily:"'DM Mono',monospace"}}>ad − bc</b> on a pair of
           coordinates, which is the determinant Systems of Equations spent a slide on, and that
           slide’s whole point was that <b style={{color:TXT("#7050d0", dark)}}>ad − bc is an
           area</b>. So each slot is the area of the shadow the two arrows cast on one of the
           three coordinate planes: flatten the pair against the far wall, measure the patch,
           write it down, and do it for all three walls.
-        </div>
-        <div style={{marginTop:"0.5rem"}}>
+        </>, <>Ogni riga è <b style={{fontFamily:"'DM Mono',monospace"}}>ad − bc</b> su una coppia di coordinate, cioè il determinante a cui Sistemi di equazioni ha dedicato una slide, e il senso di quella slide era che <b style={{color:TXT("#7050d0", dark)}}>ad − bc è un'area</b>. Quindi ogni posto è l'area dell'ombra che le due frecce proiettano su uno dei tre piani coordinati: schiaccia la coppia contro la parete in fondo, misura la zona, scrivila, e fallo per tutte e tre le pareti.</>)}</div>
+        <div style={{marginTop:"0.5rem"}}>{tr(<>
           Which is why the length of the whole thing came out as an area and not as something
           else, and why the middle line looks back to front. It is not: read the three in the
           cyclic order x, y, z, x and each line takes the next two in turn, so the y slot gets
           z then x. <b style={{color:TXT("#7050d0", dark)}}>Nothing here is left to
-          memorise.</b>
+          memorise.</b></>, <>Ed è per questo che la lunghezza del tutto è venuta un'area e non qualcos'altro, e che la riga in mezzo sembra al contrario. Non lo è: leggi le tre nell'ordine ciclico x, y, z, x e ogni riga prende le due successive a turno, quindi il posto della y prende z e poi x. <b style={{color:TXT("#7050d0", dark)}}>Qui non resta niente da imparare a memoria.</b></>)}
         </div>
       </div>
     </div>
@@ -3050,9 +3094,9 @@ function G3D_S4({next,dark}){
       border:"2px solid #c04000",
       background:dark?"rgba(192,64,0,0.13)":"rgba(192,64,0,0.11)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.35rem"}}>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.35rem"}}>{tr(<>
         Now say why
-      </div>
+      </>, <>Ora di' perché</>)}</div>
       {/* The question used to ask which function puts the peak at square on,
           and sin θ is printed three times higher up this slide: in the hero,
           in the MAGNITUDE card and in the readout under the gauge. So it asks
@@ -3061,14 +3105,14 @@ function G3D_S4({next,dark}){
           as far apart as two arrows get" is a reading a careful person can
           hold, and the gauge settles it in one drag. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
         Take θ the whole way to 180°, where the two arrows point opposite ways, as far apart as
-        the gauge can put them. <em>What is the shaded area doing by the time you get there?</em>
+        the gauge can put them. <em>What is the shaded area doing by the time you get there?</em></>, <>Porta θ fino a 180°, dove le due frecce puntano in versi opposti, lontane quanto l'indicatore le può mettere. <em>Che cosa sta facendo l'area ombreggiata quando ci arrivi?</em></>)}
       </div>
       {/* Both options stay, as on the lighting slide. */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px, 100%), 1fr))",gap:"0.5rem"}}>
-          {[{k:"parallel",t:"Nothing is left of it: two arrows along one line span no parallelogram, the same way round or opposite"},
-            {k:"perp",t:"It is as big as it gets: the two are as far apart as they can be, so the spread between them is widest"}].map(({k,t})=>(
+          {[{k:"parallel",t:tr("Nothing is left of it: two arrows along one line span no parallelogram, the same way round or opposite", "Non ne resta niente: due frecce lungo una retta non formano nessun parallelogramma, nello stesso verso o opposte")},
+            {k:"perp",t:tr("It is as big as it gets: the two are as far apart as they can be, so the spread between them is widest", "È più grande che mai: le due sono lontane quanto possono, quindi l'apertura tra loro è massima")}].map(({k,t})=>(
             <motion.button key={k} whileHover={guess?{}:{y:-2,scale:1.02}} whileTap={{scale:0.97}}
               onClick={()=>{if(!guess)setGuess(k)}}
               style={{padding:"0.75rem 0.85rem",borderRadius:12,cursor:guess?"default":"pointer",
@@ -3087,14 +3131,14 @@ function G3D_S4({next,dark}){
               They stack wherever a column would fall under 170px. */}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px,100%),1fr))",gap:"0.5rem",marginBottom:"0.6rem"}}>
             {[
-              {col:pal.sage,head:"along one line",text:"nothing between them, so no parallelogram and no cross product, at 0° and at 180° alike",picked:guess==="parallel"},
-              {col:"#c04000",head:"perpendicular",text:"biggest parallelogram, biggest cross product",picked:guess==="perp"},
+              {col:pal.sage,head:tr("along one line", "lungo una retta"),text:tr("nothing between them, so no parallelogram and no cross product, at 0° and at 180° alike", "niente tra loro, quindi nessun parallelogramma e nessun prodotto vettoriale, a 0° come a 180°"),picked:guess==="parallel"},
+              {col:"#c04000",head:tr("perpendicular", "perpendicolari"),text:tr("biggest parallelogram, biggest cross product", "il parallelogramma più grande, il prodotto vettoriale più grande"),picked:guess==="perp"},
             ].map(({col,head,text,picked})=>(
               <div key={head} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
                 border:`2px solid ${col}`,background:dark?`${col}20`:`${col}12`,
                 boxShadow:picked?`0 0 0 2.5px ${col}66`:"none"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-                  color:TXT(col, dark),marginBottom:"0.2rem"}}>{head}{picked?" · your call":""}</div>
+                  color:TXT(col, dark),marginBottom:"0.2rem"}}>{head}{picked?tr(" · your call", " · la tua risposta"):""}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.5}}>{text}</div>
               </div>
@@ -3102,19 +3146,19 @@ function G3D_S4({next,dark}){
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
             {guess==="parallel"
-              ?<>Right. sin 180° = 0, exactly as sin 0° is, so the area is gone at both ends of the
+              ?<>{tr(<>Right. sin 180° = 0, exactly as sin 0° is, so the area is gone at both ends of the
                 swing. Far apart in angle is the dot product’s business, and that is at its most
                 negative here; the cross product asks how much of a plane the pair opens up, and
-                two arrows along one line open up none of it.</>
-              :<>Not this one. Opposite really is as far apart as two directions get, but the area
+                two arrows along one line open up none of it.</>, <>Giusto. sin 180° = 0, esattamente come sin 0°, quindi l'area sparisce a entrambi gli estremi dell'oscillazione. Lontani come angolo è affare del prodotto scalare, che qui è al suo valore più negativo; il prodotto vettoriale chiede quanto piano apre la coppia, e due frecce lungo una retta non ne aprono per niente.</>)}</>
+              :<>{tr(<>Not this one. Opposite really is as far apart as two directions get, but the area
                 measures the plane the pair opens up, and arrows lying along one line open up none
-                of it whichever way round they point. sin 180° = 0, exactly as sin 0° is.</>}
+                of it whichever way round they point. sin 180° = 0, exactly as sin 0° is.</>, <>Non questa. Opposti è davvero il massimo della distanza tra due direzioni, ma l'area misura il piano che la coppia apre, e frecce che stanno lungo una retta non ne aprono per niente, in qualunque verso puntino. sin 180° = 0, esattamente come sin 0°.</>)}</>}
           </div>
         </motion.div>}
     </div>
 
       </>},
-      {cue:"How this and the dot product are one measurement", node:<>
+      {cue:tr("How this and the dot product are one measurement", "Come questo e il prodotto scalare sono un'unica misura"), node:<>
     {/* ── Dot and cross are one measurement split in two: both are built from
         |a||b| and the angle, one takes the cosine and one takes the sine.
         Taught as two separate machines on two separate slides, the two "zero"
@@ -3128,24 +3172,24 @@ function G3D_S4({next,dark}){
       boxShadow:dark?`0 8px 30px ${pal.sand}22`:`0 6px 22px ${pal.sand}18`}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
           Dot and cross are not two tools
-        </div>
+        </>, <>Scalare e vettoriale non sono due strumenti</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           They are one measurement, split into its cosine half and its sine half.
-        </div>
+        </>, <>Sono un'unica misura, divisa nella sua metà coseno e nella sua metà seno.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.8rem"}}>
           {[
-            {col:"#7050d0",eq:"a · b = |a||b| cos θ",q:"how much do they agree?",
-             zero:"zero when perpendicular",out:"gives a number",
-             use:"Reach for it to test alignment: lighting, similarity, projecting one thing onto another."},
-            {col:"#c04000",eq:"|a × b| = |a||b| sin θ",q:"how much do they differ?",
-             zero:"zero when parallel",out:"gives a vector",
-             use:"Reach for it to test spread: areas, surface normals, torque, anything needing a fresh perpendicular direction."},
+            {col:"#7050d0",eq:"a · b = |a||b| cos θ",q:tr("how much do they agree?", "quanto sono d'accordo?"),
+             zero:tr("zero when perpendicular", "zero quando sono perpendicolari"),out:tr("gives a number", "dà un numero"),
+             use:tr("Reach for it to test alignment: lighting, similarity, projecting one thing onto another.", "Usalo per provare l'allineamento: illuminazione, somiglianza, proiettare una cosa su un'altra.")},
+            {col:"#c04000",eq:"|a × b| = |a||b| sin θ",q:tr("how much do they differ?", "quanto sono diversi?"),
+             zero:tr("zero when parallel", "zero quando sono paralleli"),out:tr("gives a vector", "dà un vettore"),
+             use:tr("Reach for it to test spread: areas, surface normals, torque, anything needing a fresh perpendicular direction.", "Usalo per provare l'apertura: aree, normali alle superfici, momento torcente, qualunque cosa richieda una nuova direzione perpendicolare.")},
           ].map(({col,eq,q,zero,out,use})=>(
             <div key={eq} style={{borderRadius:12,padding:"0.8rem 0.95rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -3164,28 +3208,28 @@ function G3D_S4({next,dark}){
             </div>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
           Read side by side, the two “zero” rules stop being a pair of things to keep straight.
           <b style={{color:pal.sandT}}> Cosine is zero where sine is largest and the other way round</b>,
           so a dot product of zero and a cross product of zero can never happen at the same time
           for two vectors that are actually there.
-        </div>
+        </>, <>Lette una accanto all'altra, le due regole dello "zero" smettono di essere una coppia di cose da non confondere.<b style={{color:pal.sandT}}> Il coseno è zero dove il seno è massimo e viceversa</b>, quindi un prodotto scalare nullo e un prodotto vettoriale nullo non possono mai succedere insieme per due vettori che esistono davvero.</>)}</div>
         <div style={{textAlign:"center",padding:"0.8rem 0.9rem",borderRadius:12,marginBottom:"0.7rem",
           background:dark?`${pal.sand}14`:`${pal.sand}09`,border:`1.5px solid ${pal.sand}`}}>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.25rem"}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.25rem"}}>{tr(<>
             and because cos²θ + sin²θ = 1, the two halves always add back up
-          </div>
+          </>, <>e siccome cos²θ + sin²θ = 1, le due metà si ricompongono sempre</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
             color:pal.ink,lineHeight:1.35}}>
             (<span style={{color:TXT("#7050d0", dark)}}>a · b</span>)² + |<span style={{color:TXT("#c04000", dark)}}>a × b</span>|² = |a|²|b|²
           </div>
         </div>
         <div style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           So knowing both tells you everything there is to know about how two vectors sit relative
           to each other, and <strong style={{color:pal.warmT}}>knowing only one never quite does</strong>. That is why graphics code so often
           computes both about the same pair.
-        </div>
+        </>, <>Quindi conoscerli entrambi ti dice tutto quello che c'è da sapere su come stanno due vettori uno rispetto all'altro, e <strong style={{color:pal.warmT}}>conoscerne uno solo non basta mai del tutto</strong>. È per questo che il codice di grafica calcola così spesso entrambi sulla stessa coppia.</>)}</div>
       </div>
     </div>
 
@@ -3197,31 +3241,31 @@ function G3D_S4({next,dark}){
       boxShadow:dark?"0 8px 30px rgba(112,80,208,0.2)":"0 6px 22px rgba(112,80,208,0.14)"}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(112,80,208,0.14)":"rgba(112,80,208,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.4rem"}}>{tr(<>
           Up, or down? The rule that decides
-        </div>
+        </>, <>Su o giù? La regola che decide</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           Two vectors that do not lie along one line leave exactly two perpendicular directions
           open, and the order picks one.
-        </div>
+        </>, <>Due vettori che non stanno lungo una retta lasciano aperte esattamente due direzioni perpendicolari, e l'ordine ne sceglie una.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
           Point the fingers of your <b style={{color:TXT("#7050d0", dark)}}>right</b> hand along
           <b style={{color:pal.warmT}}> a</b>, curl them towards <b style={{color:pal.sageT}}>b</b>,
           and your thumb points along <b style={{color:TXT("#7050d0", dark)}}>a × b</b>. Do it again with the
           two in the other order and your thumb ends up pointing the opposite way.
-        </div>
+        </>, <>Punta le dita della mano <b style={{color:TXT("#7050d0", dark)}}>destra</b> lungo<b style={{color:pal.warmT}}> a</b>, piegale verso <b style={{color:pal.sageT}}>b</b>, e il pollice punta lungo <b style={{color:TXT("#7050d0", dark)}}>a × b</b>. Rifallo con i due nell'ordine opposto e il pollice finisce per puntare dall'altra parte.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
-          <b style={{color:TXT("#7050d0", dark)}}>If using your hand to settle a piece of
+          {tr(<><b style={{color:TXT("#7050d0", dark)}}>If using your hand to settle a piece of
           mathematics feels like a cheat, you have found the one arbitrary thing on this
           slide.</b> That the answer leaves the plane is forced. Which of the two ends of that
           line to call positive is not, and nothing in the mathematics prefers either. So the
           world agreed on one, wrote it into physics and into every graphics library, and the
           right hand is how you remember which one was picked. Everything else here was
           decided for you by the two arrows.
-        </div>
+        </>, <><b style={{color:TXT("#7050d0", dark)}}>Se usare la mano per decidere una questione di matematica ti sembra barare, hai trovato l'unica cosa arbitraria di questa slide.</b> Che la risposta esca dal piano è obbligato. Quale dei due versi di quella retta chiamare positivo no, e niente nella matematica preferisce l'uno o l'altro. Così il mondo si è messo d'accordo su uno, l'ha scritto nella fisica e in ogni libreria grafica, e la mano destra è il modo per ricordare quale è stato scelto. Tutto il resto qui l'hanno deciso per te le due frecce.</>)}</div>
         <div style={{textAlign:"center",padding:"0.75rem 0.9rem",borderRadius:12,marginBottom:"0.7rem",
           background:dark?"rgba(112,80,208,0.14)":"rgba(112,80,208,0.11)",border:"1.5px solid #7050d0"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
@@ -3230,21 +3274,21 @@ function G3D_S4({next,dark}){
           </div>
         </div>
         <ExBeats dark={dark} accent={"#7050d0"} beats={[
-          {k:"The first operation that cares about order", read:<>Addition and the dot product do
-            not care, this one <b style={{color:TXT("#7050d0", dark)}}>flips sign</b>.</>},
-          {k:"What does not change", read:<>The area is identical either way, so the sine formula
-            above is unaffected.</>},
-          {k:"What does", read:<>Only the direction turns around, which is exactly why a 3D model
+          {k:tr("The first operation that cares about order", "La prima operazione a cui importa l'ordine"), read:<>{tr(<>Addition and the dot product do
+            not care, this one <b style={{color:TXT("#7050d0", dark)}}>flips sign</b>.</>, <>All'addizione e al prodotto scalare non importa, questa <b style={{color:TXT("#7050d0", dark)}}>cambia segno</b>.</>)}</>},
+          {k:tr("What does not change", "Che cosa non cambia"), read:<>{tr(<>The area is identical either way, so the sine formula
+            above is unaffected.</>, <>L'area è identica in entrambi i casi, quindi la formula col seno qui sopra non ne risente.</>)}</>},
+          {k:tr("What does", "Che cosa sì"), read:<>{tr(<>Only the direction turns around, which is exactly why a 3D model
             rendered with two of its triangle corners swapped comes out lit from the wrong
-            side.</>},
+            side.</>, <>Si gira solo la direzione, ed è esattamente per questo che un modello 3D disegnato con due vertici di un triangolo scambiati viene illuminato dalla parte sbagliata.</>)}</>},
         ]}/>
       </div>
     </div>
 
-    <FactAccordion dark={dark} pal={pal} label="Where it appears" labelCol="#c04000" items={[
-      {col:"#c04000",sym:"Surface normals",desc:"Two edge vectors of a triangle → cross product → the face normal, on every 3D mesh. Then brightness = normal · light (dot product). Both operations, every frame."},
-      {col:pal.warm,sym:"Torque",desc:"τ=r×F. The lever arm and the force define a plane, and torque points along the rotation axis. This is why a wrench works."},
-      {col:"#7050d0",sym:"Magnetic force",desc:"F=qv×B. A charged particle in a magnetic field: force perpendicular to both velocity and field. The Lorentz force is a cross product."},
+    <FactAccordion dark={dark} pal={pal} label={tr("Where it appears", "Dove compare")} labelCol="#c04000" items={[
+      {col:"#c04000",sym:tr("Surface normals", "Normali alle superfici"),desc:tr("Two edge vectors of a triangle → cross product → the face normal, on every 3D mesh. Then brightness = normal · light (dot product). Both operations, every frame.", "Due vettori lato di un triangolo → prodotto vettoriale → la normale alla faccia, su ogni mesh 3D. Poi luminosità = normale · luce (prodotto scalare). Entrambe le operazioni, a ogni fotogramma.")},
+      {col:pal.warm,sym:"Torque",desc:tr("τ=r×F. The lever arm and the force define a plane, and torque points along the rotation axis. This is why a wrench works.", "τ=r×F. Il braccio della leva e la forza definiscono un piano, e il momento torcente punta lungo l'asse di rotazione. È per questo che una chiave inglese funziona.")},
+      {col:"#7050d0",sym:tr("Magnetic force", "Forza magnetica"),desc:tr("F=qv×B. A charged particle in a magnetic field: force perpendicular to both velocity and field. The Lorentz force is a cross product.", "F=qv×B. Una particella carica in un campo magnetico: forza perpendicolare sia alla velocità sia al campo. La forza di Lorentz è un prodotto vettoriale.")},
     ]}/>
 
     {/* Same two vectors the dot-product question used, which is the point, so
@@ -3258,56 +3302,56 @@ function G3D_S4({next,dark}){
         pair dots to nothing", would deliver every step of the answer before the
         options are read. */}
     <MCQ dark={dark}
-      topic="Cross product of two axes"
+      topic={tr("Cross product of two axes", "Prodotto vettoriale di due assi")}
       flavour="listen"
       accent={"#c04000"}
-      coachTip="|a| and |b| are both 1 here, so the whole answer sits in the one factor left."
+      coachTip={tr("|a| and |b| are both 1 here, so the whole answer sits in the one factor left.", "Qui |a| e |b| valgono entrambi 1, quindi tutta la risposta sta nell'unico fattore che resta.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,6.3vw,1.85rem)",fontWeight:800,
           color:TXT("#c04000", dark),lineHeight:1.25,marginBottom:"0.5rem"}}>a = (1, 0, 0)&nbsp;&nbsp;&nbsp;b = (0, 1, 0)</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["the same pair as before","a · b was 0"].map(t=>(
+          {[tr("the same pair as before", "la stessa coppia di prima"),tr("a · b was 0", "a · b valeva 0")].map(t=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:700,
               color:TXT("#c04000", dark),padding:"0.3rem 0.75rem",borderRadius:999,
               border:"1.5px solid #c04000",background:dark?"rgba(192,64,0,0.2)":"rgba(192,64,0,0.1)"}}>{t}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Now what is <b style={{color:TXT("#c04000", dark)}}>|a × b|</b>?
-        </div>
+        </>, <>Ora quanto fa <b style={{color:TXT("#c04000", dark)}}>|a × b|</b>?</>)}</div>
       </>}
-      options={["1 : perpendicular unit vectors, sin(90°)=1","0 : dot product zero, so cross product zero","√2 : diagonal of the unit square","2 : sum of magnitudes"]}
+      options={[tr("1 : perpendicular unit vectors, sin(90°)=1", "1 : versori perpendicolari, sin(90°)=1"),tr("0 : dot product zero, so cross product zero", "0 : prodotto scalare zero, quindi prodotto vettoriale zero"),tr("√2 : diagonal of the unit square", "√2 : diagonale del quadrato unitario"),tr("2 : sum of magnitudes", "2 : somma dei moduli")]}
       wrongNotes={[
         null,
-        "The two products are opposite verdicts, not the same one. A dot product of zero says the arrows are perpendicular, and perpendicular is where a cross product is as big as it can be.",
-        "√2 is the diagonal of the unit square, a length lying in the plane. The cross product measures the AREA the two arrows open, and that square has area 1.",
-        "Lengths are not added here. |a × b| is |a||b|sinθ, so two unit arrows at a right angle give 1 × 1 × 1.",
+        tr("The two products are opposite verdicts, not the same one. A dot product of zero says the arrows are perpendicular, and perpendicular is where a cross product is as big as it can be.", "I due prodotti sono verdetti opposti, non lo stesso. Un prodotto scalare nullo dice che le frecce sono perpendicolari, e perpendicolari è proprio dove un prodotto vettoriale è più grande che può."),
+        tr("√2 is the diagonal of the unit square, a length lying in the plane. The cross product measures the AREA the two arrows open, and that square has area 1.", "√2 è la diagonale del quadrato unitario, una lunghezza che sta nel piano. Il prodotto vettoriale misura l'AREA che le due frecce aprono, e quel quadrato ha area 1."),
+        tr("Lengths are not added here. |a × b| is |a||b|sinθ, so two unit arrows at a right angle give 1 × 1 × 1.", "Qui le lunghezze non si sommano. |a × b| è |a||b|sinθ, quindi due frecce unitarie ad angolo retto danno 1 × 1 × 1."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={"#c04000"} formula="|a×b| = 1·1·sin(90°) = 1"
-          caption={<>The parallelogram these two span is a unit square of area 1, and the cross product vector itself is (0,0,1), pointing straight up the z axis.</>}/>
-        <ExNote dark={dark} accent={"#c04000"} label="The wrong answer worth looking at">
+          caption={<>{tr(<>The parallelogram these two span is a unit square of area 1, and the cross product vector itself is (0,0,1), pointing straight up the z axis.</>, <>Il parallelogramma che formano questi due è un quadrato unitario di area 1, e il vettore prodotto stesso è (0,0,1), che punta dritto su lungo l'asse z.</>)}</>}/>
+        <ExNote dark={dark} accent={"#c04000"} label={tr("The wrong answer worth looking at", "La risposta sbagliata che vale la pena guardare")}>{tr(<>
           One option reasons that a dot product of zero forces a cross product of zero. The dot product
           really is zero, and that is precisely <strong>why</strong> the cross product is as large as it
           can possibly be.
-        </ExNote>
+        </>, <>Un'opzione ragiona che un prodotto scalare nullo obblighi un prodotto vettoriale nullo. Il prodotto scalare è davvero zero, ed è proprio <strong>per questo</strong> che il prodotto vettoriale è il più grande possibile.</>)}</ExNote>
       </>}
-      takeaway={<>On real vectors the two products are opposite verdicts: where one vanishes, the other is as large as it can get.</>}
-      hint={<>The magnitude form is <strong>|a×b| = |a||b| sinθ</strong>. Work out each of its three pieces from the two vectors in front of you, and notice carefully which trig function it is asking you for.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("That answer borrows the dot product’s verdict and spends it on a different operation. Draw the unit square these two vectors span and read its area off.")}}}/>
+      takeaway={<>{tr(<>On real vectors the two products are opposite verdicts: where one vanishes, the other is as large as it can get.</>, <>Sui vettori veri i due prodotti sono verdetti opposti: dove uno si annulla, l'altro è più grande che può.</>)}</>}
+      hint={<>{tr(<>The magnitude form is <strong>|a×b| = |a||b| sinθ</strong>. Work out each of its three pieces from the two vectors in front of you, and notice carefully which trig function it is asking you for.</>, <>La forma del modulo è <strong>|a×b| = |a||b| sinθ</strong>. Calcola ciascuno dei suoi tre pezzi dai due vettori che hai davanti, e nota bene quale funzione trigonometrica ti sta chiedendo.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("That answer borrows the dot product’s verdict and spends it on a different operation. Draw the unit square these two vectors span and read its area off.", "Quella risposta prende in prestito il verdetto del prodotto scalare e lo spende su un'altra operazione. Disegna il quadrato unitario formato da questi due vettori e leggine l'area."))}}}/>
       </>},
     ]}/>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>i×j=k, j×k=i, k×i=j.</b> The three axes form a right-handed
+        {tr(<><b style={{color:pal.sageT}}>i×j=k, j×k=i, k×i=j.</b> The three axes form a right-handed
         system, each one the cross product of the other two taken in order. Reverse any of those
         pairs and you get the axis pointing backwards, which is the anti-commutativity rule showing
         up in the most basic case there is.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>i×j=k, j×k=i, k×i=j.</b> I tre assi formano un sistema destrorso, ognuno il prodotto vettoriale degli altri due presi in ordine. Inverti una qualsiasi di quelle coppie e ottieni l'asse che punta all'indietro, che è la regola dell'anticommutatività nel caso più elementare che esista.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="|a×b|=|a||b|sinθ · area · ⊥ to both · zero ⟺ parallel · a×b=−(b×a) · normals · torque"/>
-      <Next dark={dark} onClick={next} label="Aim a line in space →"/>
+      <LevelBadge dark={dark} label={tr("|a×b|=|a||b|sinθ · area · ⊥ to both · zero ⟺ parallel · a×b=−(b×a) · normals · torque", "|a×b|=|a||b|sinθ · area · ⊥ a entrambi · zero ⟺ paralleli · a×b=−(b×a) · normali · momento torcente")}/>
+      <Next dark={dark} onClick={next} label={tr("Aim a line in space →", "Punta una retta nello spazio →")}/>
     </motion.div>}
   </>
 }
@@ -3376,15 +3420,15 @@ function G3D_S5({next,dark}){
   return<>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Try writing down the slope of a line in space. You will find there is nowhere to put it." },
+        text:tr("Try writing down the slope of a line in space. You will find there is nowhere to put it.", "Prova a scrivere la pendenza di una retta nello spazio. Scoprirai che non c'è nessun posto dove metterla.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Lines in 3D</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Lines in 3D</>, <>Rette in 3D</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>{tr(<>
           A line in 3D is a laser beam.<br/>
-          <span style={{color:TXT(pal.sage, dark)}}>Aim it, fire it, see where it lands.</span>
+          <span style={{color:TXT(pal.sage, dark)}}>Aim it, fire it, see where it lands.</span></>, <>Una retta in 3D è un raggio laser.<br/><span style={{color:TXT(pal.sage, dark)}}>Puntalo, sparalo, guarda dove arriva.</span></>)}
         </div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
@@ -3394,16 +3438,16 @@ function G3D_S5({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           You now have a point to start from, a direction to travel in and a way to measure how
           far you have gone. Put the three together and you can aim something.
-        </div>
+        </>, <>Ora hai un punto da cui partire, una direzione in cui viaggiare e un modo per misurare quanta strada hai fatto. Metti insieme le tre cose e puoi prendere la mira.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.9}}>
+          color:pal.ink,lineHeight:1.9}}>{tr(<>
           In 2D you write y = mx + b. In 3D there is <b style={{color:pal.sageT}}>no single
           slope</b> to write down, because rising while going forward and rising while going
           sideways are two different things. So a line gets built out of three pieces instead.
-        </div>
+        </>, <>In 2D scrivi y = mx + b. In 3D non c'è <b style={{color:pal.sageT}}>nessuna pendenza unica</b> da scrivere, perché salire andando avanti e salire andando di lato sono due cose diverse. Quindi una retta si costruisce invece con tre pezzi.</>)}</div>
       </div>
     </motion.div>
 
@@ -3416,9 +3460,9 @@ function G3D_S5({next,dark}){
 
     <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.8rem"}}>
       {[
-        {col:pal.sage,tag:"a",text:"a starting point, here (2,1,2)."},
-        {col:pal.warm,tag:"d",text:"a direction to travel in."},
-        {col:"#7050d0",tag:"t",text:"how many steps of d you have taken. That is all t ever is."},
+        {col:pal.sage,tag:"a",text:tr("a starting point, here (2,1,2).", "un punto di partenza, qui (2,1,2).")},
+        {col:pal.warm,tag:"d",text:tr("a direction to travel in.", "una direzione in cui viaggiare.")},
+        {col:"#7050d0",tag:"t",text:tr("how many steps of d you have taken. That is all t ever is.", "quanti passi di d hai fatto. Non è mai altro che questo, t.")},
       ].map(({col,tag,text})=>(
         <div key={tag} style={{display:"flex",gap:"0.85rem",alignItems:"baseline",
           padding:"0.45rem 0.9rem",borderRadius:12,
@@ -3433,14 +3477,14 @@ function G3D_S5({next,dark}){
 
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>{tr(<>
         The cannon sits <b style={{color:pal.sageT}}>2 units up</b>, and one step of{" "}
         <b style={{color:pal.sageT}}>d</b> drops it <b style={{color:pal.sageT,whiteSpace:"nowrap"}}>1 unit</b>. How many
         steps before the beam is on the floor?
-      </div>
+      </>, <>Il cannone sta <b style={{color:pal.sageT}}>2 unità in alto</b>, e un passo di <b style={{color:pal.sageT}}>d</b> lo fa scendere di <b style={{color:pal.sageT,whiteSpace:"nowrap"}}>1 unità</b>. Quanti passi prima che il raggio arrivi sul pavimento?</>)}</div>
       {stepsCall===null
         ?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(130px, 100%), 1fr))",gap:"0.5rem"}}>
-          {[{k:"1",t:"1"},{k:"2",t:"2"},{k:"3",t:"3"},{k:"dep",t:"it depends on the heading"}].map(({k,t})=>(
+          {[{k:"1",t:"1"},{k:"2",t:"2"},{k:"3",t:"3"},{k:"dep",t:tr("it depends on the heading", "dipende dalla direzione")}].map(({k,t})=>(
             <motion.button key={k} whileHover={{y:-2,scale:1.02}} whileTap={{scale:0.97}}
               onClick={()=>{setStepsCall(k);stepsTally.mark(k==="2", true)}}
               style={{padding:"0.7rem 0.8rem",borderRadius:12,cursor:"pointer",
@@ -3453,16 +3497,16 @@ function G3D_S5({next,dark}){
           padding:"0.7rem 1rem",background:dark?`${pal.sage}14`:`${pal.sage}09`,
           fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
           {stepsCall==="2"
-            ?<><b style={{color:pal.sageT}}>t = 2</b>, and you can see why the heading never entered it: </>
-            :<><b style={{color:pal.sageT}}>t = 2</b>. </>}
+            ?<>{tr(<><b style={{color:pal.sageT}}>t = 2</b>, and you can see why the heading never entered it: </>, <><b style={{color:pal.sageT}}>t = 2</b>, e puoi vedere perché la direzione non c'è mai entrata: </>)}</>
+            :<><b style={{color:pal.sageT}}>t = 2</b>. </>}{tr(<>
           only the z components decide when the floor arrives. z starts at 2 and loses 1 per step, so
           2 − t = 0. The heading spins where the beam lands on the floor, never when it gets there,
           which is what makes the gallery one gauge instead of two.
-        </div>}
+        </>, <>solo le componenti z decidono quando arriva il pavimento. z parte da 2 e perde 1 a ogni passo, quindi 2 − t = 0. La direzione decide dove il raggio atterra sul pavimento, mai quando ci arriva, ed è questo che fa del poligono di tiro un solo indicatore invece di due.</>)}</div>}
     </div>
 
     <div style={{marginBottom:"0.8rem"}}>
-      <DoPill dark={dark} col={pal.sage}>Aim, hit five</DoPill>
+      <DoPill dark={dark} col={pal.sage}>{tr(<>Aim, hit five</>, <>Mira, colpiscine cinque</>)}</DoPill>
     </div>
 
     {/* Playground. This was the only picture on the slide and it used to
@@ -3531,7 +3575,7 @@ function G3D_S5({next,dark}){
             giving d, the dot one step out at t = 1, and then the one fact
             the whole slide is aimed at, which square of floor the beam
             actually reaches and whether a target is sitting on it. */}
-        <svg ref={figRef} role="img" aria-label={`A laser cannon standing at 2, 1, 2 above a gridded floor with five coloured targets on it, T1 to T5. A short orange arrow at the cannon shows the direction it is pointing, a heading of ${dirAngle} degrees that also drops one unit for every unit it moves across the floor, and a faint dot one step along the beam marks where t equals 1. The green beam runs down from the cannon and reaches the floor at ${say(hx,1)}, ${say(hy,1)}, ${hitTarget?`square on target ${hitTarget.label}, which lights up under it`:"on bare floor, with a dashed ring round the spot and none of the five targets hit"}.`}
+        <svg ref={figRef} role="img" aria-label={tr(`A laser cannon standing at 2, 1, 2 above a gridded floor with five coloured targets on it, T1 to T5. A short orange arrow at the cannon shows the direction it is pointing, a heading of ${dirAngle} degrees that also drops one unit for every unit it moves across the floor, and a faint dot one step along the beam marks where t equals 1. The green beam runs down from the cannon and reaches the floor at ${say(hx,1)}, ${say(hy,1)}, ${hitTarget?`square on target ${hitTarget.label}, which lights up under it`:"on bare floor, with a dashed ring round the spot and none of the five targets hit"}.`, `Un cannone laser in 2, 1, 2 sopra un pavimento a griglia con cinque bersagli colorati, da T1 a T5. Una breve freccia arancione sul cannone mostra la direzione in cui punta, un angolo di ${dirAngle} gradi che scende anche di un'unità per ogni unità di spostamento sul pavimento, e un punto tenue un passo più avanti lungo il raggio segna dove t vale 1. Il raggio verde scende dal cannone e arriva sul pavimento in ${say(hx,1)}, ${say(hy,1)}, ${hitTarget?`proprio sul bersaglio ${hitTarget.label}, che si illumina sotto di lui`:"sul pavimento vuoto, con un anello tratteggiato attorno al punto e nessuno dei cinque bersagli colpito"}.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <defs>
             <filter id={ID.laser} x="-50%" y="-50%" width="200%" height="200%">
@@ -3639,7 +3683,7 @@ function G3D_S5({next,dark}){
           {hitTarget&&<text x={HIT[0]} y={HIT[1]-30}
             fontSize={figPx(12.2, figK, 17)} fontFamily="DM Mono"
             fill={hitTarget.col} fontWeight={700}
-            textAnchor="middle" filter={`url(#${ID.hit})`}>✓ hit</text>}
+            textAnchor="middle" filter={`url(#${ID.hit})`}>{tr(<>✓ hit</>, <>✓ colpito</>)}</text>}
 
           {/* The t=1 caption goes last. Printed with its own marker dot, it
               sat under the direction arrow and the source's glow, and the
@@ -3670,13 +3714,13 @@ function G3D_S5({next,dark}){
               the beam lands, which is what the gallery is for, and leaves
               the step count to the reader. */}
           {hitTarget
-            ?`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → HIT ${hitTarget.label}`
-            :`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → miss`}
+            ?tr(`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → HIT ${hitTarget.label}`, `arriva in (${hx.toFixed(1)},${hy.toFixed(1)},0) → COLPITO ${hitTarget.label}`)
+            :tr(`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → miss`, `arriva in (${hx.toFixed(1)},${hy.toFixed(1)},0) → mancato`)}
         </div>
         {/* Slider with big angle display */}
         <div style={{display:"flex",alignItems:"center",gap:"0.75rem",marginBottom:"0.3rem"}}>
           <div style={{flex:1}}><DragGauge value={dirAngle} onChange={setDirAngle} min={0} max={359} step={3} dark={dark} accent={pal.sage} pulse
-            ariaLabel="direction of the ray, in degrees" valueText={`${dirAngle} degrees`}/></div>
+            ariaLabel={tr("direction of the ray, in degrees", "direzione del raggio, in gradi")} valueText={tr(`${dirAngle} degrees`, `${dirAngle} gradi`)}/></div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
             color:pal.sageT,fontWeight:700,minWidth:52,textAlign:"right"}}>
             {dirAngle}°
@@ -3685,22 +3729,22 @@ function G3D_S5({next,dark}){
         {/* Caption */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
           color:TXT(dark?"rgba(255,255,255,0.8)":pal.ink, dark),lineHeight:1.6}}>
-          {hitCount.size===5?"🎯 All five hit. One anchor, one direction, one number."
-            :hitTarget?`${hitTarget.label} is at (${hitTarget.x},${hitTarget.y},0). The ray lands there after exactly two steps of d.`
-            :`${5-hitCount.size} target${5-hitCount.size!==1?"s":""} left.`}
+          {hitCount.size===5?tr("🎯 All five hit. One anchor, one direction, one number.", "🎯 Tutti e cinque colpiti. Un punto, una direzione, un numero.")
+            :hitTarget?tr(`${hitTarget.label} is at (${hitTarget.x},${hitTarget.y},0). The ray lands there after exactly two steps of d.`, `${hitTarget.label} sta in (${hitTarget.x},${hitTarget.y},0). Il raggio ci arriva dopo esattamente due passi di d.`)
+            :tr(`${5-hitCount.size} target${5-hitCount.size!==1?"s":""} left.`, `${5-hitCount.size===1?"Resta 1 bersaglio":`Restano ${5-hitCount.size} bersagli`}.`)}
         </div>
         {/* A shooting gallery is fun, and fun on its own is a toy. This says
             what hitting five of them establishes. */}
       </div>
     </div>
 
-    <FactAccordion dark={dark} pal={pal} label="Three key ideas" labelCol={pal.sage} items={[
+    <FactAccordion dark={dark} pal={pal} label={tr("Three key ideas", "Tre idee chiave")} labelCol={pal.sage} items={[
       {col:pal.sage,sym:"r(t) = a + t·d",
-       desc:"One anchor, one direction, one number. At t=0 you’re at a. At t=1 you’ve moved one full step in direction d. The whole infinite line is one sliding number."},
-      {col:pal.warm,sym:"d scales, not the line",
-       desc:"Double d and t halves itself: same points, same line. Which way d points is the whole of what it contributes, and how long it is changes nothing but the bookkeeping."},
-      {col:"#7050d0",sym:"Ray casting: how games see",
-       desc:"Every pixel in a ray-traced scene has a ray r(t) = camera + t·direction. The renderer finds the smallest t where the ray hits something. That surface gets drawn."},
+       desc:tr("One anchor, one direction, one number. At t=0 you’re at a. At t=1 you’ve moved one full step in direction d. The whole infinite line is one sliding number.", "Un punto, una direzione, un numero. Con t=0 sei in a. Con t=1 hai fatto un passo intero nella direzione d. Tutta la retta infinita è un solo numero che scorre.")},
+      {col:pal.warm,sym:tr("d scales, not the line", "d cambia la scala, non la retta"),
+       desc:tr("Double d and t halves itself: same points, same line. Which way d points is the whole of what it contributes, and how long it is changes nothing but the bookkeeping.", "Raddoppia d e t si dimezza da solo: stessi punti, stessa retta. Verso dove punta d è tutto il suo contributo, e la sua lunghezza cambia solo la contabilità.")},
+      {col:"#7050d0",sym:tr("Ray casting: how games see", "Ray casting: come vedono i videogiochi"),
+       desc:tr("Every pixel in a ray-traced scene has a ray r(t) = camera + t·direction. The renderer finds the smallest t where the ray hits something. That surface gets drawn.", "Ogni pixel in una scena con ray tracing ha un raggio r(t) = telecamera + t·direzione. Il motore grafico trova il t più piccolo in cui il raggio colpisce qualcosa. Quella superficie viene disegnata.")},
     ]}/>
 
     {/* THE CLOSING DRILL IS GONE. One more multiple choice after the
@@ -3711,13 +3755,13 @@ function G3D_S5({next,dark}){
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>r = a + t·d works in any dimension</b>, which y = mx + b
+        {tr(<><b style={{color:pal.sageT}}>r = a + t·d works in any dimension</b>, which y = mx + b
         never did: a slope needs exactly two coordinates to be a ratio of. Trading slope for a
         direction arrow is what buys you the rest.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>r = a + t·d funziona in qualunque dimensione</b>, cosa che y = mx + b non ha mai fatto: una pendenza ha bisogno di esattamente due coordinate per essere il loro rapporto. Scambiare la pendenza con una freccia di direzione è ciò che ti compra tutto il resto.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="r=a+t·d · t counts steps of d · d scales not the line · ray casting"/>
-      <Next dark={dark} onClick={next} label="Floors, walls, ceilings →"/>
+      <LevelBadge dark={dark} label={tr("r=a+t·d · t counts steps of d · d scales not the line · ray casting", "r=a+t·d · t conta i passi di d · d cambia la scala, non la retta · ray casting")}/>
+      <Next dark={dark} onClick={next} label={tr("Floors, walls, ceilings →", "Pavimenti, pareti, soffitti →")}/>
     </motion.div>}
   </>
 }
@@ -3740,15 +3784,15 @@ function G3D_S6({next,dark}){
 
   // Room surfaces, each is a plane equation
   const planes=[
-    {id:"floor", label:"Floor",    eq:"z = 0",    n:"(0,0,1)", col:"#c08030",
+    {id:"floor", label:tr("Floor", "Pavimento"),    eq:"z = 0",    n:"(0,0,1)", col:"#c08030",
      active:showFloor, set:setFloor,
      pts:[[0,0,0],[4,0,0],[4,4,0],[0,4,0]],
      normal:{base:[2,2,0],dir:[0,0,1]}},
-    {id:"front", label:"Front wall",eq:"y = 0",   n:"(0,1,0)", col:"#2d6a8a",
+    {id:"front", label:tr("Front wall", "Parete davanti"),eq:"y = 0",   n:"(0,1,0)", col:"#2d6a8a",
      active:showFront, set:setFront,
      pts:[[0,0,0],[4,0,0],[4,0,3],[0,0,3]],
      normal:{base:[2,0,1.5],dir:[0,1,0]}},
-    {id:"left",  label:"Left wall", eq:"x = 0",   n:"(1,0,0)", col:"#7050d0",
+    {id:"left",  label:tr("Left wall", "Parete sinistra"), eq:"x = 0",   n:"(1,0,0)", col:"#7050d0",
      active:showLeft,  set:setLeft,
      pts:[[0,0,0],[0,4,0],[0,4,3],[0,0,3]],
      normal:{base:[0,2,1.5],dir:[1,0,0]}},
@@ -3758,7 +3802,7 @@ function G3D_S6({next,dark}){
     // marked n in the picture below are those coefficients drawn, so an
     // inward-pointing set would quietly disprove that claim for one of the
     // four arrows.
-    {id:"ceil",  label:"Ceiling",   eq:"z = 3",   n:"(0,0,1)", col:"#2d8a6a",
+    {id:"ceil",  label:tr("Ceiling", "Soffitto"),   eq:"z = 3",   n:"(0,0,1)", col:"#2d8a6a",
      active:showCeil,  set:setCeil,
      pts:[[0,0,3],[4,0,3],[4,4,3],[0,4,3]],
      normal:{base:[2,2,3],dir:[0,0,1]}},
@@ -3815,15 +3859,15 @@ function G3D_S6({next,dark}){
   }
 
   // Status message
-  const msg=count===0?"No planes yet. Tap one above."
-    :count===1?`One plane: ${activePlanes[0].eq}. Infinite flat surface.`
+  const msg=count===0?tr("No planes yet. Tap one above.", "Ancora nessun piano. Toccane uno qui sopra.")
+    :count===1?tr(`One plane: ${activePlanes[0].eq}. Infinite flat surface.`, `Un piano: ${activePlanes[0].eq}. Una superficie piatta infinita.`)
     :count===2?(parallelPair
-        ? "Floor and ceiling are parallel, so they never meet at all. Two equations, and not one point satisfies both."
-        : `Two planes intersect in a line: ${intersections.length} edge${intersections.length===1?"":"s"} formed.`)
+        ? tr("Floor and ceiling are parallel, so they never meet at all. Two equations, and not one point satisfies both.", "Pavimento e soffitto sono paralleli, quindi non si incontrano mai. Due equazioni, e nemmeno un punto le soddisfa entrambe.")
+        : tr(`Two planes intersect in a line: ${intersections.length} edge${intersections.length===1?"":"s"} formed.`, `Due piani si tagliano in una retta: ${intersections.length===1?"si forma 1 spigolo":`si formano ${intersections.length} spigoli`}.`))
     :count===3?(parallelPair
-        ? "Floor and ceiling are in here together, and parallel, so no point lies on all three. Three equations, no solution."
-        : `Three planes meet at exactly one point, ${corners[0]?corners[0].label:"the corner"}, and that point is the single solution of the three equations.`)
-    :"Full room: four planes, five edges, two corners. Floor and ceiling stay parallel, so nothing at all satisfies all four at once."
+        ? tr("Floor and ceiling are in here together, and parallel, so no point lies on all three. Three equations, no solution.", "Pavimento e soffitto sono qui insieme, e paralleli, quindi nessun punto sta su tutti e tre. Tre equazioni, nessuna soluzione.")
+        : tr(`Three planes meet at exactly one point, ${corners[0]?corners[0].label:"the corner"}, and that point is the single solution of the three equations.`, `Tre piani si incontrano esattamente in un punto, ${corners[0]?corners[0].label:"l'angolo"}, e quel punto è l'unica soluzione delle tre equazioni.`))
+    :tr("Full room: four planes, five edges, two corners. Floor and ceiling stay parallel, so nothing at all satisfies all four at once.", "La stanza intera: quattro piani, cinque spigoli, due angoli. Pavimento e soffitto restano paralleli, quindi niente soddisfa tutti e quattro insieme.")
 
 
   // Pi watched this question in silence before. A miss now brings a real
@@ -3832,18 +3876,18 @@ function G3D_S6({next,dark}){
 
   return<>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"One equation, four letters, and three of them are an arrow you can point."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:tr("One equation, four letters, and three of them are an arrow you can point.", "Un'equazione, quattro lettere, e tre di loro sono una freccia che puoi puntare.")}]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={"#7050d0"} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"}>Planes in 3D</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"}>{tr(<>Planes in 3D</>, <>Piani in 3D</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>{tr(<>
           You’re inside planes right now. Floor, walls, ceiling: one equation each.
-        </div>
+        </>, <>Sei dentro dei piani proprio adesso. Pavimento, pareti, soffitto: un'equazione ciascuno.</>)}</div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
             rather than as the first sentence of the lesson. */}
@@ -3852,15 +3896,15 @@ function G3D_S6({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A line needed one direction to follow. A plane needs one direction to <em>avoid</em>,
           and the cross product has been handing you exactly that since two slides ago.
-        </div>
+        </>, <>Una retta aveva bisogno di una direzione da seguire. Un piano ha bisogno di una direzione da <em>evitare</em>, e il prodotto vettoriale te ne sta dando esattamente una da due slide.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.9}}>
+          color:pal.ink,lineHeight:1.9}}>{tr(<>
           Whatever room you are in: the floor is z=0, the front wall y=0, the left wall x=0.
           Pick a corner, call it the origin, and <strong style={{color:pal.warmT}}>you have written three equations without noticing</strong>.
-        </div>
+        </>, <>Qualunque sia la stanza in cui sei: il pavimento è z=0, la parete davanti y=0, la parete sinistra x=0. Scegli un angolo, chiamalo origine, e <strong style={{color:pal.warmT}}>hai scritto tre equazioni senza accorgertene</strong>.</>)}</div>
       </div>
     </motion.div>
 
@@ -3884,36 +3928,36 @@ function G3D_S6({next,dark}){
       boxShadow:dark?"0 8px 30px rgba(112,80,208,0.22)":"0 6px 22px rgba(112,80,208,0.16)"}}>
       <div style={{padding:"0.8rem 1.1rem",background:dark?"rgba(112,80,208,0.16)":"rgba(112,80,208,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.4rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.4rem"}}>{tr(<>
           Read the equation again, as a dot product
-        </div>
+        </>, <>Rileggi l'equazione, come un prodotto scalare</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.32}}>
+          color:pal.ink,lineHeight:1.32}}>{tr(<>
           The three coefficients are not three numbers. They are one arrow.
-        </div>
+        </>, <>I tre coefficienti non sono tre numeri. Sono una freccia.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",background:dark?"rgba(0,0,0,0.16)":"rgba(255,255,255,0.96)"}}>
         <div style={{textAlign:"center",padding:"0.8rem 0.9rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?"rgba(112,80,208,0.14)":"rgba(112,80,208,0.11)",border:"1.5px solid #7050d0"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-            color:pal.ink,lineHeight:1.4}}>
-            ax + by + cz&nbsp; is exactly &nbsp;<span style={{color:TXT("#7050d0", dark)}}>n · r</span>
+            color:pal.ink,lineHeight:1.4}}>{tr(<>
+            ax + by + cz&nbsp; is exactly &nbsp;<span style={{color:TXT("#7050d0", dark)}}>n · r</span></>, <>ax + by + cz  è esattamente  <span style={{color:TXT("#7050d0", dark)}}>n · r</span></>)}
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.35rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.35rem"}}>{tr(<>
             with n = (a, b, c) &nbsp;and&nbsp; r = (x, y, z)
-          </div>
+          </>, <>con n = (a, b, c)  e  r = (x, y, z)</>)}</div>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
           So the equation says one simple thing:{" "}
           <b style={{color:TXT("#7050d0", dark)}}>collect every point whose dot product with n comes
           out the same</b>. You already know what that means: a fixed amount of agreement with
           one direction.
-        </div>
+        </>, <>Quindi l'equazione dice una cosa semplice: <b style={{color:TXT("#7050d0", dark)}}>raccogli ogni punto il cui prodotto scalare con n viene uguale</b>. Sai già che cosa vuol dire: una quantità fissa di accordo con una direzione.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.7rem"}}>
           {[
-            {col:pal.sage,h:"n · r = 0",b:<>every point <b style={{color:pal.sageT}}>perpendicular to n</b>, through the origin. A flat sheet, because perpendicularity to one arrow leaves two directions free to move in.</>},
-            {col:"#7050d0",h:"n · r = d",b:<>the same sheet, <b style={{color:TXT("#7050d0", dark)}}>slid along n</b> until it sits where d says. Changing d never tilts a plane, it only shifts it.</>},
+            {col:pal.sage,h:"n · r = 0",b:<>{tr(<>every point <b style={{color:pal.sageT}}>perpendicular to n</b>, through the origin. A flat sheet, because perpendicularity to one arrow leaves two directions free to move in.</>, <>ogni punto <b style={{color:pal.sageT}}>perpendicolare a n</b>, passando per l'origine. Un foglio piatto, perché essere perpendicolari a una freccia lascia libere due direzioni in cui muoversi.</>)}</>},
+            {col:"#7050d0",h:"n · r = d",b:<>{tr(<>the same sheet, <b style={{color:TXT("#7050d0", dark)}}>slid along n</b> until it sits where d says. Changing d never tilts a plane, it only shifts it.</>, <>lo stesso foglio, <b style={{color:TXT("#7050d0", dark)}}>fatto scorrere lungo n</b> fino a dove dice d. Cambiare d non inclina mai un piano, lo sposta soltanto.</>)}</>},
           ].map(({col,h,b})=>(
             <div key={h} style={{borderRadius:12,padding:"0.72rem 0.9rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -3926,8 +3970,8 @@ function G3D_S6({next,dark}){
                     something it is told. */}
                 <svg viewBox="0 0 96 76" role="img"
                   aria-label={h === "n · r = 0"
-                    ? "a flat sheet sitting on the origin with the arrow n standing perpendicular to it"
-                    : "the same sheet, the same tilt, slid along the arrow n away from the origin"}
+                    ? tr("a flat sheet sitting on the origin with the arrow n standing perpendicular to it", "un foglio piatto appoggiato sull'origine con la freccia n perpendicolare a esso")
+                    : tr("the same sheet, the same tilt, slid along the arrow n away from the origin", "lo stesso foglio, la stessa inclinazione, fatto scorrere lungo la freccia n lontano dall'origine")}
                   style={{width:76,height:60,flexShrink:0}}>
                   {h !== "n · r = 0" && (
                     <polygon points="10,52 32,38 86,38 64,52" fill="none"
@@ -3948,12 +3992,12 @@ function G3D_S6({next,dark}){
           ))}
         </div>
         <div style={{paddingTop:"0.6rem",borderTop:`1px solid ${pal.bdr}`,
-          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           So you can read a plane’s orientation straight off its equation. In{" "}
           <b style={{color:TXT("#7050d0", dark)}}>2x + 0y + 0z = 6</b> the normal is (2, 0, 0),
           along x, so the plane is a wall across the x axis. Switch a wall on once the room is up
           and the arrow standing out of it is exactly that plane’s three coefficients, drawn.
-        </div>
+        </>, <>Quindi puoi leggere l'orientamento di un piano direttamente dalla sua equazione. In <b style={{color:TXT("#7050d0", dark)}}>2x + 0y + 0z = 6</b> la normale è (2, 0, 0), lungo x, quindi il piano è una parete di traverso all'asse x. Accendi una parete quando la stanza è montata e la freccia che ne esce è esattamente i tre coefficienti di quel piano, disegnati.</>)}</div>
       </div>
     </div>
 
@@ -3964,11 +4008,11 @@ function G3D_S6({next,dark}){
         was put there to deliver. */}
 
     <div style={{marginBottom:"0.8rem"}}>
-      <DoPill dark={dark} col={"#7050d0"} icon="↓">Build the room</DoPill>
+      <DoPill dark={dark} col={"#7050d0"} icon="↓">{tr(<>Build the room</>, <>Costruisci la stanza</>)}</DoPill>
     </div>
 
       </>},
-      {cue:"Switch the walls on one at a time", node:<>
+      {cue:tr("Switch the walls on one at a time", "Accendi le pareti una alla volta"), node:<>
     {/* Playground */}
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
       border:"2px solid rgba(112,80,208,0.5)",
@@ -4004,11 +4048,12 @@ function G3D_S6({next,dark}){
             once. So the label counts the planes standing and then names the
             lines and corners they have made between them, which is the
             thing no switch and no caption states. */}
-        <svg role="img" aria-label={`A three-dimensional corner of space drawn in perspective, with the x, y and z axes marked and a faint grid on the floor. ${
+        <svg role="img" aria-label={tr(`A three-dimensional corner of space drawn in perspective, with the x, y and z axes marked and a faint grid on the floor. ${
             activePlanes.length===0?"No surface is switched on yet, so the space is empty."
             :`${activePlanes.length===1?"One flat surface stands in it":`${activePlanes.length} flat surfaces stand in it`}: ${activePlanes.map(p=>`${p.label.toLowerCase()}, ${p.eq}`).join("; ")}.`}${
             intersections.length?` Where they cut each other, ${intersections.length===1?"a bright line is drawn and labelled line":`${intersections.length} bright lines are drawn, each labelled line`}.`:""}${
-            corners.length?` ${corners.length===1?"A corner point is marked":`${corners.length} corner points are marked`}, at ${corners.map(c=>c.label.replace(/[()]/g,"").split(",").join(", ")).join(" and at ")}.`:""}`}
+            corners.length?` ${corners.length===1?"A corner point is marked":`${corners.length} corner points are marked`}, at ${corners.map(c=>c.label.replace(/[()]/g,"").split(",").join(", ")).join(" and at ")}.`:""}`, `Un angolo di spazio tridimensionale disegnato in prospettiva, con gli assi x, y e z segnati e una griglia tenue sul pavimento. ${activePlanes.length===0?"Non è ancora accesa nessuna superficie, quindi lo spazio è vuoto."
+            :`${activePlanes.length===1?"Ci sta una superficie piatta":`Ci stanno ${activePlanes.length} superfici piatte`}: ${activePlanes.map(p=>`${p.label.toLowerCase()}, ${p.eq}`).join("; ")}.`}${intersections.length?` Dove si tagliano, ${intersections.length===1?"è tracciata una linea luminosa con l'etichetta retta":`sono tracciate ${intersections.length} linee luminose, ognuna con l'etichetta retta`}.`:""}${corners.length?` ${corners.length===1?"È segnato un punto d'angolo":`Sono segnati ${corners.length} punti d'angolo`}, in ${corners.map(c=>c.label.replace(/[()]/g,"").split(",").join(", ")).join(" e in ")}.`:""}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
 
           {/* Floor grid (always shown faintly) */}
@@ -4043,7 +4088,7 @@ function G3D_S6({next,dark}){
                 stroke={col} strokeWidth={4} strokeLinecap="round"
                 opacity={0.9}/>
               <text x={mx+9} y={my-7} fontSize={15}
-                fontFamily="DM Mono" fill={col} fontWeight={700}>line</text>
+                fontFamily="DM Mono" fill={col} fontWeight={700}>{tr(<>line</>, <>retta</>)}</text>
             </g>
           })}
 
@@ -4062,7 +4107,7 @@ function G3D_S6({next,dark}){
               <circle cx={cp[0]} cy={cp[1]} r={7}
                 fill="#7050d0" stroke={dark?"#100c1a":"#f6f2ff"} strokeWidth={2}/>
               <text x={cp[0]+39} y={cp[1]-10} fontSize={14}
-                fontFamily="DM Mono" fill="#7050d0" fontWeight={700} textAnchor="middle">point</text>
+                fontFamily="DM Mono" fill="#7050d0" fontWeight={700} textAnchor="middle">{tr(<>point</>, <>punto</>)}</text>
               <text x={cp[0]+39} y={cp[1]+6} fontSize={15}
                 fontFamily="DM Mono" fill={dark?"#9070e0":"#5b3fb0"} textAnchor="middle" fontWeight={700}>{c.label}</text>
             </g>
@@ -4098,7 +4143,7 @@ function G3D_S6({next,dark}){
                 color:TXT("#7050d0", dark),fontWeight:700,
                 background:dark?"rgba(112,80,208,0.15)":"rgba(112,80,208,0.1)",
                 padding:"0.15rem 0.5rem",borderRadius:6}}>
-                {count} plane{count!==1?"s":""}
+                {count} {count!==1?tr("planes", "piani"):tr("plane", "piano")}
                 {intersections.length>0?` → ${intersections.length} line${intersections.length>1?"s":""}`:""}{corners.length>0?` → ${corners.length} point${corners.length>1?"s":""}`:""}
               </div>
             </div>
@@ -4112,29 +4157,29 @@ function G3D_S6({next,dark}){
     </div>
 
       </>},
-      {cue:"What two planes and three planes leave behind", node:<>
+      {cue:tr("What two planes and three planes leave behind", "Che cosa lasciano due piani e tre piani"), node:<>
     {/* Three reveals, not a list, a progression */}
     <style>{G3_PAIR_CSS}</style>
     <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
       border:`1px solid ${dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.08)"}`}}>
       {[
-        {n:"1 plane",col:"#7050d0",
+        {n:tr("1 plane", "1 piano"),col:"#7050d0",
          left:"ax+by+cz=d",
-         right:"Infinite flat surface: a floor, a wall, a boundary. The normal vector (a,b,c) is perpendicular to it, and that is what the equation encodes."},
-        {n:"2 planes",col:"#5080d0",
-         left:"Two equations",
-         right:"The intersection is a line, and a parametric one: r=a+t·d, the same form as the laser you aimed a moment ago. Two constraints leave one degree of freedom."},
-        {n:"3 planes",col:"#3090a0",
-         left:"Three equations",
-         right:"The intersection is a point, the single solution of a 3×3 system. This is Gaussian elimination in disguise: three constraints, zero degrees of freedom."},
+         right:tr("Infinite flat surface: a floor, a wall, a boundary. The normal vector (a,b,c) is perpendicular to it, and that is what the equation encodes.", "Superficie piatta infinita: un pavimento, una parete, un confine. Il vettore normale (a,b,c) le è perpendicolare, ed è questo che codifica l'equazione.")},
+        {n:tr("2 planes", "2 piani"),col:"#5080d0",
+         left:tr("Two equations", "Due equazioni"),
+         right:tr("The intersection is a line, and a parametric one: r=a+t·d, the same form as the laser you aimed a moment ago. Two constraints leave one degree of freedom.", "L'intersezione è una retta, e parametrica: r=a+t·d, la stessa forma del laser che hai puntato poco fa. Due vincoli lasciano un grado di libertà.")},
+        {n:tr("3 planes", "3 piani"),col:"#3090a0",
+         left:tr("Three equations", "Tre equazioni"),
+         right:tr("The intersection is a point, the single solution of a 3×3 system. This is Gaussian elimination in disguise: three constraints, zero degrees of freedom.", "L'intersezione è un punto, l'unica soluzione di un sistema 3×3. È l'eliminazione di Gauss travestita: tre vincoli, zero gradi di libertà.")},
         // The two rows above state the happy case flatly, and the playground
         // directly above them performs the case that breaks it: floor and
         // ceiling face the same way and never meet. This row is where the
         // "no solution" half of solving a system gets named, so the picture
         // and the text do not contradict each other.
-        {n:"parallel",col:"#a05090",
-         left:"Same normal",
-         right:"Unless two of them face the same way. Equal normals and different d means the planes never meet, so the system has no solution at all: the floor and the ceiling you just switched on together."},
+        {n:tr("parallel", "paralleli"),col:"#a05090",
+         left:tr("Same normal", "Stessa normale"),
+         right:tr("Unless two of them face the same way. Equal normals and different d means the planes never meet, so the system has no solution at all: the floor and the ceiling you just switched on together.", "A meno che due di loro non siano rivolti dalla stessa parte. Normali uguali e d diversi vogliono dire che i piani non si incontrano mai, quindi il sistema non ha nessuna soluzione: il pavimento e il soffitto che hai appena acceso insieme.")},
       ].map(({n,col,left,right},i)=>(
         <div key={n} className="g3-pair" style={{
           borderBottom:i<3?`1px solid ${dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.07)"}`:undefined}}>
@@ -4171,23 +4216,23 @@ function G3D_S6({next,dark}){
         now picks up where the bridge stops: the coefficients decide what
         matters, and the arithmetic left over is one multiplication a point. */}
     <MCQ dark={dark}
-      topic="Testing a point against a plane"
+      topic={tr("Testing a point against a plane", "Verificare un punto rispetto a un piano")}
       flavour="trap"
       accent={"#7050d0"}
-      coachTip="Once the coefficients have told you which coordinate matters, each point costs one multiplication to check."
+      coachTip={tr("Once the coefficients have told you which coordinate matters, each point costs one multiplication to check.", "Quando i coefficienti ti hanno detto quale coordinata conta, ogni punto costa una moltiplicazione per verificarlo.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:TXT("#7050d0", dark),lineHeight:1.25,marginBottom:"0.5rem"}}>2x + 0y + 0z = 6</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-          {["n = (2, 0, 0)","the normal points along x"].map(t=>(
+          {["n = (2, 0, 0)",tr("the normal points along x", "la normale punta lungo x")].map(t=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:700,
               color:TXT("#7050d0", dark),padding:"0.3rem 0.75rem",borderRadius:999,
               border:"1.5px solid #7050d0",background:dark?"rgba(112,80,208,0.18)":"rgba(112,80,208,0.11)"}}>{t}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Which point <b style={{color:TXT("#7050d0", dark)}}>lies on this plane</b>?
-        </div>
+        </>, <>Quale punto <b style={{color:TXT("#7050d0", dark)}}>sta su questo piano</b>?</>)}</div>
       </>}
       options={[
         "(3, 7, −4)",
@@ -4197,23 +4242,23 @@ function G3D_S6({next,dark}){
       ]}
       wrongNotes={[
         null,
-        "Put it back in: 2(6) is 12, and the plane asks for 6. The 6 on the right is twice the x it wants, not the x itself.",
-        "The 6 landed on y, and y carries a coefficient of 0 here, so the plane never reads it. Only x is being constrained.",
-        "2(1) is 2, and the plane asks for 6. Every point on it has x = 3, whatever y and z are doing.",
+        tr("Put it back in: 2(6) is 12, and the plane asks for 6. The 6 on the right is twice the x it wants, not the x itself.", "Rimettilo dentro: 2(6) fa 12, e il piano chiede 6. Il 6 a destra è il doppio della x che vuole, non la x stessa."),
+        tr("The 6 landed on y, and y carries a coefficient of 0 here, so the plane never reads it. Only x is being constrained.", "Il 6 è finito sulla y, e qui la y ha coefficiente 0, quindi il piano non la legge mai. Viene vincolata solo la x."),
+        tr("2(1) is 2, and the plane asks for 6. Every point on it has x = 3, whatever y and z are doing.", "2(1) fa 2, e il piano chiede 6. Ogni punto del piano ha x = 3, qualunque cosa facciano y e z."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={"#7050d0"} formula="2(3) + 0 + 0 = 6 ✓"
-          caption={<>The wild-looking y and z meet coefficients of 0 and are multiplied away, so the plane is x = 3: a wall standing across the x axis, holding every point whose x is 3.</>}/>
-        <div style={{marginTop:"0.75rem"}}>The near miss is <strong>(6,0,0)</strong>, which mistakes the
-        6 on the right for the x coordinate itself.</div>
+          caption={<>{tr(<>The wild-looking y and z meet coefficients of 0 and are multiplied away, so the plane is x = 3: a wall standing across the x axis, holding every point whose x is 3.</>, <>Le y e z dall'aria strana incontrano coefficienti 0 e vengono moltiplicate via, quindi il piano è x = 3: una parete di traverso all'asse x, che contiene ogni punto con x uguale a 3.</>)}</>}/>
+        <div style={{marginTop:"0.75rem"}}>{tr(<>The near miss is <strong>(6,0,0)</strong>, which mistakes the
+        6 on the right for the x coordinate itself.</>, <>Quella che ci va vicino è <strong>(6,0,0)</strong>, che scambia il 6 a destra per la coordinata x stessa.</>)}</div>
       </>}
-      takeaway={<>A zero coefficient means that coordinate is completely unconstrained, so a plane equation tells you as much by what it leaves out as by what it contains.</>}
+      takeaway={<>{tr(<>A zero coefficient means that coordinate is completely unconstrained, so a plane equation tells you as much by what it leaves out as by what it contains.</>, <>Un coefficiente zero vuol dire che quella coordinata è del tutto libera, quindi un'equazione di un piano ti dice tanto con quello che lascia fuori quanto con quello che contiene.</>)}</>}
       /* The hint leads with the coefficients in front of y and z, which
          settle the question before any arithmetic starts, and substitution
          becomes the check rather than the long way round. */
-      hint={<>Read the coefficients sitting in front of y and z before you substitute anything, and ask how much those two coordinates are allowed to matter. Whatever survives that, drop into the left side and see which one lands on 6.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("(6, 0, 0) reads the 6 on the right as the x coordinate. It is not: it is what 2x has to come out as, which is a different number.")}}}
+      hint={<>{tr(<>Read the coefficients sitting in front of y and z before you substitute anything, and ask how much those two coordinates are allowed to matter. Whatever survives that, drop into the left side and see which one lands on 6.</>, <>Leggi i coefficienti davanti a y e z prima di sostituire qualsiasi cosa, e chiediti quanto possono contare quelle due coordinate. Quello che sopravvive mettilo nel lato sinistro e guarda quale arriva a 6.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("(6, 0, 0) reads the 6 on the right as the x coordinate. It is not: it is what 2x has to come out as, which is a different number.", "(6, 0, 0) legge il 6 a destra come la coordinata x. Non lo è: è quanto deve venire 2x, che è un altro numero."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
@@ -4225,18 +4270,18 @@ function G3D_S6({next,dark}){
             a picture of a surface, a line and a point. The catch about the
             normals is a separate thought and gets a rule and a name, because
             it is the only part a reader can get wrong. */}
-        <b style={{color:pal.sageT}}>Every equation you impose costs one degree of freedom, as long as it
-        faces a genuinely new way.</b>
+        {tr(<><b style={{color:pal.sageT}}>Every equation you impose costs one degree of freedom, as long as it
+        faces a genuinely new way.</b></>, <><b style={{color:pal.sageT}}>Ogni equazione che imponi costa un grado di libertà, purché guardi in una direzione davvero nuova.</b></>)}
         <div style={{display:"grid",gap:"0.45rem",marginTop:"0.7rem",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%),1fr))"}}>
           {[
-            {n:"One plane", left:"two left", out:"a surface", draw:
+            {n:tr("One plane", "Un piano"), left:tr("two left", "ne restano due"), out:tr("a surface", "una superficie"), draw:
               <polygon points="6,26 24,14 42,20 24,32" fill={pal.sage} fillOpacity="0.32"
                 stroke={pal.sage} strokeWidth="1.6"/>},
-            {n:"Two planes", left:"one left", out:"a line", draw:
+            {n:tr("Two planes", "Due piani"), left:tr("one left", "ne resta una"), out:tr("a line", "una retta"), draw:
               <line x1="7" y1="30" x2="41" y2="14" stroke={pal.sage} strokeWidth="2.4"
                 strokeLinecap="round"/>},
-            {n:"Three planes", left:"none left", out:"a point", draw:
+            {n:tr("Three planes", "Tre piani"), left:tr("none left", "nessuna"), out:tr("a point", "un punto"), draw:
               <circle cx="24" cy="23" r="4.2" fill={pal.sage}/>},
           ].map(({n,left,out,draw})=>(
             <div key={n} style={{minWidth:0,padding:"0.55rem 0.7rem",borderRadius:12,
@@ -4246,31 +4291,31 @@ function G3D_S6({next,dark}){
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
                 letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT}}>{n}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-                lineHeight:1.45}}>{left}, so you get {out}.</div>
+                lineHeight:1.45}}>{tr(<>{left}, so you get {out}.</>, <>{left}, quindi ottieni {out}.</>)}</div>
             </div>
           ))}
         </div>
         <div className="kaus-prose" style={{marginTop:"0.7rem",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.7}}>
+          color:pal.ink,lineHeight:1.7}}>{tr(<>
           Every room you have ever stood in is three simultaneous plane equations, and the corner
           you are looking at is their unique solution.
-        </div>
+        </>, <>Ogni stanza in cui sei mai stato è tre equazioni di piani simultanee, e l'angolo che stai guardando è la loro unica soluzione.</>)}</div>
         <div style={{marginTop:"0.75rem",paddingTop:"0.65rem",
           borderTop:`1px solid ${pal.sage}40`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
             letterSpacing:"0.11em",textTransform:"uppercase",color:pal.sageT,
-            marginBottom:"0.3rem"}}>The catch, and it is about normals</div>
-          <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+            marginBottom:"0.3rem"}}>{tr(<>The catch, and it is about normals</>, <>Il tranello, e riguarda le normali</>)}</div>
+          <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Tilt a third plane so that its normal is a mixture of the other two, as x+y=0, y+z=0,
             x−z=0 do, and no two of them are parallel yet the third asks for nothing the first two
             had not already asked. All three then share a whole line, or, if the right-hand sides
             disagree, nothing at all.
-          </div>
+          </>, <>Inclina un terzo piano in modo che la sua normale sia un miscuglio delle altre due, come fanno x+y=0, y+z=0, x−z=0, e nessuno dei tre è parallelo a un altro eppure il terzo non chiede niente che i primi due non avessero già chiesto. Allora tutti e tre condividono un'intera retta, oppure, se i lati destri non sono d'accordo, niente del tutto.</>)}</div>
         </div>
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="ax+by+cz=d is n·r=d · (a,b,c) is the normal · 2 planes→line · 3 planes→point"/>
-      <Next dark={dark} onClick={next} label="The shortest way to a plane →"/>
+      <LevelBadge dark={dark} label={tr("ax+by+cz=d is n·r=d · (a,b,c) is the normal · 2 planes→line · 3 planes→point", "ax+by+cz=d è n·r=d · (a,b,c) è la normale · 2 piani→retta · 3 piani→punto")}/>
+      <Next dark={dark} onClick={next} label={tr("The shortest way to a plane →", "La via più breve verso un piano →")}/>
     </motion.div>}
   </>
 }
@@ -4313,15 +4358,15 @@ function G3D_S7({next,dark}){
   const stepCols=[pal.sand,"#c04000","#7050d0"]
 
   return<>
-    <SlideIntro dark={dark} beats={[{mood:"challenge",eyebrow:"Coach Pi",text:"Everyone forgets the last step here: divide by the length of the normal."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"challenge",eyebrow:"Coach Pi",text:tr("Everyone forgets the last step here: divide by the length of the normal.", "Qui tutti dimenticano l'ultimo passo: dividere per la lunghezza della normale.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Distances in 3D</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Distances in 3D</>, <>Distanze in 3D</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1.2rem",marginBottom:"0.9rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.65rem"}}>{tr(<>
           The shortest path to a plane is always perpendicular, because every other
           path is the hypotenuse.
-        </div>
+        </>, <>La via più breve verso un piano è sempre perpendicolare, perché ogni altra via è l'ipotenusa.</>)}</div>
         {/* The figure opens on its first tab, which draws the plane, the
             point and the question and nothing else. The two candidate paths
             belong to the second tab, so they are named as something the
@@ -4335,10 +4380,10 @@ function G3D_S7({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A plane’s equation turned out to be a dot product in disguise, which is exactly why the
           shortest way down to one is so cheap to find.
-        </div>
+        </>, <>L'equazione di un piano si è rivelata un prodotto scalare travestito, ed è esattamente per questo che la via più breve per scenderci è così economica da trovare.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
           color:pal.ink,lineHeight:1.9}}>
           {/* THIS PARAGRAPH DESCRIBED THE PICTURE TO SOMEBODY LOOKING AT IT.
@@ -4346,10 +4391,10 @@ function G3D_S7({next,dark}){
               paths, one slanting and one dropping square on, both measured.
               The figure does all of that on contact, and the tabs are
               labelled. What a reader cannot get from the picture is which
-              point and which plane, so that is what is left. */}
+              point and which plane, so that is what is left. */}{tr(<>
           Below, <strong style={{color:TXT("#7050d0", dark)}}>P=(2,2,2)</strong> sits off the
           plane x+y+z=3, and there is only one question worth asking about them.
-        </div>
+        </>, <>Qui sotto, <strong style={{color:TXT("#7050d0", dark)}}>P=(2,2,2)</strong> sta fuori dal piano x+y+z=3, e c'è una sola domanda che vale la pena fare su di loro.</>)}</div>
       </div>
     </motion.div>
 
@@ -4362,9 +4407,9 @@ function G3D_S7({next,dark}){
       <span style={{color:TXT("#7050d0", dark)}}>√(a²+b²+c²)</span>
     </Hero>
     <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-      color:pal.ink2,marginTop:"-0.7rem",marginBottom:"0.9rem"}}>
+      color:pal.ink2,marginTop:"-0.7rem",marginBottom:"0.9rem"}}>{tr(<>
       for the plane ax+by+cz=k
-    </div>
+    </>, <>per il piano ax+by+cz=k</>)}</div>
 
     {/* Both halves of the formula are named, so it does not read as two
         things to remember in the right order. Both are things the previous
@@ -4374,10 +4419,10 @@ function G3D_S7({next,dark}){
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.5rem",
       marginBottom:"0.95rem"}}>
       {[
-        {col:pal.sand,h:"the top: |n·P − k|",t:"how badly P misses",
-         b:<>Feed P into the plane’s own equation. A point on the plane gives exactly k, so this is the <b style={{color:pal.sandT}}>amount by which P fails to satisfy it</b>. Bigger miss, further away.</>},
-        {col:"#7050d0",h:"the bottom: |n|",t:"the unit conversion",
-         b:<>That miss is measured in whatever units n happens to be scaled in. Dividing by its length <b style={{color:TXT("#7050d0", dark)}}>converts it into real distance</b>, and that is the step everybody forgets.</>},
+        {col:pal.sand,h:tr("the top: |n·P − k|", "sopra: |n·P − k|"),t:tr("how badly P misses", "quanto P manca il bersaglio"),
+         b:<>{tr(<>Feed P into the plane’s own equation. A point on the plane gives exactly k, so this is the <b style={{color:pal.sandT}}>amount by which P fails to satisfy it</b>. Bigger miss, further away.</>, <>Metti P nell'equazione del piano stesso. Un punto sul piano dà esattamente k, quindi questa è la <b style={{color:pal.sandT}}>quantità di cui P non la soddisfa</b>. Più grande l'errore, più lontano.</>)}</>},
+        {col:"#7050d0",h:tr("the bottom: |n|", "sotto: |n|"),t:tr("the unit conversion", "la conversione di unità"),
+         b:<>{tr(<>That miss is measured in whatever units n happens to be scaled in. Dividing by its length <b style={{color:TXT("#7050d0", dark)}}>converts it into real distance</b>, and that is the step everybody forgets.</>, <>Quell'errore è misurato in qualunque unità abbia per caso la scala di n. Dividere per la sua lunghezza <b style={{color:TXT("#7050d0", dark)}}>lo trasforma in una distanza vera</b>, ed è il passo che tutti dimenticano.</>)}</>},
       ].map(({col,h,t,b})=>(
         <div key={h} style={{borderRadius:12,padding:"0.8rem 0.95rem",
           border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -4397,7 +4442,7 @@ function G3D_S7({next,dark}){
       borderLeft:`5px solid #7050d0`,background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.07)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#7050d0", dark),
-        marginBottom:"0.35rem"}}>Where the division comes from</div>
+        marginBottom:"0.35rem"}}>{tr(<>Where the division comes from</>, <>Da dove viene la divisione</>)}</div>
       {/* FOUR ALGEBRAIC MOVES IN ONE 81-WORD SENTENCE. Every one of them
           ends in a formula, and strung together in prose the formulas read
           as one long expression nobody can step through. One move per
@@ -4406,15 +4451,15 @@ function G3D_S7({next,dark}){
           line. */}
       <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",
         fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-        <div>Leave P and walk along <b style={{color:TXT("#7050d0", dark)}}>n</b>, the one
-          direction that meets the plane square on. You are now at <b style={{whiteSpace:"nowrap"}}>P − t·n</b>.</div>
-        <div>You land the moment that point satisfies the plane: <b style={{whiteSpace:"nowrap"}}>n·P − t|n|² = k</b>,
-          which hands you <b style={{whiteSpace:"nowrap"}}>t = (n·P − k) / |n|²</b>.</div>
-        <div>The walk itself was <b style={{whiteSpace:"nowrap"}}>t·n</b>, so the ground you covered is <b style={{whiteSpace:"nowrap"}}>|t|·|n|</b>.</div>
-        <div style={{fontWeight:700}}>One of the two <b>|n|</b>s cancels:{" "}
-          <b style={{color:TXT("#7050d0", dark),whiteSpace:"nowrap"}}>D = |n·P − k| / |n|</b>.</div>
-        <div style={{color:pal.ink2}}>Which is why the bottom of that fraction is the
-          plain length of n, and never its square.</div>
+        <div>{tr(<>Leave P and walk along <b style={{color:TXT("#7050d0", dark)}}>n</b>, the one
+          direction that meets the plane square on. You are now at <b style={{whiteSpace:"nowrap"}}>P − t·n</b>.</>, <>Lascia P e cammina lungo <b style={{color:TXT("#7050d0", dark)}}>n</b>, l'unica direzione che incontra il piano ad angolo retto. Ora sei in <b style={{whiteSpace:"nowrap"}}>P − t·n</b>.</>)}</div>
+        <div>{tr(<>You land the moment that point satisfies the plane: <b style={{whiteSpace:"nowrap"}}>n·P − t|n|² = k</b>,
+          which hands you <b style={{whiteSpace:"nowrap"}}>t = (n·P − k) / |n|²</b>.</>, <>Arrivi nel momento in cui quel punto soddisfa il piano: <b style={{whiteSpace:"nowrap"}}>n·P − t|n|² = k</b>, il che ti dà <b style={{whiteSpace:"nowrap"}}>t = (n·P − k) / |n|²</b>.</>)}</div>
+        <div>{tr(<>The walk itself was <b style={{whiteSpace:"nowrap"}}>t·n</b>, so the ground you covered is <b style={{whiteSpace:"nowrap"}}>|t|·|n|</b>.</>, <>Il cammino stesso è stato <b style={{whiteSpace:"nowrap"}}>t·n</b>, quindi la strada che hai percorso è <b style={{whiteSpace:"nowrap"}}>|t|·|n|</b>.</>)}</div>
+        <div style={{fontWeight:700}}>{tr(<>One of the two <b>|n|</b>s cancels:{" "}
+          <b style={{color:TXT("#7050d0", dark),whiteSpace:"nowrap"}}>D = |n·P − k| / |n|</b>.</>, <>Uno dei due <b>|n|</b> si semplifica: <b style={{color:TXT("#7050d0", dark),whiteSpace:"nowrap"}}>D = |n·P − k| / |n|</b>.</>)}</div>
+        <div style={{color:pal.ink2}}>{tr(<>Which is why the bottom of that fraction is the
+          plain length of n, and never its square.</>, <>Ed è per questo che sotto quella frazione c'è la semplice lunghezza di n, e mai il suo quadrato.</>)}</div>
       </div>
     </div>
 
@@ -4425,7 +4470,7 @@ function G3D_S7({next,dark}){
 
       {/* Tabs */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr"}}>
-        {["1 · Setup","2 · Why ⊥?","3 · Formula"].map((lbl,n)=>(
+        {[tr("1 · Setup", "1 · Impostazione"),tr("2 · Why ⊥?", "2 · Perché ⊥?"),tr("3 · Formula", "3 · Formula")].map((lbl,n)=>(
           <motion.button key={n} whileHover={step===n?{}:{backgroundColor:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.09)"}} whileTap={{scale:0.96}} onClick={()=>setStep(n)}
             // "3 · Formula" is 100px at 0.95rem and a third of this panel is
             // 98 of usable tab, so one tab of the three stood two lines tall.
@@ -4468,9 +4513,9 @@ function G3D_S7({next,dark}){
               right-angle mark. Said as one sentence for all three the label
               would describe none of them. */}
           <motion.svg key={step} role="img" aria-label={
-              step===0?"A tilted plane drawn in perspective on three faint axes, labelled x + y + z = 3, with a single point P floating above it and the caption: how far is P from the plane?"
-              :step===1?"The same plane and point, now with two routes drawn from P down to it: a red one running diagonally across to a corner, and a shorter one dropping more directly. The two are plainly different lengths, and only one of them can be the distance."
-              :"The same plane and point, with one line dropped from P straight onto the plane and a small square at the foot marking that it meets the surface at a right angle. The formula for its length sits in a box in the corner."}
+              step===0?tr("A tilted plane drawn in perspective on three faint axes, labelled x + y + z = 3, with a single point P floating above it and the caption: how far is P from the plane?", "Un piano inclinato disegnato in prospettiva su tre assi tenui, etichettato x + y + z = 3, con un solo punto P sospeso sopra e la didascalia: quanto dista P dal piano?")
+              :step===1?tr("The same plane and point, now with two routes drawn from P down to it: a red one running diagonally across to a corner, and a shorter one dropping more directly. The two are plainly different lengths, and only one of them can be the distance.", "Lo stesso piano e lo stesso punto, ora con due percorsi tracciati da P fino al piano: uno rosso che va in diagonale verso un angolo, e uno più corto che scende più diretto. I due hanno chiaramente lunghezze diverse, e solo uno può essere la distanza.")
+              :tr("The same plane and point, with one line dropped from P straight onto the plane and a small square at the foot marking that it meets the surface at a right angle. The formula for its length sits in a box in the corner.", "Lo stesso piano e lo stesso punto, con una retta calata da P dritta sul piano e un quadratino al piede che segna che incontra la superficie ad angolo retto. La formula per la sua lunghezza sta in un riquadro nell'angolo.")}
             initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}}
             transition={{duration:0.22}}
             viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
@@ -4506,9 +4551,9 @@ function G3D_S7({next,dark}){
               {/* "how far?", bottom center, no overlap */}
               <text x={W/2} y={H-10} fontSize={15} fontFamily="DM Mono" textAnchor="middle"
                 fontWeight={700}
-                fill={dark?"rgba(255,255,255,0.55)":"rgba(0,0,0,0.45)"}>
+                fill={dark?"rgba(255,255,255,0.55)":"rgba(0,0,0,0.45)"}>{tr(<>
                 how far is P from the plane?
-              </text>
+              </>, <>quanto dista P dal piano?</>)}</text>
             </>}
 
             {/* ── STEP 1: two paths, nothing else ── */}
@@ -4528,17 +4573,17 @@ function G3D_S7({next,dark}){
               <text x={201} y={84} fontSize={16} fontFamily="DM Mono"
                 fill="#e05030" fontWeight={700} textAnchor="start">3.00</text>
               <text x={201} y={99} fontSize={15} fontFamily="DM Mono"
-                fill="#e05030" opacity={0.85} textAnchor="start" fontWeight={700}>longer ✗</text>
+                fill="#e05030" opacity={0.85} textAnchor="start" fontWeight={700}>{tr(<>longer ✗</>, <>più lungo ✗</>)}</text>
               {/* "1.73 shortest", left of green line, clear */}
               <text x={130} y={99} fontSize={16} fontFamily="DM Mono"
                 fill="#40c070" fontWeight={700} textAnchor="end">1.73</text>
               <text x={130} y={114} fontSize={15} fontFamily="DM Mono"
-                fill="#40c070" opacity={0.9} textAnchor="end" fontWeight={700}>shortest ✓</text>
+                fill="#40c070" opacity={0.9} textAnchor="end" fontWeight={700}>{tr(<>shortest ✓</>, <>il più corto ✓</>)}</text>
               {/* In this projection the normal (1,1,1) lands on the same
                   screen line as the z axis, so without this the green drop
                   reads as "straight down in z" rather than "along n". */}
               <text x={130} y={129} fontSize={12} fontFamily="DM Mono"
-                fill="#40c070" opacity={0.85} textAnchor="end" fontWeight={700}>along n = (1,1,1)</text>
+                fill="#40c070" opacity={0.85} textAnchor="end" fontWeight={700}>{tr(<>along n = (1,1,1)</>, <>lungo n = (1,1,1)</>)}</text>
               {/* P dot */}
               <circle cx={PP[0]} cy={PP[1]} r={8}
                 fill="#7050d0" stroke={dark?"#100e08":"#fdfaf4"} strokeWidth={2.5}/>
@@ -4601,22 +4646,22 @@ function G3D_S7({next,dark}){
           <motion.div key={step} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
             exit={{opacity:0}} transition={{duration:0.18}}>
             {step===0&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-              color:pal.ink,lineHeight:1.7}}>
+              color:pal.ink,lineHeight:1.7}}>{tr(<>
               P=(2,2,2) floats above the plane x+y+z=3. Infinitely many paths run from
               P down to it, each a different length. Which one is shortest?
-            </div>}
+            </>, <>P=(2,2,2) è sospeso sopra il piano x+y+z=3. Da P scendono infiniti percorsi fino al piano, ognuno di lunghezza diversa. Qual è il più corto?</>)}</div>}
             {step===1&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-              color:pal.ink,lineHeight:1.7}}>
+              color:pal.ink,lineHeight:1.7}}>{tr(<>
               The red diagonal (3.00) against the green perpendicular (1.73). Any path
               that is not perpendicular forms a right triangle with the perpendicular,{" "}
               <strong style={{color:pal.sageT}}>which makes it the hypotenuse, so it is always longer</strong>. Pythagoras guarantees it.
-            </div>}
+            </>, <>La diagonale rossa (3,00) contro la perpendicolare verde (1,73). Ogni percorso che non è perpendicolare forma un triangolo rettangolo con la perpendicolare, <strong style={{color:pal.sageT}}>il che lo rende l'ipotenusa, quindi è sempre più lungo</strong>. Lo garantisce Pitagora.</>)}</div>}
             {step===2&&<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.7}}>
-              <strong>Numerator</strong> |2+2+2−3|=3: how badly P misses satisfying the equation.
+              {tr(<><strong>Numerator</strong> |2+2+2−3|=3: how badly P misses satisfying the equation.
               {" "}<strong>Denominator</strong> √3=|n|: it divides out how you happened to write
               that equation, so every version of the plane gives the same answer.
-            </div>}
+            </>, <><strong>Numeratore</strong> |2+2+2−3|=3: quanto P non riesce a soddisfare l'equazione. <strong>Denominatore</strong> √3=|n|: toglie di mezzo il modo in cui ti è capitato di scrivere quell'equazione, così ogni versione del piano dà la stessa risposta.</>)}</div>}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -4633,9 +4678,9 @@ function G3D_S7({next,dark}){
                its own measured 1.2:1, so one dimming carries it now */
             color:step===0?quietText(dark):TXT(pal.sandT, dark),
             fontFamily:"'DM Mono',monospace",
-            fontSize:"0.93rem",fontWeight:700}}>
+            fontSize:"0.93rem",fontWeight:700}}>{tr(<>
           ← back
-        </motion.button>
+        </>, <>← indietro</>)}</motion.button>
         <motion.button
           whileHover={step<2?{scale:1.03,y:-1}:{}}
           whileTap={step<2?{scale:0.97}:{}}
@@ -4650,7 +4695,7 @@ function G3D_S7({next,dark}){
             letterSpacing:"0.02em",
             boxShadow:step<2?`0 4px 16px ${stepCols[Math.min(step+1,2)]}55`:"none",
             transition:"box-shadow 0.2s"}}>
-          {step===0?"why perpendicular? →":step===1?"show the formula →":"done ✓"}
+          {step===0?tr("why perpendicular? →", "perché perpendicolare? →"):step===1?tr("show the formula →", "mostra la formula →"):"done ✓"}
         </motion.button>
       </div>
     </div>
@@ -4662,9 +4707,9 @@ function G3D_S7({next,dark}){
       boxShadow:dark?`0 8px 32px ${pal.sand}22`:`0 6px 24px ${pal.sand}12`}}>
       <div style={{background:dark?"linear-gradient(135deg,#241a06,#3a2c0a)":"linear-gradient(135deg,#7a5c18,#a8893e)",
         padding:"0.7rem 1.1rem"}}>
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.95)",fontWeight:700,letterSpacing:"0.02em"}}>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:"rgba(255,255,255,0.95)",fontWeight:700,letterSpacing:"0.02em"}}>{tr(<>
           Same plane, rewritten. Call it before you drag
-        </div>
+        </>, <>Stesso piano, riscritto. Dillo prima di trascinare</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1rem 1.1rem",background:dark?"rgba(0,0,0,0.18)":"rgba(0,0,0,0.03)"}}>
         <>
@@ -4672,13 +4717,13 @@ function G3D_S7({next,dark}){
             {/* The multiplier is m, not k: the hero formula two blocks up
                 defines k as the plane's right-hand side, and one letter
                 meaning two different things within a screen of each other is
-                what this avoids. */}
+                what this avoids. */}{tr(<>
             x+y+z=3 and 2x+2y+2z=6 describe the exact same plane: same surface, same position.
             Multiply the whole equation through by any m and it is still that plane.
             Does the <strong>real</strong> distance from P=(2,2,2) to it change when you do that?
-          </div>
+          </>, <>x+y+z=3 e 2x+2y+2z=6 descrivono esattamente lo stesso piano: stessa superficie, stessa posizione. Moltiplica tutta l'equazione per un m qualsiasi ed è ancora quel piano. La distanza <strong>vera</strong> da P=(2,2,2) cambia quando lo fai?</>)}</div>
           <div style={{display:"flex",flexWrap:"wrap",gap:"0.6rem"}}>
-            {[["changes","Yes, it changes"],["same","No, stays the same"]].map(([k,t])=>(
+            {[["changes",tr("Yes, it changes", "Sì, cambia")],["same",tr("No, stays the same", "No, resta uguale")]].map(([k,t])=>(
               <motion.button key={k} whileHover={predicted?{}:{scale:1.03,y:-1}} whileTap={{scale:0.96}}
                 onClick={()=>{if(!predicted){setPredicted(k);predTally.mark(k==="same", true)}}}
                 style={{flex:"1 1 10rem",padding:"0.75rem",borderRadius:12,
@@ -4696,36 +4741,36 @@ function G3D_S7({next,dark}){
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,fontStyle:"italic",marginBottom:"0.9rem"}}>
             {/* This call site says m, the same name the rest of the panel
                 uses for the multiplier. Saying k here would point at the
-                plane's right-hand side instead. */}
-            Your call: {predicted==="changes"?"the distance changes":"the distance stays the same"}. Drag m and watch both readouts.
-          </div>
+                plane's right-hand side instead. */}{tr(<>
+            Your call: </>, <>La tua risposta: </>)}{predicted==="changes"?tr("the distance changes", "la distanza cambia"):tr("the distance stays the same", "la distanza resta uguale")}{tr(<>. Drag m and watch both readouts.
+          </>, <>. Trascina m e guarda entrambe le letture.</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.85rem"}}>
             <div style={{borderRadius:12,padding:"0.7rem 0.8rem",background:dark?"rgba(163,45,45,0.12)":"rgba(163,45,45,0.11)",border:"1.5px solid rgba(163,45,45,0.35)"}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#A32D2D", dark),fontWeight:700,marginBottom:"0.25rem",textTransform:"uppercase",letterSpacing:"0.04em"}}>raw · forgot to ÷|n|</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#A32D2D", dark),fontWeight:700,marginBottom:"0.25rem",textTransform:"uppercase",letterSpacing:"0.04em"}}>{tr(<>raw · forgot to ÷|n|</>, <>grezza · dimenticato ÷|n|</>)}</div>
               <motion.div key={kMult} initial={{scale:1.2}} animate={{scale:1}} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",color:TXT("#A32D2D", dark),fontWeight:800}}>{3*kMult}</motion.div>
             </div>
             <div style={{borderRadius:12,padding:"0.7rem 0.8rem",background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}55`}}>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700,marginBottom:"0.25rem",textTransform:"uppercase",letterSpacing:"0.04em"}}>real distance · ÷|n|</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700,marginBottom:"0.25rem",textTransform:"uppercase",letterSpacing:"0.04em"}}>{tr(<>real distance · ÷|n|</>, <>distanza vera · ÷|n|</>)}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",color:pal.sageT,fontWeight:800}}>√3 ≈ 1.73</div>
             </div>
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.4rem"}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,marginBottom:"0.4rem"}}>{tr(<>
             equation: {kMult}x+{kMult}y+{kMult}z = {3*kMult} &nbsp;·&nbsp; |n| = {kMult}√3
-          </div>
+          </>, <>equazione: {kMult}x+{kMult}y+{kMult}z = {3*kMult}  ·  |n| = {kMult}√3</>)}</div>
           <DragGauge value={kMult} onChange={setKMult} min={1} max={5} step={1} dark={dark} accent={pal.sand} pulse
-            ariaLabel="the multiplier m" valueText={`m = ${kMult}`}/>
+            ariaLabel={tr("the multiplier m", "il moltiplicatore m")} valueText={`m = ${kMult}`}/>
           {/* A predict-then-drag is the best kind of playground here, and it
               still needs one line saying what the drag settles. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginTop:"0.75rem"}}>
             {kMult===1
-              ?"m=1: the plane’s original form, where both numbers happen to agree."
-              :`At m=${kMult} the raw number climbs to ${3*kMult}, `+
+              ?tr("m=1: the plane’s original form, where both numbers happen to agree.", "m=1: la forma originale del piano, dove i due numeri per caso coincidono.")
+              :tr(`At m=${kMult} the raw number climbs to ${3*kMult}, `, `Con m=${kMult} il numero grezzo sale a ${3*kMult}, `)+
                (predicted==="changes"
-                 ?"looks like you were onto something, until you check the right-hand column."
-                 :"exactly the trap you were right to distrust.")+
-               ` The real distance, after dividing by |n|=${kMult}√3, `+
-               (predicted==="same"?"holds exactly where you called it: ":"refuses to move, unlike what you guessed: ")+
-               "√3, always. The denominator is what cancels out how you happened to write the equation."}
+                 ?tr("looks like you were onto something, until you check the right-hand column.", "sembra che fossi sulla strada giusta, finché non controlli la colonna di destra.")
+                 :tr("exactly the trap you were right to distrust.", "esattamente la trappola di cui avevi ragione a diffidare."))+
+               tr(` The real distance, after dividing by |n|=${kMult}√3, `, ` La distanza vera, dopo aver diviso per |n|=${kMult}√3, `)+
+               (predicted==="same"?tr("holds exactly where you called it: ", "tiene esattamente dove avevi detto: "):tr("refuses to move, unlike what you guessed: ", "si rifiuta di muoversi, al contrario di quello che avevi detto: "))+
+               tr("√3, always. The denominator is what cancels out how you happened to write the equation.", "√3, sempre. Il denominatore è ciò che toglie di mezzo il modo in cui ti è capitato di scrivere l'equazione.")}
           </div>
         </>}
       </div>
@@ -4738,46 +4783,46 @@ function G3D_S7({next,dark}){
         numerator moves and the real distance does not. All that is left is to
         run both steps on a fresh point, division included. */}
     <NumQ dark={dark}
-      topic="Run it once yourself"
+      topic={tr("Run it once yourself", "Fallo girare una volta tu")}
       accent={pal.sand}
       flavour="work"
-      coachTip="Both halves move when you scale the equation. That is the point: work out each one and watch them cancel."
+      coachTip={tr("Both halves move when you scale the equation. That is the point: work out each one and watch them cancel.", "Entrambe le metà si muovono quando scali l'equazione. È proprio questo il punto: calcolale entrambe e guardale semplificarsi.")}
       q={<>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,
           color:pal.sandT,lineHeight:1.25,marginBottom:"0.5rem"}}>2x + 4y + 4z = 18</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           How far is <b style={{color:TXT("#7050d0", dark)}}>P = (1, 1, 1)</b> from this plane?
           Two decimal places.
-        </div>
+        </>, <>Quanto dista <b style={{color:TXT("#7050d0", dark)}}>P = (1, 1, 1)</b> da questo piano? Due cifre decimali.</>)}</div>
       </>}
       answer="1.33"
       explanation={<>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Feed P into the left side: <strong>2 + 4 + 4 = 10</strong>, against a right side of <strong>18</strong>, so the miss is <strong>|10 − 18| = 8</strong>.</>,
-          <>The normal is <strong>n = (2,4,4)</strong>, so <strong>|n| = √(4+16+16) = √36 = 6</strong>.</>,
-          <>Divide: <strong>8 / 6 = 1.33</strong>.</>,
+          <>{tr(<>Feed P into the left side: <strong>2 + 4 + 4 = 10</strong>, against a right side of <strong>18</strong>, so the miss is <strong>|10 − 18| = 8</strong>.</>, <>Metti P nel lato sinistro: <strong>2 + 4 + 4 = 10</strong>, contro un lato destro di <strong>18</strong>, quindi l'errore è <strong>|10 − 18| = 8</strong>.</>)}</>,
+          <>{tr(<>The normal is <strong>n = (2,4,4)</strong>, so <strong>|n| = √(4+16+16) = √36 = 6</strong>.</>, <>La normale è <strong>n = (2,4,4)</strong>, quindi <strong>|n| = √(4+16+16) = √36 = 6</strong>.</>)}</>,
+          <>{tr(<>Divide: <strong>8 / 6 = 1.33</strong>.</>, <>Dividi: <strong>8 / 6 = 1,33</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Why 8 was never the answer">
+        <ExNote dark={dark} accent={pal.sand} label={tr("Why 8 was never the answer", "Perché 8 non è mai stata la risposta")}>{tr(<>
           Halve the whole equation and you get <strong>x+2y+2z = 9</strong>, the same plane, where
           the miss is <strong>4</strong> and <strong>|n| = 3</strong>. Both halves halved, and the
           quotient did not move: <strong>4/3</strong> again.
-        </ExNote>
+        </>, <>Dimezza tutta l'equazione e ottieni <strong>x+2y+2z = 9</strong>, lo stesso piano, dove l'errore è <strong>4</strong> e <strong>|n| = 3</strong>. Entrambe le metà dimezzate, e il quoziente non si è mosso: di nuovo <strong>4/3</strong>.</>)}</ExNote>
       </>}
-      takeaway={<>The numerator belongs to how the plane was written; the quotient belongs to the plane. Scale the equation and both halves scale together, which is why the division is there at all.</>}
-      hint="Work the two halves separately. Put P into the left-hand side and compare it with the right-hand side for the top, then take the length of the vector of coefficients for the bottom."
+      takeaway={<>{tr(<>The numerator belongs to how the plane was written; the quotient belongs to the plane. Scale the equation and both halves scale together, which is why the division is there at all.</>, <>Il numeratore appartiene al modo in cui è stato scritto il piano; il quoziente appartiene al piano. Scala l'equazione ed entrambe le metà scalano insieme, ed è per questo che la divisione c'è.</>)}</>}
+      hint={tr("Work the two halves separately. Put P into the left-hand side and compare it with the right-hand side for the top, then take the length of the vector of coefficients for the bottom.", "Calcola le due metà separatamente. Metti P nel lato sinistro e confrontalo con il lato destro per la parte sopra, poi prendi la lunghezza del vettore dei coefficienti per la parte sotto.")}
       onAnswer={v=>{if(v){setDone(true)}}}
     />
     {done&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
         border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <b style={{color:pal.sageT}}>The denominator is what makes the answer belong to the geometry
+        {tr(<><b style={{color:pal.sageT}}>The denominator is what makes the answer belong to the geometry
         rather than to the notation.</b> Two people who wrote the same plane differently will
         disagree about the numerator and agree about the distance, every time.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>Il denominatore è ciò che fa appartenere la risposta alla geometria invece che alla notazione.</b> Due persone che hanno scritto lo stesso piano in modi diversi non saranno d'accordo sul numeratore e saranno d'accordo sulla distanza, ogni volta.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="perpendicular=shortest · hypotenuse · D=|n·P−k|/|n| · divide by |n|"/>
-      <Next dark={dark} onClick={next} label="Four problems, one language →"/>
+      <LevelBadge dark={dark} label={tr("perpendicular=shortest · hypotenuse · D=|n·P−k|/|n| · divide by |n|", "perpendicolare=la più corta · ipotenusa · D=|n·P−k|/|n| · dividi per |n|")}/>
+      <Next dark={dark} onClick={next} label={tr("Four problems, one language →", "Quattro problemi, un linguaggio →")}/>
     </motion.div>}
   </>
 }
@@ -4843,7 +4888,7 @@ function FigLambert({dark,col}){
     const ex=px+Lx*15, ey=py+Ly*15
     return {sx,sy,ex,ey}
   }
-  return<FigFrame dark={dark} col={col} label="drag: turn the surface">
+  return<FigFrame dark={dark} col={col} label={tr("drag: turn the surface", "trascina: ruota la superficie")}>
     {/* THE ONE FIGURE IN THIS PROJECT WITH NO ACCESSIBLE NAME, found by the
         NOALT probe on analytic-geometry-3d/8. Every other figure in this
         module carries role="img" and a live description; this one carried
@@ -4851,7 +4896,7 @@ function FigLambert({dark,col}){
         The slider underneath is reachable and labelled, so the picture was
         the only part a screen reader could not get at. */}
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}}
-      role="img" aria-label={`A lamp in the top left corner with three arrows of light running from it down to a flat slab in the middle of the picture. The slab is turned ${Math.round(Math.abs(tilt))} degrees ${tilt===0?"square to the light":tilt>0?"one way":"the other way"} from facing the lamp, and a thick arrow labelled N stands straight out of its face. ${lit>0?`The slab is filled with gold at ${Math.round(lit*100)} per cent strength, so it is lit, and the reading underneath says L dot N is ${dot.toFixed(2)} and max of that and nothing is ${lit.toFixed(2)}.`:`The slab has turned away from the lamp, so it is filled black rather than gold and the corner reads facing away. L dot N has gone negative at ${dot.toFixed(2)}, and max of that and nothing holds the brightness at 0.00.`}`}>
+      role="img" aria-label={tr(`A lamp in the top left corner with three arrows of light running from it down to a flat slab in the middle of the picture. The slab is turned ${Math.round(Math.abs(tilt))} degrees ${tilt===0?"square to the light":tilt>0?"one way":"the other way"} from facing the lamp, and a thick arrow labelled N stands straight out of its face. ${lit>0?`The slab is filled with gold at ${Math.round(lit*100)} per cent strength, so it is lit, and the reading underneath says L dot N is ${dot.toFixed(2)} and max of that and nothing is ${lit.toFixed(2)}.`:`The slab has turned away from the lamp, so it is filled black rather than gold and the corner reads facing away. L dot N has gone negative at ${dot.toFixed(2)}, and max of that and nothing holds the brightness at 0.00.`}`, `Una lampada nell'angolo in alto a sinistra con tre frecce di luce che scendono verso una lastra piatta al centro dell'immagine. La lastra è ruotata di ${Math.round(Math.abs(tilt))} gradi ${tilt===0?"ad angolo retto con la luce":tilt>0?"da una parte":"dall'altra"} rispetto alla direzione della lampada, e una freccia spessa etichettata N esce dritta dalla sua faccia. ${lit>0?`La lastra è riempita d'oro al ${Math.round(lit*100)} per cento di intensità, quindi è illuminata, e la lettura sotto dice che L scalare N vale ${dot.toFixed(2)} e il massimo tra quello e niente vale ${lit.toFixed(2)}.`:`La lastra si è girata dalla parte opposta alla lampada, quindi è riempita di nero invece che d'oro e l'angolo dice rivolta altrove. L scalare N è diventato negativo a ${dot.toFixed(2)}, e il massimo tra quello e niente tiene la luminosità a 0.00.`}`)}>
       <circle cx={LX} cy={LY} r={13} fill="#f0b429" opacity={0.95}/>
       {[0,1,2,3,4,5,6,7].map(i=>{
         const a=i*Math.PI/4
@@ -4895,23 +4940,23 @@ function FigLambert({dark,col}){
         L · N = {neg(dot.toFixed(2))}
       </text>
       <text x={10} y={H-8} fontSize={figPx(13,k,13)} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>
-        max(L · N, 0) = {lit.toFixed(2)}
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>
+        max(L · N, 0) = </>, <>max(L · N, 0) = </>)}{lit.toFixed(2)}
       </text>
       <text x={W-10} y={26} fontSize={figPx(14,k,14)} fontWeight={800} textAnchor="end"
         fontFamily="'DM Mono',monospace" fill={lit>0?"#c07000":lab} {...figHalo(bg)}>
-        {lit>0?"lit":"facing away: black"}
+        {lit>0?tr("lit", "illuminata"):tr("facing away: black", "rivolta altrove: nero")}
       </text>
     </svg>
     <div style={{marginTop:"0.5rem"}}>
       <DragGauge value={tilt} onChange={setTilt} min={-85} max={85} step={1} dark={dark}
-        accent={col} pulse ariaLabel="surface tilt" valueText={`${Math.round(tilt)} degrees`}/>
+        accent={col} pulse ariaLabel={tr("surface tilt", "inclinazione della superficie")} valueText={tr(`${Math.round(tilt)} degrees`, `${Math.round(tilt)} gradi`)}/>
     </div>
-    <FigNote dark={dark} col={col}>
+    <FigNote dark={dark} col={col}>{tr(<>
       Turn it past the point where the light grazes it and the dot product goes negative.
       There is no such thing as negative brightness, so the clamp holds it at zero and the
       surface is black. That is every shadow you have ever seen in a game.
-    </FigNote>
+    </>, <>Girala oltre il punto in cui la luce la sfiora e il prodotto scalare diventa negativo. Una luminosità negativa non esiste, quindi il blocco la tiene a zero e la superficie è nera. È ogni ombra che tu abbia mai visto in un videogioco.</>)}</FigNote>
   </FigFrame>
 }
 
@@ -4924,8 +4969,8 @@ function FigEmbed({dark,col}){
   const bg=dark?"#15120e":"#fffdf8"
   const lab=axisLabel(dark)
   const acc=TXT(col,dark)
-  const man={x:74,y:140,t:"man"}, woman={x:228,y:140,t:"woman"}
-  const king={x:74,y:52,t:"king"}, queen={x:228,y:52,t:"queen"}
+  const man={x:74,y:140,t:tr("man", "uomo")}, woman={x:228,y:140,t:tr("woman", "donna")}
+  const king={x:74,y:52,t:tr("king", "re")}, queen={x:228,y:52,t:tr("queen", "regina")}
   const arrow=(a,b,color,dash,w)=>{
     const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy), ux=dx/L, uy=dy/L
     // THE ARROWHEAD WAS UNDER THE DOT. The head was drawn 3 units short of
@@ -4945,16 +4990,16 @@ function FigEmbed({dark,col}){
       fontFamily="'DM Mono',monospace" fill={on?acc:lab} textAnchor="middle"
       {...figHalo(bg)}>{p.t}</text>
   </g>)
-  return<FigFrame dark={dark} col={col} label="tap: run the arithmetic">
+  return<FigFrame dark={dark} col={col} label={tr("tap: run the arithmetic", "tocca: fai i conti")}>
     {/* A FIGURE WITH NO NAME IS ANNOUNCED AS "GRAPHIC" AND NOTHING ELSE.
         FigFrame's own label is a visible caption, not an accessible name, so
         these three figures were unnamed to a screen reader. The label is
         live, because what is drawn depends on how many times the card has
         been tapped. */}
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={`Four words placed as points: man and woman along the bottom, king and queen above them.${
+      aria-label={tr(`Four words placed as points: man and woman along the bottom, king and queen above them.${
         step>=1?" An arrow runs from man up to king.":""}${
-        step>=2?" A second arrow, the same length and the same direction, runs from woman up to queen: one step, drawn twice in two different places.":""}`}
+        step>=2?" A second arrow, the same length and the same direction, runs from woman up to queen: one step, drawn twice in two different places.":""}`, `Quattro parole messe come punti: uomo e donna in basso, re e regina sopra di loro.${step>=1?" Una freccia va da uomo su fino a re.":""}${step>=2?" Una seconda freccia, della stessa lunghezza e nella stessa direzione, va da donna su fino a regina: un passo, disegnato due volte in due posti diversi.":""}`)}
       style={{width:"100%",display:"block"}}>
       {step>=1&&arrow(man,king,acc)}
       {step>=2&&arrow(woman,queen,acc,"5 4")}
@@ -4965,25 +5010,25 @@ function FigEmbed({dark,col}){
       {dot(queen,step>=3)}
       {step>=1&&<text x={man.x-14} y={(man.y+king.y)/2} fontSize={figPx(12.5,k,12.5)}
         fontWeight={700} fontFamily="'DM Mono',monospace" fill={acc} textAnchor="end"
-        dominantBaseline="middle" {...figHalo(bg)}>step</text>}
+        dominantBaseline="middle" {...figHalo(bg)}>{tr(<>step</>, <>passo</>)}</text>}
       {step>=2&&<text x={W-8} y={(woman.y+queen.y)/2} fontSize={figPx(12.5,k,12.5)}
         fontWeight={700} fontFamily="'DM Mono',monospace" fill={acc} textAnchor="end"
-        dominantBaseline="middle" {...figHalo(bg)}>same step</text>}
+        dominantBaseline="middle" {...figHalo(bg)}>{tr(<>same step</>, <>stesso passo</>)}</text>}
       <text x={10} y={18} fontSize={figPx(12,k,12)} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>two of the 1,536 directions</text>
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>two of the 1,536 directions</>, <>due delle 1536 direzioni</>)}</text>
     </svg>
     <motion.button whileTap={{scale:0.97}} onClick={()=>setStep(s=>s>=3?1:s+1)}
       style={{width:"100%",marginTop:"0.55rem",padding:"0.6rem",borderRadius:12,
         border:`1.5px solid ${col}`,background:dark?`${col}20`:`${col}10`,
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.04em",color:TXT(col,dark),cursor:"pointer"}}>
-      {step===1?"then + woman →":step===2?"so ≈ queen →":"start again ↺"}
+      {step===1?tr("then + woman →", "poi + donna →"):step===2?tr("so ≈ queen →", "quindi ≈ regina →"):tr("start again ↺", "ricomincia ↺")}
     </motion.button>
-    <FigNote dark={dark} col={col}>
+    <FigNote dark={dark} col={col}>{tr(<>
       The step from man to king and the step from woman to queen are the same arrow. That is
       all the arithmetic is doing: take a direction you found in one place and walk it from
       somewhere else.
-    </FigNote>
+    </>, <>Il passo da uomo a re e il passo da donna a regina sono la stessa freccia. È tutto quello che fanno i conti: prendi una direzione trovata in un posto e percorrila partendo da un altro.</>)}</FigNote>
   </FigFrame>
 }
 
@@ -5009,9 +5054,9 @@ function FigSpin({dark,col}){
   const tany=p=>{const dx=-rx*Math.sin(p), dy=ry*Math.cos(p), L=Math.hypot(dx,dy); return dy/L}
   const TL=34
   const anim=(name,f)=>still?null:<animate attributeName={name} values={vals(f)} dur="6s" repeatCount="indefinite"/>
-  return<FigFrame dark={dark} col={col} label="perpendicular to both">
+  return<FigFrame dark={dark} col={col} label={tr("perpendicular to both", "perpendicolare a entrambi")}>
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label="A nucleus with a point travelling round a flat ring, and an arrow standing straight up out of the middle of that ring. The arrow is the one direction square on to everything the point is doing, and it is the only direction that does not change as the point goes round."
+      aria-label={tr("A nucleus with a point travelling round a flat ring, and an arrow standing straight up out of the middle of that ring. The arrow is the one direction square on to everything the point is doing, and it is the only direction that does not change as the point goes round.", "Un nucleo con un punto che gira su un anello piatto, e una freccia che esce dritta dal centro di quell'anello. La freccia è l'unica direzione ad angolo retto con tutto quello che sta facendo il punto, ed è l'unica direzione che non cambia mentre il punto gira.")}
       style={{width:"100%",display:"block"}}>
       {/* the field */}
       <line x1={ox} y1={oy} x2={ox} y2={22} stroke={lab} strokeWidth={2.4} strokeLinecap="round"/>
@@ -5048,17 +5093,17 @@ function FigSpin({dark,col}){
       <text x={10} y={H-28} fontSize={figPx(14,k,14)} fontWeight={800}
         fontFamily="'DM Mono',monospace" fill={acc} {...figHalo(bg)}>μ</text>
       <text x={28} y={H-28} fontSize={figPx(12.5,k,12.5)} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>one nucleus</text>
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>one nucleus</>, <>un nucleo</>)}</text>
       <text x={10} y={H-8} fontSize={figPx(14,k,14)} fontWeight={800}
         fontFamily="'DM Mono',monospace" fill="#c07000" {...figHalo(bg)}>τ</text>
       <text x={28} y={H-8} fontSize={figPx(12.5,k,12.5)} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>μ × B, sideways</text>
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>μ × B, sideways</>, <>μ × B, di lato</>)}</text>
     </svg>
-    <FigNote dark={dark} col={col}>
+    <FigNote dark={dark} col={col}>{tr(<>
       A force along the field would pull μ straight in. The cross product never points along
       its inputs, so the push lands sideways and μ circles the field instead. That circling is
       what an MRI listens to.
-    </FigNote>
+    </>, <>Una forza lungo il campo tirerebbe μ dritto dentro. Il prodotto vettoriale non punta mai lungo i suoi dati, quindi la spinta arriva di lato e μ gira invece attorno al campo. Quel girare è ciò che ascolta una risonanza magnetica.</>)}</FigNote>
   </FigFrame>
 }
 
@@ -5091,14 +5136,16 @@ function FigArm({dark,col}){
       <span>{label}</span><span style={{color:acc}}>{neg(Math.round(v))}°</span>
     </div>
     <DragGauge value={v} onChange={set} min={min} max={max} step={1} dark={dark}
-      accent={col} pulse={first} ariaLabel={label} valueText={`${Math.round(v)} degrees`}/>
+      accent={col} pulse={first} ariaLabel={label} valueText={tr(`${Math.round(v)} degrees`, `${Math.round(v)} gradi`)}/>
   </div>
-  return<FigFrame dark={dark} col={col} label="drag: reach the rock">
+  return<FigFrame dark={dark} col={col} label={tr("drag: reach the rock", "trascina: raggiungi la roccia")}>
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={`A three-jointed arm standing on the ground, reaching towards a rock. ${
+      aria-label={tr(`A three-jointed arm standing on the ground, reaching towards a rock. ${
         hit ? "The tip of the arm is on the rock."
             : "The tip of the arm is still short of the rock, by about " +
-              Math.round(miss) + " units of the picture."}`}
+              Math.round(miss) + " units of the picture."}`, `Un braccio a tre giunti appoggiato al suolo, che si allunga verso una roccia. ${hit ? "La punta del braccio è sulla roccia."
+            : "The tip of the arm is still short of the rock, by about " +
+              Math.round(miss) + " units of the picture."}`)}
       style={{width:"100%",display:"block"}}>
       <line x1={0} y1={ground} x2={W} y2={ground} stroke={lab} strokeWidth={1.6} opacity={0.6}/>
       {[18,54,96,150,196,250,300,338].map((x,i)=>
@@ -5120,21 +5167,21 @@ function FigArm({dark,col}){
         strokeWidth={1.2} strokeDasharray="3 4" opacity={0.75}/>}
       <text x={W-10} y={24} fontSize={figPx(13.5,k,13.5)} fontWeight={800} textAnchor="end"
         fontFamily="'DM Mono',monospace" fill={hit?"#c07000":lab} {...figHalo(bg)}>
-        {hit?"drill tip on the rock":`${Math.round(miss)} off`}
+        {hit?tr("drill tip on the rock", "punta del trapano sulla roccia"):`${Math.round(miss)} off`}
       </text>
       <text x={W-10} y={44} fontSize={figPx(12,k,12)} fontWeight={700} textAnchor="end"
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>
         three lines chained
-      </text>
+      </>, <>tre rette concatenate</>)}</text>
     </svg>
-    {gauge(a1,setA1,0,95,"shoulder",true)}
-    {gauge(a2,setA2,-120,10,"elbow")}
-    {gauge(a3,setA3,-110,50,"wrist")}
-    <FigNote dark={dark} col={col}>
+    {gauge(a1,setA1,0,95,tr("shoulder", "spalla"),true)}
+    {gauge(a2,setA2,-120,10,tr("elbow", "gomito"))}
+    {gauge(a3,setA3,-110,50,tr("wrist", "polso"))}
+    <FigNote dark={dark} col={col}>{tr(<>
       Each segment is r = a + t·d, and the a of one is the far end of the one before it. Nothing
       here knows where the drill tip is except the chain itself, which is why the shoulder being
       a degree out moves the tip by centimetres.
-    </FigNote>
+    </>, <>Ogni segmento è r = a + t·d, e l'a di uno è l'estremo lontano di quello prima. Niente qui sa dov'è la punta del trapano tranne la catena stessa, ed è per questo che una spalla fuori di un grado sposta la punta di centimetri.</>)}</FigNote>
   </FigFrame>
 }
 
@@ -5163,70 +5210,70 @@ function G3D_S8({next,dark}){
       col:"#c07000",
       icon:"🎮",
       fig:"lambert",
-      label:"Game engines",
+      label:tr("Game engines", "Motori di gioco"),
       formula:"max(L · N, 0)",
-      formulaDesc:"brightness of every pixel",
-      hook:"Every shadow in every video game\nis a dot product that went negative.",
+      formulaDesc:tr("brightness of every pixel", "luminosità di ogni pixel"),
+      hook:tr("Every shadow in every video game\nis a dot product that went negative.", "Ogni ombra in ogni videogioco è un prodotto scalare diventato negativo."),
       stat:"≈10,000,000,000",
       statContext:[
-        {line:"That’s 10 billion.", bold:true},
-        {line:"A modern GPU runs max(L · N, 0) for every visible surface fragment, potentially millions of them, every single frame."},
-        {line:<>A 4K frame is 8.3 million pixels, and at 60 frames a second that is <b style={{color:pal.sandT,fontWeight:800}}>half a billion dot products</b> before you have counted a second light source or a single surface hidden behind another. With those counted it runs into the billions, every second, just for lighting.</>},
+        {line:tr("That’s 10 billion.", "Sono 10 miliardi."), bold:true},
+        {line:tr("A modern GPU runs max(L · N, 0) for every visible surface fragment, potentially millions of them, every single frame.", "Una GPU moderna fa girare max(L · N, 0) per ogni frammento di superficie visibile, potenzialmente milioni, a ogni singolo fotogramma.")},
+        {line:<>{tr(<>A 4K frame is 8.3 million pixels, and at 60 frames a second that is <b style={{color:pal.sandT,fontWeight:800}}>half a billion dot products</b> before you have counted a second light source or a single surface hidden behind another. With those counted it runs into the billions, every second, just for lighting.</>, <>Un fotogramma 4K è 8,3 milioni di pixel, e a 60 fotogrammi al secondo fa <b style={{color:pal.sandT,fontWeight:800}}>mezzo miliardo di prodotti scalari</b> prima di aver contato una seconda sorgente di luce o una sola superficie nascosta dietro un'altra. Contandole si arriva ai miliardi, ogni secondo, solo per l'illuminazione.</>)}</>},
       ],
-      detail:"Cross products compute every surface normal, parametric lines cast every camera ray, planes handle every collision. The maths you learned here is what renders the worlds you play in.",
+      detail:tr("Cross products compute every surface normal, parametric lines cast every camera ray, planes handle every collision. The maths you learned here is what renders the worlds you play in.", "I prodotti vettoriali calcolano ogni normale alle superfici, le rette parametriche lanciano ogni raggio della telecamera, i piani gestiscono ogni collisione. La matematica che hai imparato qui è quella che disegna i mondi in cui giochi."),
     },
     {
       col:"#2d8a55",
       icon:"🤖",
       fig:"embed",
-      label:"Language models",
-      formula:"king − man + woman ≈ queen",
-      formulaDesc:"vector arithmetic on meaning",
-      hook:"Words are vectors. You can do\narithmetic on human meaning itself.",
+      label:tr("Language models", "Modelli linguistici"),
+      formula:tr("king − man + woman ≈ queen", "re − uomo + donna ≈ regina"),
+      formulaDesc:tr("vector arithmetic on meaning", "aritmetica vettoriale sul significato"),
+      hook:tr("Words are vectors. You can do\narithmetic on human meaning itself.", "Le parole sono vettori. Puoi fare aritmetica sul significato umano stesso."),
       stat:"1,536",
       statContext:[
-        {line:"A widely used embedding model pins each word down with 1,536 numbers.", bold:true},
-        {line:"The dot product of two word-vectors measures how much they ‘agree’. Words with similar meaning end up pointing in similar directions."},
-        {line:"So you can subtract ‘man’ from ‘king’, add ‘woman’, and once you rule out the three words you started from, the nearest vector left is ‘queen’. Ruling them out matters: the arithmetic moves you only a short way, and without it the nearest vector is ‘king’ again."},
+        {line:tr("A widely used embedding model pins each word down with 1,536 numbers.", "Un modello di embedding molto usato fissa ogni parola con 1536 numeri."), bold:true},
+        {line:tr("The dot product of two word-vectors measures how much they ‘agree’. Words with similar meaning end up pointing in similar directions.", "Il prodotto scalare di due vettori-parola misura quanto sono 'd'accordo'. Le parole con significato simile finiscono per puntare in direzioni simili.")},
+        {line:tr("So you can subtract ‘man’ from ‘king’, add ‘woman’, and once you rule out the three words you started from, the nearest vector left is ‘queen’. Ruling them out matters: the arithmetic moves you only a short way, and without it the nearest vector is ‘king’ again.", "Quindi puoi togliere 'uomo' da 're', aggiungere 'donna', e una volta escluse le tre parole da cui sei partito, il vettore più vicino che resta è 'regina'. Escluderle conta: i conti ti spostano solo di poco, e senza escluderle il vettore più vicino è di nuovo 're'.")},
       ],
-      detail:"This is how a search box finds a page that never uses your words: it compares directions instead of spellings, and the closest direction wins.",
+      detail:tr("This is how a search box finds a page that never uses your words: it compares directions instead of spellings, and the closest direction wins.", "È così che una casella di ricerca trova una pagina che non usa mai le tue parole: confronta direzioni invece che grafie, e vince la direzione più vicina."),
     },
     {
       col:"#5040c0",
       icon:"🧲",
       fig:"spin",
-      label:"MRI & physics",
+      label:tr("MRI & physics", "Risonanza magnetica e fisica"),
       // The cross product that aligns hydrogen in an MRI is the torque
       // τ = μ × B, not the magnetic force on a moving charge, F = qv × B.
       // The torque leads; F = qv × B keeps its place in the closing line,
       // where the claim made about it is right.
       formula:"τ = μ × B",
-      formulaDesc:"the twist a field puts on a tiny magnet",
-      hook:"A cross product is why you can see\ninside your own body without cutting it open.",
+      formulaDesc:tr("the twist a field puts on a tiny magnet", "la torsione che un campo dà a un minuscolo magnete"),
+      hook:tr("A cross product is why you can see\ninside your own body without cutting it open.", "Un prodotto vettoriale è il motivo per cui puoi vedere dentro il tuo corpo senza aprirlo."),
       stat:"3 Tesla",
       statContext:[
-        {line:"3 Tesla is 60,000 times stronger than Earth’s magnetic field.", bold:true},
-        {line:"Every hydrogen nucleus in your body is a minute magnet, μ. Put it in a field B and it feels a torque τ = μ × B, so it does not line up so much as topple into a wobble around the field."},
-        {line:"Then a pulse knocks them off that wobble. As they settle back, they emit a radio signal whose frequency encodes exactly where they were."},
+        {line:tr("3 Tesla is 60,000 times stronger than Earth’s magnetic field.", "3 tesla sono 60.000 volte più forti del campo magnetico terrestre."), bold:true},
+        {line:tr("Every hydrogen nucleus in your body is a minute magnet, μ. Put it in a field B and it feels a torque τ = μ × B, so it does not line up so much as topple into a wobble around the field.", "Ogni nucleo di idrogeno nel tuo corpo è un minuscolo magnete, μ. Mettilo in un campo B e sente un momento torcente τ = μ × B, quindi più che allinearsi si inclina in un'oscillazione attorno al campo.")},
+        {line:tr("Then a pulse knocks them off that wobble. As they settle back, they emit a radio signal whose frequency encodes exactly where they were.", "Poi un impulso li butta fuori da quell'oscillazione. Mentre si riassestano, emettono un segnale radio la cui frequenza codifica esattamente dove si trovavano.")},
       ],
-      detail:"Swap the torque for the force on a moving charge, F = qv × B, and the same shape turns up again. It is why magnetism and motion together make something spin, which is an electric motor, in one line.",
+      detail:tr("Swap the torque for the force on a moving charge, F = qv × B, and the same shape turns up again. It is why magnetism and motion together make something spin, which is an electric motor, in one line.", "Sostituisci il momento torcente con la forza su una carica in movimento, F = qv × B, e la stessa forma ricompare. È il motivo per cui magnetismo e movimento insieme fanno girare qualcosa, cioè un motore elettrico, in una riga."),
     },
     {
       col:"#b02800",
       icon:"🚀",
       fig:"arm",
-      label:"Mars rover",
+      label:tr("Mars rover", "Rover su Marte"),
       formula:"r = a + t·d",
-      formulaDesc:"each of the five joints of Perseverance’s arm",
-      hook:"A robot is drilling Mars right now,\n225 million km away, with this formula.",
+      formulaDesc:tr("each of the five joints of Perseverance’s arm", "ognuno dei cinque giunti del braccio di Perseverance"),
+      hook:tr("A robot is drilling Mars right now,\n225 million km away, with this formula.", "Un robot sta trivellando Marte proprio adesso, a 225 milioni di km, con questa formula."),
       stat:"225,000,000 km",
       statContext:[
-        {line:"At that distance, a radio signal takes twelve and a half minutes to arrive.", bold:true},
-        {line:"You cannot remote-control a robot arm in real time when every command takes twelve and a half minutes to arrive and twelve and a half more to confirm. The rover must be autonomous."},
-        {line:"Each joint of the arm is a parametric line r=a+t·d. Chain the five of them, shoulder azimuth, shoulder elevation, elbow, wrist and turret, and forward kinematics tells you exactly where the drill tip is."},
-        {line:"Running on a radiation-hardened computer slower than a 2005 laptop. On Mars."},
+        {line:tr("At that distance, a radio signal takes twelve and a half minutes to arrive.", "A quella distanza, un segnale radio impiega dodici minuti e mezzo ad arrivare."), bold:true},
+        {line:tr("You cannot remote-control a robot arm in real time when every command takes twelve and a half minutes to arrive and twelve and a half more to confirm. The rover must be autonomous.", "Non puoi comandare a distanza un braccio robotico in tempo reale quando ogni comando impiega dodici minuti e mezzo ad arrivare e altri dodici e mezzo per la conferma. Il rover deve essere autonomo.")},
+        {line:tr("Each joint of the arm is a parametric line r=a+t·d. Chain the five of them, shoulder azimuth, shoulder elevation, elbow, wrist and turret, and forward kinematics tells you exactly where the drill tip is.", "Ogni giunto del braccio è una retta parametrica r=a+t·d. Concatena i cinque, azimut della spalla, elevazione della spalla, gomito, polso e torretta, e la cinematica diretta ti dice esattamente dov'è la punta del trapano.")},
+        {line:tr("Running on a radiation-hardened computer slower than a 2005 laptop. On Mars.", "Gira su un computer resistente alle radiazioni più lento di un portatile del 2005. Su Marte.")},
       ],
-      detail:"Five lines chained means the errors chain with them: a tenth of a degree at the shoulder is millimetres out at a drill tip two metres away, and every joint you add makes the last one less forgiving.",
+      detail:tr("Five lines chained means the errors chain with them: a tenth of a degree at the shoulder is millimetres out at a drill tip two metres away, and every joint you add makes the last one less forgiving.", "Cinque rette concatenate vuol dire che anche gli errori si concatenano: un decimo di grado alla spalla diventa millimetri di scarto su una punta di trapano a due metri, e ogni giunto che aggiungi rende l'ultimo meno indulgente."),
     },
   ]
 
@@ -5237,17 +5284,17 @@ function G3D_S8({next,dark}){
 
   return<>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:"Every shadow, every word a model reads, every rover joint. Six tools, and you have all of them."}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"idle",eyebrow:"Coach Pi",text:tr("Every shadow, every word a model reads, every rover joint. Six tools, and you have all of them.", "Ogni ombra, ogni parola che legge un modello, ogni giunto di un rover. Sei strumenti, e li hai tutti.")}]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={"#c04000"}>Applications</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c04000"}>{tr(<>Applications</>, <>Applicazioni</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c04000",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Four problems. Four centuries of science. One language, and you just learned it.
-        </div>
+        </>, <>Quattro problemi. Quattro secoli di scienza. Un linguaggio, e l'hai appena imparato.</>)}</div>
       </div>
       <div style={{marginBottom:"0.9rem"}}>
-        <DoPill dark={dark} col={"#c04000"} icon="↓">All four, below</DoPill>
+        <DoPill dark={dark} col={"#c04000"} icon="↓">{tr(<>All four, below</>, <>Tutti e quattro, qui sotto</>)}</DoPill>
       </div>
     </motion.div>
 
@@ -5385,10 +5432,10 @@ function G3D_S8({next,dark}){
         above it. */}
     <div style={{textAlign:"center",padding:"0.2rem 0.5rem 0.9rem",
       fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-      fontWeight:600,color:pal.ink,fontStyle:"italic",lineHeight:1.7}}>
+      fontWeight:600,color:pal.ink,fontStyle:"italic",lineHeight:1.7}}>{tr(<>
       Shadows, meaning, MRI, Mars. Four problems, and between them they use every tool this
       chapter built. You have all of them now.
-    </div>
+    </>, <>Ombre, significato, risonanza magnetica, Marte. Quattro problemi, e insieme usano ogni strumento costruito in questo capitolo. Ora li hai tutti.</>)}</div>
 
     {/* ── The closing challenge used to ask which operation produces N from
         a triangle’s three corners, and the Game engines card above says in
@@ -5403,54 +5450,54 @@ function G3D_S8({next,dark}){
     {/* Flavour "last": the closing question of the whole module, and the only one
         that asks what an operation does rather than how to run it. */}
     <MCQ dark={dark}
-      topic="Which way the normal points"
+      topic={tr("Which way the normal points", "Verso dove punta la normale")}
       flavour="last"
       accent={"#c04000"}
-      coachTip="A cross product hands back two things at once, a length and a direction. Ask the swap about each of them separately."
+      coachTip={tr("A cross product hands back two things at once, a length and a direction. Ask the swap about each of them separately.", "Un prodotto vettoriale restituisce due cose insieme, una lunghezza e una direzione. Chiedi allo scambio di ciascuna separatamente.")}
       q={<>
         <div style={{borderLeft:"5px solid #c04000",borderRadius:"0 12px 12px 0",
           padding:"0.75rem 1rem",marginBottom:"0.65rem",
           background:dark?"rgba(192,64,0,0.14)":"rgba(192,64,0,0.11)",
           fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5}}>
+          color:pal.ink,lineHeight:1.5}}>{tr(<>
           A renderer pulls two edge vectors <b style={{color:TXT("#c04000", dark)}}>a</b> and{" "}
           <b style={{color:TXT("#c04000", dark)}}>b</b> out of a triangle’s three corners and
           crosses them to get <b style={{color:TXT("#c04000", dark)}}>N</b>, the direction the
           surface faces, then lights the triangle with max(L · N, 0).
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        </>, <>Un motore grafico estrae due vettori lato <b style={{color:TXT("#c04000", dark)}}>a</b> e <b style={{color:TXT("#c04000", dark)}}>b</b> dai tre vertici di un triangolo e li moltiplica vettorialmente per ottenere <b style={{color:TXT("#c04000", dark)}}>N</b>, la direzione verso cui è rivolta la superficie, poi illumina il triangolo con max(L · N, 0).</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           The next mesh lists the same three corners the other way round, so the renderer computes{" "}
           <b style={{color:TXT("#c04000", dark)}}>b × a</b> instead. What does it get?
-        </div>
+        </>, <>La mesh successiva elenca gli stessi tre vertici nell'ordine inverso, quindi il motore calcola invece <b style={{color:TXT("#c04000", dark)}}>b × a</b>. Che cosa ottiene?</>)}</div>
       </>}
       options={[
-        "The same arrow reversed, pointing out of the back of the triangle",
-        "The same N: one surface has one perpendicular, so the order cannot matter",
-        "A shorter N, since the parallelogram is measured from the other edge",
-        "The same N, because the right-hand rule follows the surface, not the order",
+        tr("The same arrow reversed, pointing out of the back of the triangle", "La stessa freccia invertita, che esce dal retro del triangolo"),
+        tr("The same N: one surface has one perpendicular, so the order cannot matter", "La stessa N: una superficie ha una sola perpendicolare, quindi l'ordine non può contare"),
+        tr("A shorter N, since the parallelogram is measured from the other edge", "Una N più corta, perché il parallelogramma è misurato dall'altro lato"),
+        tr("The same N, because the right-hand rule follows the surface, not the order", "La stessa N, perché la regola della mano destra segue la superficie, non l'ordine"),
       ]}
       wrongNotes={[
         null,
-        "A surface has TWO perpendicular directions, one out of each face, and they are opposites. Which of the two you get is exactly what the order decides.",
-        "The parallelogram is the same parallelogram either way round, so its area, and with it the length of N, does not move. Only the direction flips.",
-        "The right-hand rule follows the ORDER, not the surface: point your fingers along the first arrow and curl them towards the second. Swap the two and the thumb points the other way.",
+        tr("A surface has TWO perpendicular directions, one out of each face, and they are opposites. Which of the two you get is exactly what the order decides.", "Una superficie ha DUE direzioni perpendicolari, una che esce da ciascuna faccia, e sono opposte. Quale delle due ottieni è esattamente quello che decide l'ordine."),
+        tr("The parallelogram is the same parallelogram either way round, so its area, and with it the length of N, does not move. Only the direction flips.", "Il parallelogramma è lo stesso in entrambi i versi, quindi la sua area, e con lei la lunghezza di N, non si muove. Si inverte solo la direzione."),
+        tr("The right-hand rule follows the ORDER, not the surface: point your fingers along the first arrow and curl them towards the second. Swap the two and the thumb points the other way.", "La regola della mano destra segue l'ORDINE, non la superficie: punta le dita lungo la prima freccia e piegale verso la seconda. Scambia le due e il pollice punta dall'altra parte."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={"#c04000"} items={[
-          { term:"Its length", read:"does not move: |b × a| is |a||b| sin θ as well, and the parallelogram the two edges span is the same patch of surface whichever edge is read first." },
-          { term:"Its direction", read:"turns right round: b × a = −( a × b ), so N now points out of the face nobody is looking at." },
+          { term:tr("Its length", "La sua lunghezza"), read:tr("does not move: |b × a| is |a||b| sin θ as well, and the parallelogram the two edges span is the same patch of surface whichever edge is read first.", "non si muove: anche |b × a| vale |a||b| sin θ, e il parallelogramma formato dai due lati è la stessa zona di superficie qualunque lato si legga per primo.") },
+          { term:tr("Its direction", "La sua direzione"), read:tr("turns right round: b × a = −( a × b ), so N now points out of the face nobody is looking at.", "si gira del tutto: b × a = −( a × b ), quindi N ora esce dalla faccia che nessuno sta guardando.") },
         ]}/>
-        <ExNote dark={dark} accent={"#c04000"} label="What that does to the shading">
+        <ExNote dark={dark} accent={"#c04000"} label={tr("What that does to the shading", "Che cosa fa all'ombreggiatura")}>{tr(<>
           L · N comes out with the opposite sign, so a face the lamp is squarely in front of hands
           back a negative number, the clamp returns <strong>0</strong>, and the triangle renders
           black. Which is why every mesh format fixes the order the corners are listed in: the
           geometry on its own never says which side of a surface is the outside.
-        </ExNote>
+        </>, <>L · N viene con il segno opposto, quindi una faccia che ha la lampada proprio davanti restituisce un numero negativo, il blocco restituisce <strong>0</strong>, e il triangolo viene disegnato nero. Ed è per questo che ogni formato di mesh fissa l'ordine in cui sono elencati i vertici: la geometria da sola non dice mai quale lato di una superficie è quello esterno.</>)}</ExNote>
       </>}
-      takeaway={<>Two edges of a triangle leave two perpendicular directions open, and both are equally perpendicular to it. The order the corners are listed in is the only thing that decides which of the two counts as out, which is why the cross product is the one operation here that minds its inputs changing places.</>}
-      hint={<>A cross product has a length and a direction, and they come from different places: the length from <strong>|a||b| sin θ</strong>, the direction from the right-hand rule. Ask which of the two a swap can possibly touch.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Both candidates are perpendicular to the triangle, so this was never about which direction is perpendicular to it. It is about which of the two the order picks out. Curl your right hand one way, then the other.")}}}
+      takeaway={<>{tr(<>Two edges of a triangle leave two perpendicular directions open, and both are equally perpendicular to it. The order the corners are listed in is the only thing that decides which of the two counts as out, which is why the cross product is the one operation here that minds its inputs changing places.</>, <>Due lati di un triangolo lasciano aperte due direzioni perpendicolari, ed entrambe sono ugualmente perpendicolari a esso. L'ordine in cui sono elencati i vertici è l'unica cosa che decide quale delle due conta come esterna, ed è per questo che il prodotto vettoriale è l'unica operazione qui a cui importa se i dati si scambiano di posto.</>)}</>}
+      hint={<>{tr(<>A cross product has a length and a direction, and they come from different places: the length from <strong>|a||b| sin θ</strong>, the direction from the right-hand rule. Ask which of the two a swap can possibly touch.</>, <>Un prodotto vettoriale ha una lunghezza e una direzione, e vengono da posti diversi: la lunghezza da <strong>|a||b| sin θ</strong>, la direzione dalla regola della mano destra. Chiediti quale delle due uno scambio può toccare.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Both candidates are perpendicular to the triangle, so this was never about which direction is perpendicular to it. It is about which of the two the order picks out. Curl your right hand one way, then the other.", "Entrambi i candidati sono perpendicolari al triangolo, quindi la questione non è mai stata quale direzione sia perpendicolare. È quale delle due sceglie l'ordine. Piega la mano destra in un verso, poi nell'altro."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
@@ -5462,13 +5509,13 @@ function G3D_S8({next,dark}){
             the badge's third item is magnetic torque, not an MRI. Four nouns
             in a row is not a close. The sentence that follows them always was
             the close, so it is the whole thing now. */}
-        <b style={{color:pal.sageT}}>Six tools in this chapter, and the one that matters is not on the list.</b>{" "}
+        {tr(<><b style={{color:pal.sageT}}>Six tools in this chapter, and the one that matters is not on the list.</b>{" "}
         Recalling them was never the skill. The skill is looking at a problem and knowing whether it
         wants a number, a direction, or a set of points.
-      </div>
+      </>, <><b style={{color:pal.sageT}}>Sei strumenti in questo capitolo, e quello che conta non è nella lista.</b> Ricordarli non è mai stata l'abilità. L'abilità è guardare un problema e sapere se vuole un numero, una direzione o un insieme di punti.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="L·N=0→shadow · king−man+woman=queen · τ=μ×B · r=a+td on Mars"/>
-      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
+      <LevelBadge dark={dark} label={tr("L·N=0→shadow · king−man+woman=queen · τ=μ×B · r=a+td on Mars", "L·N=0→ombra · re−uomo+donna=regina · τ=μ×B · r=a+td su Marte")}/>
+      <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>
     </motion.div>}
   </>
 }
@@ -5606,16 +5653,16 @@ export default function Geom3DModule({sent,mode,darkMode,onComplete,onGoToPracti
     </div>
 
     <ChapterTitle dark={darkMode} pal={pal}
-      title={<>Two numbers were never going to be enough.</>}
-      blurb={<>Everything that happens in space happens with three numbers and a handful of arrows.{" "}
+      title={<>{tr(<>Two numbers were never going to be enough.</>, <>Due numeri non sarebbero mai bastati.</>)}</>}
+      blurb={<>{tr(<>Everything that happens in space happens with three numbers and a handful of arrows.{" "}
       <strong style={{color:pal.warmT}}>Point at a direction, measure how much two directions agree,
       build a plane out of the answer</strong>: those three moves are the whole of it, and nothing
-      that draws, flies or picks things up can do without them.</>}/>
+      that draws, flies or picks things up can do without them.</>, <>Tutto quello che succede nello spazio succede con tre numeri e una manciata di frecce. <strong style={{color:pal.warmT}}>Indica una direzione, misura quanto due direzioni sono d'accordo, costruisci un piano con la risposta</strong>: queste tre mosse sono tutto, e niente che disegni, voli o raccolga cose può farne a meno.</>)}</>}/>
 
 
 <ChapterDoors n={18} dark={darkMode} pal={pal}
-      learnDesc={"The third coordinate, then the two multiplications that make space calculable: vectors, dot product, cross product, lines, planes, distances, and what gets built out of them."}
-      practiceDesc={"No explanation until you commit to an answer, which is the point."}
+      learnDesc={tr("The third coordinate, then the two multiplications that make space calculable: vectors, dot product, cross product, lines, planes, distances, and what gets built out of them.", "La terza coordinata, poi le due moltiplicazioni che rendono calcolabile lo spazio: vettori, prodotto scalare, prodotto vettoriale, rette, piani, distanze, e quello che ci si costruisce.")}
+      practiceDesc={tr("No explanation until you commit to an answer, which is the point.", "Nessuna spiegazione finché non ti impegni con una risposta, ed è proprio questo il punto.")}
       onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
     
@@ -5634,7 +5681,7 @@ export default function Geom3DModule({sent,mode,darkMode,onComplete,onGoToPracti
   }
   return<div>
     <div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}>
-      <motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button>
+      <motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.warm}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}>{tr(<><span aria-hidden="true">←</span> Previous</>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>
       {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per

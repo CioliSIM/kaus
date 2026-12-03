@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import { Seam, useFigK, figPx } from "../slideKit"
@@ -184,7 +185,7 @@ function useSlideTally(explicit){
 
 // The staging band the other modules use: full column width, says what is
 // coming, and puts the join at the top of the screen when pressed.
-function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+function ContinueButton({ dark, onClick, label=tr("Keep going", "Continua"), color, done, step, of }) {
   const pal = P(dark)
   return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
     step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
@@ -375,7 +376,7 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
@@ -412,7 +413,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-export function ExNote({ dark, children, accent, label="Watch out" }) {
+export function ExNote({ dark, children, accent, label=tr("Watch out", "Attenzione") }) {
   const pal = P(dark)
   const col = accent || pal.warm
   return (
@@ -500,9 +501,9 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
           <motion.span aria-hidden="true"
             animate={{rotate:[0,-12,10,-6,0]}}
             transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
-            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
+            style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>{tr(<>
           Give me a hint
-        </motion.button>
+        </>, <>Dammi un suggerimento</>)}</motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
           transition={{type:"spring",stiffness:300,damping:20}}>
@@ -521,8 +522,9 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
@@ -633,6 +635,15 @@ const CORRECT_ANY = [
   "Yes. You read what was in front of you rather than reaching for something new.",
   "Right. Everything that answer needed had already been said on this slide.",
 ]
+// The same, in Italian.
+const CORRECT_ANY_IT = [
+  markItalian("Questa veniva da una cosa sola, e hai trovato quale."),
+  markItalian("Centrato. Il disegno sta raggiungendo l'algebra."),
+  markItalian("Giusto, e ci sei arrivato leggendola invece che provando cose a caso."),
+  markItalian("Sì. Niente lì richiedeva una regola nuova, solo quella che avevi già."),
+  markItalian("Sì. Hai letto quello che avevi davanti invece di prendere qualcosa di nuovo."),
+  markItalian("Giusto. Tutto quello che serviva a quella risposta era già stato detto in questa slide."),
+]
 const CORRECT_TURN = [
   "Weirdness drains out of i the moment multiplying is allowed to steer.",
   "None of this was visible until somebody let numbers turn.",
@@ -642,6 +653,16 @@ const CORRECT_TURN = [
   "Got it. The word imaginary is the worst name in mathematics, and that answer is why.",
   "Yes, and it took mathematicians two centuries to be as comfortable with i as you just were.",
 ]
+// The same, in Italian.
+const CORRECT_TURN_IT = [
+  markItalian("La stranezza scivola via da i nel momento in cui si lascia guidare il moltiplicare."),
+  markItalian("Niente di tutto questo si vedeva finché qualcuno non ha lasciato girare i numeri."),
+  markItalian("Giusto. Moltiplicare qui fissa una lunghezza e una direzione insieme, e hanno obbedito entrambe."),
+  markItalian("Sì. Quattro quarti di giro e sei di nuovo dove eri partito, che è tutto quello che i⁴ = 1 abbia mai detto."),
+  markItalian("Corretto. I numeri complessi sono strani da credere e normali da usare."),
+  markItalian("Esatto. La parola immaginario è il nome peggiore della matematica, e quella risposta è il perché."),
+  markItalian("Sì, e ai matematici sono serviti due secoli per stare tranquilli con i quanto lo sei stato tu adesso."),
+]
 const CORRECT_PLANE = [
   "You are thinking in the plane now, not along one line.",
   "Real and imaginary kept apart. That is the habit worth having.",
@@ -649,6 +670,15 @@ const CORRECT_PLANE = [
   "Yes. A number with a position behaves better than a number with only a size.",
   "Correct, and you can point at that answer, which is new for an equation with no real roots.",
   "That one. Two parts, kept apart, and the arithmetic takes care of itself.",
+]
+// The same, in Italian.
+const CORRECT_PLANE_IT = [
+  markItalian("Ora stai pensando nel piano, non lungo una retta sola."),
+  markItalian("Reale e immaginario tenuti separati. È l'abitudine che vale la pena avere."),
+  markItalian("È il piano che parla, e tu l'hai letto."),
+  markItalian("Sì. Un numero con una posizione si comporta meglio di un numero che ha solo una grandezza."),
+  markItalian("Corretto, e puoi indicare quella risposta col dito, che è una novità per un'equazione senza radici reali."),
+  markItalian("Quella. Due parti, tenute separate, e l'aritmetica si sistema da sola."),
 ]
 
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
@@ -667,11 +697,27 @@ const WRONG_ANY = [
   "Not it. Try the smallest case the question allows. Small cases are honest.",
   "No. Take the question at its word. It is asking something narrower than it looks.",
 ]
+// The same, in Italian.
+const WRONG_ANY_IT = [
+  markItalian("Non questa volta. Questi numeri si comportano straordinariamente bene, quindi quando uno si ribella di solito è la domanda a essere stata letta male."),
+  markItalian("Sbagliato da qualche parte. Rifallo un passo alla volta. Niente in questo capitolo richiede un salto, ed è proprio la sorpresa."),
+  markItalian("Non proprio. Qualcosa che c'è già in questa slide lo esclude, e vale la pena trovarlo prima di tutto."),
+  markItalian("No. Cerca un punto in cui si è moltiplicato qualcosa che voleva essere sommato, o il contrario."),
+  markItalian("Non è questa. Prova il caso più piccolo che la domanda permette. I casi piccoli sono onesti."),
+  markItalian("No. Prendi la domanda alla lettera. Chiede qualcosa di più stretto di quanto sembri."),
+]
 const WRONG_TURN = [
   "Close. A sign or an i² is where this one usually lives, and those two are the same fact in different clothes.",
   "Not that one. Ask what happened to the length and what happened to the direction. They are answered separately.",
   "No. i² is −1 and not 1, and that single minus sign is the whole reason any of this works.",
   "Close. Treat i as an ordinary number with one extra rule and go again. It really is that well behaved.",
+]
+// The same, in Italian.
+const WRONG_TURN_IT = [
+  markItalian("Ci sei quasi. Un segno o un i² è dove di solito si nasconde questa, e sono lo stesso fatto con vestiti diversi."),
+  markItalian("Non quella. Chiediti che cosa è successo alla lunghezza e che cosa alla direzione. Si risponde separatamente."),
+  markItalian("No. i² è −1 e non 1, e quel solo segno meno è tutto il motivo per cui funziona qualunque cosa qui."),
+  markItalian("Ci sei quasi. Tratta i come un numero normale con una regola in più e riprova. Si comporta davvero così bene."),
 ]
 const WRONG_PLANE = [
   "Not quite. Did that step keep the real and the imaginary parts apart. They never mix, which is the relief of the arithmetic.",
@@ -681,6 +727,16 @@ const WRONG_PLANE = [
   "No. A conjugate is a reflection in the real axis, so ask which way across the plane that one went.",
   "No. Which part is the question about, the real one or the imaginary one. Two answers live inside one number here.",
   "Not that. Write it as a + bi first. That form exists for one reason, which is that it makes everything else obvious.",
+]
+// The same, in Italian.
+const WRONG_PLANE_IT = [
+  markItalian("Non proprio. Quel passaggio ha tenuto separate parte reale e parte immaginaria? Non si mescolano mai, ed è il sollievo dell'aritmetica."),
+  markItalian("Non quella. Mettilo sul piano come punto invece che come simboli, e guarda se sembra ancora giusto."),
+  markItalian("No. Dai una posizione alla cosa. Quasi tutto in questo capitolo diventa più facile appena sta da qualche parte."),
+  markItalian("Non è questa. A quale asse apparteneva quel numero?"),
+  markItalian("No. Un coniugato è una riflessione rispetto all'asse reale, quindi chiediti da che parte del piano è andato quello."),
+  markItalian("No. Di quale parte parla la domanda, quella reale o quella immaginaria? Qui dentro un numero vivono due risposte."),
+  markItalian("Non quella. Scrivilo prima come a + bi. Quella forma esiste per un solo motivo, cioè rendere ovvio tutto il resto."),
 ]
 
 // Index 2 is where the plane is drawn and index 3 is where multiplication is
@@ -841,9 +897,9 @@ function ExplainPanel({children, dark, col, takeaway}) {
             display:"flex",alignItems:"center",gap:"0.6rem"}}>
             <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-              letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+              letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
               the one thing to keep
-            </div>
+            </>, <>l'unica cosa da tenere</>)}</div>
           </div>
           <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
             <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -855,9 +911,10 @@ function ExplainPanel({children, dark, col, takeaway}) {
       )}
       <div style={{marginTop:takeaway?"0.9rem":0}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.6rem"}}>
-          <span style={{fontSize:"1.12rem"}}>📐</span>
+          {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>How it follows</span>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.sageT}}>Come ne segue</span></>)}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
       </div>
@@ -882,7 +939,7 @@ function SlideMCQ(props){
 // goes. `wrongNote` is the fallback for a question whose wrong options are
 // all wrong the same way. The entry for the correct option is never read,
 // so it is written as null.
-function SlideMCQInner({given, onHintOpen, dark, topic="Check the idea", flavour, bridge, prompt, options, correct, explanation, takeaway, hint, accent, coachTip, onAnswer, onDone, wrongNote, wrongNotes, correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef}) {
+function SlideMCQInner({given, onHintOpen, dark, topic=tr("Check the idea", "Controlla l'idea"), flavour, bridge, prompt, options, correct, explanation, takeaway, hint, accent, coachTip, onAnswer, onDone, wrongNote, wrongNotes, correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef}) {
   const pal = P(dark)
   const [picked, setPicked] = useState(null)
   // Every other chapter deals its options in a random order and maps `correct`
@@ -1067,7 +1124,7 @@ function SlideMCQInner({given, onHintOpen, dark, topic="Check the idea", flavour
                 border:`2px solid ${solved?pal.sage:"#A32D2D"}`,
                 boxShadow:solved?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
               <div style={{marginBottom:"0.7rem"}}>
-                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved?"That’s the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved?tr("That’s the one.", "È quella."):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               {solved ? (
                 <ExplainPanel dark={dark} col={pal.sage} takeaway={takeaway}>{explanation}</ExplainPanel>
@@ -1079,9 +1136,9 @@ function SlideMCQInner({given, onHintOpen, dark, topic="Check the idea", flavour
                   <WrongNote dark={dark}>
                     {(wrongNotes && picked !== null && wrongNotes[shuffled[picked]]) || wrongNote}
                   </WrongNote>
-                  <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+                  <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
                     Card is still open. Go again.
-                  </div>
+                  </>, <>La scheda è ancora aperta. Riprova.</>)}</div>
                 </>
               )}
             </motion.div>
@@ -1443,9 +1500,10 @@ function SquareOutputLine({dark, pal, x, trail}) {
       <div style={{marginTop:"0.5rem",textAlign:"center",fontFamily:"'Fraunces',serif",
         fontSize:"1.2rem",lineHeight:1.5,color:pal.ink}}>
         {atFloor
-          ? <>x = 0 puts it on the floor. That is as low as it goes.</>
-          : <>The dot has never once been in the hatched stretch, and <strong
-              style={{color:pal.warmT}}>−1</strong> is in there.</>}
+          ? <>{tr(<>x = 0 puts it on the floor. That is as low as it goes.</>, <>x = 0 la mette sul pavimento. Più in basso di così non va.</>)}</>
+          : <>{tr(<>The dot has never once been in the hatched stretch, and <strong
+              style={{color:pal.warmT}}>−1</strong> is in there.</>, <>Il punto non è mai stato nemmeno una volta nel tratto tratteggiato, e <strong
+              style={{color:pal.warmT}}>−1</strong> sta lì dentro.</>)}</>}
       </div>
     </div>
   )
@@ -1481,15 +1539,15 @@ function CxOneIsEnough({ dark, pal }) {
       border:`1.5px solid ${pal.warm}59`,background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.82rem)",fontWeight:800,
         letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
-        marginBottom:"0.6rem"}}>
+        marginBottom:"0.6rem"}}>{tr(<>
         tap a negative and square it
-      </div>
+      </>, <>tocca un negativo ed elevalo al quadrato</>)}</div>
       <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginBottom:"0.8rem"}}>
         {CASES.map(c => {
           const on = open.includes(c.n)
           return (
             <button key={c.n} onClick={() => take(c.n)}
-              aria-label={`Check minus ${c.n}`}
+              aria-label={tr(`Check minus ${c.n}`, `Controlla meno ${c.n}`)}
               aria-pressed={on}
               style={{minHeight:44,minWidth:62,borderRadius:999,cursor:"pointer",
                 fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
@@ -1510,14 +1568,14 @@ function CxOneIsEnough({ dark, pal }) {
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.035)"}}>
             ({cur.r} · ?)² = {cur.n} · ?² = {cur.n} · (−1) = −{cur.n}
           </div>
-          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.6rem"}}>
+          <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.6rem"}}>{tr(<>
             So √−{cur.n} is just <strong>{cur.r}</strong> of the same new object.
-          </div>
+          </>, <>Quindi √−{cur.n} è solo <strong>{cur.r}</strong> dello stesso nuovo oggetto.</>)}</div>
         </div>
       ) : (
-        <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>
+        <div style={{fontSize:"1.15rem",color:pal.ink2,lineHeight:1.6}}>{tr(<>
           Pick one and the square gets taken in front of you.
-        </div>
+        </>, <>Scegline uno e il quadrato viene fatto davanti a te.</>)}</div>
       )}
       {open.length >= 3 && (
         <div style={{marginTop:"0.8rem",paddingTop:"0.75rem",
@@ -1527,12 +1585,12 @@ function CxOneIsEnough({ dark, pal }) {
               √2 as precedent. True, and beside the point: the reader is
               looking at the letter already. The thing the three taps earn
               is that there is a single new object, so that is the only
-              thing said. */}
+              thing said. */}{tr(<>
           Three different negatives, one new number between them. Every missing root is an
           ordinary number multiplied by the <strong>same</strong> i, so one addition closes
           the whole gap, and <strong style={{color:TXT(pal.warmT, dark)}}>−1</strong> is
           the plainest place to anchor it.
-        </div>
+        </>, <>Tre negativi diversi, un solo numero nuovo tra loro. Ogni radice mancante è un numero normale moltiplicato per la <strong>stessa</strong> i, quindi un'aggiunta chiude tutto il buco, e <strong style={{color:TXT(pal.warmT, dark)}}>−1</strong> è il posto più semplice dove ancorarla.</>)}</div>
       )}
     </div>
   )
@@ -1570,7 +1628,7 @@ function CxSlide1({next, dark}) {
 
   const POWERS = [
     { p:"i¹", v:"i",  how:"i itself",        col:pal.sage },
-    { p:"i²", v:"−1", how:"the definition",  col:"#A32D2D" },
+    { p:"i²", v:"−1", how:tr("the definition", "la definizione"),  col:"#A32D2D" },
     { p:"i³", v:"−i", how:"i² · i",          col:pal.sand },
     { p:"i⁴", v:"1",  how:"i² · i²",         col:pal.warm },
   ]
@@ -1578,7 +1636,7 @@ function CxSlide1({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Nothing on that line squares to −1. True, and not the end of it." },
+        text:tr("Nothing on that line squares to −1. True, and not the end of it.", "Niente su quella retta ha quadrato −1. Vero, e non è la fine.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.55}}>
@@ -1587,15 +1645,15 @@ function CxSlide1({next, dark}) {
             uppercase, so the imaginary unit became the pronoun and the
             label on the slide that invents it read WHERE I COMES FROM. The
             glyph the slide is actually about survives capitals. */}
-        <SlideEyebrow dark={dark} color={pal.warm}>Where √−1 comes from</SlideEyebrow>
+        <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Where √−1 comes from</>, <>Da dove viene √−1</>)}</SlideEyebrow>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.68rem,6.9vw,2.16rem)",fontWeight:800,
-          letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.25,marginBottom:"0.3rem"}}>
+          letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.25,marginBottom:"0.3rem"}}>{tr(<>
           You went looking on the line.
-        </div>
+        </>, <>Sei andato a cercare sulla retta.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.68rem,6.9vw,2.16rem)",fontWeight:800,
-          letterSpacing:"-0.015em",color:pal.warmT,lineHeight:1.3}}>
+          letterSpacing:"-0.015em",color:pal.warmT,lineHeight:1.3}}>{tr(<>
           So stop looking on the line.
-        </div>
+        </>, <>Quindi smetti di cercare sulla retta.</>)}</div>
       </div>
     </motion.div>
 
@@ -1605,16 +1663,16 @@ function CxSlide1({next, dark}) {
         a reader's first reaction to inventing a number is that it is
         cheating. */}
     <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,
-      marginBottom:"1.1rem"}}>
+      marginBottom:"1.1rem"}}>{tr(<>
       There are exactly two things you can do here. Accept that x² = −1 has no answer and walk
       away, which is what everybody did for a very long time.
-    </div>
+    </>, <>Qui puoi fare esattamente due cose. Accettare che x² = −1 non ha risposta e andartene, che è quello che hanno fatto tutti per moltissimo tempo.</>)}</div>
     <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,
-      marginBottom:"1.1rem"}}>
+      marginBottom:"1.1rem"}}>{tr(<>
       Or say that the answer <strong>exists</strong>, give it a name, and then go and check
       that nothing you already knew falls apart. It feels like cheating the first time you see
       it. It is also how negative numbers arrived, and fractions, and √2.
-    </div>
+    </>, <>Oppure dire che la risposta <strong>esiste</strong>, darle un nome, e poi andare a controllare che niente di quello che sapevi già vada in pezzi. La prima volta che lo vedi sembra un imbroglio. È anche il modo in cui sono arrivati i numeri negativi, e le frazioni, e √2.</>)}</div>
 
     {/* THE DEFINITION, ALONE ON THE SCREEN. It used to arrive wrapped in
         three cards saying what it buys, which is a different subject and
@@ -1624,7 +1682,7 @@ function CxSlide1({next, dark}) {
       <div style={{background:pal.sageF,padding:"1rem 1.1rem 1.1rem",textAlign:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.82)",
-          marginBottom:"0.45rem"}}>So we say there is a number whose square is −1</div>
+          marginBottom:"0.45rem"}}>{tr(<>So we say there is a number whose square is −1</>, <>Quindi diciamo che esiste un numero il cui quadrato è −1</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",lineHeight:1.1,
           color:"#fff",fontWeight:800,letterSpacing:"-0.02em"}}>i² = −1</div>
       </div>
@@ -1632,11 +1690,11 @@ function CxSlide1({next, dark}) {
         padding:"0.95rem 1.1rem",
         borderRight:`1.5px solid ${pal.sage}`,borderBottom:`1.5px solid ${pal.sage}`,
         borderLeft:`1.5px solid ${pal.sage}`,
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         That is the whole definition. <strong style={{color:pal.sageT}}>i</strong> cannot be
         anywhere on the number line, because you have just spent a slide proving that no place on
         it squares to −1. It is a new number, and being new is the entire point of it.
-      </div>
+      </>, <>È tutta la definizione. <strong style={{color:pal.sageT}}>i</strong> non può stare da nessuna parte sulla retta dei numeri, perché hai appena passato una slide a dimostrare che nessun punto lì ha quadrato −1. È un numero nuovo, ed essere nuovo è tutto il suo senso.</>)}</div>
     </div>
 
     {/* THE OBJECTION A READER ACTUALLY HAS, answered by letting them run the
@@ -1644,12 +1702,12 @@ function CxSlide1({next, dark}) {
         negative would be a terrible bargain, and the reason it is not
         needed is two lines of multiplication they can check. */}
     <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,
-      marginBottom:"0.8rem"}}>
+      marginBottom:"0.8rem"}}>{tr(<>
       Now the thing that makes one letter enough. You would expect to need a second new number
       for √−4, a third for √−9, and a fresh one for every negative there is.{" "}
       <strong style={{color:pal.warmT}}>You do not.</strong> Take any negative and square the
       obvious candidate.
-    </div>
+    </>, <>Ora la cosa che fa bastare una sola lettera. Ti aspetteresti di aver bisogno di un secondo numero nuovo per √−4, di un terzo per √−9, e di uno nuovo per ogni negativo che esista. <strong style={{color:pal.warmT}}>Non serve.</strong> Prendi un negativo qualsiasi ed eleva al quadrato il candidato ovvio.</>)}</div>
 
     <CxOneIsEnough dark={dark} pal={pal}/>
 
@@ -1657,10 +1715,10 @@ function CxSlide1({next, dark}) {
         the definition because it IS the definition, used twice: nothing on
         this card needs a picture, an axis or a turn. */}
     <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,
-      margin:"1.2rem 0 0.8rem"}}>
+      margin:"1.2rem 0 0.8rem"}}>{tr(<>
       And one line of mathematics is already paying for itself. Keep multiplying by i and see
       how far you get before something repeats.
-    </div>
+    </>, <>E una riga di matematica si sta già ripagando. Continua a moltiplicare per i e guarda fin dove arrivi prima che qualcosa si ripeta.</>)}</div>
 
     <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"1rem",
       border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
@@ -1678,22 +1736,22 @@ function CxSlide1({next, dark}) {
           </div>
         ))}
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         i⁵ is i⁴ · i, which is 1 · i, which is i again. So it never grows and never wanders:{" "}
-        <strong style={{color:pal.sandT}}>four values, for ever.</strong>
+        <strong style={{color:pal.sandT}}>four values, for ever.</strong></>, <>i⁵ è i⁴ · i, cioè 1 · i, cioè di nuovo i. Quindi non cresce mai e non vaga mai: <strong style={{color:pal.sandT}}>quattro valori, per sempre.</strong></>)}
       </div>
       <div style={{marginTop:"0.7rem",paddingTop:"0.65rem",
         borderTop:`1.5px dashed ${pal.sand}66`,
-        fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Which means a frightening power is no work at all.{" "}
         <b style={{color:pal.warmT}}>i²⁷</b>: divide 27 by 4 and 3 is left over, so i²⁷ is i³,
         which is <b style={{color:pal.sandT}}>−i</b>. You never multiplied anything
         twenty-seven times.
-      </div>
+      </>, <>Il che vuol dire che una potenza spaventosa non costa niente. <b style={{color:pal.warmT}}>i²⁷</b>: dividi 27 per 4 e resta 3, quindi i²⁷ è i³, cioè <b style={{color:pal.sandT}}>−i</b>. Non hai mai moltiplicato niente ventisette volte.</>)}</div>
     </div>
 
-    <LevelBadge dark={dark} label="i² = −1 · one new number, and the rest follows"/>
-    <Next dark={dark} onClick={next} label="Where these numbers live →"/>
+    <LevelBadge dark={dark} label={tr("i² = −1 · one new number, and the rest follows", "i² = −1 · un numero nuovo, e il resto ne segue")}/>
+    <Next dark={dark} onClick={next} label={tr("Where these numbers live →", "Dove vivono questi numeri →")}/>
   </>
 }
 
@@ -1753,18 +1811,18 @@ function CxSlide3({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"3 + 2i. Try to finish that sum. You cannot, and that is the whole slide." },
+        text:tr("3 + 2i. Try to finish that sum. You cannot, and that is the whole slide.", "3 + 2i. Prova a finire quella somma. Non ci riesci, ed è tutta la slide.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>The Complex Plane</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>The Complex Plane</>, <>Il piano complesso</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.68rem,6.9vw,2.16rem)",fontWeight:800,
-        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.26,marginBottom:"0.3rem"}}>
+        letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.26,marginBottom:"0.3rem"}}>{tr(<>
         3 + 2i never becomes one number.
-      </div>
+      </>, <>3 + 2i non diventa mai un numero solo.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.68rem,6.9vw,2.16rem)",fontWeight:800,
-        letterSpacing:"-0.015em",color:pal.warmT,lineHeight:1.3,marginBottom:"0.7rem"}}>
+        letterSpacing:"-0.015em",color:pal.warmT,lineHeight:1.3,marginBottom:"0.7rem"}}>{tr(<>
         So give it two directions.
-      </div>
+      </>, <>Allora dagli due direzioni.</>)}</div>
     </motion.div>
 
     {/* WHY THERE IS A SECOND AXIS, ARGUED RATHER THAN DECREED.
@@ -1778,31 +1836,31 @@ function CxSlide3({next, dark}) {
         what a second direction is for. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.15,duration:0.4}}
       style={{marginBottom:"0.9rem",display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Add 3 and 5 and you get 8, one number, done. Try the same with{" "}
         <strong style={{color:pal.warmT}}>3</strong> and{" "}
         <strong style={{color:pal.sageT}}>2i</strong> and nothing happens. There is no
         arithmetic that pulls them together, because <strong style={{color:pal.sageT}}>i</strong>{" "}
         is nowhere on the line and the 3 is nothing but a place on it. They are stuck with
         each other and separate for ever.
-      </div>
-      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      </>, <>Somma 3 e 5 e ottieni 8, un numero, fatto. Prova lo stesso con <strong style={{color:pal.warmT}}>3</strong> e <strong style={{color:pal.sageT}}>2i</strong> e non succede niente. Non c'è nessuna aritmetica che li metta insieme, perché <strong style={{color:pal.sageT}}>i</strong> non sta da nessuna parte sulla retta e il 3 non è altro che un posto su di essa. Sono bloccati l'uno con l'altro e separati per sempre.</>)}</div>
+      <div className="kaus-prose" style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         So stop fighting it. <strong>3 + 2i is not one quantity, it is two</strong>, carried
         around together: three of the real kind and two of the new kind. And two amounts that
         can never leak into one another is precisely what a{" "}
         <strong style={{color:pal.warmT}}>second direction</strong> is for. Draw it square
         across the old line, because at right angles is what independent looks like on paper.
-      </div>
+      </>, <>Quindi smetti di combattere. <strong>3 + 2i non è una quantità, sono due</strong>, portate in giro insieme: tre del tipo reale e due del tipo nuovo. E due quantità che non possono mai versarsi l'una nell'altra sono esattamente ciò a cui serve una <strong style={{color:pal.warmT}}>seconda direzione</strong>. Disegnala ad angolo retto con la vecchia retta, perché ad angolo retto è l'aspetto che ha l'indipendenza sulla carta.</>)}</div>
       <div style={{padding:"0.75rem 0.9rem",borderRadius:12,
         background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.11)",
-        border:`1.5px solid ${pal.warm}44`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.warm}44`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Now every complex number is a place. <strong style={{color:pal.warmT}}>a</strong> says
         how far along the real line, <strong style={{color:pal.sageT}}>b</strong> says how far
         up the new one, and <strong style={{color:pal.warmT}}>a</strong>+
         <strong style={{color:pal.sageT}}>b</strong>i is just the short way of writing that
         pair down. The <strong style={{color:pal.sageT}}>i</strong> is the tag that says{" "}
         <i>this one is the vertical amount</i>.
-      </div>
+      </>, <>Ora ogni numero complesso è un posto. <strong style={{color:pal.warmT}}>a</strong> dice quanto lontano lungo la retta reale, <strong style={{color:pal.sageT}}>b</strong> dice quanto in alto lungo quella nuova, e <strong style={{color:pal.warmT}}>a</strong>+<strong style={{color:pal.sageT}}>b</strong>i è solo il modo breve di scrivere quella coppia. La <strong style={{color:pal.sageT}}>i</strong> è l'etichetta che dice <i>questa è la quantità verticale</i>.</>)}</div>
       {/* THE TWO WORDS ON THE AXES, WHICH THE SLIDER IS ABOUT TO LABEL.
           "real" and "imaginary" arrive here as axis names and the chapter
           never says a word about them, which leaves the reader with the
@@ -1820,7 +1878,7 @@ function CxSlide3({next, dark}) {
             through the negatives, and both opened by announcing that they
             were about to say something about the word. One paragraph, with
             every fact kept: the date, the insult, the engineers, the
-            negatives and the reading to take away. */}
+            negatives and the reading to take away. */}{tr(<>
         One word about that word, because it has done more damage than any other name in
         mathematics. <strong style={{color:pal.sageT}}>Imaginary</strong> was Descartes
         complaining, in 1637, that these things are not really there, and it stuck the way
@@ -1832,7 +1890,7 @@ function CxSlide3({next, dark}) {
         thinks −3 is a fiction. So read <i>real</i> and <i>imaginary</i> as nothing grander
         than <i>along</i> and <i>up</i>: two directions, two names mathematics got stuck with,
         and no claim about which of them exists.
-      </div>
+      </>, <>Una parola su quella parola, perché ha fatto più danni di qualunque altro nome della matematica. <strong style={{color:pal.sageT}}>Immaginario</strong> era Cartesio che si lamentava, nel 1637, che queste cose non ci fossero davvero, ed è rimasto attaccato come restano gli insulti. <strong style={{color:pal.warmT}}>Sull'asse verticale non c'è niente di immaginario.</strong> Misura una quantità vera di una cosa vera, e ingegneri elettrici e fisici quantistici passano la vita lavorativa su di lui. I numeri negativi hanno avuto esattamente la stessa accoglienza, chiamati falsi, assurdi e fittizi per secoli, e nessuno oggi pensa che −3 sia una finzione. Quindi leggi <i>reale</i> e <i>immaginario</i> come niente di più grande di <i>di lato</i> e <i>in alto</i>: due direzioni, due nomi con cui la matematica è rimasta bloccata, e nessuna affermazione su quale delle due esista.</>)}</div>
       {/* "Move the sliders and notice how a moves it horizontally and b
           vertically" describes exactly what the two coloured tracks below
           already do on contact. Two words instead. */}
@@ -1844,7 +1902,7 @@ function CxSlide3({next, dark}) {
         <motion.span animate={{x:[0,5,0]}}
           transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
           style={{display:"inline-block"}}>↔</motion.span>
-        <span>Move <Sym>a</Sym> and <Sym>b</Sym></span>
+        <span>{tr(<>Move </>, <>Muovi </>)}<Sym>a</Sym>{tr(<> and </>, <> e </>)}<Sym>b</Sym></span>
       </div>
       {/* The two tracks say what to move; this says what moving them
           settles. What they settle is that a and b are genuinely independent,
@@ -1866,8 +1924,8 @@ function CxSlide3({next, dark}) {
         borderRadius:16,padding:"1rem",marginBottom:"0.9rem"}}>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.7rem",marginBottom:"0.8rem"}}>
         {[
-          {label:"a · real · horizontal",val:a,set:setA,col:pal.warm},
-          {label:"b · imaginary · vertical",val:b,set:setB,col:pal.sage}
+          {label:tr("a · real · horizontal", "a · reale · orizzontale"),val:a,set:setA,col:pal.warm},
+          {label:tr("b · imaginary · vertical", "b · immaginario · verticale"),val:b,set:setB,col:pal.sage}
         ].map(({label,val,set,col})=>(
           <div key={label}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(col, dark),fontWeight:800,marginBottom:"0.3rem"}}>
@@ -1887,7 +1945,7 @@ function CxSlide3({next, dark}) {
             a strange letter in it, and ends with the distance from the
             origin, which is the only thing in the picture the two
             coordinates do not say outright. */}
-        <svg role="img" aria-label={`The complex plane with one point marked, reached by going ${say(Math.abs(a),0)} ${a<0?"left":"right"} along the real axis and ${say(Math.abs(b),0)} ${b<0?"down":"up"} the imaginary axis. A solid line runs from the origin to it, of length ${say(Math.hypot(a,b))}, with the two dashed legs showing the ${say(Math.abs(a),0)} across and the ${say(Math.abs(b),0)} up that reach it.`}
+        <svg role="img" aria-label={tr(`The complex plane with one point marked, reached by going ${say(Math.abs(a),0)} ${a<0?"left":"right"} along the real axis and ${say(Math.abs(b),0)} ${b<0?"down":"up"} the imaginary axis. A solid line runs from the origin to it, of length ${say(Math.hypot(a,b))}, with the two dashed legs showing the ${say(Math.abs(a),0)} across and the ${say(Math.abs(b),0)} up that reach it.`, `Il piano complesso con un punto segnato, raggiunto andando di ${say(Math.abs(a),0)} ${a<0?"a sinistra":"a destra"} lungo l'asse reale e di ${say(Math.abs(b),0)} ${b<0?"in giù":"in su"} lungo l'asse immaginario. Un segmento pieno va dall'origine fino a lui, lungo ${say(Math.hypot(a,b))}, con i due cateti tratteggiati che mostrano i ${say(Math.abs(a),0)} di lato e i ${say(Math.abs(b),0)} in alto che lo raggiungono.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{flex:"1 1 200px",maxWidth:280}}>
           <Axes ox={cx} oy={cy} W={W} H={H} sx={sc} sy={sc} dark={dark} xLabel="Re" yLabel="Im" part="lines"/>
           {/* a component. This leg ran from the imaginary axis across to the
@@ -1997,13 +2055,13 @@ function CxSlide3({next, dark}) {
             border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
             <div style={{background:dark?`${pal.warm}26`:`${pal.warm}16`,padding:"0.4rem 0.7rem",
               fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.warm, dark)}}>
+              letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.warm, dark)}}>{tr(<>
               Address 1 · walk there
-            </div>
+            </>, <>Indirizzo 1 · vai lì</>)}</div>
             <div style={{padding:"0.55rem 0.7rem",display:"flex",gap:"0.9rem",flexWrap:"wrap"}}>
               <div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                  color:pal.ink2,fontWeight:700}}>right</div>
+                  color:pal.ink2,fontWeight:700}}>{tr(<>right</>, <>a destra</>)}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
                   color:TXT(pal.warm, dark),fontWeight:800,lineHeight:1.1}}>{nf(a,0)}</div>
               </div>
@@ -2027,23 +2085,23 @@ function CxSlide3({next, dark}) {
               track has moved, with one line saying why anybody would want
               it: the picture is already offering it. */}
           {phase>=1&&<div className="kaus-prose" style={{fontSize:"1.2rem",color:pal.ink,
-            lineHeight:1.65}}>
+            lineHeight:1.65}}>{tr(<>
             And look what the drawing is handing you for nothing. That dot has a distance
             from zero and a direction, and those two numbers pin it down exactly as tightly
             as a and b do.
-          </div>}
+          </>, <>E guarda che cosa ti dà gratis il disegno. Quel punto ha una distanza dallo zero e una direzione, e quei due numeri lo fissano esattamente quanto a e b.</>)}</div>}
 
           {phase>=1&&<div style={{borderRadius:12,overflow:"hidden",
             border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}09`}}>
             <div style={{background:dark?`${pal.sand}26`:`${pal.sand}16`,padding:"0.4rem 0.7rem",
               fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sand, dark)}}>
+              letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sand, dark)}}>{tr(<>
               Address 2 · turn and step
-            </div>
+            </>, <>Indirizzo 2 · gira e fai un passo</>)}</div>
             <div style={{padding:"0.55rem 0.7rem",display:"flex",gap:"0.9rem",flexWrap:"wrap"}}>
               <div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                  color:pal.ink2,fontWeight:700}}>turn</div>
+                  color:pal.ink2,fontWeight:700}}>{tr(<>turn</>, <>gira</>)}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
                   color:TXT(pal.sand, dark),fontWeight:800,lineHeight:1.1}}>
                   {(a===0&&b===0) ? "·" : `${nf(arg,1)}°`}
@@ -2051,36 +2109,36 @@ function CxSlide3({next, dark}) {
               </div>
               <div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                  color:pal.ink2,fontWeight:700}}>then step</div>
+                  color:pal.ink2,fontWeight:700}}>{tr(<>then step</>, <>poi fai un passo</>)}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
                   color:TXT(pal.sand, dark),fontWeight:800,lineHeight:1.1}}>{modulus.toFixed(2)}</div>
               </div>
             </div>
             <div style={{padding:"0 0.7rem 0.6rem",fontFamily:"'DM Mono',monospace",
-              fontSize:"1.03rem",color:pal.ink2,fontWeight:700,lineHeight:1.5}}>
-              step = √({a*a}+{b*b}) = {modulus.toFixed(2)}
+              fontSize:"1.03rem",color:pal.ink2,fontWeight:700,lineHeight:1.5}}>{tr(<>
+              step = √({a*a}+{b*b}) = </>, <>passo = √({a*a}+{b*b}) = </>)}{modulus.toFixed(2)}
             </div>
             {/* THE SQUARE ROOT APPEARED WITH NO REASON. The two dashed legs
                 in the drawing above and the arrow from the origin are a
                 right triangle, which is the whole of why the step is that
                 root. One clause, not a paragraph. */}
             <div style={{padding:"0 0.7rem 0.6rem",fontSize:"1.12rem",
-              color:pal.ink,lineHeight:1.55}}>
+              color:pal.ink,lineHeight:1.55}}>{tr(<>
               That is Pythagoras on the two dashed legs above, nothing more.
-            </div>
+            </>, <>È Pitagora sui due cateti tratteggiati qui sopra, nient'altro.</>)}</div>
             {/* THE TWO WORDS THE REST OF MATHEMATICS USES FOR THESE. The
                 chapter calls them turn and step, which is the right way to
                 meet them, and then slide 9 draws the escape circle as
                 |z| = 2 with no bridge at all. The names are given here,
                 beside the things they name, and the bars with them. */}
             <div style={{padding:"0 0.7rem 0.7rem",fontSize:"1.12rem",
-              color:pal.ink,lineHeight:1.6}}>
+              color:pal.ink,lineHeight:1.6}}>{tr(<>
               The step has a name everywhere else:{" "}
               <b style={{color:TXT(pal.sand, dark),fontWeight:800}}>modulus</b>, written{" "}
               <b style={{fontFamily:"'DM Mono',monospace"}}>|z|</b>, the two bars meaning
               distance from zero. The turn is the{" "}
               <b style={{color:TXT(pal.sand, dark),fontWeight:800}}>argument</b>.
-            </div>
+            </>, <>Il passo ha un nome dappertutto: <b style={{color:TXT(pal.sand, dark),fontWeight:800}}>modulo</b>, scritto <b style={{fontFamily:"'DM Mono',monospace"}}>|z|</b>, con le due sbarre che vogliono dire distanza dallo zero. La rotazione è l'<b style={{color:TXT(pal.sand, dark),fontWeight:800}}>argomento</b>.</>)}</div>
           </div>}
 
           {/* TWO BLOCKS CAME OUT HERE, AND BOTH POINTED AT SLIDES THE
@@ -2109,14 +2167,14 @@ function CxSlide3({next, dark}) {
           one slider step away, and the pill above the tracks says to move
           them. */}
       {phase>=1&&<div style={{marginTop:"0.9rem",borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1rem"}}>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Watch what each track does. <b style={{color:pal.warmT,fontWeight:800}}>a</b> and{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>b</b> never budge each other, which is
           why one complex number needs two of them. But{" "}
           <b style={{color:pal.sandT,fontWeight:800}}>the step moves whichever track you
           touch</b>, and the turn holds still only while the point slides straight along a line
           it is already on.
-        </div>
+        </>, <>Guarda che cosa fa ogni binario. <b style={{color:pal.warmT,fontWeight:800}}>a</b> e <b style={{color:pal.sageT,fontWeight:800}}>b</b> non si spostano mai a vicenda, ed è per questo che un numero complesso ne vuole due. Ma <b style={{color:pal.sandT,fontWeight:800}}>il passo muove qualunque binario tu tocchi</b>, e la rotazione sta ferma solo mentre il punto scivola dritto lungo una retta su cui sta già.</>)}</div>
       </div>}
     </motion.div>
 
@@ -2146,12 +2204,12 @@ function CxSlide3({next, dark}) {
         className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginBottom:"0.9rem",
           border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.5rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.5rem"}}>{tr(<>
           Adding two of them
-        </div>
+        </>, <>Sommarne due</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>
-          The two directions <span style={{color:pal.sageT}}>never interfere.</span>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>{tr(<>
+          The two directions <span style={{color:pal.sageT}}>never interfere.</span></>, <>Le due direzioni <span style={{color:pal.sageT}}>non interferiscono mai.</span></>)}
         </div>
         <div style={{textAlign:"center",padding:"0.2rem 0 0.6rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
@@ -2161,19 +2219,19 @@ function CxSlide3({next, dark}) {
             (<span style={{color:pal.warmT}}>a+c</span>) + (<span style={{color:pal.sageT}}>b+d</span>)i
           </div>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Horizontal steps add to horizontal steps, vertical to vertical, and neither one can
           ever leak into the other. That is exactly{" "}
           <b style={{color:pal.sageT}}>vector addition</b>, tip to tail, the same move you already
           make with forces in physics.
-        </div>
+        </>, <>I passi orizzontali si sommano ai passi orizzontali, quelli verticali ai verticali, e nessuno dei due può mai versarsi nell'altro. È esattamente la <b style={{color:pal.sageT}}>somma di vettori</b>, punta e coda, la stessa mossa che fai già con le forze in fisica.</>)}</div>
         {/* "that is the next slide" dates the sentence to one position in
             the deck. What matters is not where multiplication is but that it
             is the operation with something in it. */}
-        <div style={{marginTop:"0.6rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>
+        <div style={{marginTop:"0.6rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>{tr(<>
           Which is why addition is the boring operation here and nothing new was invented for it.
           Multiplication is where the two axes finally mix, and that is where the work is.
-        </div>
+        </>, <>Ed è per questo che la somma qui è l'operazione noiosa e non si è inventato niente di nuovo per lei. La moltiplicazione è dove i due assi finalmente si mescolano, ed è lì che c'è il lavoro.</>)}</div>
       </motion.div>
     )}
 
@@ -2182,38 +2240,38 @@ function CxSlide3({next, dark}) {
         {/* `listen`: the addition rule is stated in the card directly above
             this question, so what is being checked is whether it was read
             rather than whether it can be derived. */}
-        <SlideMCQ dark={dark} topic="Adding two complex numbers" flavour="listen"
-          coachTip="All four answers are made of the same four numbers, paired up differently, so this turns on which number belongs with which rather than on the arithmetic."
-          prompt={<>You have <strong>3+2i</strong> and <strong>1+4i</strong>. What is their sum?</>}
+        <SlideMCQ dark={dark} topic={tr("Adding two complex numbers", "Sommare due numeri complessi")} flavour="listen"
+          coachTip={tr("All four answers are made of the same four numbers, paired up differently, so this turns on which number belongs with which rather than on the arithmetic.", "Tutte e quattro le risposte sono fatte con gli stessi quattro numeri, accoppiati in modo diverso, quindi questa gira su quale numero va con quale e non sull'aritmetica.")}
+          prompt={<>{tr(<>You have <strong>3+2i</strong> and <strong>1+4i</strong>. What is their sum?</>, <>Hai <strong>3+2i</strong> e <strong>1+4i</strong>. Quanto fa la loro somma?</>)}</>}
           options={["4+6i","3+8i","4+2i","3+6i"]}
           correct={0}
           wrongNotes={[
             null,
-            "Neither part came out of an addition here: the real part is still the first number’s 3, and 8 is not 2 + 4. Add real to real and imaginary to imaginary, each pair on its own.",
-            "The real parts are right, 3 + 1 = 4, and the imaginary part is still the first number’s 2. The 4i from the second number has to go in as well: 2 + 4 = 6.",
-            "The imaginary parts are right, 2 + 4 = 6, and the real part is still the first number’s 3. The 1 from the second number has to go in as well: 3 + 1 = 4.",
+            tr("Neither part came out of an addition here: the real part is still the first number’s 3, and 8 is not 2 + 4. Add real to real and imaginary to imaginary, each pair on its own.", "Nessuna delle due parti è venuta da un'addizione qui: la parte reale è ancora il 3 del primo numero, e 8 non è 2 + 4. Somma reale con reale e immaginario con immaginario, ogni coppia per conto suo."),
+            tr("The real parts are right, 3 + 1 = 4, and the imaginary part is still the first number’s 2. The 4i from the second number has to go in as well: 2 + 4 = 6.", "Le parti reali sono giuste, 3 + 1 = 4, e la parte immaginaria è ancora il 2 del primo numero. Deve entrare anche il 4i del secondo: 2 + 4 = 6."),
+            tr("The imaginary parts are right, 2 + 4 = 6, and the real part is still the first number’s 3. The 1 from the second number has to go in as well: 3 + 1 = 4.", "Le parti immaginarie sono giuste, 2 + 4 = 6, e la parte reale è ancora il 3 del primo numero. Deve entrare anche l'1 del secondo: 3 + 1 = 4."),
           ]}
-          hint="Four numbers in front of you and two slots in the answer. Decide which numbers belong in which slot before you add anything at all."
+          hint={tr("Four numbers in front of you and two slots in the answer. Decide which numbers belong in which slot before you add anything at all.", "Quattro numeri davanti a te e due posti nella risposta. Decidi quali numeri vanno in quale posto prima di sommare qualunque cosa.")}
           explanation={<>
             <ExFacts dark={dark} accent={pal.sand} items={[
-              {term:"3 + 1 = 4", read:"is the real parts gathered, the horizontal coordinate of the sum.", color:pal.warmT},
-              {term:"2 + 4 = 6", read:"is the imaginary parts gathered, the vertical coordinate, so the sum is 4+6i.", color:pal.sageT},
+              {term:"3 + 1 = 4", read:tr("is the real parts gathered, the horizontal coordinate of the sum.", "sono le parti reali raccolte, la coordinata orizzontale della somma."), color:pal.warmT},
+              {term:"2 + 4 = 6", read:tr("is the imaginary parts gathered, the vertical coordinate, so the sum is 4+6i.", "sono le parti immaginarie raccolte, la coordinata verticale, quindi la somma è 4+6i."), color:pal.sageT},
             ]}/>
-            <ExNote dark={dark} accent={pal.sand} label="Where you have met this before">
+            <ExNote dark={dark} accent={pal.sand} label={tr("Where you have met this before", "Dove l'hai già incontrata")}>{tr(<>
               In the plane this is tip-to-tail, exactly like adding force vectors in physics.
-            </ExNote>
+            </>, <>Nel piano è punta e coda, esattamente come sommare vettori forza in fisica.</>)}</ExNote>
           </>}
-          takeaway={<>Under addition a complex number behaves as two independent numbers travelling together. All the interesting behaviour is in multiplication.</>}
+          takeaway={<>{tr(<>Under addition a complex number behaves as two independent numbers travelling together. All the interesting behaviour is in multiplication.</>, <>Con la somma un numero complesso si comporta come due numeri indipendenti che viaggiano insieme. Tutto il comportamento interessante sta nella moltiplicazione.</>)}</>}
           onDone={()=>setAns(0)}
-          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong("3+8i uses three of the four numbers in front of you and multiplies two of them. Count what your answer did with each of the four.")}}}
+          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong(tr("3+8i uses three of the four numbers in front of you and multiplies two of them. Count what your answer did with each of the four.", "3+8i usa tre dei quattro numeri che hai davanti e ne moltiplica due. Conta che cosa ha fatto la tua risposta con ciascuno dei quattro."))}}}
     />
       </motion.div>
     )}
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <LevelBadge dark={dark} label="a+bi = point (a horizontal, b vertical)"/>
-        <Next dark={dark} onClick={next} label="Where the product lands →"/>
+        <LevelBadge dark={dark} label={tr("a+bi = point (a horizontal, b vertical)", "a+bi = punto (a orizzontale, b verticale)")}/>
+        <Next dark={dark} onClick={next} label={tr("Where the product lands →", "Dove arriva il prodotto →")}/>
       </motion.div>
     )}
   </>
@@ -2322,14 +2380,14 @@ function CxSlide4({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"The dashed product dot isn’t moving randomly. Find the pattern." },
+        text:tr("The dashed product dot isn’t moving randomly. Find the pattern.", "Il punto tratteggiato del prodotto non si muove a caso. Trova lo schema.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Multiplication</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Multiplication</>, <>Moltiplicazione</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.28,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.28,marginBottom:"0.5rem"}}>{tr(<>
         Where does the product land?
-      </div>
+      </>, <>Dove arriva il prodotto?</>)}</div>
       {/* Four lines naming which dots to drag, where they are and what to
           watch is stage direction. The question survives at size; the
           instruction is a pill, and the dots already carry grab cursors. */}
@@ -2346,15 +2404,15 @@ function CxSlide4({next, dark}) {
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Adding two of these was the boring operation: the two directions never met. Multiplying
         is where they finally do, and the plane is about to show you the rule.
-      </div>
+      </>, <>Sommarne due era l'operazione noiosa: le due direzioni non si incontravano mai. Moltiplicare è dove finalmente si incontrano, e il piano sta per mostrarti la regola.</>)}</div>
       <div style={{fontSize:"1.4rem",color:pal.ink,lineHeight:1.6,fontWeight:600,
-        marginBottom:"0.55rem"}}>
+        marginBottom:"0.55rem"}}>{tr(<>
         Drag both numbers and watch what decides the length and the angle of{" "}
         <strong style={{color:pal.sandT}}>z₁·z₂</strong>.
-      </div>
+      </>, <>Trascina entrambi i numeri e guarda che cosa decide la lunghezza e l'angolo di <strong style={{color:pal.sandT}}>z₁·z₂</strong>.</>)}</div>
       <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.9rem",
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,
@@ -2362,9 +2420,9 @@ function CxSlide4({next, dark}) {
         borderRadius:20,padding:"0.36rem 0.95rem"}}>
         <motion.span animate={{rotate:[0,20,-20,0]}}
           transition={{duration:1.6,repeat:Infinity,ease:"easeInOut"}}
-          style={{display:"inline-block"}}>✥</motion.span>
+          style={{display:"inline-block"}}>✥</motion.span>{tr(<>
         Drag z₁ and z₂
-      </div>
+      </>, <>Trascina z₁ e z₂</>)}</div>
       {/* The playground says which dots to drag; this says what the dragging
           settles. It settles the whole slide: the product’s length and angle
           depend on the two inputs in two completely different ways, and the
@@ -2377,11 +2435,11 @@ function CxSlide4({next, dark}) {
           and the slide is named Multiplication: nothing on it is named
           after the separation. What the separation IS answers the heading,
           which is the claim worth making here. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
         Lengthen a vector without turning it, then turn one without lengthening it, watching the{" "}
         <b style={{color:pal.sandT}}>two readouts under the graph</b>. The two effects never mix,
         and that separation is the rule the product obeys.
-      </div>
+      </>, <>Allunga un vettore senza girarlo, poi girane uno senza allungarlo, guardando le <b style={{color:pal.sandT}}>due letture sotto il grafico</b>. I due effetti non si mescolano mai, e quella separazione è la regola a cui obbedisce il prodotto.</>)}</div>
     </motion.div>
 
     {/* Playground: it leads, it does not follow */}
@@ -2396,7 +2454,7 @@ function CxSlide4({next, dark}) {
           description gives the two inputs and then the product, in that
           order, so the multiplication and the addition are heard as the two
           separate things they are. */}
-      <svg role="img" aria-label={`Two arrows from the origin on the complex plane: one of length ${say(r1)} at ${say(th1,0)} degrees, one of length ${say(r2)} at ${say(th2,0)} degrees. Their product is a third arrow, of length ${say(r1*r2)} at ${say(th1+th2,0)} degrees: the lengths multiplied, the angles added.`}
+      <svg role="img" aria-label={tr(`Two arrows from the origin on the complex plane: one of length ${say(r1)} at ${say(th1,0)} degrees, one of length ${say(r2)} at ${say(th2,0)} degrees. Their product is a third arrow, of length ${say(r1*r2)} at ${say(th1+th2,0)} degrees: the lengths multiplied, the angles added.`, `Due frecce dall'origine sul piano complesso: una di lunghezza ${say(r1)} a ${say(th1,0)} gradi, una di lunghezza ${say(r2)} a ${say(th2,0)} gradi. Il loro prodotto è una terza freccia, di lunghezza ${say(r1*r2)} a ${say(th1+th2,0)} gradi: le lunghezze moltiplicate, gli angoli sommati.`)}
         ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%"
         style={{display:"block",maxWidth:320,margin:"0 auto 0.4rem"}}>
         <Axes ox={cx} oy={cy} W={W} H={H} sx={sc} sy={sc} dark={dark} xLabel="Re" yLabel="Im" part="lines"/>
@@ -2470,14 +2528,14 @@ function CxSlide4({next, dark}) {
             fill={TXT(pal.sand, dark)} fontWeight={700}>z₁z₂</text>
         </>}
         {!inBounds&&<text x={cx} y={H-10} fontSize={14} fontWeight="bold" fontFamily="DM Mono"
-          fill={pal.ink2} textAnchor="middle">reduce r₁ or r₂</text>}
+          fill={pal.ink2} textAnchor="middle">{tr(<>reduce r₁ or r₂</>, <>riduci r₁ o r₂</>)}</text>}
         {/* The numbers go on last: an SVG has no z-index, so drawn
             where the axes are they end up under the curve. */}
         <Axes ox={cx} oy={cy} W={W} H={H} sx={sc} sy={sc} dark={dark} xLabel="Re" yLabel="Im" bg={dark?"#1a1510":"#faf7f2"} part="labels"/>
       </svg>
       <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
         fontWeight:700,color:pal.ink2,marginBottom:"0.8rem"}}>
-        {dragged ? "or fine-tune with the sliders:" : "or use the sliders:"}
+        {dragged ? tr("or fine-tune with the sliders:", "o regola meglio con gli slider:") : tr("or use the sliders:", "o usa gli slider:")}
       </div>
 
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.9rem"}}>
@@ -2533,9 +2591,9 @@ function CxSlide4({next, dark}) {
             background:dark?`${pal.sand}18`:`${pal.sand}0a`,
             borderRight:`1px solid ${pal.sand}44`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-              color:pal.sandT,fontWeight:800,marginBottom:"0.25rem"}}>
+              color:pal.sandT,fontWeight:800,marginBottom:"0.25rem"}}>{tr(<>
               length of z₁z₂
-            </div>
+            </>, <>lunghezza di z₁z₂</>)}</div>
             <motion.div key={zpr} initial={{scale:1.3}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
               style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
@@ -2553,9 +2611,9 @@ function CxSlide4({next, dark}) {
           <div style={{padding:"0.8rem 1rem",
             background:dark?`${pal.sand}10`:`${pal.sand}06`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-              color:pal.sandT,fontWeight:800,marginBottom:"0.25rem"}}>
+              color:pal.sandT,fontWeight:800,marginBottom:"0.25rem"}}>{tr(<>
               angle of z₁z₂
-            </div>
+            </>, <>angolo di z₁z₂</>)}</div>
             <motion.div key={zpth} initial={{scale:1.3}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
               style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
@@ -2575,9 +2633,9 @@ function CxSlide4({next, dark}) {
                 later leans on. */}
             {zpth>=360&&(
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-                color:pal.sandT,fontWeight:700,marginTop:"0.3rem"}}>
+                color:pal.sandT,fontWeight:700,marginTop:"0.3rem"}}>{tr(<>
                 same point as {zpth-360}°
-              </div>
+              </>, <>stesso punto di {zpth-360}°</>)}</div>
             )}
           </div>
         </div>
@@ -2587,32 +2645,32 @@ function CxSlide4({next, dark}) {
     {/* No `!named` guard, for the same reason as CxS0: the answer sets
         `named`, which used to unmount the card and its explanation. */}
     {phase>=1&&(
-      <SlideMCQ dark={dark} topic="Call it before it has a name" flavour="predict"
-        coachTip="You watched four numbers go in and two come out. Before you read the options, decide for yourself what each readout did with its own pair."
-        given={["z₁ : length 3 at 20°","z₂ : length 4 at 50°"]}
-        prompt={<>Forget the sliders for a moment. What is <b>z₁z₂</b>?</>}
+      <SlideMCQ dark={dark} topic={tr("Call it before it has a name", "Dillo prima che abbia un nome")} flavour="predict"
+        coachTip={tr("You watched four numbers go in and two come out. Before you read the options, decide for yourself what each readout did with its own pair.", "Hai visto entrare quattro numeri e uscirne due. Prima di leggere le opzioni, decidi da solo che cosa ha fatto ogni lettura con la propria coppia.")}
+        given={[tr("z₁ : length 3 at 20°", "z₁ : lunghezza 3 a 20°"),tr("z₂ : length 4 at 50°", "z₂ : lunghezza 4 a 50°")]}
+        prompt={<>{tr(<>Forget the sliders for a moment. What is <b>z₁z₂</b>?</>, <>Dimentica per un momento gli slider. Quanto fa <b>z₁z₂</b>?</>)}</>}
         options={["12 at 70°","7 at 70°","12 at 1000°","12 at 35°"]}
         correct={0}
         wrongNotes={[
           null,
-          "The angle is right, so you added those correctly. Lengths are not added, they are multiplied: 3 × 4 = 12. A stretch by 3 followed by a stretch by 4 leaves everything 12 times longer, not 7.",
-          "The length is right. Angles are added, not multiplied: 20 + 50 = 70. Multiplying them would make the answer depend on whether the angle had been written in degrees or in radians, which no fact about the plane can.",
-          "The length is right, and 35 is half of the turn you actually made. Each factor turns the plane by its own angle and you did both, so the turns add: 20° and then 50° is 70° from where you set off.",
+          tr("The angle is right, so you added those correctly. Lengths are not added, they are multiplied: 3 × 4 = 12. A stretch by 3 followed by a stretch by 4 leaves everything 12 times longer, not 7.", "L'angolo è giusto, quindi quelli li hai sommati bene. Le lunghezze non si sommano, si moltiplicano: 3 × 4 = 12. Un allungamento di 3 seguito da uno di 4 lascia tutto 12 volte più lungo, non 7."),
+          tr("The length is right. Angles are added, not multiplied: 20 + 50 = 70. Multiplying them would make the answer depend on whether the angle had been written in degrees or in radians, which no fact about the plane can.", "La lunghezza è giusta. Gli angoli si sommano, non si moltiplicano: 20 + 50 = 70. Moltiplicarli farebbe dipendere la risposta dal fatto che l'angolo sia scritto in gradi o in radianti, cosa che nessun fatto del piano può fare."),
+          tr("The length is right, and 35 is half of the turn you actually made. Each factor turns the plane by its own angle and you did both, so the turns add: 20° and then 50° is 70° from where you set off.", "La lunghezza è giusta, e 35 è metà della rotazione che hai fatto davvero. Ogni fattore gira il piano del proprio angolo e li hai fatti entrambi, quindi le rotazioni si sommano: 20° e poi 50° fanno 70° da dove eri partito."),
         ]}
-        hint="Put the two lengths side by side and ask what the readout did with them. Then do the same with the two angles. The two answers are not the same operation."
+        hint={tr("Put the two lengths side by side and ask what the readout did with them. Then do the same with the two angles. The two answers are not the same operation.", "Metti le due lunghezze una accanto all'altra e chiediti che cosa ne ha fatto la lettura. Poi fai lo stesso con i due angoli. Le due risposte non sono la stessa operazione.")}
         explanation={<>
           <ExSteps dark={dark} accent={pal.sand} steps={[
-            <>The lengths <strong>multiply</strong>: 3 × 4 = <strong>12</strong>. Doubling either
-              arrow doubles the product, which is what the r sliders did to the readout.</>,
-            <>The angles <strong>add</strong>: 20° + 50° = <strong>70°</strong>. Turning either
-              arrow turns the product by the same amount, which is what the θ sliders did.</>,
-            <>So 7 adds the lengths, 1000° multiplies the angles, and 35° averages them. Each one
-              is the right operation applied to the wrong half.</>,
+            <>{tr(<>The lengths <strong>multiply</strong>: 3 × 4 = <strong>12</strong>. Doubling either
+              arrow doubles the product, which is what the r sliders did to the readout.</>, <>Le lunghezze si <strong>moltiplicano</strong>: 3 × 4 = <strong>12</strong>. Raddoppiare una delle due frecce raddoppia il prodotto, che è quello che gli slider di r hanno fatto alla lettura.</>)}</>,
+            <>{tr(<>The angles <strong>add</strong>: 20° + 50° = <strong>70°</strong>. Turning either
+              arrow turns the product by the same amount, which is what the θ sliders did.</>, <>Gli angoli si <strong>sommano</strong>: 20° + 50° = <strong>70°</strong>. Girare una delle due frecce gira il prodotto della stessa quantità, che è quello che hanno fatto gli slider di θ.</>)}</>,
+            <>{tr(<>So 7 adds the lengths, 1000° multiplies the angles, and 35° averages them. Each one
+              is the right operation applied to the wrong half.</>, <>Quindi 7 somma le lunghezze, 1000° moltiplica gli angoli, e 35° ne fa la media. Ognuna è l'operazione giusta applicata alla metà sbagliata.</>)}</>,
           ]}/>
         </>}
-        takeaway={<>One multiplication does two completely different things to the two halves of a complex number, and which half gets which is the rule.</>}
+        takeaway={<>{tr(<>One multiplication does two completely different things to the two halves of a complex number, and which half gets which is the rule.</>, <>Una sola moltiplicazione fa due cose completamente diverse alle due metà di un numero complesso, e quale metà riceve quale è la regola.</>)}</>}
         onDone={()=>setNamed(true)}
-        onAnswer={v=>{if(v){pi.clearWrong();setNamed(true)}else{pi.bumpWrong("Drag r₁ from 2 to 4 and watch the length readout, then drag θ₁ by 10° and watch the angle readout. One of them doubles and the other shifts, and that difference is the answer.")}}}
+        onAnswer={v=>{if(v){pi.clearWrong();setNamed(true)}else{pi.bumpWrong(tr("Drag r₁ from 2 to 4 and watch the length readout, then drag θ₁ by 10° and watch the angle readout. One of them doubles and the other shifts, and that difference is the answer.", "Trascina r₁ da 2 a 4 e guarda la lettura della lunghezza, poi trascina θ₁ di 10° e guarda la lettura dell'angolo. Una raddoppia e l'altra si sposta, e quella differenza è la risposta."))}}}
       />
     )}
 
@@ -2627,9 +2685,9 @@ function CxSlide4({next, dark}) {
             borderBottom:`2px solid ${pal.sand}33`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
               color:pal.sandT,fontWeight:800,textTransform:"uppercase",
-              letterSpacing:"0.07em",marginBottom:"0.45rem"}}>
+              letterSpacing:"0.07em",marginBottom:"0.45rem"}}>{tr(<>
               you just found it: here’s the name
-            </div>
+            </>, <>l'hai appena trovata: ecco il nome</>)}</div>
             {/* THE RULE IN THE READER'S OWN WORDS, NOT IN A NOTATION THEY
                 HAVE NOT MET. This line used to read r₁e^(iθ₁)·r₂e^(iθ₂) =
                 r₁r₂·e^(i(θ₁+θ₂)), which is the right fact wearing a symbol
@@ -2639,18 +2697,18 @@ function CxSlide4({next, dark}) {
                 at all. The rule is a sentence about lengths and turns, so it
                 is written as one. */}
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,5vw,1.6rem)",
-              color:pal.ink,lineHeight:1.55,fontWeight:800,letterSpacing:"-0.015em"}}>
+              color:pal.ink,lineHeight:1.55,fontWeight:800,letterSpacing:"-0.015em"}}>{tr(<>
               (length <span style={{color:pal.warmT}}>r₁</span>, turn{" "}
               <span style={{color:pal.warmT}}>θ₁</span>) · (length{" "}
               <span style={{color:pal.sageT}}>r₂</span>, turn{" "}
               <span style={{color:pal.sageT}}>θ₂</span>)
-              <div style={{marginTop:"0.3rem"}}>
+              </>, <>(lunghezza <span style={{color:pal.warmT}}>r₁</span>, rotazione <span style={{color:pal.warmT}}>θ₁</span>) · (lunghezza <span style={{color:pal.sageT}}>r₂</span>, rotazione <span style={{color:pal.sageT}}>θ₂</span>)</>)}<div style={{marginTop:"0.3rem"}}>{tr(<>
                 = (length <strong style={{color:pal.sandT}}>r₁r₂</strong>, turn{" "}
                 <strong style={{color:pal.sageT}}>θ₁+θ₂</strong>)
-              </div>
+              </>, <>= (lunghezza <strong style={{color:pal.sandT}}>r₁r₂</strong>, rotazione <strong style={{color:pal.sageT}}>θ₁+θ₂</strong>)</>)}</div>
             </div>
             <div style={{display:"flex",gap:"0.6rem",marginTop:"0.5rem"}}>
-              <span style={{padding:"0.25rem 0.7rem",borderRadius:6,
+              {tr(<><span style={{padding:"0.25rem 0.7rem",borderRadius:6,
                 background:dark?`${pal.sand}30`:`${pal.sand}18`,
                 border:`1.5px solid ${pal.sand}`,fontFamily:"'DM Mono',monospace",
                 fontSize:"1.12rem",color:pal.sandT,fontWeight:800}}>
@@ -2661,7 +2719,13 @@ function CxSlide4({next, dark}) {
                 border:`1.5px solid ${pal.sage}`,fontFamily:"'DM Mono',monospace",
                 fontSize:"1.12rem",color:pal.sageT,fontWeight:800}}>
                 angles add
-              </span>
+              </span></>, <><span style={{padding:"0.25rem 0.7rem",borderRadius:6,
+                background:dark?`${pal.sand}30`:`${pal.sand}18`,
+                border:`1.5px solid ${pal.sand}`,fontFamily:"'DM Mono',monospace",
+                fontSize:"1.12rem",color:pal.sandT,fontWeight:800}}>le lunghezze si moltiplicano</span><span style={{padding:"0.25rem 0.7rem",borderRadius:6,
+                background:dark?`${pal.sage}28`:`${pal.sage}15`,
+                border:`1.5px solid ${pal.sage}`,fontFamily:"'DM Mono',monospace",
+                fontSize:"1.12rem",color:pal.sageT,fontWeight:800}}>gli angoli si sommano</span></>)}
             </div>
           </div>
           {/* THE PROOF WAS WRITTEN IN A LANGUAGE THE READER DOES NOT HAVE.
@@ -2682,27 +2746,27 @@ function CxSlide4({next, dark}) {
             padding:"0.95rem 1.1rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,
-              marginBottom:"0.5rem"}}>Half of this you can prove right now</div>
+              marginBottom:"0.5rem"}}>{tr(<>Half of this you can prove right now</>, <>Metà di questa la puoi dimostrare adesso</>)}</div>{tr(<>
             Multiply the two out as brackets, the ordinary way, remembering only that i² = −1:
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,4.6vw,1.45rem)",
+            </>, <>Sviluppa le due parentesi, nel modo normale, ricordando solo che i² = −1:</>)}<div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,4.6vw,1.45rem)",
               fontWeight:800,color:pal.ink,textAlign:"center",lineHeight:1.5,
               margin:"0.6rem 0"}}>
               (a+bi)(c+di) = (ac−bd) + (ad+bc)i
-            </div>
+            </div>{tr(<>
             Now square that answer’s two parts and add them, which is the length squared, and
             square each factor’s length and multiply those together. Both sides come out{" "}
             <b style={{color:pal.sandT}}>(a²+b²)(c²+d²)</b>. So{" "}
             <b style={{color:pal.sandT}}>lengths multiply</b> is not something the picture
             suggested, it is algebra you already had.
-            <div style={{marginTop:"0.7rem",paddingTop:"0.65rem",
+            </>, <>Ora eleva al quadrato le due parti di quella risposta e sommale, che è la lunghezza al quadrato, ed eleva al quadrato la lunghezza di ciascun fattore e moltiplicale tra loro. Entrambi i lati vengono <b style={{color:pal.sandT}}>(a²+b²)(c²+d²)</b>. Quindi <b style={{color:pal.sandT}}>le lunghezze si moltiplicano</b> non è qualcosa che suggeriva il disegno, è algebra che avevi già.</>)}<div style={{marginTop:"0.7rem",paddingTop:"0.65rem",
               borderTop:`1.5px dashed ${pal.sand}66`}}>
-              <b style={{color:pal.sageT}}>Angles add</b> is the half the plane showed you, and
+              {tr(<><b style={{color:pal.sageT}}>Angles add</b> is the half the plane showed you, and
               it stays that way here on purpose. Proving it needs the two formulas that take
               cos and sin of a sum, which belong to{" "}
               <b>Trigonometry</b> and are built there. You are not being asked to take the rule
               on faith: you watched it hold on every pair you dragged, and you have just
               checked the other half by hand.
-            </div>
+            </>, <><b style={{color:pal.sageT}}>Gli angoli si sommano</b> è la metà che ti ha mostrato il piano, e qui resta così apposta. Dimostrarlo richiede le due formule che danno cos e sin di una somma, che appartengono alla <b>Trigonometria</b> e lì vengono costruite. Non ti si chiede di prendere la regola sulla fiducia: l'hai vista reggere su ogni coppia che hai trascinato, e hai appena controllato a mano l'altra metà.</>)}</div>
           </div>
         </div>
 
@@ -2720,26 +2784,26 @@ function CxSlide4({next, dark}) {
           border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(pal.sageT, dark),
-            marginBottom:"0.4rem"}}>
+            marginBottom:"0.4rem"}}>{tr(<>
             the one partner that cancels your angle
-          </div>
+          </>, <>l'unico compagno che cancella il tuo angolo</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-            lineHeight:1.78,marginBottom:"0.55rem"}}>
+            lineHeight:1.78,marginBottom:"0.55rem"}}>{tr(<>
             Angles add. So if you want a product that lands back on the real line, where the
             angle is zero, you need a partner holding your own angle with the sign flipped:
             the same point mirrored under the real axis. Flip the sign of b and you have it.
             That twin is called the <b style={{color:TXT(pal.sageT, dark)}}>conjugate</b>, written{" "}
             <span style={{fontFamily:"'DM Mono',monospace"}}>z̄</span>.
-          </div>
+          </>, <>Gli angoli si sommano. Quindi se vuoi un prodotto che torni sulla retta reale, dove l'angolo è zero, ti serve un compagno con il tuo stesso angolo cambiato di segno: lo stesso punto riflesso sotto l'asse reale. Cambia il segno di b e ce l'hai. Quel gemello si chiama <b style={{color:TXT(pal.sageT, dark)}}>coniugato</b>, scritto <span style={{fontFamily:"'DM Mono',monospace"}}>z̄</span>.</>)}</div>
           <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
             fontWeight:800,color:TXT(pal.sageT, dark),lineHeight:1.5,margin:"0 0 0.55rem",
             overflowWrap:"anywhere"}}>
             (a+bi)(a−bi) = a² + b²
             <div style={{fontFamily:"'Inter',sans-serif",fontSize:"1.03rem",fontWeight:600,
-              color:pal.ink2,marginTop:"0.25rem"}}>the i terms kill each other, and what is left is the length squared</div>
+              color:pal.ink2,marginTop:"0.25rem"}}>{tr(<>the i terms kill each other, and what is left is the length squared</>, <>i termini in i si uccidono a vicenda, e resta la lunghezza al quadrato</>)}</div>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-            lineHeight:1.78}}>
+            lineHeight:1.78}}>{tr(<>
             Which is what division is for. A fraction with an i downstairs is not wrong, it is
             unreadable: nobody can see where{" "}
             <span style={{fontFamily:"'DM Mono',monospace"}}>(4+7i)/(2+i)</span> sits. Multiply
@@ -2747,7 +2811,7 @@ function CxSlide4({next, dark}) {
             <span style={{fontFamily:"'DM Mono',monospace"}}>(4+7i)(2−i) = 15+10i</span>, over{" "}
             <span style={{fontFamily:"'DM Mono',monospace"}}>2²+1² = 5</span>, so the answer is{" "}
             <b style={{color:TXT(pal.sageT, dark)}}>3+2i</b>, and now you know where it is.
-          </div>
+          </>, <>È a questo che serve la divisione. Una frazione con una i al denominatore non è sbagliata, è illeggibile: nessuno vede dove sta <span style={{fontFamily:"'DM Mono',monospace"}}>(4+7i)/(2+i)</span>. Moltiplica numeratore e denominatore per il coniugato del denominatore e il denominatore diventa reale: <span style={{fontFamily:"'DM Mono',monospace"}}>(4+7i)(2−i) = 15+10i</span>, su <span style={{fontFamily:"'DM Mono',monospace"}}>2²+1² = 5</span>, quindi la risposta è <b style={{color:TXT(pal.sageT, dark)}}>3+2i</b>, e ora sai dove sta.</>)}</div>
         </div>
 
         {/* THE WHOLE EULER SECTION WAS CUT FROM HERE, AND IT IS THE BIGGEST
@@ -2780,8 +2844,8 @@ function CxSlide4({next, dark}) {
         where it earns something: between the dragging and the naming. */}
     {named&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <LevelBadge dark={dark} label="z₁·z₂: lengths multiply, angles add"/>
-        <Next dark={dark} onClick={next} label="Multiply it by itself, again and again →"/>
+        <LevelBadge dark={dark} label={tr("z₁·z₂: lengths multiply, angles add", "z₁·z₂: le lunghezze si moltiplicano, gli angoli si sommano")}/>
+        <Next dark={dark} onClick={next} label={tr("Multiply it by itself, again and again →", "Moltiplicalo per se stesso, ancora e ancora →")}/>
       </motion.div>
     )}
   </>
@@ -2805,6 +2869,13 @@ const CX_LANDINGS = [
   "On the positive real axis, at about 11.3",
   "On the negative real axis, at −16",
 ]
+// The same, in Italian.
+const CX_LANDINGS_IT = [
+  markItalian("Di nuovo in 1+i, otto rotazioni di 45° fanno un giro completo, quindi torna al punto di partenza"),
+  markItalian("Sull'asse reale positivo, a 16"),
+  markItalian("Sull'asse reale positivo, a circa 11,3"),
+  markItalian("Sull'asse reale negativo, a −16"),
+]
 const CX_CALL_AT = 4        // the run pauses here
 const CX_RIGHT_CALL = 1     // index into CX_LANDINGS
 // THE RUN OPENS ON z², NOT z¹. At n=1 every readout on the slide printed
@@ -2827,7 +2898,7 @@ function CxSlide5({next, dark}) {
   // position on screen only: `o` stays the index in CX_LANDINGS, which is what
   // `call` holds and what the verdict below reads, and `p` is where the option
   // landed and carries its letter and hue.
-  const deal = useState(()=>{const idx=CX_LANDINGS.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]};return idx})[0]
+  const deal = useState(()=>{const idx=tr(CX_LANDINGS, CX_LANDINGS_IT).map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]};return idx})[0]
   const [locked, setLocked] = useState(false)   // and committed to
   const [finished, setFinished] = useState(false) // the run reached z⁸ once
   const calledRight = call === CX_RIGHT_CALL
@@ -2858,25 +2929,25 @@ function CxSlide5({next, dark}) {
   // Step-by-step payoff text, templated with the real numbers of THIS run
   const annotations = [
     null,
-    `z¹: still just (1+i), with r=${r.toFixed(2)} and θ=45°. The starting point.`,
+    tr(`z¹: still just (1+i), with r=${r.toFixed(2)} and θ=45°. The starting point.`, `z¹: ancora solo (1+i), con r=${r.toFixed(2)} e θ=45°. Il punto di partenza.`),
     // The rounded length times itself does not give the rounded product:
     // this line used to print "1.41×1.41=2.00", and 1.41² is 1.9881. The
     // card above the figure already names r as (√2)ⁿ, so the exact form is
     // both shorter and true.
-    `z²: multiply z by itself. Lengths multiply (√2 × √2 = 2), angles add (45° + 45° = 90°).`,
+    tr(`z²: multiply z by itself. Lengths multiply (√2 × √2 = 2), angles add (45° + 45° = 90°).`, `z²: moltiplica z per se stesso. Le lunghezze si moltiplicano (√2 × √2 = 2), gli angoli si sommano (45° + 45° = 90°).`),
     // These lines say what the picture is showing at that click and no more.
     // Forecasting the finish gives away the call the learner is about to
     // make: "halfway around the spiral" hands over that there is a loop and
     // how long it is, and saying outright that one more click closes it
     // hands over the answer.
-    `z³: multiply again. r=${rn.toFixed(2)}, θ=${thn}°.`,
-    `z⁴: r=${rn.toFixed(2)}, θ=${thn}°, which has swung the point onto the negative real axis.`,
+    tr(`z³: multiply again. r=${rn.toFixed(2)}, θ=${thn}°.`, `z³: moltiplica ancora. r=${rn.toFixed(2)}, θ=${thn}°.`),
+    tr(`z⁴: r=${rn.toFixed(2)}, θ=${thn}°, which has swung the point onto the negative real axis.`, `z⁴: r=${rn.toFixed(2)}, θ=${thn}°, che ha fatto girare il punto sull'asse reale negativo.`),
     `z⁵: r=${rn.toFixed(2)}, θ=${thn}°.`,
     `z⁶: r=${rn.toFixed(2)}, θ=${thn}°.`,
     `z⁷: r=${rn.toFixed(2)}, θ=${thn}°.`,
     // Templating thn into a sentence that also states 360° prints
     // "θ=360° = 360°".
-    `z⁸: r=${rn.toFixed(2)}, θ=${thn}°, one whole turn: back on the real axis at exactly 16.`,
+    tr(`z⁸: r=${rn.toFixed(2)}, θ=${thn}°, one whole turn: back on the real axis at exactly 16.`, `z⁸: r=${rn.toFixed(2)}, θ=${thn}°, un giro intero: di nuovo sull'asse reale esattamente a 16.`),
   ]
 
   useEffect(()=>{
@@ -2897,22 +2968,22 @@ function CxSlide5({next, dark}) {
         run, delivered before the run has started. */}
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Eight multiplications, and halfway through you will be asked to call the finish." },
+        text:tr("Eight multiplications, and halfway through you will be asked to call the finish.", "Otto moltiplicazioni, e a metà strada ti verrà chiesto di dire dove finisce.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>De Moivre’s Theorem</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>De Moivre’s Theorem</>, <>La formula di De Moivre</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.28,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.28,marginBottom:"0.5rem"}}>{tr(<>
         Multiply a number by itself.<br/>
-        <span style={{color:TXT(pal.warm, dark)}}>Again. And again.</span>
+        <span style={{color:TXT(pal.warm, dark)}}>Again. And again.</span></>, <>Moltiplica un numero per se stesso.<br/><span style={{color:TXT(pal.warm, dark)}}>Ancora. E ancora.</span></>)}
       </div>
       {/* "Press × z up to 8 times and watch where the point ends up" is a
           description of a button labelled × z. The recap of the rule stays;
           the instruction becomes a pill. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.6rem"}}>{tr(<>
         You already know multiplying <strong style={{color:pal.sandT}}>multiplies lengths</strong>{" "}
         and <strong style={{color:pal.sageT}}>adds angles</strong>. Start at z = 1+i.
-      </div>
+      </>, <>Sai già che moltiplicare <strong style={{color:pal.sandT}}>moltiplica le lunghezze</strong> e <strong style={{color:pal.sageT}}>somma gli angoli</strong>. Parti da z = 1+i.</>)}</div>
       <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.9rem",
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
@@ -2921,7 +2992,7 @@ function CxSlide5({next, dark}) {
         <motion.span animate={{rotate:[0,360]}}
           transition={{duration:2.4,repeat:Infinity,ease:"linear"}}
           style={{display:"inline-block"}}>↻</motion.span>
-        <span><KeepI>Press × z</KeepI></span>
+        <span><KeepI>{tr(<>Press × z</>, <>Premi × z</>)}</KeepI></span>
       </div>
     </motion.div>
 
@@ -2942,7 +3013,7 @@ function CxSlide5({next, dark}) {
             the fact that each new press lands a fixed turn further round and
             a fixed factor further out. The count of dots is the power, so
             the label gives it rather than describing a generic spiral. */}
-        <svg role="img" aria-label={`The complex plane with the real axis across and the imaginary axis up. ${power===1?"One point is marked":`${power} points are marked, each one a step further round and further out than the last, winding outward as a spiral`}, and a line is drawn from the origin to ${power===1?"it":"the newest of them"}, now ${say(rn)} long and ${say(thn,0)} degrees round from the real axis.`}
+        <svg role="img" aria-label={tr(`The complex plane with the real axis across and the imaginary axis up. ${power===1?"One point is marked":`${power} points are marked, each one a step further round and further out than the last, winding outward as a spiral`}, and a line is drawn from the origin to ${power===1?"it":"the newest of them"}, now ${say(rn)} long and ${say(thn,0)} degrees round from the real axis.`, `Il piano complesso con l'asse reale orizzontale e l'asse immaginario verticale. ${power===1?"È segnato un punto":`Sono segnati ${power} punti, ognuno un passo più in là e più lontano del precedente, che si avvolgono verso l'esterno a spirale`}, e un segmento va dall'origine fino a ${power===1?"lui":"il più recente"}, ora lungo ${say(rn)} e girato di ${say(thn,0)} gradi dall'asse reale.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{flex:"1 1 300px",minWidth:"min(100%, 260px)"}}>
           <Axes ox={cx} oy={cy} W={W} H={H} sx={sc} sy={sc} dark={dark} xLabel="Re" yLabel="Im" part="lines"/>
           {Array.from({length:power},(_,k)=>{
@@ -2975,12 +3046,12 @@ function CxSlide5({next, dark}) {
             {label:"rⁿ = (√2)ⁿ",val:`= ${rn.toFixed(2)}`,col:pal.sand},
             {label:"n×θ = "+power+"×45°",val:`= ${thn}°`,col:pal.sage},
             power===8
-              ?{label:"result",val:"= 16 ✓",col:pal.warm}
+              ?{label:tr("result", "risultato"),val:"= 16 ✓",col:pal.warm}
               :/* Two cards on the same screen printed the same length to different
                  precision: "rⁿ = (√2)ⁿ = 1.41" above and "polar form 1.4 at
                  45°" below, which reads as two slightly different numbers
                  rather than one number said twice. */
-               {label:"polar form",val:`${rn.toFixed(2)} at ${thn}°`,col:pal.warm},
+               {label:tr("polar form", "forma polare"),val:`${rn.toFixed(2)} at ${thn}°`,col:pal.warm},
           ].map(({label,val,col})=>(
             <div key={label} style={{background:dark?`${col}18`:`${col}0a`,
               border:`1.5px solid ${col}44`,borderRadius:12,padding:"0.45rem 0.7rem"}}>
@@ -3013,17 +3084,17 @@ function CxSlide5({next, dark}) {
           <div style={{padding:"0.6rem 0.95rem",borderRadius:12,
             background:dark?`${pal.sand}1c`:`${pal.sand}10`,
             border:`2px dashed ${pal.sand}`,fontFamily:"'DM Mono',monospace",
-            fontSize:"1.03rem",fontWeight:800,letterSpacing:"0.04em",color:pal.sandT}}>
+            fontSize:"1.03rem",fontWeight:800,letterSpacing:"0.04em",color:pal.sandT}}>{tr(<>
             ↓ your call first
-          </div>
+          </>, <>↓ prima la tua scelta</>)}</div>
         ):(
           <motion.button whileHover={{y:-2}} whileTap={{scale:0.94}}
             onClick={()=>{const np=Math.min(8,power+1);setPower(np);if(np===8)setFinished(true)}}
             style={{padding:"0.75rem 1.3rem",background:pal.warmF,border:"none",
               borderRadius:12,color:"#fff",fontSize:"1.3rem",fontWeight:700,
-              cursor:"pointer",boxShadow:`0 4px 16px ${pal.warm}44`,letterSpacing:"0.02em"}}>
+              cursor:"pointer",boxShadow:`0 4px 16px ${pal.warm}44`,letterSpacing:"0.02em"}}>{tr(<>
             × z again
-          </motion.button>
+          </>, <>× z ancora</>)}</motion.button>
         )):(
           <div style={{padding:"0.6rem 0.9rem",borderRadius:12,
             background:dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.1)",
@@ -3031,9 +3102,9 @@ function CxSlide5({next, dark}) {
             {/* This counts the clicks and says nothing about where they
                 went. A third statement of the arrival, after the θ chip and
                 the annotation, would be a fourth one ahead of the verdict
-                below. */}
+                below. */}{tr(<>
             8 × z · run complete
-          </div>
+          </>, <>8 × z · giro completo</>)}</div>
         )}
         {/* Kept in place rather than conditional on power>1: pressing it
             sent power back to 1 and the control removed itself, which took
@@ -3043,9 +3114,9 @@ function CxSlide5({next, dark}) {
           style={{minHeight:44,background:"none",border:`1.5px solid ${pal.bdr}`,borderRadius:9,
             padding:"0.5rem 0.95rem",color:pal.ink2,fontSize:"1.12rem",fontWeight:700,
             opacity:power>1?1:0.4,cursor:power>1?"pointer":"default",
-            fontFamily:"'DM Mono',monospace"}}>
+            fontFamily:"'DM Mono',monospace"}}>{tr(<>
           ↺ restart
-        </motion.button>
+        </>, <>↺ ricomincia</>)}</motion.button>
       </div>
     </motion.div>
 
@@ -3074,16 +3145,16 @@ function CxSlide5({next, dark}) {
             gap:"0.6rem",alignItems:"flex-start"}}>
             <span style={{flexShrink:0,marginTop:"0.1rem"}}>
               <Coach mood="challenge" size={38} showBubble={false} autoSpeak speakOnVisible dark={dark}
-                message="Four lengths and four angles are on the plot. Four more times z to go. Say now where z to the eighth ends up, the run itself will answer you."/>
+                message={tr("Four lengths and four angles are on the plot. Four more times z to go. Say now where z to the eighth ends up, the run itself will answer you.", "Sul grafico ci sono quattro lunghezze e quattro angoli. Mancano altre quattro moltiplicazioni per z. Di' adesso dove finisce z all'ottava, ti risponderà il giro stesso.")}/>
             </span>
             <div style={{flex:1,minWidth:0,fontFamily:"'Fraunces',serif",
               fontSize:"clamp(1.42rem,3.2vw,1.8rem)",fontWeight:800,color:pal.ink,
               lineHeight:1.32,letterSpacing:"-0.012em",overflowWrap:"anywhere",
-              paddingLeft:"0.8rem",borderLeft:`4px solid ${pal.sand}`}}>
+              paddingLeft:"0.8rem",borderLeft:`4px solid ${pal.sand}`}}>{tr(<>
               Four lengths and four angles are on the plot. Four more{" "}
               <strong>× z</strong> to go. Say now where <strong>z⁸</strong> ends up, the run
               itself will answer you.
-            </div>
+            </>, <>Sul grafico ci sono quattro lunghezze e quattro angoli. Mancano altri quattro <strong>× z</strong>. Di' adesso dove finisce <strong>z⁸</strong>, ti risponderà il giro stesso.</>)}</div>
           </div>
           {/* A JSX comment inside the map’s argument list breaks the build,
               so this one lives above it. The letter chip is tinted in the
@@ -3092,7 +3163,7 @@ function CxSlide5({next, dark}) {
           <div style={{position:"relative",display:"grid",gap:"0.65rem",
             gridTemplateColumns:"repeat(auto-fit,minmax(min(255px, 100%), 1fr))"}}>
             {deal.map((o,i)=>{
-              const opt=CX_LANDINGS[o]
+              const opt=tr(CX_LANDINGS, CX_LANDINGS_IT)[o]
               const hue=OPT_HUES(dark)[i%4]
           const hueT=OPT_HUES_T(dark)[i%4]
               const chosen=call===o
@@ -3122,7 +3193,7 @@ function CxSlide5({next, dark}) {
           </div>
           <div style={{position:"relative",marginTop:"0.85rem"}}>
             <HintButton dark={dark} accent={pal.sand}
-              hint="The lengths and the angles are doing two different things, and neither list can tell you what the other is up to. You have four of each already: continue both lists four steps further, separately, and only then read the options."/>
+              hint={tr("The lengths and the angles are doing two different things, and neither list can tell you what the other is up to. You have four of each already: continue both lists four steps further, separately, and only then read the options.", "Le lunghezze e gli angoli stanno facendo due cose diverse, e nessuna delle due liste può dirti che cosa sta combinando l'altra. Ne hai già quattro di ciascuna: continua entrambe le liste per altri quattro passi, separatamente, e solo dopo leggi le opzioni.")}/>
           </div>
           <motion.button whileHover={call===null?{}:{y:-2}} whileTap={call===null?{}:{scale:0.95}}
             onClick={()=>{if(call!==null)setLocked(true)}}
@@ -3131,9 +3202,9 @@ function CxSlide5({next, dark}) {
               color:TXT(call===null?pal.ink2:"#fff", dark),fontFamily:"'DM Mono',monospace",
               fontSize:"1.12rem",fontWeight:800,letterSpacing:"0.06em",
               cursor:call===null?"default":"pointer",
-              boxShadow:call===null?"none":`0 6px 20px ${pal.warm}44`}}>
+              boxShadow:call===null?"none":`0 6px 20px ${pal.warm}44`}}>{tr(<>
             Lock it in
-          </motion.button>
+          </>, <>Blocca</>)}</motion.button>
         </div>
       </motion.div>
     )}
@@ -3146,13 +3217,13 @@ function CxSlide5({next, dark}) {
           border:`2px dashed ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.13em",textTransform:"uppercase",color:pal.sandT,flexShrink:0}}>
-          Your call
+          {tr("Your call", "La tua scelta")}
         </span>
         <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          fontWeight:700,lineHeight:1.4,minWidth:0}}>{CX_LANDINGS[call]}</span>
+          fontWeight:700,lineHeight:1.4,minWidth:0}}>{tr(CX_LANDINGS, CX_LANDINGS_IT)[call]}</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2,
           fontWeight:700,marginLeft:"auto",flexShrink:0}}>
-          {8-power} × z to go
+          {tr(<>{8-power} × z to go</>, <>mancano {8-power} × z</>)}
         </span>
       </motion.div>
     )}
@@ -3168,19 +3239,19 @@ function CxSlide5({next, dark}) {
         <div style={{marginBottom:"0.7rem"}}>
           <Coach mood={calledRight?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
             message={calledRight
-              ? "You called it before the run did, which is the only way to know you had the rule and not the answer."
-              : `You called "${CX_LANDINGS[call]}". The run landed at 16 on the positive real axis: see which half of your call came home and which did not.`}/>
+              ? tr("You called it before the run did, which is the only way to know you had the rule and not the answer.", "L'hai detto prima del giro, che è l'unico modo per sapere che avevi la regola e non la risposta.")
+              : tr(`You called "${tr(CX_LANDINGS, CX_LANDINGS_IT)[call]}". The run landed at 16 on the positive real axis: see which half of your call came home and which did not.`, `Hai detto "${tr(CX_LANDINGS, CX_LANDINGS_IT)[call]}". Il giro è arrivato a 16 sull'asse reale positivo: guarda quale metà della tua scelta è tornata a casa e quale no.`)}/>
         </div>
         <ExplainPanel dark={dark} col={calledRight?pal.sage:"#A32D2D"}
-          takeaway={<>A full turn brings the direction home and nothing else. Angles are periodic, lengths are not, and that single mismatch is why a power of z spirals instead of circling.</>}>
+          takeaway={<>{tr(<>A full turn brings the direction home and nothing else. Angles are periodic, lengths are not, and that single mismatch is why a power of z spirals instead of circling.</>, <>Un giro completo riporta a casa la direzione e nient'altro. Gli angoli sono periodici, le lunghezze no, e quella sola differenza è il motivo per cui una potenza di z va a spirale invece di girare in tondo.</>)}</>}>
           <ExSteps dark={dark} accent={pal.warm} steps={[
-            <>Eight steps up from 1 added 45° eight times, so the heading is <strong>360°</strong>: a whole lap, measured from the real axis. That points the way <strong>1</strong> does, not the way z did, which is one 45° step further round. The angle really does come home, to where the measuring started.</>,
-            <>The same eight steps multiplied the length by √2 eight times, and multiplying by something bigger than 1 never undoes itself: <strong>(√2)⁸ = 2⁴</strong>.</>,
-            <>So the direction came home and the size could not, and there was never a step at which both could have been true at once.</>,
+            <>{tr(<>Eight steps up from 1 added 45° eight times, so the heading is <strong>360°</strong>: a whole lap, measured from the real axis. That points the way <strong>1</strong> does, not the way z did, which is one 45° step further round. The angle really does come home, to where the measuring started.</>, <>Otto passi a partire da 1 hanno sommato 45° otto volte, quindi la direzione è <strong>360°</strong>: un giro intero, misurato dall'asse reale. Punta come <strong>1</strong>, non come z, che è un passo di 45° più in là. L'angolo torna davvero a casa, a dove è cominciata la misura.</>)}</>,
+            <>{tr(<>The same eight steps multiplied the length by √2 eight times, and multiplying by something bigger than 1 never undoes itself: <strong>(√2)⁸ = 2⁴</strong>.</>, <>Gli stessi otto passi hanno moltiplicato la lunghezza per √2 otto volte, e moltiplicare per qualcosa più grande di 1 non si disfa mai da solo: <strong>(√2)⁸ = 2⁴</strong>.</>)}</>,
+            <>{tr(<>So the direction came home and the size could not, and there was never a step at which both could have been true at once.</>, <>Quindi la direzione è tornata a casa e la grandezza non poteva, e non c'è mai stato un passo in cui entrambe le cose potessero essere vere insieme.</>)}</>,
           ]}/>
-          <ExNote dark={dark} accent={pal.sage} label="What the call was really about">
+          <ExNote dark={dark} accent={pal.sage} label={tr("What the call was really about", "Di che cosa parlava davvero la scelta")}>{tr(<>
             Had z started one unit from the origin instead of √2, those eight steps would have walked the unit circle exactly once and finished on 1, and a ninth would have landed back on z itself. Every spiral on this slide is the work of <strong>r ≠ 1</strong> alone.
-          </ExNote>
+          </>, <>Se z fosse partito a un'unità dall'origine invece che a √2, quegli otto passi avrebbero percorso la circonferenza unitaria esattamente una volta e sarebbero finiti su 1, e un nono sarebbe tornato su z stesso. Ogni spirale di questa slide è opera del solo <strong>r ≠ 1</strong>.</>)}</ExNote>
         </ExplainPanel>
       </motion.div>
     )}
@@ -3193,7 +3264,7 @@ function CxSlide5({next, dark}) {
             fontFamily:"'Fraunces',serif",color:pal.ink}}>
             <div style={{color:pal.warmT,fontWeight:800,fontSize:"1.2rem",
               fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",
-              textTransform:"uppercase",marginBottom:"0.4rem"}}>De Moivre’s theorem</div>
+              textTransform:"uppercase",marginBottom:"0.4rem"}}>{tr(<>De Moivre’s theorem</>, <>La formula di De Moivre</>)}</div>
             <div style={{fontSize:"clamp(1.68rem,6.9vw,2.15rem)",fontWeight:800,lineHeight:1.3,letterSpacing:"-0.02em"}}>
               (r · e<sup style={{fontSize:"0.62em"}}>iθ</sup>)ⁿ = r<strong style={{color:pal.sandT}}>ⁿ</strong>{" "}
               · e<sup style={{fontSize:"0.62em"}}>i·<strong style={{color:pal.sageT}}>nθ</strong></sup>
@@ -3201,9 +3272,9 @@ function CxSlide5({next, dark}) {
           </div>
           <div style={{background:dark?"rgba(200,96,42,0.12)":"rgba(200,96,42,0.11)",
             padding:"0.5rem 1rem",borderTop:`1px solid ${pal.warm}33`,
-            fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+            fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
             Nothing new was proved here. Every click was the multiplication rule applied to itself, n times over.
-          </div>
+          </>, <>Qui non si è dimostrato niente di nuovo. Ogni clic era la regola della moltiplicazione applicata a se stessa, n volte.</>)}</div>
         </div>
 
         {/* De Moivre run BACKWARDS is stated generally here rather than left
@@ -3216,51 +3287,51 @@ function CxSlide5({next, dark}) {
         <div className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.2rem",marginTop:"0.9rem",
           border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>{tr(<>
             Now run it backwards
-          </div>
+          </>, <>Ora falla girare al contrario</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
+            color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>{tr(<>
             Powers multiply the angle, so roots{" "}
             <span style={{color:pal.sandT}}>divide it</span>. That is the method.
-          </div>
+          </>, <>Le potenze moltiplicano l'angolo, quindi le radici lo <span style={{color:pal.sandT}}>dividono</span>. È questo il metodo.</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
             <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
               border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-                color:pal.warmT,marginBottom:"0.3rem"}}>the length</div>
+                color:pal.warmT,marginBottom:"0.3rem"}}>{tr(<>the length</>, <>la lunghezza</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
                 color:pal.warmT,lineHeight:1.25,marginBottom:"0.25rem"}}>r = R<sup style={{fontSize:"0.6em"}}>1/n</sup></div>
-              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
 The one positive real nth root, and <b style={{color:pal.warmT}}>every</b> solution
                 shares it. They all sit on one circle.
-              </div>
+              </>, <>L'unica radice n-esima reale positiva, e la condividono <b style={{color:pal.warmT}}>tutte</b> le soluzioni. Stanno tutte su una circonferenza.</>)}</div>
             </div>
             <div style={{borderRadius:12,padding:"0.85rem 0.95rem",
               border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-                color:pal.sageT,marginBottom:"0.3rem"}}>the angles</div>
+                color:pal.sageT,marginBottom:"0.3rem"}}>{tr(<>the angles</>, <>gli angoli</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
                 color:pal.sageT,lineHeight:1.25,marginBottom:"0.25rem"}}>θ = (φ + 360°k)/n</div>
-              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>{tr(<>
                 Take <b style={{color:pal.sageT}}>k = 0, 1, … n−1</b>. After that the angles
                 repeat, which is exactly why there are n roots and never n+1.
-              </div>
+              </>, <>Prendi <b style={{color:pal.sageT}}>k = 0, 1, … n−1</b>. Dopo, gli angoli si ripetono, ed è proprio per questo che le radici sono n e mai n+1.</>)}</div>
             </div>
           </div>
-          <div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          <div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             Because consecutive k differ by one full turn before the division, the roots come out{" "}
             <b style={{color:pal.sandT}}>360°/n apart</b>, every time. So for any w other than
             0 the solutions of zⁿ = w are the corners of a{" "}
             <b style={{color:pal.sandT}}>regular n-gon</b>, and you only ever have to find the
             first one. The exception is the one you would expect: zⁿ = 0 has no polygon and no
             circle, just the single root 0 used n times over.
-          </div>
-          <div style={{marginTop:"0.6rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>
+          </>, <>Siccome k consecutivi differiscono di un giro intero prima della divisione, le radici vengono <b style={{color:pal.sandT}}>a 360°/n l'una dall'altra</b>, ogni volta. Quindi per ogni w diverso da 0 le soluzioni di zⁿ = w sono i vertici di un <b style={{color:pal.sandT}}>n-agono regolare</b>, e devi sempre trovare solo la prima. L'eccezione è quella che ti aspetteresti: zⁿ = 0 non ha né poligono né circonferenza, solo l'unica radice 0 usata n volte.</>)}</div>
+          <div style={{marginTop:"0.6rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>{tr(<>
             This is the promise from the opening slide, paid: over the complex numbers <strong style={{color:pal.sageT}}>a
             degree-n equation has exactly n roots</strong>, and here you can see where they are before
             you have solved anything.
-          </div>
+          </>, <>È la promessa della prima slide, mantenuta: sui numeri complessi <strong style={{color:pal.sageT}}>un'equazione di grado n ha esattamente n radici</strong>, e qui puoi vedere dove stanno prima di aver risolto qualunque cosa.</>)}</div>
         </div>
       </motion.div>
     )}
@@ -3281,43 +3352,43 @@ The one positive real nth root, and <b style={{color:pal.warmT}}>every</b> solut
             z³ = −8, which is a different number with different roots: 1 has
             a root at 0° and −8 does not, and that is exactly the thing this
             question is testing. */}
-        <SlideMCQ dark={dark} topic="The three cube roots of −8" flavour="trap"
-          coachTip="Two halves to this, and they are different operations. Do not settle one and assume the other came with it."
-          prompt={<>Now a root of something that is not 1: <strong>z³ = −8</strong>.
-            <span style={{display:"block",marginTop:"0.4rem"}}>Where is the first root, going anticlockwise from the positive real axis?</span></>}
+        <SlideMCQ dark={dark} topic={tr("The three cube roots of −8", "Le tre radici cubiche di −8")} flavour="trap"
+          coachTip={tr("Two halves to this, and they are different operations. Do not settle one and assume the other came with it.", "Questa ha due metà, e sono operazioni diverse. Non sistemarne una dando per scontato che l'altra sia venuta con lei.")}
+          prompt={<>{tr(<>Now a root of something that is not 1: <strong>z³ = −8</strong>.
+            <span style={{display:"block",marginTop:"0.4rem"}}>Where is the first root, going anticlockwise from the positive real axis?</span></>, <>Ora una radice di qualcosa che non è 1: <strong>z³ = −8</strong>.<span style={{display:"block",marginTop:"0.4rem"}}>Dove sta la prima radice, girando in senso antiorario dall'asse reale positivo?</span></>)}</>}
           options={["2 at 60°","8 at 60°","2 at 120°","2 at 0°"]}
           correct={0}
           wrongNotes={[
             null,
-            "The angle is right. The length is not 8: cubing a root cubes its length too, so what you want is the number whose cube is 8, and 2 × 2 × 2 = 8.",
-            "The length is right. 120° is the step BETWEEN the three roots, not where the first one sits. Cubing triples the angle, so the first root sits at a third of −8’s angle: 180 ÷ 3 = 60.",
-            "The length is right, and 0° cubes to 0°, which is the positive real axis, so that root would cube to +8. The cube has to land on 180°, where −8 lives, which puts the root at 60°.",
+            tr("The angle is right. The length is not 8: cubing a root cubes its length too, so what you want is the number whose cube is 8, and 2 × 2 × 2 = 8.", "L'angolo è giusto. La lunghezza non è 8: elevare al cubo una radice eleva al cubo anche la sua lunghezza, quindi quello che vuoi è il numero il cui cubo è 8, e 2 × 2 × 2 = 8."),
+            tr("The length is right. 120° is the step BETWEEN the three roots, not where the first one sits. Cubing triples the angle, so the first root sits at a third of −8’s angle: 180 ÷ 3 = 60.", "La lunghezza è giusta. 120° è il passo TRA le tre radici, non dove sta la prima. Il cubo triplica l'angolo, quindi la prima radice sta a un terzo dell'angolo di −8: 180 ÷ 3 = 60."),
+            tr("The length is right, and 0° cubes to 0°, which is the positive real axis, so that root would cube to +8. The cube has to land on 180°, where −8 lives, which puts the root at 60°.", "La lunghezza è giusta, e 0° al cubo fa 0°, che è l'asse reale positivo, quindi quella radice al cubo farebbe +8. Il cubo deve arrivare a 180°, dove vive −8, il che mette la radice a 60°."),
           ]}
-          hint="Write −8 in polar form first: what is its length, and what angle is it at? Then deal with the length and the angle separately, because the root does a different thing to each."
+          hint={tr("Write −8 in polar form first: what is its length, and what angle is it at? Then deal with the length and the angle separately, because the root does a different thing to each.", "Scrivi prima −8 in forma polare: qual è la sua lunghezza, e a che angolo sta? Poi tratta lunghezza e angolo separatamente, perché la radice fa una cosa diversa a ciascuno.")}
           explanation={<>
             <ExSteps dark={dark} accent={pal.sand} steps={[
-              <>−8 is <strong>8 at 180°</strong>: length 8, pointing left.</>,
-              <>The length is a real cube root, not a division: <strong>8^(1/3) = 2</strong>. Dividing 8 by 3 would give 2.67 and cube to 19.</>,
-              <>The angle IS a division: θ = (180° + 360°k)/3, so k = 0 gives <strong>60°</strong>, and the other two follow at 180° and 300°, each 360°/3 = 120° on.</>,
+              <>{tr(<>−8 is <strong>8 at 180°</strong>: length 8, pointing left.</>, <>−8 è <strong>8 a 180°</strong>: lunghezza 8, che punta a sinistra.</>)}</>,
+              <>{tr(<>The length is a real cube root, not a division: <strong>8^(1/3) = 2</strong>. Dividing 8 by 3 would give 2.67 and cube to 19.</>, <>La lunghezza è una radice cubica reale, non una divisione: <strong>8^(1/3) = 2</strong>. Dividere 8 per 3 darebbe 2,67 e al cubo farebbe 19.</>)}</>,
+              <>{tr(<>The angle IS a division: θ = (180° + 360°k)/3, so k = 0 gives <strong>60°</strong>, and the other two follow at 180° and 300°, each 360°/3 = 120° on.</>, <>L'angolo È una divisione: θ = (180° + 360°k)/3, quindi k = 0 dà <strong>60°</strong>, e le altre due seguono a 180° e 300°, ognuna 360°/3 = 120° più in là.</>)}</>,
             ]}/>
-            <ExNote dark={dark} accent={pal.warm} label="Check the one you can check">
+            <ExNote dark={dark} accent={pal.warm} label={tr("Check the one you can check", "Controlla quella che puoi controllare")}>{tr(<>
               k = 1 gives 2 at 180°, which is the real number −2, and (−2)³ = −8. ✓ The other
               two are the ones the real line could never have shown you. All three are complex
               numbers, including −2: that is what the word means here, and it is why ℂ does not
               have to make an exception for the reals.
-            </ExNote>
+            </>, <>k = 1 dà 2 a 180°, che è il numero reale −2, e (−2)³ = −8. ✓ Le altre due sono quelle che la retta reale non avrebbe mai potuto mostrarti. Tutte e tre sono numeri complessi, −2 compreso: è questo che vuol dire qui la parola, ed è per questo che ℂ non deve fare un'eccezione per i reali.</>)}</ExNote>
           </>}
-          takeaway={<>For any w except 0, the nth roots are a real nth root of the length, a division of the angle, and n−1 equal steps round the circle. Two different operations, and not one polynomial had to be solved to get them.</>}
+          takeaway={<>{tr(<>For any w except 0, the nth roots are a real nth root of the length, a division of the angle, and n−1 equal steps round the circle. Two different operations, and not one polynomial had to be solved to get them.</>, <>Per ogni w tranne 0, le radici n-esime sono una radice n-esima reale della lunghezza, una divisione dell'angolo, e n−1 passi uguali lungo la circonferenza. Due operazioni diverse, e non si è dovuto risolvere nemmeno un polinomio per averle.</>)}</>}
           onDone={()=>setAns(1)}
-          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong("Split the job in two before you pick. The length of −8 is 8 and the angle is 180°, and the root treats those two completely differently: one of them gets a cube root taken, the other gets divided by 3.")}}}
+          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong(tr("Split the job in two before you pick. The length of −8 is 8 and the angle is 180°, and the root treats those two completely differently: one of them gets a cube root taken, the other gets divided by 3.", "Dividi il lavoro in due prima di scegliere. La lunghezza di −8 è 8 e l'angolo è 180°, e la radice tratta quelle due cose in modo del tutto diverso: di una si prende la radice cubica, l'altra viene divisa per 3."))}}}
     />
       </motion.div>
     )}
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <LevelBadge dark={dark} label="(r·eⁱθ)ⁿ = rⁿ·eⁱⁿθ · the multiplication rule, n times"/>
-        <Next dark={dark} onClick={next} label="Exactly n answers, never more →"/>
+        <LevelBadge dark={dark} label={tr("(r·eⁱθ)ⁿ = rⁿ·eⁱⁿθ · the multiplication rule, n times", "(r·eⁱθ)ⁿ = rⁿ·eⁱⁿθ · la regola della moltiplicazione, n volte")}/>
+        <Next dark={dark} onClick={next} label={tr("Exactly n answers, never more →", "Esattamente n risposte, mai di più →")}/>
       </motion.div>
     )}
   </>
@@ -3450,14 +3521,14 @@ function Cx_S6({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Nothing here needs solving. Every answer is a question about angles, and an angle is a thing you can see." },
+        text:tr("Nothing here needs solving. Every answer is a question about angles, and an angle is a thing you can see.", "Qui non c'è niente da risolvere. Ogni risposta è una domanda sugli angoli, e un angolo è una cosa che si vede.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Roots of Unity</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Roots of Unity</>, <>Radici dell'unità</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.28,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.28,marginBottom:"0.5rem"}}>{tr(<>
         Exactly n answers. Never more, never fewer.
-      </div>
+      </>, <>Esattamente n risposte. Mai di più, mai di meno.</>)}</div>
       {/* Five lines describing the drag, the second dot and the win
           condition are four lines too many. The equation being solved is the
           hero, the mechanism is one sentence, and the goal is a pill. */}
@@ -3473,16 +3544,16 @@ function Cx_S6({next, dark}) {
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         De Moivre said it in one line: powers multiply the length and add the angle up. Read
         that backwards and it becomes a question with a guaranteed number of answers.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.55rem"}}>
+      </>, <>De Moivre l'ha detto in una riga: le potenze moltiplicano la lunghezza e sommano l'angolo. Leggilo al contrario e diventa una domanda con un numero garantito di risposte.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.55rem"}}>{tr(<>
         Multiply z by itself <strong style={{color:pal.sageT}}>n</strong> times and a second,
         faster dot (<strong style={{color:pal.sandT}}>zⁿ</strong>) goes racing round the circle.
         Your job is to find every angle that parks it back on <strong>1</strong>, and the
         count above says in advance how many there are to find.
-      </div>
+      </>, <>Moltiplica z per se stesso <strong style={{color:pal.sageT}}>n</strong> volte e un secondo punto, più veloce (<strong style={{color:pal.sandT}}>zⁿ</strong>), corre attorno alla circonferenza. Il tuo lavoro è trovare ogni angolo che lo parcheggia di nuovo su <strong>1</strong>, e il conteggio qui sopra dice in anticipo quanti ce ne sono da trovare.</>)}</div>
       <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.7rem",
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,
@@ -3491,7 +3562,7 @@ function Cx_S6({next, dark}) {
         <motion.span animate={{rotate:[0,360]}}
           transition={{duration:2.6,repeat:Infinity,ease:"linear"}}
           style={{display:"inline-block"}}>↻</motion.span>
-        <span>Find all <Sym>n</Sym></span>
+        <span>{tr(<>Find all </>, <>Trovale tutte </>)}<Sym>n</Sym></span>
       </div>
       <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
         {[2,3,4,5,6,7,8].map(ex=>(
@@ -3519,7 +3590,7 @@ function Cx_S6({next, dark}) {
         {/* n points evenly spaced on a circle, and a hand sweeping round to
             find them. The spacing is the fact: 360 over n, every time,
             which is why the roots of 1 are never anywhere surprising. */}
-        <svg role="img" aria-label={`The unit circle with ${n} marks evenly spaced round it, one every ${say(360/n,0)} degrees, starting at 1 on the right. The sweeping arm sits at ${say(theta,0)} degrees, and ${found.size} of the ${n} marks ${found.size===1?"has":"have"} been found.`}
+        <svg role="img" aria-label={tr(`The unit circle with ${n} marks evenly spaced round it, one every ${say(360/n,0)} degrees, starting at 1 on the right. The sweeping arm sits at ${say(theta,0)} degrees, and ${found.size} of the ${n} marks ${found.size===1?"has":"have"} been found.`, `La circonferenza unitaria con ${n} segni equidistanti attorno, uno ogni ${say(360/n,0)} gradi, a partire da 1 a destra. Il braccio che ruota sta a ${say(theta,0)} gradi, e ${found.size} dei ${n} segni ${found.size===1?"è stato trovato":"sono stati trovati"}.`)}
           ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{flex:"1 1 190px",maxWidth:250}}>
           <circle cx={cx} cy={cy} r={R} fill="none" stroke={dark?"#2a2620":"#ddd5c8"} strokeWidth={1.5}/>
           <line x1={15} y1={cy} x2={W-15} y2={cy} stroke={dark?"#9e9080":"#4a4540"} strokeWidth={1} opacity={0.25}/>
@@ -3570,7 +3641,7 @@ function Cx_S6({next, dark}) {
         <div style={{flex:"1 1 100px",display:"flex",flexDirection:"column",gap:"0.5rem"}}>
           <div style={{background:dark?`${heat}18`:`${heat}0d`,border:`1.5px solid ${heat}55`,
             borderRadius:12,padding:"0.5rem 0.7rem",transition:"background 0.15s, border-color 0.15s"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(heat, dark),fontWeight:800}}>zⁿ lands at</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(heat, dark),fontWeight:800}}>{tr(<>zⁿ lands at</>, <>zⁿ arriva in</>)}</div>
             <motion.div key={Math.round(nTheta)} initial={{scale:1.18}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
               style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",color:TXT(heat, dark),fontWeight:800,lineHeight:1.1}}>
@@ -3581,12 +3652,12 @@ function Cx_S6({next, dark}) {
                 rather than under it. */}
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
               color:pal.ink2,marginTop:"0.15rem"}}>
-              {isHit?"that is one 🎯":isHot?"getting warm…":"keep searching"}
+              {isHit?tr("that is one 🎯", "ecco una 🎯"):isHot?tr("getting warm…", "ci sei quasi…"):tr("keep searching", "continua a cercare")}
             </div>
           </div>
           <div style={{background:dark?`${pal.sage}18`:`${pal.sage}0d`,border:`1.5px solid ${pal.sage}55`,
             borderRadius:12,padding:"0.5rem 0.7rem"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sageT,fontWeight:800}}>roots found</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.sageT,fontWeight:800}}>{tr(<>roots found</>, <>radici trovate</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",color:pal.sageT,fontWeight:800,lineHeight:1.1}}>{found.size} / {n}</div>
           </div>
           <AnimatePresence>
@@ -3602,10 +3673,10 @@ function Cx_S6({next, dark}) {
       </div>
 
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginTop:"0.8rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,flexShrink:0}}>fine-tune:</span>
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,flexShrink:0}}>fine-tune:</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,flexShrink:0}}>regola fine:</span></>)}
         <div style={{flex:1}}>
           <DragTrack dark={dark} value={theta} min={0} max={359.9} step={0.1} col={pal.warm}
-            ariaLabel="fine-tune the angle, in degrees" valueText={`${theta.toFixed(1)} degrees`}
+            ariaLabel={tr("fine-tune the angle, in degrees", "regola finemente l'angolo, in gradi")} valueText={tr(`${theta.toFixed(1)} degrees`, `${theta.toFixed(1)} gradi`)}
             onChange={v=>{setTheta(v);setTouched(true)}}/>
         </div>
       </div>
@@ -3615,9 +3686,9 @@ function Cx_S6({next, dark}) {
             onClick={()=>setSkipped(true)}
             style={{background:"none",border:`1.5px solid ${pal.bdr}`,borderRadius:9,
               padding:"0.55rem 1.1rem",color:pal.ink2,fontSize:"1.12rem",fontWeight:700,
-              cursor:"pointer",fontFamily:"'DM Mono',monospace"}}>
+              cursor:"pointer",fontFamily:"'DM Mono',monospace"}}>{tr(<>
             I get the pattern. Show me why →
-          </motion.button>
+          </>, <>Ho capito lo schema. Fammi vedere perché →</>)}</motion.button>
         </div>
       )}
     </motion.div>
@@ -3633,8 +3704,8 @@ function Cx_S6({next, dark}) {
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:"#fff",
               fontWeight:800,lineHeight:1.4}}>
               {allFound
-                ? <>All {n} found, one every {spacing}.</>
-                : <>Every root of zⁿ=1 sits one step of {spacing} from the next.</>}
+                ? <>{tr(<>All {n} found, one every {spacing}.</>, <>Trovate tutte e {n}, una ogni {spacing}.</>)}</>
+                : <>{tr(<>Every root of zⁿ=1 sits one step of {spacing} from the next.</>, <>Ogni radice di zⁿ=1 sta a un passo di {spacing} dalla successiva.</>)}</>}
             </div>
           </div>
           <div style={{background:dark?"rgba(168,137,62,0.1)":"rgba(168,137,62,0.11)",
@@ -3644,7 +3715,7 @@ function Cx_S6({next, dark}) {
                 two different questions: how far out the roots sit, and how
                 they are spaced. Length first, angle second, each with the one
                 line of reasoning it needs. */}
-            <b style={{color:pal.sandT}}>Lengths multiply.</b> zⁿ = 1 forces |z|ⁿ = 1 and
+            {tr(<><b style={{color:pal.sandT}}>Lengths multiply.</b> zⁿ = 1 forces |z|ⁿ = 1 and
             therefore |z| = 1, so every root sits on this circle and the handle never leaves
             it. That settles the length and leaves only the angle.
             <br/><br/>
@@ -3653,7 +3724,7 @@ function Cx_S6({next, dark}) {
             k = 0, 1, …, n−1 and the gaps between consecutive roots are forced to be exactly{" "}
             <strong style={{color:pal.sandT}}>360°/n</strong>, which for n = {n} is{" "}
             <strong style={{color:pal.sandT}}>{spacing}</strong>. Evenly spaced was never optional.
-          </div>
+          </>, <><b style={{color:pal.sandT}}>Le lunghezze si moltiplicano.</b> zⁿ = 1 impone |z|ⁿ = 1 e quindi |z| = 1, quindi ogni radice sta su questa circonferenza e la maniglia non la lascia mai. Questo sistema la lunghezza e lascia solo l'angolo.<br/><br/><b style={{color:pal.sandT}}>Gli angoli si sommano.</b> zⁿ arriva all'angolo n×θ, quindi per colpire 1, che sta a 0°, n×θ deve essere un multiplo intero di 360°: θ = 360°·k / n. Metti k = 0, 1, …, n−1 e gli spazi tra radici consecutive sono obbligati a essere esattamente <strong style={{color:pal.sandT}}>360°/n</strong>, che per n = {n} fa <strong style={{color:pal.sandT}}>{spacing}</strong>. Equidistanti non è mai stato facoltativo.</>)}</div>
         </div>
       </motion.div>
     )}
@@ -3663,7 +3734,7 @@ function Cx_S6({next, dark}) {
         {/* `prove`: the slide asserts the roots sum to zero, and this asks
             for the reason rather than the fact. Two of the four options are
             true statements that prove nothing, which is the point. */}
-        <SlideMCQ dark={dark} topic="Why the roots cancel" flavour="prove"
+        <SlideMCQ dark={dark} topic={tr("Why the roots cancel", "Perché le radici si cancellano")} flavour="prove"
           /* The hand-over names what is genuinely new, which is that the
              question moves from where the roots are to what they do when
              added, and that the answer does not depend on n. The panel above
@@ -3671,15 +3742,15 @@ function Cx_S6({next, dark}) {
              them summing to zero. The tip names the kind of claim being
              looked for, because handing over the discriminating experiment
              is doing the work and is also what the hint is for. */
-          coachTip="The picture above is showing one value of n. Before you pick, set it to another and ask whether your reason still holds."
-          prompt={<>The roots always sum to <strong>zero</strong>. Why, geometrically? Look at the coloured vectors above: each one points from the origin to a root.</>}
-          options={["Because every one of them has modulus exactly 1","Turning the set by one step lands it on itself, and only 0 survives","Equally spaced vectors cancel in symmetric pairs","Because the product of all the roots comes to 1"]}
+          coachTip={tr("The picture above is showing one value of n. Before you pick, set it to another and ask whether your reason still holds.", "Il disegno qui sopra mostra un solo valore di n. Prima di scegliere, mettilo su un altro e chiediti se il tuo motivo regge ancora.")}
+          prompt={<>{tr(<>The roots always sum to <strong>zero</strong>. Why, geometrically? Look at the coloured vectors above: each one points from the origin to a root.</>, <>Le radici sommano sempre a <strong>zero</strong>. Perché, geometricamente? Guarda i vettori colorati qui sopra: ognuno va dall'origine a una radice.</>)}</>}
+          options={[tr("Because every one of them has modulus exactly 1", "Perché ognuna ha modulo esattamente 1"),tr("Turning the set by one step lands it on itself, and only 0 survives", "Girare l'insieme di un passo lo fa cadere su se stesso, e sopravvive solo lo 0"),tr("Equally spaced vectors cancel in symmetric pairs", "Vettori equidistanti si cancellano a coppie simmetriche"),tr("Because the product of all the roots comes to 1", "Perché il prodotto di tutte le radici fa 1")]}
           correct={1}
           wrongNotes={[
-            "True of these roots, and not the reason. Three vectors of length 1 can add to plenty of things: point all three at 0° and they sum to 3. What settles it is where they point, not how long they are.",
+            tr("True of these roots, and not the reason. Three vectors of length 1 can add to plenty of things: point all three at 0° and they sum to 3. What settles it is where they point, not how long they are.", "Vero per queste radici, e non è il motivo. Tre vettori di lunghezza 1 possono sommare a tante cose: puntali tutti e tre a 0° e sommano a 3. A deciderlo è dove puntano, non quanto sono lunghi."),
             null,
-            "That works when there is an even number of them, where every vector has one facing it. With three, or any odd count, nothing is directly opposite anything, and the sum is still zero, so pairing cannot be what is doing the work.",
-            "The product is a different fact and does not settle the sum. The roots of x³ − 1 have product 1 and sum 0; the roots of x³ − x are 0, 1 and −1, with product 0 and sum 0 as well. One tells you nothing about the other.",
+            tr("That works when there is an even number of them, where every vector has one facing it. With three, or any odd count, nothing is directly opposite anything, and the sum is still zero, so pairing cannot be what is doing the work.", "Funziona quando sono in numero pari, dove ogni vettore ne ha uno di fronte. Con tre, o con qualunque numero dispari, niente sta proprio di fronte a niente, e la somma è comunque zero, quindi l'accoppiamento non può essere quello che fa il lavoro."),
+            tr("The product is a different fact and does not settle the sum. The roots of x³ − 1 have product 1 and sum 0; the roots of x³ − x are 0, 1 and −1, with product 0 and sum 0 as well. One tells you nothing about the other.", "Il prodotto è un fatto diverso e non decide la somma. Le radici di x³ − 1 hanno prodotto 1 e somma 0; le radici di x³ − x sono 0, 1 e −1, con prodotto 0 e somma anche lei 0. Uno non ti dice niente dell'altro."),
           ]}
           /* The old hint ("cover one vector and look at the rest") is a
              true observation that leads somewhere else: it is the pairing
@@ -3688,31 +3759,31 @@ function Cx_S6({next, dark}) {
              Which is why it says 360 degrees over n and not "by one step":
              the option says "by one step" too, and a hint the reader can
              match word for word against an option is a lookup. */
-          hint="Do not add anything up. Rotate the whole picture through 360°/n and set it beside the one you started with. Then ask what that turn did to the sum."
+          hint={tr("Do not add anything up. Rotate the whole picture through 360°/n and set it beside the one you started with. Then ask what that turn did to the sum.", "Non sommare niente. Ruota tutto il disegno di 360°/n e mettilo accanto a quello di partenza. Poi chiediti che cosa ha fatto quella rotazione alla somma.")}
           explanation={<>
             <ExSteps dark={dark} accent={pal.sand} steps={[
-              <>Turn the whole set by one step, 360°/n, and it lands back on itself, so the sum S satisfies S = ω·S, where ω is that one-step turn. The only number unchanged by a genuine rotation is <strong>0</strong>. That argument needs no pairing, which matters here: at n = 7 there are no symmetric pairs to cancel.</>,
-              <>Modulus 1 alone could not do it: n vectors of length 1 can sum to almost anything.</>,
-              <>Pairing is the tempting answer and it only works when n is even. Set n to 3 and look: 0°, 120°, 240°, and not one of them has anything opposite it. They still sum to zero.</>,
-              <>It is the <strong>spacing</strong> that forces the cancellation, and the rotation is what turns spacing into a proof.</>,
+              <>{tr(<>Turn the whole set by one step, 360°/n, and it lands back on itself, so the sum S satisfies S = ω·S, where ω is that one-step turn. The only number unchanged by a genuine rotation is <strong>0</strong>. That argument needs no pairing, which matters here: at n = 7 there are no symmetric pairs to cancel.</>, <>Gira tutto l'insieme di un passo, 360°/n, e cade di nuovo su se stesso, quindi la somma S soddisfa S = ω·S, dove ω è quella rotazione di un passo. L'unico numero che non cambia con una vera rotazione è <strong>0</strong>. Quel ragionamento non ha bisogno di coppie, il che qui conta: con n = 7 non ci sono coppie simmetriche da cancellare.</>)}</>,
+              <>{tr(<>Modulus 1 alone could not do it: n vectors of length 1 can sum to almost anything.</>, <>Il modulo 1 da solo non poteva farlo: n vettori di lunghezza 1 possono sommare quasi a qualunque cosa.</>)}</>,
+              <>{tr(<>Pairing is the tempting answer and it only works when n is even. Set n to 3 and look: 0°, 120°, 240°, and not one of them has anything opposite it. They still sum to zero.</>, <>L'accoppiamento è la risposta che tenta e funziona solo quando n è pari. Metti n a 3 e guarda: 0°, 120°, 240°, e nessuno ha qualcosa di fronte. Sommano comunque a zero.</>)}</>,
+              <>{tr(<>It is the <strong>spacing</strong> that forces the cancellation, and the rotation is what turns spacing into a proof.</>, <>È la <strong>spaziatura</strong> a imporre la cancellazione, e la rotazione è quello che trasforma la spaziatura in una dimostrazione.</>)}</>,
             ]}/>
             <ExFormula dark={dark} accent={pal.sage} formula="1 + ω + ω² + … + ωⁿ⁻¹ = 0"
-              caption={<>where ω is the first root round from 1, one step of 360°/n, the one whose powers
+              caption={<>{tr(<>where ω is the first root round from 1, one step of 360°/n, the one whose powers
                 generate all the others. The hypothesis matters: take ω = 1, which is also an nth
                 root of unity, and the sum is n rather than 0. This is the algebraic backbone of the
-                Fourier Transform and all of signal processing.</>}/>
+                Fourier Transform and all of signal processing.</>, <>dove ω è la prima radice dopo 1, un passo di 360°/n, quella le cui potenze generano tutte le altre. L'ipotesi conta: prendi ω = 1, che è anch'essa una radice n-esima dell'unità, e la somma fa n invece di 0. È la spina dorsale algebrica della trasformata di Fourier e di tutta l'elaborazione dei segnali.</>)}</>}/>
           </>}
-          takeaway={<>Perfect symmetry around a point forces a sum of zero. That single argument is why Fourier analysis works at all.</>}
+          takeaway={<>{tr(<>Perfect symmetry around a point forces a sum of zero. That single argument is why Fourier analysis works at all.</>, <>Una simmetria perfetta attorno a un punto impone una somma zero. Quel solo ragionamento è il motivo per cui l'analisi di Fourier funziona.</>)}</>}
           onDone={()=>setAns(1)}
-          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong("Set n to 3 and look at the picture before you pick again: three roots, no two of them opposite, and the sum is still zero. Whatever the reason is, it has to survive that.")}}}
+          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong(tr("Set n to 3 and look at the picture before you pick again: three roots, no two of them opposite, and the sum is still zero. Whatever the reason is, it has to survive that.", "Metti n a 3 e guarda il disegno prima di scegliere di nuovo: tre radici, nessuna coppia opposta, e la somma è ancora zero. Qualunque sia il motivo, deve sopravvivere a questo."))}}}
     />
       </motion.div>
     )}
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <LevelBadge dark={dark} label="zⁿ=1 → n equally spaced points, sum=0"/>
-        <Next dark={dark} onClick={next} label="One question about every number →"/>
+        <LevelBadge dark={dark} label={tr("zⁿ=1 → n equally spaced points, sum=0", "zⁿ=1 → n punti equidistanti, somma=0")}/>
+        <Next dark={dark} onClick={next} label={tr("One question about every number →", "Una domanda su ogni numero →")}/>
       </motion.div>
     )}
   </>
@@ -3769,17 +3840,17 @@ function Cx_S7({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Some points stay put forever. Others race off the screen." },
+        text:tr("Some points stay put forever. Others race off the screen.", "Alcuni punti restano fermi per sempre. Altri scappano via dallo schermo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-10}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
       {/* The eyebrow names what the slide is actually about, which is the
           point of a label: this slide iterates z → z² + c and reaches the
           Mandelbrot set, and Euler’s formula is never mentioned on it. */}
-      <SlideEyebrow dark={dark} color={pal.warm}>Iteration & the Mandelbrot Set</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Iteration & the Mandelbrot Set</>, <>Iterazione e insieme di Mandelbrot</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.28,marginBottom:"0.6rem"}}>
+        color:pal.ink,lineHeight:1.28,marginBottom:"0.6rem"}}>{tr(<>
         One question about every complex number.
-      </div>
+      </>, <>Una domanda su ogni numero complesso.</>)}</div>
       {/* THIS SLIDE USED TO LAND FROM NOWHERE. It sits between roots of
           unity and the fundamental theorem, which are the two slides in the
           chapter most directly connected to each other, and it opened on
@@ -3789,9 +3860,9 @@ function Cx_S7({next, dark}) {
       <div style={{borderLeft:`4px solid ${pal.sage}`,paddingLeft:"0.95rem",
         marginBottom:"1rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>{tr(<>
           Same move, one character different
-        </div>
+        </>, <>Stessa mossa, un carattere diverso</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
           {/* The last slide is roots of unity, which runs z → zⁿ with n
               chosen by the reader and the ANGLE varying, not z → z² over
@@ -3801,13 +3872,13 @@ function Cx_S7({next, dark}) {
               them with having run it. It is in the present for the same
               reason, which also settles the disagreement between "was" and
               "come": the hunt is what the idea IS, whether or not this
-              reader has been on it. */}
+              reader has been on it. */}{tr(<>
           Hunting the roots of unity means taking a number and raising it to a power again
           and again: <b style={{color:pal.sageT}}>z → zⁿ</b>, and the question is which z come
           home to 1. Add one thing to that rule, the same thing every time, and you get{" "}
           <b style={{color:pal.warmT}}>z → z² + c</b>. The move is identical. The question it
           answers is not.
-        </div>
+        </>, <>Cercare le radici dell'unità vuol dire prendere un numero ed elevarlo a una potenza più e più volte: <b style={{color:pal.sageT}}>z → zⁿ</b>, e la domanda è quali z tornano a casa su 1. Aggiungi una cosa a quella regola, sempre la stessa, e ottieni <b style={{color:pal.warmT}}>z → z² + c</b>. La mossa è identica. La domanda a cui risponde no.</>)}</div>
       </div>
     </motion.div>
 
@@ -3819,29 +3890,29 @@ function Cx_S7({next, dark}) {
         border:`1px solid ${pal.bdr}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
         {/* The rule the whole slide runs on is the hero, not a bolded clause
             inside a paragraph. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.55rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.55rem"}}>{tr(<>
           Pick any complex number c and ask one question.
-        </div>
+        </>, <>Scegli un numero complesso c qualsiasi e fai una domanda.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
           color:pal.warmT,textAlign:"center",lineHeight:1.25,letterSpacing:"-0.02em",
           marginBottom:"0.5rem"}}>
           z → z² + c
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
           Apply it over and over from z=0. Does the result <strong>stay bounded</strong> or{" "}
           <strong>run to infinity</strong>? One formula, one question, asked at every point
           of the complex plane.
-        </div>
+        </>, <>Applicala più e più volte partendo da z=0. Il risultato <strong>resta limitato</strong> o <strong>scappa all'infinito</strong>? Una formula, una domanda, fatta in ogni punto del piano complesso.</>)}</div>
       </div>
       <div style={{padding:"0.75rem 0.9rem",borderRadius:12,
         background:dark?"rgba(200,96,42,0.11)":"rgba(200,96,42,0.11)",
         border:`1.5px solid ${pal.warm}44`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-        <strong style={{color:pal.warmT}}>The Mandelbrot set</strong> is every c where the answer
+        {tr(<><strong style={{color:pal.warmT}}>The Mandelbrot set</strong> is every c where the answer
         is <i>stays bounded</i>.
         <br/>
         The boundary between <i>stays</i> and <i>escapes</i> never stops being complicated: zoom in forever
         and new structure keeps arriving, all of it out of that one line.
-      </div>
+      </>, <><strong style={{color:pal.warmT}}>L'insieme di Mandelbrot</strong> è ogni c per cui la risposta è <i>resta limitato</i>.<br/>Il confine tra <i>resta</i> e <i>scappa</i> non smette mai di essere complicato: ingrandisci per sempre e continua ad arrivare nuova struttura, tutta da quella sola riga.</>)}</div>
       {/* "Start with c=0, trace it by hand, then try the others, the
           question is always the same" is three lines of stage direction for
           a list of labelled buttons. One line plus a pill. */}
@@ -3855,16 +3926,16 @@ function Cx_S7({next, dark}) {
           <motion.span animate={{scale:[1,1.25,1]}}
             transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
             style={{display:"inline-block"}}>👆</motion.span>
-          <span>Pick a <Sym>c</Sym></span>
+          <span>{tr(<>Pick a </>, <>Scegli una </>)}<Sym>c</Sym></span>
         </span>
         {/* "start at c = 0, then try the rest" sends the reader somewhere
             the sliders do not open, and c = 0 is the one value the question
             further down traces by hand, so the playground must not be
             sitting on it either. The caption says what the controls are
             instead of where to put them. */}
-        <span style={{fontSize:"1.2rem",color:pal.ink}}>
+        {tr(<><span style={{fontSize:"1.2rem",color:pal.ink}}>
           a row or the two sliders, and the same question either way
-        </span>
+        </span></>, <><span style={{fontSize:"1.2rem",color:pal.ink}}>riga o i due slider, e la stessa domanda in entrambi i casi</span></>)}
       </div>
     </motion.div>
 
@@ -3876,9 +3947,9 @@ function Cx_S7({next, dark}) {
       {/* Preset points */}
       <div style={{marginBottom:"0.9rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
-          color:pal.ink,fontWeight:800,marginBottom:"0.8rem",lineHeight:1.4}}>
+          color:pal.ink,fontWeight:800,marginBottom:"0.8rem",lineHeight:1.4}}>{tr(<>
           Bounded, or escapes?
-        </div>
+        </>, <>Limitato, o scappa?</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
           {/* Every preset has to be settled inside the twelve iterations
               this slide runs, or the picture, the badge and the note all
@@ -3892,12 +3963,12 @@ function Cx_S7({next, dark}) {
               the orbit rather than before the row is clicked, so the list is
               a question and the graph is the answer. */}
           {[
-            {re:0,   im:0,    label:"c = 0",          note:"stays at 0 forever",          col:pal.sage,  type:"bounded"},
-            {re:-2,  im:0,    label:"c = −2",         note:"right on the boundary",       col:pal.sand,  type:"edge"},
-            {re:0.3, im:0.5,  label:"c = 0.3+0.5i",   note:"settles into a 4-step cycle", col:pal.warm,  type:"bounded"},
-            {re:0.5, im:0.5,  label:"c = 0.5+0.5i",   note:"escapes in a few steps",      col:"#A32D2D", type:"escapes"},
-            {re:-0.1,im:0.75, label:"c = −0.1+0.75i", note:"locks into a 3-step cycle",   col:"#7b5ea7", type:"bounded"},
-            {re:1,   im:0,    label:"c = 1",           note:"escapes to infinity",          col:"#A32D2D", type:"escapes"},
+            {re:0,   im:0,    label:"c = 0",          note:tr("stays at 0 forever", "resta a 0 per sempre"),          col:pal.sage,  type:"bounded"},
+            {re:-2,  im:0,    label:"c = −2",         note:tr("right on the boundary", "proprio sul confine"),       col:pal.sand,  type:"edge"},
+            {re:0.3, im:0.5,  label:"c = 0.3+0.5i",   note:tr("settles into a 4-step cycle", "si assesta in un ciclo di 4 passi"), col:pal.warm,  type:"bounded"},
+            {re:0.5, im:0.5,  label:"c = 0.5+0.5i",   note:tr("escapes in a few steps", "scappa in pochi passi"),      col:"#A32D2D", type:"escapes"},
+            {re:-0.1,im:0.75, label:"c = −0.1+0.75i", note:tr("locks into a 3-step cycle", "si blocca in un ciclo di 3 passi"),   col:"#7b5ea7", type:"bounded"},
+            {re:1,   im:0,    label:"c = 1",           note:tr("escapes to infinity", "scappa all'infinito"),          col:"#A32D2D", type:"escapes"},
           ].map(({re,im,label,note,col,type:ptype})=>{
             const sel = c_re===re && c_im===im
             const inSet = ptype==="bounded"||ptype==="edge"
@@ -3937,7 +4008,7 @@ function Cx_S7({next, dark}) {
                   fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                   color:TXT(sel?(inSet?pal.sageT:"#A32D2D"):pal.ink2, dark),
                   whiteSpace:"nowrap",minWidth:28,textAlign:"center"}}>
-                  {sel?(inSet?"in set":"escapes"):"?"}
+                  {sel?(inSet?tr("in set", "nell'insieme"):tr("escapes", "scappa")):"?"}
                 </div>
               </motion.button>
             )
@@ -3952,7 +4023,7 @@ function Cx_S7({next, dark}) {
         marginTop:"0.3rem",marginBottom:"0.8rem",paddingTop:"0.7rem",
         borderTop:`1px dashed ${pal.bdr}`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,
-          gridColumn:"1/-1",marginBottom:"0.35rem"}}>or fine-tune:</div>
+          gridColumn:"1/-1",marginBottom:"0.35rem"}}>{tr(<>or fine-tune:</>, <>o regola fine:</>)}</div>
         {[
           {label:"Re(c)",val:c_re,set:setCRe,min:-2,max:1,step:0.05,col:pal.warm},
           {label:"Im(c)",val:c_im,set:setCIm,min:-1.5,max:1.5,step:0.05,col:pal.sage},
@@ -3980,11 +4051,11 @@ function Cx_S7({next, dark}) {
           not a thing they dragged into existence themselves. One line, in
           front of the picture, naming the dots and the circle. */}
       <div style={{fontSize:"1.12rem",lineHeight:1.5,color:pal.ink2,textAlign:"center",
-        maxWidth:360,margin:"0 auto 0.55rem"}}>
+        maxWidth:360,margin:"0 auto 0.55rem"}}>{tr(<>
         Each dot is one step of z → z²+c starting from 0, so the first one lands on c itself.
         The dashed circle is the test: a step that lands outside it never comes back.
-      </div>
-      <svg ref={figRef} role="img" aria-label={`The complex plane with a dashed circle of radius 2 and a path of dots starting at the origin, each one the square of the last plus c. With c at ${say(c_re)} ${c_im < 0 ? "minus" : "plus"} ${say(Math.abs(c_im))} i, the path ${bounded ? `stays inside the circle after ${pts.length} steps: this c is in the set` : `crosses the circle and runs away after ${pts.length} steps: this c is outside the set`}.`}
+      </>, <>Ogni punto è un passo di z → z²+c partendo da 0, quindi il primo cade su c stesso. La circonferenza tratteggiata è il test: un passo che cade fuori non torna mai.</>)}</div>
+      <svg ref={figRef} role="img" aria-label={tr(`The complex plane with a dashed circle of radius 2 and a path of dots starting at the origin, each one the square of the last plus c. With c at ${say(c_re)} ${c_im < 0 ? "minus" : "plus"} ${say(Math.abs(c_im))} i, the path ${bounded ? `stays inside the circle after ${pts.length} steps: this c is in the set` : `crosses the circle and runs away after ${pts.length} steps: this c is outside the set`}.`, `Il piano complesso con una circonferenza tratteggiata di raggio 2 e un percorso di punti che parte dall'origine, ognuno il quadrato del precedente più c. Con c in ${say(c_re)} ${c_im < 0 ? "meno" : "più"} ${say(Math.abs(c_im))} i, il percorso ${bounded ? `resta dentro la circonferenza dopo ${pts.length} passi: questo c è nell'insieme` : `attraversa la circonferenza e scappa dopo ${pts.length} passi: questo c è fuori dall'insieme`}.`)}
         viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",maxWidth:320,margin:"0 auto"}}>
         <Axes ox={cx} oy={cy} W={W} H={H} sx={sc} sy={sc} dark={dark} xLabel="Re" yLabel="Im" minPx={40} part="lines"/>
         <circle cx={cx} cy={cy} r={2*sc} fill="none" stroke={dark?"#2a2620":"#ddd5c8"} strokeWidth={1} strokeDasharray="4,3"/>
@@ -4024,13 +4095,13 @@ function Cx_S7({next, dark}) {
         style={{textAlign:"center",marginTop:"0.7rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
           color:TXT(bounded?pal.sageT:"#A32D2D", dark),fontWeight:800,lineHeight:1.35}}>
-          {bounded?"Bounded: c is in the set":"Escapes: c is outside the set"}
+          {bounded?tr("Bounded: c is in the set", "Limitato: c è nell'insieme"):tr("Escapes: c is outside the set", "Scappa: c è fuori dall'insieme")}
         </div>
         {/* This is the live count the verdict above it rests on, so it
             clears the 1.15rem body floor. */}
-        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink2,marginTop:"0.25rem"}}>
-          after {Math.min(pts.length-1,12)} iterations of z → z²+c
-        </div>
+        <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:pal.ink2,marginTop:"0.25rem"}}>{tr(<>
+          after </>, <>dopo </>)}{Math.min(pts.length-1,12)}{tr(<> iterations of z → z²+c
+        </>, <> iterazioni di z → z²+c</>)}</div>
       </motion.div>
     </motion.div>
 
@@ -4039,8 +4110,8 @@ function Cx_S7({next, dark}) {
         {/* `quick`: three lines of arithmetic and done. */}
         {/* Performing its first step is the same step the prompt below walks out in
             full, so the hand-over would be answering its own question. */}
-        <SlideMCQ dark={dark} topic="Tracing the orbit of c = 0" flavour="quick"
-          coachTip="Try the claim out on the sliders before you commit to it. One counterexample is enough to settle any of these four."
+        <SlideMCQ dark={dark} topic={tr("Tracing the orbit of c = 0", "Seguire l'orbita di c = 0")} flavour="quick"
+          coachTip={tr("Try the claim out on the sliders before you commit to it. One counterexample is enough to settle any of these four.", "Prova l'affermazione sugli slider prima di impegnarti. Basta un controesempio per decidere ciascuna di queste quattro.")}
           /* The ask names the two things the answer has to carry, so option
              B, "c = 0 is real, so the orbit stays real", is visibly not an
              answer to it rather than an unlucky one. A prompt ending on "What
@@ -4048,36 +4119,36 @@ function Cx_S7({next, dark}) {
              and the question with two defensible answers. It is also what
              Pi’s line about real and bounded being separate properties is
              there to be about. */
-          prompt={<>Trace <strong>c = 0</strong> by hand: z₀ = 0, then z₁ = 0²+0, then z₂ = z₁²+0, and on. Where does that orbit end up, and is c = 0 in the set?</>}
-          options={["0→0→0→… it never moves, so c=0 is in the set","c=0 is real, so the orbit stays real","The orbit creeps upwards and escapes after many steps","z→z²+0=z², which grows without bound from z₀=0"]}
+          prompt={<>{tr(<>Trace <strong>c = 0</strong> by hand: z₀ = 0, then z₁ = 0²+0, then z₂ = z₁²+0, and on. Where does that orbit end up, and is c = 0 in the set?</>, <>Segui a mano <strong>c = 0</strong>: z₀ = 0, poi z₁ = 0²+0, poi z₂ = z₁²+0, e così via. Dove finisce quell'orbita, e c = 0 è nell'insieme?</>)}</>}
+          options={[tr("0→0→0→… it never moves, so c=0 is in the set", "0→0→0→… non si muove mai, quindi c=0 è nell'insieme"),tr("c=0 is real, so the orbit stays real", "c=0 è reale, quindi l'orbita resta reale"),tr("The orbit creeps upwards and escapes after many steps", "L'orbita sale piano piano e scappa dopo molti passi"),tr("z→z²+0=z², which grows without bound from z₀=0", "z→z²+0=z², che cresce senza limiti partendo da z₀=0")]}
           correct={0}
           wrongNotes={[
             null,
-            "The orbit does stay real, and that is not what decides it. Plenty of real c escape: c = 2 gives 0, 2, 6, 38 and away. Staying real and staying bounded are two different things.",
-            "Run it by hand: 0² + 0 is 0, and 0² + 0 is 0 again. Nothing creeps, because every step squares a zero and adds a zero.",
-            "The rule is right and the starting point is being left out. z₀ is 0, and 0² is 0. Squaring only grows a number when it is bigger than 1.",
+            tr("The orbit does stay real, and that is not what decides it. Plenty of real c escape: c = 2 gives 0, 2, 6, 38 and away. Staying real and staying bounded are two different things.", "L'orbita resta davvero reale, e non è quello che lo decide. Molti c reali scappano: c = 2 dà 0, 2, 6, 38 e via. Restare reale e restare limitato sono due cose diverse."),
+            tr("Run it by hand: 0² + 0 is 0, and 0² + 0 is 0 again. Nothing creeps, because every step squares a zero and adds a zero.", "Fallo a mano: 0² + 0 fa 0, e 0² + 0 fa di nuovo 0. Niente sale piano piano, perché ogni passo eleva al quadrato uno zero e somma uno zero."),
+            tr("The rule is right and the starting point is being left out. z₀ is 0, and 0² is 0. Squaring only grows a number when it is bigger than 1.", "La regola è giusta e si sta lasciando fuori il punto di partenza. z₀ è 0, e 0² è 0. Elevare al quadrato fa crescere un numero solo quando è più grande di 1."),
           ]}
-          hint="Work out z₁ from z₀ = 0, then ask whether z₂ has any way of coming out different from z₁. Whatever this orbit is doing by the second step, it is doing forever."
+          hint={tr("Work out z₁ from z₀ = 0, then ask whether z₂ has any way of coming out different from z₁. Whatever this orbit is doing by the second step, it is doing forever.", "Calcola z₁ da z₀ = 0, poi chiediti se z₂ ha un qualunque modo di venire diverso da z₁. Qualunque cosa faccia quest'orbita al secondo passo, la fa per sempre.")}
           explanation={<>
             <ExFacts dark={dark} accent={pal.sand} items={[
-              {term:"c = 0", read:"never moves, 0 → 0 → 0 → …, a fixed point and the simplest bounded orbit there is.", color:pal.sageT},
-              {term:"c = 0.5+0.5i", read:"escapes in a few steps, the very same formula with a different value of c.", color:pal.warmT},
+              {term:"c = 0", read:tr("never moves, 0 → 0 → 0 → …, a fixed point and the simplest bounded orbit there is.", "non si muove mai, 0 → 0 → 0 → …, un punto fisso e l'orbita limitata più semplice che ci sia."), color:pal.sageT},
+              {term:"c = 0.5+0.5i", read:tr("escapes in a few steps, the very same formula with a different value of c.", "scappa in pochi passi, la stessa identica formula con un valore diverso di c."), color:pal.warmT},
             ]}/>
-            <ExNote dark={dark} accent={pal.warm} label="Why this is the point">
-              The set is every c that stays bounded, and all that structure lives on its <strong>boundary</strong>, the edge between staying and escaping: <strong>infinite complexity from one rule.</strong>
+            <ExNote dark={dark} accent={pal.warm} label={tr("Why this is the point", "Perché è questo il punto")}>{tr(<>
+              The set is every c that stays bounded, and all that structure lives on its <strong>boundary</strong>, the edge between staying and escaping: <strong>infinite complexity from one rule.</strong></>, <>L'insieme è ogni c che resta limitato, e tutta quella struttura vive sul suo <strong>confine</strong>, il bordo tra restare e scappare: <strong>complessità infinita da una regola sola.</strong></>)}
             </ExNote>
           </>}
-          takeaway={<>The rule is the same everywhere. All the structure comes from which starting point you hand it, not from the formula being complicated.</>}
+          takeaway={<>{tr(<>The rule is the same everywhere. All the structure comes from which starting point you hand it, not from the formula being complicated.</>, <>La regola è la stessa dappertutto. Tutta la struttura viene da quale punto di partenza le dai, non da una formula complicata.</>)}</>}
           onDone={()=>setAns(0)}
-          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong("Try the same trace with c = 2: 0, 2, 6, 38, gone. Real the whole way, which is what “stays real” is worth here.")}}}
+          onAnswer={v=>{if(v){pi.clearWrong()}else{pi.bumpWrong(tr("Try the same trace with c = 2: 0, 2, 6, 38, gone. Real the whole way, which is what “stays real” is worth here.", "Prova lo stesso percorso con c = 2: 0, 2, 6, 38, sparito. Reale per tutto il tragitto, che è quanto vale qui “resta reale”."))}}}
     />
       </motion.div>
     )}
 
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-        <LevelBadge dark={dark} label="🌀 Mandelbrot: z→z²+c · infinite complexity, one rule"/>
-        <Next dark={dark} onClick={next} label="The theorem that closes algebra →"/>
+        <LevelBadge dark={dark} label={tr("🌀 Mandelbrot: z→z²+c · infinite complexity, one rule", "🌀 Mandelbrot: z→z²+c · complessità infinita, una regola")}/>
+        <Next dark={dark} onClick={next} label={tr("The theorem that closes algebra →", "Il teorema che chiude l'algebra →")}/>
       </motion.div>
     )}
   </>
@@ -4092,15 +4163,15 @@ function Cx_S8A({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"How many roots does a polynomial have? Until this slide the honest answer was: it depends. After it, it never depends again." },
+        text:tr("How many roots does a polynomial have? Until this slide the honest answer was: it depends. After it, it never depends again.", "Quante radici ha un polinomio? Fino a questa slide la risposta onesta era: dipende. Dopo, non dipende mai più.") },
     ]}/>
     {/* Hero */}
     <motion.div initial={{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>The Fundamental Theorem</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>The Fundamental Theorem</>, <>Il teorema fondamentale</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.22,marginBottom:"0.5rem"}}>
+        color:pal.warmT,lineHeight:1.22,marginBottom:"0.5rem"}}>{tr(<>
         ℂ closes algebra.
-      </div>
+      </>, <>ℂ chiude l'algebra.</>)}</div>
       {/* The closing slide stated its verdict before saying what it was the
           verdict ON. Eight slides have been spent adding one number and
           finding out what the room it opened contains; this is the sentence
@@ -4117,12 +4188,12 @@ function Cx_S8A({next, dark}) {
           just finished. The sentence works without it, and what it is
           really about is the debt the chapter opened with: every earlier
           number system was invented because something had no answer. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
         All of it came out of one decision: let a number square to{" "}
         <b style={{color:pal.warmT}}>−1</b>. Every number system before this one was built the
         same way, to answer something that had no answer, and every one of them left a question
         open for the next.
-        {/* "The theorem below is the one that says this is the last time,
+        </>, <>Tutto è venuto da una sola decisione: lasciare che un numero abbia quadrato <b style={{color:pal.warmT}}>−1</b>. Ogni sistema di numeri prima di questo è stato costruito allo stesso modo, per rispondere a qualcosa che non aveva risposta, e ognuno ha lasciato una domanda aperta per il successivo.</>)}{/* "The theorem below is the one that says this is the last time,
             and why" closed this paragraph: an announcement of the card
             directly under it, which states the theorem, and of the line
             after that card, which says x² = −1 "was the last one". A
@@ -4140,16 +4211,16 @@ function Cx_S8A({next, dark}) {
         {/* The theorem itself is the biggest thing in its own card. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
           color:pal.warmT,fontWeight:800,letterSpacing:"0.1em",textTransform:"uppercase",
-          marginBottom:"0.5rem"}}>
+          marginBottom:"0.5rem"}}>{tr(<>
           Fundamental Theorem of Algebra
-        </div>
+        </>, <>Teorema fondamentale dell'algebra</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
           color:pal.ink,lineHeight:1.3,marginBottom:"0.5rem",fontWeight:800,
-          letterSpacing:"-0.02em"}}>
+          letterSpacing:"-0.02em"}}>{tr(<>
           Degree n → <span style={{color:pal.warmT}}>exactly n roots</span> in ℂ.
-        </div>
+        </>, <>Grado n → <span style={{color:pal.warmT}}>esattamente n radici</span> in ℂ.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           The hard half is that <strong style={{color:pal.warmT}}>one</strong> root always
           exists. The count then comes for free: each root you find lets you divide out a factor
           (z − root), which lowers the degree by one, so n roots is that one theorem applied n
@@ -4158,18 +4229,18 @@ function Cx_S8A({next, dark}) {
           Over <strong style={{color:pal.warmT}}>ℝ</strong>: x²+1=0 has no solution.{" "}
           Over <strong style={{color:pal.sageT}}>ℂ</strong>: it has 2, because it is a
           quadratic and the count is the degree.
-        </div>
+        </>, <>La metà difficile è che <strong style={{color:pal.warmT}}>una</strong> radice esiste sempre. Il conteggio poi viene gratis: ogni radice che trovi ti permette di dividere via un fattore (z − radice), che abbassa il grado di uno, quindi n radici sono quell'unico teorema applicato n volte finché non resta niente.<br/>Su <strong style={{color:pal.warmT}}>ℝ</strong>: x²+1=0 non ha soluzioni. Su <strong style={{color:pal.sageT}}>ℂ</strong>: ne ha 2, perché è di secondo grado e il conteggio è il grado.</>)}</div>
         {/* Came down from slide 2, where it was the headline of a block
             announcing this theorem nine slides early. The slide opens by
             saying the theorem is the one that means you never make that
             decision again, which is the same point said abstractly; this is
             it said plainly, and it belongs against the statement. */}
         <div style={{marginTop:"0.75rem",fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
-          fontWeight:800,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.012em"}}>
+          fontWeight:800,color:pal.ink,lineHeight:1.5,letterSpacing:"-0.012em"}}>{tr(<>
           x² = −1 was not one awkward equation that needed patching. It was the{" "}
           <span style={{color:pal.sandT}}>last</span> one: whatever the degree, whatever the
           coefficients, no equation ever again sends you hunting for a new kind of number.
-        </div>
+        </>, <>x² = −1 non era un'equazione scomoda da rattoppare. Era l'<span style={{color:pal.sandT}}>ultima</span>: qualunque sia il grado, qualunque siano i coefficienti, nessuna equazione ti manderà mai più a caccia di un nuovo tipo di numero.</>)}</div>
       </div>
 
       {/* NOTHING TO PRESS ON 393 WORDS. handson reported this slide as one
@@ -4179,7 +4250,7 @@ function Cx_S8A({next, dark}) {
           to the quadratic formula the reader already has. The second waits
           for the press. */}
       <ContinueButton dark={dark} done={shown} onClick={()=>setShown(true)}
-        color={pal.sage} label="The discriminant that used to end the road"/>
+        color={pal.sage} label={tr("The discriminant that used to end the road", "Il discriminante che prima chiudeva la strada")}/>
 
       {shown&&<>
       {/* THE CHAPTER NEVER ONCE SOLVED A QUADRATIC WITH A NEGATIVE
@@ -4196,17 +4267,17 @@ function Cx_S8A({next, dark}) {
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.09em",textTransform:"uppercase",color:TXT(pal.sageT, dark),
-          marginBottom:"0.4rem"}}>
+          marginBottom:"0.4rem"}}>{tr(<>
           what that does to the formula you already have
-        </div>
+        </>, <>che cosa fa alla formula che hai già</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.78,marginBottom:"0.55rem"}}>
+          lineHeight:1.78,marginBottom:"0.55rem"}}>{tr(<>
           In Quadratic Equations a negative discriminant was where the road ended: the square
           root had no number to give back, so the curve missed the axis and that was the whole
           answer. Nothing about the formula was broken. It was asking for{" "}
           <span style={{fontFamily:"'DM Mono',monospace"}}>√−16</span>, and now that is an
           address rather than an error.
-        </div>
+        </>, <>Nelle Equazioni di secondo grado un discriminante negativo era dove finiva la strada: la radice quadrata non aveva nessun numero da restituire, quindi la curva mancava l'asse e quella era tutta la risposta. Nella formula non c'era niente di rotto. Chiedeva <span style={{fontFamily:"'DM Mono',monospace"}}>√−16</span>, e ora quello è un indirizzo invece che un errore.</>)}</div>
         <div style={{textAlign:"center",fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
           fontWeight:800,color:TXT(pal.sageT, dark),lineHeight:1.6,margin:"0 0 0.55rem",
           overflowWrap:"anywhere"}}>
@@ -4215,12 +4286,12 @@ function Cx_S8A({next, dark}) {
           <div>x = (−2 ± 4i) / 2 = −1 ± 2i</div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.78}}>
+          lineHeight:1.78}}>{tr(<>
           Look at what the ± did: the two roots differ only in the sign of the imaginary part,
           which makes them each other’s{" "}
           <b style={{color:TXT(pal.sageT, dark)}}>conjugate</b>, one the mirror of the other
           across the real line.
-          {/* "That is not a coincidence of these numbers, and the ± is not
+          </>, <>Guarda che cosa ha fatto il ±: le due radici differiscono solo nel segno della parte immaginaria, il che le rende l'una il <b style={{color:TXT(pal.sageT, dark)}}>coniugato</b> dell'altra, una lo specchio dell'altra rispetto alla retta reale.</>)}{/* "That is not a coincidence of these numbers, and the ± is not
               the reason: this slide uses the same fact on the quartic
               below, where there is no ± anywhere" stood here, which is an
               announcement that the next paragraph is about to give the
@@ -4231,7 +4302,7 @@ function Cx_S8A({next, dark}) {
             this chapter has spent eight slides teaching the reader to read
             exactly that picture. */}
         <svg viewBox="0 0 330 132" role="img"
-          aria-label="The complex plane with the two roots marked: minus one plus two i above the real line, and minus one minus two i the same distance below it, mirror images across the line."
+          aria-label={tr("The complex plane with the two roots marked: minus one plus two i above the real line, and minus one minus two i the same distance below it, mirror images across the line.", "Il piano complesso con le due radici segnate: meno uno più due i sopra la retta reale, e meno uno meno due i alla stessa distanza sotto, immagini speculari rispetto alla retta.")}
           style={{width:"100%",maxWidth:340,display:"block",margin:"0.55rem auto 0"}}>
           <line x1="16" y1="66" x2="314" y2="66" stroke={pal.bdr} strokeWidth="1.5"/>
           <line x1="150" y1="10" x2="150" y2="122" stroke={pal.bdr} strokeWidth="1.5"/>
@@ -4246,12 +4317,12 @@ function Cx_S8A({next, dark}) {
         </svg>
         {/* Fifteen lines in one block. The observation and the reason are
             two beats, and the reason is the one that generalises. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.55rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.55rem"}}>{tr(<>
           Flip the sign of every i in a polynomial whose coefficients are real and those
           coefficients do not notice, because there is no i in them. So a root and its mirror
           satisfy the same equation, and complex roots of a real polynomial arrive in pairs at
           any degree.
-        </div>
+        </>, <>Cambia il segno di ogni i in un polinomio a coefficienti reali e quei coefficienti non se ne accorgono, perché in loro non c'è nessuna i. Quindi una radice e il suo specchio soddisfano la stessa equazione, e le radici complesse di un polinomio reale arrivano a coppie a qualunque grado.</>)}</div>
       </div>
       </>}
       {/* NO HAND-OVER BAR ON THE FOOT OF THE THEOREM CARD. It read "now
@@ -4261,7 +4332,7 @@ function Cx_S8A({next, dark}) {
           time in between. The instruction belongs next to the rows it
           governs; the theorem card ends on the theorem. */}
     </motion.div>
-    <Next dark={dark} onClick={next} label="Count the roots yourself →"/>
+    <Next dark={dark} onClick={next} label={tr("Count the roots yourself →", "Conta tu le radici →")}/>
   </>
 }
 
@@ -4295,20 +4366,20 @@ function Cx_S8({next, dark, onGoToPractice}) {
   const polys = [
     {eq:"z² − 4 = 0", degree:2, realRoots:2,
      roots:["2","−2"], col:pal.warm,
-     insight:"Both roots are real, and a real number is a complex number with b = 0. Two in ℂ, two of them on the line."},
+     insight:tr("Both roots are real, and a real number is a complex number with b = 0. Two in ℂ, two of them on the line.", "Entrambe le radici sono reali, e un numero reale è un numero complesso con b = 0. Due in ℂ, due sulla retta.")},
     {eq:"z³ − 1 = 0", degree:3, realRoots:1,
      roots:["1",<>e<sup>2πi/3</sup></>,<>e<sup>4πi/3</sup></>], col:pal.sage,
      // The equilateral triangle is the one hunted two slides back, on the
      // roots-of-unity slide, and not on the Mandelbrot slide immediately
      // before this one. A reference that sends the reader to the wrong place
      // is worse than none.
-     insight:"One root is real, the other two are not. Three in ℂ either way. The triangle you hunted on the roots-of-unity slide."},
+     insight:tr("One root is real, the other two are not. Three in ℂ either way. The triangle you hunted on the roots-of-unity slide.", "Una radice è reale, le altre due no. Tre in ℂ in ogni caso. Il triangolo che hai cercato nella slide sulle radici dell'unità.")},
     {eq:"z⁴ + 4 = 0", degree:4, realRoots:0,
      roots:["1+i","1−i","−1+i","−1−i"], col:pal.sand,
-     insight:"Not one of the four is real, and there are still exactly four. The degree never lies."},
+     insight:tr("Not one of the four is real, and there are still exactly four. The degree never lies.", "Nessuna delle quattro è reale, e sono comunque esattamente quattro. Il grado non mente mai.")},
     {eq:"z⁵ − 1 = 0", degree:5, realRoots:1,
      roots:["1",<>e<sup>2πi/5</sup></>,<>e<sup>4πi/5</sup></>,<>e<sup>6πi/5</sup></>,<>e<sup>8πi/5</sup></>], col:"#7b5ea7",
-     insight:"A regular pentagon on the unit circle, and exactly one of its five vertices sits on the real axis."},
+     insight:tr("A regular pentagon on the unit circle, and exactly one of its five vertices sits on the real axis.", "Un pentagono regolare sulla circonferenza unitaria, e esattamente uno dei suoi cinque vertici sta sull'asse reale.")},
   ]
 
   function guess(polyIdx,n){
@@ -4336,10 +4407,10 @@ function Cx_S8({next, dark, onGoToPractice}) {
         slide left with the theorem, so a reader arriving here met Pi's
         instruction and four polynomials with nothing saying what screen
         they were on: the only slide in the chapter with no name. */}
-    <SlideEyebrow dark={dark} color={pal.sand}>Count them yourself</SlideEyebrow>
+    <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Count them yourself</>, <>Contale tu</>)}</SlideEyebrow>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,6vw,1.9rem)",fontWeight:800,
-      color:pal.ink,lineHeight:1.22,margin:"0.4rem 0 1.1rem"}}>
-      Four polynomials. <span style={{color:pal.warmT}}>The count is already settled.</span>
+      color:pal.ink,lineHeight:1.22,margin:"0.4rem 0 1.1rem"}}>{tr(<>
+      Four polynomials. <span style={{color:pal.warmT}}>The count is already settled.</span></>, <>Quattro polinomi. <span style={{color:pal.warmT}}>Il conteggio è già deciso.</span></>)}
     </div>
 
     {/* Polynomial guessing game */}
@@ -4362,15 +4433,15 @@ function Cx_S8({next, dark, onGoToPractice}) {
     <div style={{display:"flex",gap:"0.6rem",alignItems:"flex-start",marginBottom:"0.9rem"}}>
       <span style={{flexShrink:0,marginTop:"0.1rem"}}>
         <Coach mood="challenge" size={40} showBubble={false} autoSpeak speakOnVisible dark={dark}
-          message="The theorem has already fixed how many roots each one has. Nothing here needs solving. Sketch each curve and count where it crosses the horizontal axis. Every root you cannot see there is off the line."/>
+          message={tr("The theorem has already fixed how many roots each one has. Nothing here needs solving. Sketch each curve and count where it crosses the horizontal axis. Every root you cannot see there is off the line.", "Il teorema ha già fissato quante radici ha ciascuno. Qui non c'è niente da risolvere. Abbozza ogni curva e conta dove attraversa l'asse orizzontale. Ogni radice che lì non vedi sta fuori dalla retta.")}/>
       </span>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,flex:1,minWidth:0,
-        paddingLeft:"0.75rem",borderLeft:`3px solid ${pal.sand}55`}}>
+        paddingLeft:"0.75rem",borderLeft:`3px solid ${pal.sand}55`}}>{tr(<>
         The theorem has already fixed how many roots each one has in ℂ. Nothing here needs
         solving: sketch each curve, count where it crosses the horizontal axis, and say how
         many of its roots you could find on the real line. Every root you cannot see there
         is off the line.
-      </div>
+      </>, <>Il teorema ha già fissato quante radici ha ciascuno in ℂ. Qui non c'è niente da risolvere: abbozza ogni curva, conta dove attraversa l'asse orizzontale, e di' quante delle sue radici potresti trovare sulla retta reale. Ogni radice che lì non vedi sta fuori dalla retta.</>)}</div>
     </div>
     <div style={{display:"flex",flexDirection:"column",gap:"0.8rem",marginBottom:"1rem"}}>
       {polys.map(({eq,degree,realRoots,roots,col,insight},i)=>{
@@ -4418,7 +4489,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
                       question, and a reader moving by tab had four rows of
                       "0, 1, 2" with no equation attached to any of them.
                       The row carries the equation as its name. */}
-                  <div role="group" aria-label={`how many roots of ${eq} are real`}
+                  <div role="group" aria-label={tr(`how many roots of ${eq} are real`, `quante radici di ${eq} sono reali`)}
                     style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
                     {/* 0 to the degree, since the theorem has already
                         fixed the total and no polynomial can have more real
@@ -4448,7 +4519,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
                         background:dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)",
                         border:"2px solid #A32D2D"}}>
                       <div style={{marginBottom:"0.5rem"}}>
-                        <Coach mood="wrong" message={reactions[i]||"Not quite"} size={36} showBubble={true} autoSpeak dark={dark}/>
+                        <Coach mood="wrong" message={reactions[i]||tr("Not quite", "Non proprio")} size={36} showBubble={true} autoSpeak dark={dark}/>
                       </div>
                       {/* This points at the one thing the count depends
                           on. Printing the answer and then saying "Try
@@ -4456,13 +4527,13 @@ function Cx_S8({next, dark, onGoToPractice}) {
                           clicking the number just given. Mirror pairs narrow
                           the buttons to every second one without settling
                           which of them it is. */}
-                      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+                      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
                         Roots off the real line come in{" "}
                         <b style={{color:TXT(col, dark)}}>mirror pairs</b>: a+bi and a−bi are
                         either both roots or neither is. So the real ones are the degree minus
                         an even number, which rules out every second button here before you
                         solve anything.
-                      </div>
+                      </>, <>Le radici fuori dalla retta reale arrivano a <b style={{color:TXT(col, dark)}}>coppie speculari</b>: a+bi e a−bi sono o entrambe radici o nessuna delle due. Quindi quelle reali sono il grado meno un numero pari, il che esclude un pulsante sì e uno no prima di risolvere qualunque cosa.</>)}</div>
                     </motion.div>
                   )}
                 </>
@@ -4482,7 +4553,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
                     ))}
                   </div>
                   <div style={{marginBottom:"0.4rem"}}>
-                    <Coach mood="correct" message={reactions[i]||"That’s the one."} size={36} showBubble={true} autoSpeak dark={dark}/>
+                    <Coach mood="correct" message={reactions[i]||tr("That’s the one.", "È quella.")} size={36} showBubble={true} autoSpeak dark={dark}/>
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                     color:pal.ink,lineHeight:1.7}}>{insight}</div>
@@ -4503,7 +4574,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
         between the reader and the only thing on the slide they could do.
         The theorem card now ends on the theorem. */}
     <div style={{marginTop:"1.9rem",marginBottom:"0.6rem"}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>The fine print, and who actually proved it</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>The fine print, and who actually proved it</>, <>Le clausole in piccolo, e chi l'ha dimostrato davvero</>)}</SlideEyebrow>
     </div>
         {/* "Gauss proved it in 1799" is what every textbook says and it is
             not quite what happened. This chapter has already stopped twice
@@ -4528,13 +4599,13 @@ function Cx_S8({next, dark, onGoToPractice}) {
               has a hole in it, and the one that holds came from an amateur.
               The second is the surprise, and it was arriving while the
               reader was still counting the dates in the first. */}
-          <div>The proof everybody names is not the proof that worked. Gauss’s 1799 proof
+          <div>{tr(<>The proof everybody names is not the proof that worked. Gauss’s 1799 proof
             leaned on a fact about curves that nobody had established, and the hole in it
-            stayed open until Ostrowski closed it in 1920.</div>
-          <div style={{marginTop:"0.55rem"}}>The first proof generally accepted as complete
+            stayed open until Ostrowski closed it in 1920.</>, <>La dimostrazione che tutti citano non è quella che ha funzionato. La dimostrazione di Gauss del 1799 si appoggiava a un fatto sulle curve che nessuno aveva stabilito, e quel buco è rimasto aperto finché Ostrowski non l'ha chiuso nel 1920.</>)}</div>
+          <div style={{marginTop:"0.55rem"}}>{tr(<>The first proof generally accepted as complete
             came from <strong style={{color:pal.sageT}}>Jean-Robert Argand</strong>, who was
             not a professional mathematician at all, and who is the same Argand that gave
-            √−1 a direction in 1806, in a separate paper a few years before the proof.</div>
+            √−1 a direction in 1806, in a separate paper a few years before the proof.</>, <>La prima dimostrazione accettata in generale come completa venne da <strong style={{color:pal.sageT}}>Jean-Robert Argand</strong>, che non era affatto un matematico di professione, ed è lo stesso Argand che nel 1806 aveva dato una direzione a √−1, in un altro articolo qualche anno prima della dimostrazione.</>)}</div>
         </div>
 
         {/* "Exactly n roots, no exceptions" is only true when roots are
@@ -4546,19 +4617,19 @@ function Cx_S8({next, dark, onGoToPractice}) {
         <div style={{marginTop:"0.9rem",padding:"0.85rem 1rem",borderRadius:12,
           borderLeft:`5px solid ${pal.sand}`,background:dark?`${pal.sand}18`:`${pal.sand}0d`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>
+            letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>{tr(<>
             The one word in the statement doing work
-          </div>
-          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          </>, <>L'unica parola dell'enunciato che lavora</>)}</div>
+          <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             The n counts <b style={{color:pal.sandT}}>with multiplicity</b>. (z−1)² = 0 has one
             distinct root used twice, so the count is still 2. The useful phrasing: every
             degree-n polynomial splits all the way into{" "}
             <b style={{color:pal.sandT}}>n linear factors</b> over ℂ, never getting stuck.
-          </div>
-          <div style={{marginTop:"0.5rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>
+          </>, <>L'n conta <b style={{color:pal.sandT}}>con molteplicità</b>. (z−1)² = 0 ha una sola radice distinta usata due volte, quindi il conteggio è comunque 2. Il modo utile di dirlo: ogni polinomio di grado n si scompone fino in fondo in <b style={{color:pal.sandT}}>n fattori lineari</b> su ℂ, senza mai bloccarsi.</>)}</div>
+          <div style={{marginTop:"0.5rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>{tr(<>
             That is what you reach for it for: you always know in advance how many roots you are
             hunting, so you know when to stop looking.
-          </div>
+          </>, <>È per questo che lo usi: sai sempre in anticipo quante radici stai cercando, quindi sai quando smettere di cercare.</>)}</div>
         </div>
 
     {/* THE ℝ-VERSUS-ℂ RETROSPECTIVE USED TO OPEN THE SLIDE, four hundred
@@ -4591,13 +4662,13 @@ function Cx_S8({next, dark, onGoToPractice}) {
         <div style={{display:"grid",gap:"0.7rem",marginBottom:"1rem",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(240px,100%),1fr))"}}>
           {[
-            {col:pal.warm,sym:"ℝ",head:"one dimension",
-             body:<>A single line. Powerful, but incomplete: some equations had no solution
-               at all, and you accepted <em>“impossible”</em> as an answer.</>},
-            {col:pal.sage,sym:"ℂ",head:"the full plane",
-             body:<>Two dimensions, every point reachable.{" "}
+            {col:pal.warm,sym:"ℝ",head:tr("one dimension", "una dimensione"),
+             body:<>{tr(<>A single line. Powerful, but incomplete: some equations had no solution
+               at all, and you accepted <em>“impossible”</em> as an answer.</>, <>Una retta sola. Potente, ma incompleta: alcune equazioni non avevano proprio soluzione, e accettavi <em>“impossibile”</em> come risposta.</>)}</>},
+            {col:pal.sage,sym:"ℂ",head:tr("the full plane", "il piano intero"),
+             body:<>{tr(<>Two dimensions, every point reachable.{" "}
                <strong style={{color:pal.warmT}}>i²=−1</strong> was never a trick, it was the key
-               that unlocked the second axis.</>},
+               that unlocked the second axis.</>, <>Due dimensioni, ogni punto raggiungibile. <strong style={{color:pal.warmT}}>i²=−1</strong> non è mai stato un trucco, era la chiave che apriva il secondo asse.</>)}</>},
           ].map(({col,sym,head,body},i)=>(
             <div key={i} style={{borderRadius:12,padding:"0.85rem 0.95rem",minWidth:0,
               overflowWrap:"anywhere",
@@ -4612,10 +4683,10 @@ function Cx_S8({next, dark, onGoToPractice}) {
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
           color:pal.sandT,fontWeight:700,lineHeight:1.65,
-          borderLeft:`4px solid ${pal.sand}`,paddingLeft:"1rem"}}>
+          borderLeft:`4px solid ${pal.sand}`,paddingLeft:"1rem"}}>{tr(<>
           Discovering ℂ is like realising you lived inside a line
           when the whole plane was always there.
-        </div>
+        </>, <>Scoprire ℂ è come rendersi conto di aver vissuto dentro una retta quando il piano intero era sempre stato lì.</>)}</div>
       </div>
 
       {/* FIVE CLOSINGS IN A ROW, AND THREE OF THEM THE SAME ONE.
@@ -4636,18 +4707,18 @@ function Cx_S8({next, dark, onGoToPractice}) {
           boxShadow:dark?"0 6px 32px rgba(200,96,42,0.4)":"0 6px 28px rgba(200,96,42,0.15)"}}>
         <div className="kaus-cardx" style={{background:pal.warmF,padding:"1.1rem 1.4rem",textAlign:"center"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
-            color:"#fff",fontWeight:700}}>
+            color:"#fff",fontWeight:700}}>{tr(<>
             Degree n → exactly n roots in ℂ. Always.
-          </div>
+          </>, <>Grado n → esattamente n radici in ℂ. Sempre.</>)}</div>
         </div>
         <div className="kaus-cardx" style={{background:dark?"#181208":"#fefaf2",
           padding:"1.2rem 1.4rem",
           borderTop:`2px solid ${pal.warm}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.9}}>
           <div style={{fontFamily:"'Fraunces',serif",marginBottom:"1rem"}}>
-            <strong style={{color:pal.warmT}}>i²=−1</strong> was the whole of the invention, and
+            {tr(<><strong style={{color:pal.warmT}}>i²=−1</strong> was the whole of the invention, and
             you have now seen where it goes: a complete, closed number system, the smallest one
             containing the real numbers in which every polynomial equation has a solution.
-          </div>
+          </>, <><strong style={{color:pal.warmT}}>i²=−1</strong> era tutta l'invenzione, e ora hai visto dove porta: un sistema di numeri completo e chiuso, il più piccolo che contiene i numeri reali in cui ogni equazione polinomiale ha una soluzione.</>)}</div>
           {/* AND THE LAST ONE ADMIRED THE READER. "You are no longer playing
               in a subset of mathematics, you are playing in the full game" is
               a pat on the back, and Simone has thrown out every line in this
@@ -4668,10 +4739,10 @@ function Cx_S8({next, dark, onGoToPractice}) {
                 JSX comment between two array elements compiles to an empty
                 object and kills the page. */}
             {[
-              {t:"Two readings",   d:"a+bi to compute with · length and turn to see with"},
-              {t:"The conjugate",  d:"flip the sign of b and the product turns real"},
-              {t:"De Moivre",       d:"nth power: length to the n, turn times n"},
-              {t:"Roots",           d:"degree n → exactly n roots in ℂ"},
+              {t:tr("Two readings", "Due letture"),   d:tr("a+bi to compute with · length and turn to see with", "a+bi per calcolare · lunghezza e rotazione per vedere")},
+              {t:tr("The conjugate", "Il coniugato"),  d:tr("flip the sign of b and the product turns real", "cambia il segno di b e il prodotto diventa reale")},
+              {t:tr("De Moivre", "De Moivre"),       d:tr("nth power: length to the n, turn times n", "potenza n-esima: lunghezza alla n, rotazione per n")},
+              {t:tr("Roots", "Radici"),           d:tr("degree n → exactly n roots in ℂ", "grado n → esattamente n radici in ℂ")},
             ].map(({t,d})=>(
               /* The label holds 130px open and the formula is mono and
                  unbreakable, so at 360 the De Moivre line was handed 63px
@@ -4691,14 +4762,14 @@ function Cx_S8({next, dark, onGoToPractice}) {
             ))}
           </div>
         </div>
-        <LevelBadge dark={dark} label="ℂ is algebraically closed: no equation can take you outside it"/>
+        <LevelBadge dark={dark} label={tr("ℂ is algebraically closed: no equation can take you outside it", "ℂ è algebricamente chiuso: nessuna equazione può portarti fuori")}/>
         <motion.button onClick={()=>onGoToPractice?.()}
           whileHover={{y:-2}} whileTap={{scale:0.97}}
           style={{display:"block",width:"100%",padding:"1rem",background:pal.warmF,border:"none",
             borderRadius:"0 0 16px 16px",color:"#fff",fontSize:"1.3rem",fontWeight:700,
-            cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`}}>
+            cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`}}>{tr(<>
           Go to Practice →
-        </motion.button>
+        </>, <>Vai alla pratica →</>)}</motion.button>
       </motion.div>
     )}
 
@@ -4711,8 +4782,8 @@ function Cx_S8({next, dark, onGoToPractice}) {
       <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.5}}
         style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           color:pal.ink2}}>
-        {revealed.size} of 4 counted
-      </motion.div>
+        {tr(<>{revealed.size} of 4 counted
+      </>, <>{revealed.size} di 4 contati</>)}</motion.div>
     )}
   </>
 }
@@ -4751,7 +4822,7 @@ function CxS0({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Every number you’ve met lives on one line. There’s a door on it." },
+        text:tr("Every number you’ve met lives on one line. There’s a door on it.", "Ogni numero che hai incontrato vive su una retta. C'è una porta, lì sopra.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
@@ -4788,57 +4859,61 @@ function CxS0({next, dark}) {
         through three times at school without being told it was a pattern:
         every kind of number was invented because a question had no answer. */}
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Complex Numbers</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Complex Numbers</>, <>Numeri complessi</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
-        letterSpacing:"-0.02em",lineHeight:1.2,color:pal.ink,marginBottom:"0.7rem"}}>
+        letterSpacing:"-0.02em",lineHeight:1.2,color:pal.ink,marginBottom:"0.7rem"}}>{tr(<>
         Every kind of number was invented<br/>
-        <span style={{color:TXT(pal.sandT, dark)}}>because something had no answer.</span>
+        <span style={{color:TXT(pal.sandT, dark)}}>because something had no answer.</span></>, <>Ogni tipo di numero è stato inventato<br/><span style={{color:TXT(pal.sandT, dark)}}>perché qualcosa non aveva risposta.</span></>)}
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"1rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"1rem"}}>{tr(<>
         Not discovered. Invented, each time by someone who refused to accept that a perfectly
         sensible question was forbidden. You have already been handed three of them.
-      </div>
+      </>, <>Non scoperto. Inventato, ogni volta da qualcuno che si è rifiutato di accettare che una domanda perfettamente sensata fosse vietata. Te ne sono già stati dati tre.</>)}</div>
     </motion.div>
 
     <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1.1rem",
       border:`2.5px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}09`}}>
-      {[["3 − 5", "had no answer, until somebody allowed numbers below zero", "negatives", pal.warm, pal.warmT],
-        ["1 ÷ 3", "had no answer, until somebody allowed numbers between the whole ones", "fractions", pal.sage, pal.sageT],
-        ["√2", "had no answer, until somebody allowed numbers no fraction can write", "irrationals", pal.sand, pal.sandT],
+      {[["3 − 5", tr("had no answer, until somebody allowed numbers below zero", "non aveva risposta, finché qualcuno non ha ammesso numeri sotto lo zero"), tr("negatives", "negativi"), pal.warm, pal.warmT],
+        ["1 ÷ 3", tr("had no answer, until somebody allowed numbers between the whole ones", "non aveva risposta, finché qualcuno non ha ammesso numeri tra quelli interi"), tr("fractions", "frazioni"), pal.sage, pal.sageT],
+        ["√2", tr("had no answer, until somebody allowed numbers no fraction can write", "non aveva risposta, finché qualcuno non ha ammesso numeri che nessuna frazione sa scrivere"), tr("irrationals", "irrazionali"), pal.sand, pal.sandT],
       ].map(([q,why,name,c,ct],i)=>(
         <motion.div key={q} initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
           transition={{delay:0.15+i*0.14,type:"spring",stiffness:260,damping:24}}
           style={{display:"flex",alignItems:"center",gap:"0.8rem",padding:"0.6rem 0",
             borderBottom:`1px dashed ${pal.bdr}`}}>
-          <span style={{flexShrink:0,minWidth:"3.4rem",textAlign:"center",
+          {tr(<><span style={{flexShrink:0,minWidth:"3.4rem",textAlign:"center",
             fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,5.6vw,1.9rem)",fontWeight:800,
             color:TXT(ct, dark),lineHeight:1.1}}>{q}</span>
           <span style={{minWidth:0,fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>
             {why}, now called <b style={{color:TXT(ct, dark)}}>{name}</b>.
-          </span>
+          </span></>, <><span style={{flexShrink:0,minWidth:"3.4rem",textAlign:"center",
+            fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,5.6vw,1.9rem)",fontWeight:800,
+            color:TXT(ct, dark),lineHeight:1.1}}>{q}</span><span style={{minWidth:0,fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{why}, ora chiamati <b style={{color:TXT(ct, dark)}}>{name}</b>.</span></>)}
         </motion.div>
       ))}
       <motion.div initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
         transition={{delay:0.6,type:"spring",stiffness:260,damping:24}}
         style={{display:"flex",alignItems:"center",gap:"0.8rem",paddingTop:"0.7rem"}}>
-        <span style={{flexShrink:0,minWidth:"3.4rem",textAlign:"center",
+        {tr(<><span style={{flexShrink:0,minWidth:"3.4rem",textAlign:"center",
           fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,5.6vw,1.9rem)",fontWeight:800,
           color:pal.ink,lineHeight:1.1}}>x² = −1</span>
         <span style={{minWidth:0,fontSize:"1.2rem",color:pal.ink,lineHeight:1.55,fontWeight:700}}>
           has no answer either. This chapter is the fourth time somebody refused to leave it
           there.
-        </span>
+        </span></>, <><span style={{flexShrink:0,minWidth:"3.4rem",textAlign:"center",
+          fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,5.6vw,1.9rem)",fontWeight:800,
+          color:pal.ink,lineHeight:1.1}}>x² = −1</span><span style={{minWidth:0,fontSize:"1.2rem",color:pal.ink,lineHeight:1.55,fontWeight:700}}>non ha risposta nemmeno lei. Questo capitolo è la quarta volta che qualcuno si è rifiutato di lasciarla così.</span></>)}
       </motion.div>
     </div>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} style={{textAlign:"center",marginBottom:"1.2rem"}}>
       <div style={{marginBottom:"0.8rem"}}>
-        <SlideEyebrow dark={dark} color={pal.sand} center>First, see the wall</SlideEyebrow>
+        <SlideEyebrow dark={dark} color={pal.sand} center>{tr(<>First, see the wall</>, <>Prima, guarda il muro</>)}</SlideEyebrow>
       </div>
       <h2 style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,letterSpacing:"-0.015em",
-        lineHeight:1.25,marginTop:0,color:pal.ink}}>
+        lineHeight:1.25,marginTop:0,color:pal.ink}}>{tr(<>
         Why does x² = −1 have no answer?
-      </h2>
+      </>, <>Perché x² = −1 non ha risposta?</>)}</h2>
     </motion.div>
 
     {/* The squared-off bottom corners and the missing bottom border were
@@ -4860,7 +4935,7 @@ function CxS0({next, dark}) {
           and the conclusion are what the panel exists to show, so they clear
           the body type floors. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,color:pal.ink2,
-        textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"1.1rem"}}>The world you know · the real line</div>
+        textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"1.1rem"}}>{tr(<>The world you know · the real line</>, <>Il mondo che conosci · la retta reale</>)}</div>
       {/* THE FIVE SQUARINGS CANNOT SIT ON THE TICKS THEY BELONG TO.
           They used to: each tick carried its own "n² = n²" label, nowrap,
           absolutely positioned and centred on the tick. Those labels are
@@ -4891,9 +4966,9 @@ function CxS0({next, dark}) {
           here, where the claim is first made, and the next slide starts
           from the dead end instead of walking back into it. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-        color:pal.ink,margin:"0 0 0.65rem",lineHeight:1.4,textAlign:"center"}}>
+        color:pal.ink,margin:"0 0 0.65rem",lineHeight:1.4,textAlign:"center"}}>{tr(<>
         Put x anywhere on the line. Watch x².
-      </div>
+      </>, <>Metti x dove vuoi sulla retta. Guarda x².</>)}</div>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",flexWrap:"wrap",
         justifyContent:"center",marginBottom:"0.75rem"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",
@@ -4904,7 +4979,7 @@ function CxS0({next, dark}) {
           <motion.span animate={{x:[0,5,0]}}
             transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
             style={{display:"inline-block"}}>↔</motion.span>
-          <span>Drag <Sym>x</Sym></span>
+          <span>{tr(<>Drag </>, <>Trascina </>)}<Sym>x</Sym></span>
         </span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>
           x = <motion.strong key={guessX} initial={{scale:1.25}} animate={{scale:1}}
@@ -4913,7 +4988,7 @@ function CxS0({next, dark}) {
         </span>
       </div>
       <RealAxisDrag dark={dark} pal={pal} value={guessX} onChange={onSlide} min={-3} max={3}
-        ariaLabel="x, on the real number line" valueText={`x = ${nf(guessX)}`}/>
+        ariaLabel={tr("x, on the real number line", "x, sulla retta dei numeri reali")} valueText={`x = ${nf(guessX)}`}/>
       {/* The readout is deliberately x², not x²+1: this slide’s equation is
           x² = −1, and a readout that silently adds one to it is answering a
           different question from the one printed above it.
@@ -4924,17 +4999,18 @@ function CxS0({next, dark}) {
           visit however the reader drags. */}
       <div style={{display:"flex",alignItems:"center",justifyContent:"center",
         gap:"0.6rem",margin:"0.55rem 0 0.35rem"}}>
-        <span aria-hidden="true" style={{fontSize:"1.3rem",lineHeight:1,color:pal.warmT}}>↓</span>
+        {tr(<><span aria-hidden="true" style={{fontSize:"1.3rem",lineHeight:1,color:pal.warmT}}>↓</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-          letterSpacing:"0.07em",textTransform:"uppercase",color:pal.ink2}}>square it</span>
+          letterSpacing:"0.07em",textTransform:"uppercase",color:pal.ink2}}>square it</span></>, <><span aria-hidden="true" style={{fontSize:"1.3rem",lineHeight:1,color:pal.warmT}}>↓</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
+          letterSpacing:"0.07em",textTransform:"uppercase",color:pal.ink2}}>elevalo al quadrato</span></>)}
       </div>
       <SquareOutputLine dark={dark} pal={pal} x={guessX} trail={trail}/>
       {moved&&!swept&&(
         <motion.div initial={{opacity:0}} animate={{opacity:1}}
           style={{marginTop:"0.7rem",textAlign:"center",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.03rem",color:pal.ink2,lineHeight:1.5}}>
+            fontSize:"1.03rem",color:pal.ink2,lineHeight:1.5}}>{tr(<>
           Take it further out, both ways. The claim is about the whole line.
-        </motion.div>
+        </>, <>Portala più lontano, in entrambe le direzioni. L'affermazione riguarda tutta la retta.</>)}</motion.div>
       )}
       {swept&&(
         <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
@@ -4942,16 +5018,16 @@ function CxS0({next, dark}) {
             border:`2px solid ${pal.warm}`}}>
           <div style={{background:pal.warmF,padding:"0.7rem 1rem"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:"#fff",
-              fontWeight:800,lineHeight:1.38,letterSpacing:"-0.01em"}}>
+              fontWeight:800,lineHeight:1.38,letterSpacing:"-0.01em"}}>{tr(<>
               Negative x, tiny x, huge x. Every one of them lands at zero or above.
-            </div>
+            </>, <>x negativa, x minuscola, x enorme. Ognuna arriva a zero o sopra.</>)}</div>
           </div>
           <div style={{background:dark?`${pal.warm}1f`:`${pal.warm}1c`,padding:"0.8rem 1rem",
-            fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             The floor is exactly <strong style={{color:pal.warmT}}>0</strong>, reached at x = 0,
             and the line climbs away from it in both directions. Two minus signs cancel, which
             is why dragging left does not help.
-          </div>
+          </>, <>Il pavimento è esattamente <strong style={{color:pal.warmT}}>0</strong>, raggiunto in x = 0, e la retta sale da lì in entrambe le direzioni. Due segni meno si cancellano, ed è per questo che trascinare a sinistra non aiuta.</>)}</div>
         </motion.div>
       )}
     </motion.div>
@@ -4988,37 +5064,37 @@ function CxS0({next, dark}) {
             been on this slide since the five printed squarings were replaced
             by the drag. It points at the readout now, because that is what
             is there. */}
-      <SlideMCQ dark={dark} topic="Before the door opens" flavour="predict"
-        coachTip="You are not being asked to find a value that works. You are being asked where that readout bottoms out, and whether any x on the line above can push it lower."
-        prompt={<>Wherever you put x, the readout follows it.
+      <SlideMCQ dark={dark} topic={tr("Before the door opens", "Prima che si apra la porta")} flavour="predict"
+        coachTip={tr("You are not being asked to find a value that works. You are being asked where that readout bottoms out, and whether any x on the line above can push it lower.", "Non ti si chiede di trovare un valore che funzioni. Ti si chiede dove tocca il fondo quella lettura, e se qualche x sulla retta qui sopra può spingerla più in basso.")}
+        prompt={<>{tr(<>Wherever you put x, the readout follows it.
           <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
             What is the smallest value that readout can ever show?
-          </span></>}
-        options={["0","−1","−0.000001, if x is small enough","any negative you like, if x is negative"]}
+          </span></>, <>Ovunque metti x, la lettura la segue.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Qual è il valore più piccolo che quella lettura può mai mostrare?</span></>)}</>}
+        options={["0","−1",tr("−0.000001, if x is small enough", "−0,000001, se x è abbastanza piccola"),tr("any negative you like, if x is negative", "qualunque negativo, se x è negativa")]}
         correct={0}
         wrongNotes={[
           null,
-          "That is the value being hunted, and the slide is that no x reaches it. Try to produce one: a positive x squares to positive, a negative x squares to positive because the two minus signs cancel, and 0 squares to 0.",
-          "Shrinking x makes the square small, not negative: (0.001)² = 0.000001, which is above zero rather than below it. The square walks towards 0 from above and stops there.",
-          "This is the one that catches people. (−3)² = 9, not −9, because the two minus signs cancel. A negative x gives exactly the same square as its positive twin.",
+          tr("That is the value being hunted, and the slide is that no x reaches it. Try to produce one: a positive x squares to positive, a negative x squares to positive because the two minus signs cancel, and 0 squares to 0.", "Quello è il valore che si sta cercando, e il punto è che nessuna x ci arriva. Prova a produrne uno: una x positiva al quadrato è positiva, una x negativa al quadrato è positiva perché i due segni meno si cancellano, e 0 al quadrato fa 0."),
+          tr("Shrinking x makes the square small, not negative: (0.001)² = 0.000001, which is above zero rather than below it. The square walks towards 0 from above and stops there.", "Rimpicciolire x rende piccolo il quadrato, non negativo: (0,001)² = 0,000001, che sta sopra lo zero e non sotto. Il quadrato cammina verso 0 da sopra e si ferma lì."),
+          tr("This is the one that catches people. (−3)² = 9, not −9, because the two minus signs cancel. A negative x gives exactly the same square as its positive twin.", "Questa è quella che frega la gente. (−3)² = 9, non −9, perché i due segni meno si cancellano. Una x negativa dà esattamente lo stesso quadrato del suo gemello positivo."),
         ]}
-        hint="Try x negative and square it. Then try x between 0 and 1 and square that. Does either one put the dot left of zero?"
+        hint={tr("Try x negative and square it. Then try x between 0 and 1 and square that. Does either one put the dot left of zero?", "Prova una x negativa ed elevala al quadrato. Poi prova una x tra 0 e 1 ed eleva al quadrato quella. Una delle due mette il punto a sinistra dello zero?")}
         explanation={<>
           <ExSteps dark={dark} accent={pal.warm} steps={[
-            <>x = 0 gives 0, so <strong>0</strong> is reachable, and it is the smallest value a
-              square can take.</>,
-            <>A negative x does not help: (−3)² = 9, because two minus signs cancel. That is the
-              one that catches people, and it is why "any negative you like" fails.</>,
-            <>A tiny x does not help either: (0.001)² = 0.000001, which is small and{" "}
+            <>{tr(<>x = 0 gives 0, so <strong>0</strong> is reachable, and it is the smallest value a
+              square can take.</>, <>x = 0 dà 0, quindi <strong>0</strong> si raggiunge, ed è il valore più piccolo che può avere un quadrato.</>)}</>,
+            <>{tr(<>A negative x does not help: (−3)² = 9, because two minus signs cancel. That is the
+              one that catches people, and it is why "any negative you like" fails.</>, <>Una x negativa non aiuta: (−3)² = 9, perché due segni meno si cancellano. È quella che frega la gente, ed è il motivo per cui "qualunque negativo" fallisce.</>)}</>,
+            <>{tr(<>A tiny x does not help either: (0.001)² = 0.000001, which is small and{" "}
               <strong>positive</strong>. Shrinking x drives the square towards 0 from above and
-              never past it.</>,
-            <>So the answer to x² = −1 is not hiding somewhere on the line, close to 0 or far out.
-              It has no address there at all.</>,
+              never past it.</>, <>Nemmeno una x minuscola aiuta: (0,001)² = 0,000001, che è piccolo e <strong>positivo</strong>. Rimpicciolire x porta il quadrato verso 0 da sopra e mai oltre.</>)}</>,
+            <>{tr(<>So the answer to x² = −1 is not hiding somewhere on the line, close to 0 or far out.
+              It has no address there at all.</>, <>Quindi la risposta a x² = −1 non è nascosta da qualche parte sulla retta, vicino a 0 o lontano. Lì non ha proprio nessun indirizzo.</>)}</>,
           ]}/>
         </>}
-        takeaway={<>A square is never negative on the real line, and no amount of searching changes that. Something has to be added rather than found.</>}
+        takeaway={<>{tr(<>A square is never negative on the real line, and no amount of searching changes that. Something has to be added rather than found.</>, <>Un quadrato non è mai negativo sulla retta reale, e nessuna ricerca lo cambia. Qualcosa va aggiunto invece che trovato.</>)}</>}
         onDone={()=>setCalled(true)}
-        onAnswer={v=>{if(v){pi.clearWrong();setCalled(true)}else{pi.bumpWrong("Square a negative number and a tiny number and see where each one lands. Both come out above zero, and nothing on the line does anything else.")}}}
+        onAnswer={v=>{if(v){pi.clearWrong();setCalled(true)}else{pi.bumpWrong(tr("Square a negative number and a tiny number and see where each one lands. Both come out above zero, and nothing on the line does anything else.", "Eleva al quadrato un numero negativo e un numero minuscolo e guarda dove arriva ciascuno. Vengono entrambi sopra lo zero, e niente sulla retta fa altro."))}}}
       />
 
       {/* A ✕ card closed the slide here, saying every square is zero or
@@ -5044,26 +5120,26 @@ function CxS0({next, dark}) {
         className="kaus-cardx" style={{borderRadius:16,padding:"1.15rem 1.25rem",marginBottom:"1.1rem",
           border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>{tr(<>
           Where that leaves you
-        </div>
+        </>, <>Dove ti lascia questo</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+          color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
           The answer cannot be <span style={{color:pal.sandT}}>found</span>.<br/>
           It has to be <span style={{color:pal.warmT}}>added</span>.
-        </div>
+        </>, <>La risposta non si può <span style={{color:pal.sandT}}>trovare</span>.<br/>Va <span style={{color:pal.warmT}}>aggiunta</span>.</>)}</div>
         {/* "The next slide is the fourth time" dates the sentence to a
             position in the deck, and the card at the top of this slide
             already calls the fourth time this chapter, so the fourth time
             can simply start here. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           That is exactly what happened with 3 − 5, with 1 ÷ 3 and with √2. Each time, the
           line was not big enough and somebody made it bigger. The fourth time starts here,
           and it is the last one anybody ever needed.
-        </div>
+        </>, <>È esattamente quello che è successo con 3 − 5, con 1 ÷ 3 e con √2. Ogni volta la retta non era abbastanza grande e qualcuno l'ha ingrandita. La quarta volta comincia qui, ed è l'ultima di cui qualcuno abbia mai avuto bisogno.</>)}</div>
       </motion.div>
 
-      <Next dark={dark} onClick={next} label="So where does i come from →"/>
+      <Next dark={dark} onClick={next} label={tr("So where does i come from →", "Allora da dove viene i →")}/>
     </>}
   </>
 }
@@ -5190,8 +5266,8 @@ export default function ComplexModule({sent,mode,darkMode,onComplete,onGoToPract
     </div>
 
     <ChapterTitle dark={darkMode} pal={pal}
-      title={<>The impossible number<br/>that worked anyway.</>}
-      blurb={<>√−1 was used for 300 years before anyone could say what it was. <strong style={{color:pal.warmT}}>It kept giving right answers the whole time, which is what made it impossible to throw away</strong>. What it turned out to be is a quarter turn of the plane, and that is why it runs through electricity, quantum mechanics, and every signal your phone has ever received.</>}/>
+      title={<>{tr(<>The impossible number<br/>that worked anyway.</>, <>Il numero impossibile<br/>che funzionava lo stesso.</>)}</>}
+      blurb={<>{tr(<>√−1 was used for 300 years before anyone could say what it was. <strong style={{color:pal.warmT}}>It kept giving right answers the whole time, which is what made it impossible to throw away</strong>. What it turned out to be is a quarter turn of the plane, and that is why it runs through electricity, quantum mechanics, and every signal your phone has ever received.</>, <>√−1 è stato usato per 300 anni prima che qualcuno sapesse dire che cosa fosse. <strong style={{color:pal.warmT}}>Ha continuato a dare risposte giuste per tutto il tempo, ed è questo che lo ha reso impossibile da buttare via</strong>. Si è scoperto che è un quarto di giro del piano, ed è per questo che attraversa l'elettricità, la meccanica quantistica e ogni segnale che il tuo telefono abbia mai ricevuto.</>)}</>}/>
 
     {/* Four fixed columns cannot go narrower than the widest word in them,
         and "Rotations" with the chip’s padding needs 78px: four of those
@@ -5204,8 +5280,8 @@ export default function ComplexModule({sent,mode,darkMode,onComplete,onGoToPract
         Moivre" one or two words to a line and turns the chapter’s front
         door into a column of fragments. They stack on a phone. */}
     <ChapterDoors n={13} dark={darkMode} pal={pal}
-      learnDesc={"From i² to a number with a position: the complex plane, polar form, De Moivre, roots of unity, and the Mandelbrot set."}
-      practiceDesc={"Points, a streak that compounds, and an explanation after each one."}
+      learnDesc={tr("From i² to a number with a position: the complex plane, polar form, De Moivre, roots of unity, and the Mandelbrot set.", "Da i² a un numero con una posizione: il piano complesso, la forma polare, De Moivre, le radici dell'unità e l'insieme di Mandelbrot.")}
+      practiceDesc={tr("Points, a streak that compounds, and an explanation after each one.", "Punti, una serie di risposte giuste che si accumula, e una spiegazione dopo ciascuna.")}
       onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
     
@@ -5223,8 +5299,8 @@ export default function ComplexModule({sent,mode,darkMode,onComplete,onGoToPract
           textTransform:"uppercase",cursor:"pointer",minHeight:40,
           display:"flex",alignItems:"center",gap:"0.4rem",
           boxShadow:`0 2px 8px ${pal.warm}14`}}>
-        <span aria-hidden="true">←</span> Previous
-      </motion.button>
+        {tr(<><span aria-hidden="true">←</span> Previous
+      </>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>
         {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per

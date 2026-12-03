@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import React,{ useState, useEffect, useRef, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import { motion } from "framer-motion"
@@ -210,13 +211,27 @@ const VIETA_CORRECT=[
   "Right. The coefficient of x handed you the sum, and you took it.",
   "Yes. Solving the quadratic would have worked too, and taken six times as long.",
 ]
+// The same, in Italian.
+const VIETA_CORRECT_IT=[
+  markItalian("Trenta e due. Non ti sei mai avvicinato alle radici, sei andato dritto alla loro somma."),
+  markItalian("È così. Una radice più l'altra deve fare 32, e il resto è una sottrazione."),
+  markItalian("Giusto. Il coefficiente di x ti ha dato la somma, e tu l'hai presa."),
+  markItalian("Sì. Risolvere l'equazione di secondo grado avrebbe funzionato lo stesso, e ci avrebbe messo sei volte tanto."),
+]
 const VIETA_WRONG=[
   "Not that. Nobody is asking you to solve the quadratic, only to read what the two roots have to add up to.",
   "No. The coefficient of x has already told you the sum of the roots, and you were handed one of them.",
   "Close. Write down what the two roots add to first, then take away the one you know.",
   "No. The quadratic knows the sum of its own roots before anybody solves it, which is the joke here.",
 ]
-function HintButton({hint,dark,accent, onOpen}){const pal=P(dark);const[shown,setShown]=useState(false);if(!hint)return null;const col=accent||pal.bronze;return(<div style={{marginBottom:"1rem"}}>{!shown?(<motion.button whileHover={{scale:1.05,y:-2}} whileTap={{scale:0.96}} onClick={()=>{setShown(true);onOpen&&onOpen();playSound("discover")}} animate={{boxShadow:[`0 0 0 0 ${col}00`,`0 0 0 7px ${col}22`,`0 0 0 0 ${col}00`]}} transition={{boxShadow:{duration:2.4,repeat:Infinity,ease:"easeInOut"}}} style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",border:`1.5px solid ${col}`,borderRadius:12,padding:"0.65rem 1.25rem",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,fontWeight:800,letterSpacing:"0.04em"}}><motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}} style={{fontSize:"1.3rem",display:"inline-block"}}>💡</motion.span><span>Need a hint?</span></motion.button>):(<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}} transition={{type:"spring",stiffness:300,damping:20}}><div style={{borderRadius:12,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}><div style={{background:dark
+// The same, in Italian.
+const VIETA_WRONG_IT=[
+  markItalian("Non quella. Nessuno ti chiede di risolvere l'equazione di secondo grado, solo di leggere a che cosa devono sommare le due radici."),
+  markItalian("No. Il coefficiente di x ti ha già detto la somma delle radici, e una delle due ti è stata data."),
+  markItalian("Quasi. Scrivi prima a che cosa sommano le due radici, poi togli quella che conosci."),
+  markItalian("No. L'equazione di secondo grado conosce la somma delle proprie radici prima che qualcuno la risolva, ed è questo lo scherzo."),
+]
+function HintButton({hint,dark,accent, onOpen}){const pal=P(dark);const[shown,setShown]=useState(false);if(!hint)return null;const col=accent||pal.bronze;return(<div style={{marginBottom:"1rem"}}>{!shown?(<motion.button whileHover={{scale:1.05,y:-2}} whileTap={{scale:0.96}} onClick={()=>{setShown(true);onOpen&&onOpen();playSound("discover")}} animate={{boxShadow:[`0 0 0 0 ${col}00`,`0 0 0 7px ${col}22`,`0 0 0 0 ${col}00`]}} transition={{boxShadow:{duration:2.4,repeat:Infinity,ease:"easeInOut"}}} style={{display:"flex",alignItems:"center",gap:"0.55rem",background:dark?`${col}14`:`${col}0a`,cursor:"pointer",border:`1.5px solid ${col}`,borderRadius:12,padding:"0.65rem 1.25rem",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,fontWeight:800,letterSpacing:"0.04em"}}><motion.span animate={{rotate:[0,-14,12,-8,0]}} transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}} style={{fontSize:"1.3rem",display:"inline-block"}}>💡</motion.span>{tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}</motion.button>):(<motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}} transition={{type:"spring",stiffness:300,damping:20}}><div style={{borderRadius:12,overflow:"hidden",boxShadow:dark?`0 8px 24px ${col}30`:`0 8px 20px ${col}25`}}><div style={{background:dark
               ? `linear-gradient(120deg, ${col}, ${col}bb)`
               // THE SECOND STOP WAS AN ALPHA: the accent at 73% over the
               // page is LIGHTER than the accent, so the white "HINT" ran
@@ -224,7 +239,7 @@ function HintButton({hint,dark,accent, onOpen}){const pal=P(dark);const[shown,se
               // the palest accent. Two solid stops, each walked down by
               // whiteOn until white clears the bar, keep the run and lose
               // the hole in it.
-              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,padding:"0.7rem 1.2rem",display:"flex",alignItems:"center",gap:"0.6rem"}}><motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}} transition={{type:"spring",stiffness:420,damping:14,delay:0.08}} style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></div>
+              : `linear-gradient(120deg, ${whiteOn(col, 5.6)}, ${whiteOn(col, 4.6)})`,padding:"0.7rem 1.2rem",display:"flex",alignItems:"center",gap:"0.6rem"}}><motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}} transition={{type:"spring",stiffness:420,damping:14,delay:0.08}} style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>{tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}</div>
     {/* Pi hands the hint over, and a multi-sentence hint arrives one sentence
         at a time, so it reads as separate moves rather than one grey lump. Pi
         is silent here on purpose: the text beside him IS the delivery, and a
@@ -341,6 +356,21 @@ const CORRECT_LINES=[
   "That one. Olympiad problems hide one idea under a lot of scenery, and you went for the idea.",
   "Got it. Nothing in that was an accident of the numbers given.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT=[
+  markItalian("Sì. Un'idea, e tutto crolla."),
+  markItalian("Giusto, e nota quanta poca aritmetica è servita."),
+  markItalian("Esattamente la lettura della soluzione ufficiale, senza la pompa."),
+  markItalian("Sì. È il tipo di riga che un giudice cerchia con l'inchiostro rosso."),
+  markItalian("Corretto. La struttura era lì per tutto il tempo."),
+  markItalian("È questa la mossa. I problemi di gara sono costruiti per premiarla."),
+  markItalian("Sì, e ricordo il momento in cui mi è scattato. È un bel momento."),
+  markItalian("Giusto. Hai cercato quello che non può cambiare invece di quello da calcolare."),
+  markItalian("Corretto, e ora tutta la soluzione sta in due righe, che è lo scopo di questo sport."),
+  markItalian("Sì. Non è furbizia, è aver già visto quella forma. Ora l'hai vista."),
+  markItalian("Quella. I problemi olimpici nascondono un'idea sotto tanta scenografia, e tu sei andato all'idea."),
+  markItalian("Preso. Niente lì era un caso dovuto ai numeri dati."),
+]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
 // landed on. Lines that asserted what the reader had just done were therefore
@@ -361,6 +391,19 @@ const OLY_WRONG_LINES=[
   "No. Say what you are allowed to assume, exactly, before you build anything on it.",
   "Not that. Brute force would take an afternoon here, which is the clue that you are not meant to need it.",
 ]
+// The same, in Italian.
+const OLY_WRONG_LINES_IT=[
+  markItalian("No. Rileggi l'affermazione e di' di che cosa parla davvero. Metà di un problema olimpico è scenografia."),
+  markItalian("Sbagliato, ed è proprio il tipo di sbaglio che questi problemi sono costruiti per produrre. Riprova."),
+  markItalian("Non è questa. Quello che vuole la domanda di solito sta un passo più in profondità di dove sembra."),
+  markItalian("Non quella. Controlla se la tua risposta sta facendo un lavoro che la domanda non ha mai chiesto."),
+  markItalian("No. Torna a quello che hai davanti e prendilo alla lettera."),
+  markItalian("Non è questa. Prova il caso più piccolo permesso. I problemi olimpici confessano quasi sempre con n = 1 o n = 2."),
+  markItalian("No. Chiediti che cosa resta uguale qualunque cosa tu faccia. Di solito è tutto il problema nascosto in una frase."),
+  markItalian("Quasi. Questo tratta l'affermazione, o solo l'esempio? È l'affermazione quella che ti è stata chiesta."),
+  markItalian("No. Di' esattamente che cosa puoi dare per scontato, prima di costruirci sopra qualsiasi cosa."),
+  markItalian("Non quella. La forza bruta qui richiederebbe un pomeriggio, che è l'indizio che non dovrebbe servirti."),
+]
 // ── the challenge system ────────────────────────────────────────────────────
 // A challenge declares what KIND of moment it is, a quick one, a trap, a
 // prediction, the last one on an idea, through `flavour`, so consecutive
@@ -377,6 +420,16 @@ const CHALLENGE_FLAVOURS={
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT={
+  work:    { icon:"🛠",  label:markItalian("Mettilo all'opera"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Occhio alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
+}
 
 // The CHALLENGE banner shared by every question component in this module: an
 // icon, the word itself, the per-question label as a filled pill, and a ruled
@@ -387,7 +440,7 @@ const CHALLENGE_FLAVOURS={
 function ChallengeBanner({dark,col,label,flavour="work"}){
   const pal=P(dark)
   const c=col||pal.bronze
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return<>
           {/* A FILLED BAR, NOT A LABEL AND A HAIRLINE.
           This sits at the moment the slide stops explaining and starts
@@ -468,9 +521,10 @@ function ExplainPanel({dark,col,children}){
     <div className="mcq-explain">
       <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-        <span style={{fontSize:"1.12rem"}}>📐</span>
+        {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.gold}}>How it follows</span>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.gold}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(col, dark)||pal.gold}}>Come ne segue</span></>)}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
     </div>
@@ -505,9 +559,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -633,14 +687,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),flavour,bridge,accent,coachTip,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
   const[sel,setSel]=useState(null)
   const[tried,setTried]=useState(()=>new Set())
@@ -708,7 +762,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {ok?"Solved":tried.size>0?"Try another":`Pick one of ${options.length}`}
+        {ok?tr("Solved", "Risolta"):tried.size>0?tr("Try another", "Provane un'altra"):tr(`Pick one of ${options.length}`, `Scegli una delle ${options.length}`)}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
@@ -743,12 +797,12 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             if(i===newCorrect){
               settledRef.current=true
               playSound("discover")
-              setReaction(randomVariant(CORRECT_LINES,correctMsgRef))
+              setReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef))
               onAnswer?.(true)
             }else{
               setTried(prev=>{const nx=new Set(prev);nx.add(i);return nx})
               playSound("wrong")
-              setReaction(randomVariant(OLY_WRONG_LINES,wrongMsgRef))
+              setReaction(randomVariant(tr(OLY_WRONG_LINES, OLY_WRONG_LINES_IT),wrongMsgRef))
               onAnswer?.(false)
             }
           }}
@@ -769,7 +823,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
     </div>
     {sel!==null&&<motion.div initial={{opacity:0,y:ok?-4:4}} animate={{opacity:1,y:0}} transition={{type:ok?"spring":"tween",stiffness:350,duration:0.35}}
       className="kaus-ansx kaus-cardx" style={{position:"relative",marginTop:"1rem",padding:"1.05rem 1.2rem",borderRadius:12,background:ok?"rgba(45,90,78,0.12)":"rgba(163,45,45,0.1)",border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,display:"flex",flexDirection:"column",gap:"0.7rem",boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That’s it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+      <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("That’s it.", "È quella."):tr("No, not that one.", "No, non quella."))} size={36} showBubble={true} autoSpeak dark={dark}/>
       {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
           back through the order before it can index a source-ordered list. */}
       {!ok && <WrongNote dark={dark}>
@@ -788,7 +842,7 @@ function Medal({dark,label}){
     <motion.div initial={{opacity:0,scale:0.8}} animate={{opacity:1,scale:1}}
       transition={{type:"spring",stiffness:300,damping:18}}
       style={{display:"flex",alignItems:"center",gap:"0.6rem",justifyContent:"flex-end",marginTop:"0.5rem"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>{label||"solved"}</div>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>{label||tr("solved", "risolto")}</div>
       <div style={{width:34,height:34,borderRadius:"50%",background:`radial-gradient(circle at 35% 30%,${pal.gold},${pal.bronze})`,
         display:"flex",alignItems:"center",justifyContent:"center",fontSize:"1.12rem",
         boxShadow:`0 3px 10px ${pal.gold}55`}}>🏅</div>
@@ -897,26 +951,26 @@ function Oly_S1({next,dark}){
   const solved=board.join(",")===PUZZLE_SOLVED.join(",")
 
   const SPARKS=[
-    {icon:"💥",label:"One idea can end the whole problem",col:"gold",
-     text:"No grinding through pages of arithmetic. Just a nagging feeling that the loophole is hiding somewhere in this exact spot, and the electric moment when you finally find it."},
+    {icon:"💥",label:tr("One idea can end the whole problem", "Un'idea può chiudere tutto il problema"),col:"gold",
+     text:tr("No grinding through pages of arithmetic. Just a nagging feeling that the loophole is hiding somewhere in this exact spot, and the electric moment when you finally find it.", "Niente pagine di conti da macinare. Solo una sensazione insistente che la scappatoia si nasconda proprio in questo punto, e il momento elettrico in cui finalmente la trovi.")},
     /* THIS CARD USED TO READ "Nobody hands you the method", with "no worked
        example to copy and no chapter to reread", which is the OLYMPIAD MATHS
        card at the top of this same slide said a second time. The card stays,
        since nothing on this slide may be removed; what it says is the part
        that card does NOT say, and the part that is actually the skill. */
-    {icon:"🧩",label:"Being stuck is the work",col:"navy",
-     text:"Everywhere else, stuck means you missed a lesson. Here it means you have started. A solver sits in front of a claim that will not move for an hour and does not take it as evidence of anything, which is a habit and not a talent."},
+    {icon:"🧩",label:tr("Being stuck is the work", "Essere bloccati è il lavoro"),col:"navy",
+     text:tr("Everywhere else, stuck means you missed a lesson. Here it means you have started. A solver sits in front of a claim that will not move for an hour and does not take it as evidence of anything, which is a habit and not a talent.", "Ovunque altrove, essere bloccati vuol dire che ti sei perso una lezione. Qui vuol dire che hai cominciato. Chi risolve sta davanti a un'affermazione che non si muove per un'ora e non lo prende come prova di niente, che è un'abitudine e non un talento.")},
     /* "Elegance is the point" was the paragraph above this row for the second
        time, and that paragraph says it better, with the magic trick and the
        laugh. What it never says is what a short proof BUYS, so this card
        carries that instead. */
-    {icon:"✨",label:"A short proof is one you can hold",col:"bronze",
-     text:"Three lines fit in your head whole, so you can turn them over and look for the hole yourself. Three pages have to be trusted a paragraph at a time. The hunt for the short path is not showing off, it is the only version you can check without help."},
+    {icon:"✨",label:tr("A short proof is one you can hold", "Una dimostrazione breve è una che puoi tenere in mano"),col:"bronze",
+     text:tr("Three lines fit in your head whole, so you can turn them over and look for the hole yourself. Three pages have to be trusted a paragraph at a time. The hunt for the short path is not showing off, it is the only version you can check without help.", "Tre righe ti stanno intere in testa, quindi puoi rigirarle e cercare il buco da solo. Tre pagine vanno prese sulla fiducia un paragrafo alla volta. La caccia alla strada breve non è esibizionismo, è l'unica versione che puoi controllare senza aiuto.")},
     /* "65-year" contradicted the 1959 in its own sentence, and a hard count
        of years goes wrong again on its own every birthday. The date below
        carries the age. */
-    {icon:"🌍",label:"A worldwide, decades-old obsession",col:"gold",
-     text:"Right now, in over 100 countries, people are chasing the exact same rush you’re about to feel, a tradition that goes back to 1959."},
+    {icon:"🌍",label:tr("A worldwide, decades-old obsession", "Un'ossessione mondiale, vecchia di decenni"),col:"gold",
+     text:tr("Right now, in over 100 countries, people are chasing the exact same rush you’re about to feel, a tradition that goes back to 1959.", "In questo momento, in più di 100 paesi, ci sono persone che inseguono esattamente l'emozione che stai per provare, una tradizione che risale al 1959.")},
   ]
 
   return <>
@@ -928,20 +982,20 @@ function Oly_S1({next,dark}){
            the coach was the third voice saying it and the first thing the
            reader met. It sets the puzzle going instead, and gives nothing
            away about the question under it. */
-        text:"Somebody offered a thousand dollars for the puzzle below. Slide the tiles about for a while before you decide whether you want the money." },
+        text:tr("Somebody offered a thousand dollars for the puzzle below. Slide the tiles about for a while before you decide whether you want the money.", "Qualcuno ha offerto mille dollari per il rompicapo qui sotto. Fai scorrere un po' le tessere prima di decidere se vuoi i soldi.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Olympiad Mathematics
-        </div>
+        </>, <>Matematica olimpica</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         You are not meant to know what to do{" "}
-        <span style={{color:pal.goldT}}>when you first read the question.</span>
+        <span style={{color:pal.goldT}}>when you first read the question.</span></>, <>Non dovresti sapere che cosa fare <span style={{color:pal.goldT}}>quando leggi la domanda per la prima volta.</span></>)}
       </div>
       {/* The contrast between what ordinary maths asks and what olympiad
           maths asks is two bordered cards, the verdict the slide turns on is
@@ -949,10 +1003,10 @@ function Oly_S1({next,dark}){
           with its load-bearing fragments lifted. */}
       <div style={{display:"flex",gap:"0.55rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
         {[
-          {tag:"Ordinary maths",col:pal.ink2,icon:"📋",
-           t:<>Hands you a method and asks you to repeat it, faster and more carefully than the person next to you.</>},
-          {tag:"Olympiad maths",col:pal.gold,icon:"🔓",
-           t:<>Hands you a claim you have never seen and nothing else. No formula to plug in, no procedure to recall, because the whole point is that <em>there isn’t one</em>.</>},
+          {tag:tr("Ordinary maths", "Matematica normale"),col:pal.ink2,icon:"📋",
+           t:<>{tr(<>Hands you a method and asks you to repeat it, faster and more carefully than the person next to you.</>, <>Ti dà un metodo e ti chiede di ripeterlo, più veloce e con più attenzione di chi ti sta accanto.</>)}</>},
+          {tag:tr("Olympiad maths", "Matematica olimpica"),col:pal.gold,icon:"🔓",
+           t:<>{tr(<>Hands you a claim you have never seen and nothing else. No formula to plug in, no procedure to recall, because the whole point is that <em>there isn’t one</em>.</>, <>Ti dà un'affermazione che non hai mai visto e nient'altro. Nessuna formula in cui mettere i numeri, nessuna procedura da ricordare, perché tutto il punto è che <em>non ce n'è una</em>.</>)}</>},
         ].map(({tag,col,icon,t})=>(
           <div key={tag} style={{flex:1,minWidth:230,borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`}}>
@@ -978,11 +1032,11 @@ function Oly_S1({next,dark}){
       {/* The offer, then the board state as two chips, then the question as
           the hero it is. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,
-        marginBottom:"0.7rem"}}>
+        marginBottom:"0.7rem"}}>{tr(<>
         Puzzle-maker Sam Loyd said he had offered <strong style={{color:pal.navyT}}>$1,000</strong>,
         a small fortune at the time, to the first person who could take the sliding-tile puzzle
         below and put it back into perfect numerical order.
-      </div>
+      </>, <>L'inventore di rompicapi Sam Loyd disse di aver offerto <strong style={{color:pal.navyT}}>1000 dollari</strong>, una piccola fortuna all'epoca, alla prima persona capace di prendere il gioco del quindici qui sotto e rimetterlo in perfetto ordine numerico.</>)}</div>
       {/* Three chips that each take their own line on a phone, one short
           enough to stay a pill and two long enough to wrap: three different
           widths, the icon centred against one line in one and against two
@@ -999,9 +1053,9 @@ function Oly_S1({next,dark}){
       `}</style>
       <div className="ol-facts">
         {[
-          {icon:"🔀",t:<>Tiles <b style={{color:pal.navyT,whiteSpace:"nowrap"}}>14 and 15</b> are swapped</>},
-          {icon:"✅",t:<>Every other tile already sits where it belongs</>},
-          {icon:"⇄",t:<>Slide any tile next to the blank square</>},
+          {icon:"🔀",t:<>{tr(<>Tiles <b style={{color:pal.navyT,whiteSpace:"nowrap"}}>14 and 15</b> are swapped</>, <>Le tessere <b style={{color:pal.navyT,whiteSpace:"nowrap"}}>14 e 15</b> sono scambiate</>)}</>},
+          {icon:"✅",t:<>{tr(<>Every other tile already sits where it belongs</>, <>Ogni altra tessera sta già al suo posto</>)}</>},
+          {icon:"⇄",t:<>{tr(<>Slide any tile next to the blank square</>, <>Fai scorrere una tessera accanto al quadrato vuoto</>)}</>},
         ].map(({icon,t},i)=>(
           <span key={i} style={{gap:"0.5rem",
             padding:"0.45rem 0.85rem",fontFamily:"'Fraunces',serif",
@@ -1012,27 +1066,27 @@ function Oly_S1({next,dark}){
         ))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-        color:pal.navyT,lineHeight:1.35}}>
+        color:pal.navyT,lineHeight:1.35}}>{tr(<>
         Can you win the prize?
-      </div>
+      </>, <>Riesci a vincere il premio?</>)}</div>
     </motion.div>
 
     {guess===null&&<motion.div initial={{opacity:0}} animate={{opacity:1}} style={{display:"flex",gap:"0.7rem",marginBottom:"1rem"}}>
       <motion.button whileHover={{y:-2}} whileTap={{scale:0.97}}
-        onClick={()=>{setGuess(true);tally.mark("prize",false,true);coachSay("challenge","Good. Thousands of people were sure of that too, and Loyd kept his money. Go and find the move.")}}
+        onClick={()=>{setGuess(true);tally.mark("prize",false,true);coachSay("challenge",tr("Good. Thousands of people were sure of that too, and Loyd kept his money. Go and find the move.", "Bene. Migliaia di persone ne erano sicure anche loro, e Loyd si è tenuto i soldi. Vai a trovare la mossa."))}}
         style={{flex:1,padding:"0.75rem",background:pal.card,border:`2px solid ${pal.bdr}`,borderRadius:12,
-          color:pal.ink,fontFamily:"'DM Mono',monospace",fontWeight:700,cursor:"pointer"}}>Yes, I can solve it</motion.button>
+          color:pal.ink,fontFamily:"'DM Mono',monospace",fontWeight:700,cursor:"pointer"}}>{tr(<>Yes, I can solve it</>, <>Sì, posso risolverlo</>)}</motion.button>
       <motion.button whileHover={{y:-2}} whileTap={{scale:0.97}}
-        onClick={()=>{setGuess(false);tally.mark("prize",true,true);coachSay("exploring","Then say what makes it impossible, because ‘I tried and failed’ is not a reason. There is a quantity in here that never changes.")}}
+        onClick={()=>{setGuess(false);tally.mark("prize",true,true);coachSay("exploring",tr("Then say what makes it impossible, because ‘I tried and failed’ is not a reason. There is a quantity in here that never changes.", "Allora di' che cosa lo rende impossibile, perché 'ci ho provato e non ci sono riuscito' non è una ragione. Qui dentro c'è una quantità che non cambia mai."))}}
         style={{flex:1,padding:"0.75rem",background:pal.card,border:`2px solid ${pal.bdr}`,borderRadius:12,
-          color:pal.ink,fontFamily:"'DM Mono',monospace",fontWeight:700,cursor:"pointer"}}>No, it’s impossible</motion.button>
+          color:pal.ink,fontFamily:"'DM Mono',monospace",fontWeight:700,cursor:"pointer"}}>{tr(<>No, it’s impossible</>, <>No, è impossibile</>)}</motion.button>
     </motion.div>}
 
     {guess!==null&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
         style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.65,
           marginBottom:"0.9rem",fontStyle:"italic"}}>
-        {guess?"Take your time. Slide a few tiles before you call it. Thousands of people in 1880 were exactly this confident.":
-          "Right, and instinct is not proof. Slide a few tiles anyway, then read the one idea that settles it for good."}
+        {guess?tr("Take your time. Slide a few tiles before you call it. Thousands of people in 1880 were exactly this confident.", "Prenditi il tuo tempo. Fai scorrere qualche tessera prima di decidere. Migliaia di persone nel 1880 erano altrettanto sicure."):
+          tr("Right, and instinct is not proof. Slide a few tiles anyway, then read the one idea that settles it for good.", "Giusto, e l'istinto non è una dimostrazione. Fai comunque scorrere qualche tessera, poi leggi l'unica idea che chiude la questione per sempre.")}
       </motion.div>}
 
       <div style={{display:"flex",flexDirection:"column",alignItems:"center",marginBottom:"0.9rem"}}>
@@ -1069,7 +1123,7 @@ function Oly_S1({next,dark}){
               const canMove = Math.abs(r-br)+Math.abs(c-bc)===1
               return <motion.div key={val} layout
                 role="button" tabIndex={canMove?0:-1} aria-disabled={canMove?undefined:true}
-                aria-label={`Tile ${val}${canMove?", slide it into the gap":", it has nowhere to go"}`}
+                aria-label={tr(`Tile ${val}${canMove?", slide it into the gap":", it has nowhere to go"}`, `Tessera ${val}${canMove?", falla scorrere nel buco":", non ha dove andare"}`)}
                 onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();slide(val)}}}
                 transition={{type:"spring",stiffness:500,damping:32,
                   boxShadow:{duration:1.9,repeat:Infinity,ease:"easeInOut"}}}
@@ -1101,45 +1155,45 @@ function Oly_S1({next,dark}){
             background:dark?`${pal.navy}22`:`${pal.navy}12`,border:`1.5px solid ${pal.navy}`,
             borderRadius:20,padding:"0.4rem 0.95rem"}}>
           <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>⇄</motion.span>
+            style={{display:"inline-block"}}>⇄</motion.span>{tr(<>
           Slide a tile
-        </motion.div>}
+        </>, <>Fai scorrere una tessera</>)}</motion.div>}
         <div style={{display:"flex",gap:"0.7rem",alignItems:"center",marginTop:"0.7rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2}}>
-            {moves} move{moves===1?"":"s"}
+            {moves} {moves===1?tr("move", "mossa"):tr("moves", "mosse")}
           </div>
           <motion.button whileHover={{y:-1}} whileTap={{scale:0.97}} onClick={resetPuzzle}
             style={{padding:"0.6rem 0.9rem",minHeight:44,background:"none",border:`1.5px solid ${pal.bdr}`,
               borderRadius:6,color:pal.ink2,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-              cursor:"pointer"}}>↺ Reset to 1880</motion.button>
+              cursor:"pointer"}}>{tr(<>↺ Reset to 1880</>, <>↺ Torna al 1880</>)}</motion.button>
         </div>
       </div>
 
       {/* The button sits on the same screen as the yes-or-no above it, so its
           label cannot carry the verdict: naming the tool, parity, says what
           opens without saying which of the two buttons was right. */}
-      {!revealed&&<motion.button whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={()=>{setRevealed(true);coachSay?.("thinking","One fact, and this puzzle closes for good.")}}
+      {!revealed&&<motion.button whileHover={{y:-2}} whileTap={{scale:0.97}} onClick={()=>{setRevealed(true);coachSay?.("thinking",tr("One fact, and this puzzle closes for good.", "Un fatto, e questo rompicapo si chiude per sempre."))}}
         style={{width:"100%",padding:"0.8rem",background:pal.navyF,border:"none",borderRadius:12,
-          color:"#fff",fontFamily:"'DM Mono',monospace",fontWeight:700,cursor:"pointer",marginBottom:"1rem"}}>
+          color:"#fff",fontFamily:"'DM Mono',monospace",fontWeight:700,cursor:"pointer",marginBottom:"1rem"}}>{tr(<>
         Show the parity argument →
-      </motion.button>}
+      </>, <>Mostra l'argomento di parità →</>)}</motion.button>}
 
       {/* Each of these two term cards says what it counts and which slides
           move it, so the panel names TWO different quantities rather than one
           thing twice, and "two clocks, one rhythm" is readable before the
           argument below leans on it. */}
-      {revealed&&<Insight dark={dark} col={pal.navy} title="Two clocks, one rhythm"
+      {revealed&&<Insight dark={dark} col={pal.navy} title={tr("Two clocks, one rhythm", "Due orologi, un ritmo")}
         terms={[
-          {sym:"blank’s row",desc:"which row the empty square sits in, odd or even. A sideways slide leaves it alone; an up-or-down slide flips it.",accent:pal.gold},
-          {sym:"tile order",desc:"how many pairs of tiles sit in the wrong order, odd or even. Flipped by exactly the same slides, and by no others.",accent:pal.bronze},
+          {sym:tr("blank’s row", "riga del vuoto"),desc:tr("which row the empty square sits in, odd or even. A sideways slide leaves it alone; an up-or-down slide flips it.", "in quale riga sta il quadrato vuoto, pari o dispari. Uno scorrimento di lato non la cambia; uno in su o in giù la inverte."),accent:pal.gold},
+          {sym:tr("tile order", "ordine delle tessere"),desc:tr("how many pairs of tiles sit in the wrong order, odd or even. Flipped by exactly the same slides, and by no others.", "quante coppie di tessere stanno nell'ordine sbagliato, pari o dispari. Invertito esattamente dagli stessi scorrimenti, e da nessun altro."),accent:pal.bronze},
         ]}>
         <div style={{background:dark?`${pal.gold}12`:`${pal.gold}0a`,borderRadius:12,
-          padding:"0.8rem 1rem",marginBottom:"1.05rem",fontStyle:"italic",color:pal.ink2}}>
+          padding:"0.8rem 1rem",marginBottom:"1.05rem",fontStyle:"italic",color:pal.ink2}}>{tr(<>
           Because the blank always comes home to the bottom row, its parity has to match where
           it started, and since the two clocks move together,{" "}
           <strong style={{color:pal.navyT,fontStyle:"normal"}}>the tile order’s parity is forced
           to match too</strong>.
-        </div>
+        </>, <>Siccome il vuoto torna sempre nella riga in basso, la sua parità deve coincidere con quella di partenza, e siccome i due orologi si muovono insieme, <strong style={{color:pal.navyT,fontStyle:"normal"}}>anche la parità dell'ordine delle tessere è obbligata a coincidere</strong>.</>)}</div>{tr(<>
         At the start, tiles 14 and 15 are swapped, a single pair out of order, an{" "}
         <strong style={{color:pal.goldT}}>odd</strong> count. The solved arrangement has zero
         pairs out of order, <strong style={{color:pal.navyT}}>even</strong>. Odd can never
@@ -1150,7 +1204,7 @@ function Oly_S1({next,dark}){
         This is your first taste of a move that resurfaces constantly in olympiad mathematics:
         find something that provably can’t change while everything else is in motion, an{" "}
         <strong style={{color:pal.goldT}}>invariant</strong>, and let that fixed point do the
-        proving for you, instantly, for every possible case, without checking a single one by{" "}
+        proving for you, instantly, for every possible case, without checking a single one by{" "}</>, <>All'inizio, le tessere 14 e 15 sono scambiate, una sola coppia fuori ordine, un conteggio <strong style={{color:pal.goldT}}>dispari</strong>. La disposizione risolta ha zero coppie fuori ordine, <strong style={{color:pal.navyT}}>pari</strong>. Dispari non può mai diventare pari, non in una mossa, non in un milione. <strong style={{color:pal.navyT}}>I 1000 dollari di Loyd non furono mai riscossi, e non avrebbero mai potuto esserlo. ∎</strong><br/><br/>È il tuo primo assaggio di una mossa che ricompare di continuo nella matematica olimpica: trova qualcosa che dimostrabilmente non può cambiare mentre tutto il resto è in movimento, un <strong style={{color:pal.goldT}}>invariante</strong>, e lascia che quel punto fisso dimostri al posto tuo, all'istante, per ogni caso possibile, senza controllarne nemmeno uno{" "}</>)}
         {/* THE COMMENT BELOW SITS INSIDE THE SENTENCE, so the line above ends
             with {" "}: without it the page printed "one byhand".
             AND IT STOPS THERE. The two lines that used to close this said the
@@ -1158,9 +1212,9 @@ function Oly_S1({next,dark}){
             capstone, which is a note about the running order arriving in the
             same breath as the chapter's first real idea. The idea is the
             thing worth landing; where it turns up next is the chapter's
-            business and not the reader's. */}
+            business and not the reader's. */}{tr(<>
         hand.
-      </Insight>}
+      </>, <>a mano.</>)}</Insight>}
 
     {/* THE MANIFESTO USED TO COME FIRST. Four hundred words on what
         olympiad mathematics is, what it tests, why a proof can be called
@@ -1173,25 +1227,25 @@ function Oly_S1({next,dark}){
         and the manifesto follows it, as the description of what just
         happened to them. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.4,marginBottom:"0.9rem",letterSpacing:"-0.01em"}}>
+        color:pal.ink,lineHeight:1.4,marginBottom:"0.9rem",letterSpacing:"-0.01em"}}>{tr(<>
         You are not being tested on what you{" "}
         <span style={{color:pal.ink2}}>remember</span>. You are being tested on what you{" "}
         <span style={{color:pal.goldT}}>notice</span>.
-      </div>
+      </>, <>Non ti si mette alla prova su quello che <span style={{color:pal.ink2}}>ricordi</span>. Ti si mette alla prova su quello che <span style={{color:pal.goldT}}>noti</span>.</>)}</div>
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"1rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"1rem"}}>{tr(<>
         A four-line proof can land like a{" "}
         <strong style={{color:pal.goldT}}>magic trick</strong>: you laugh, then think{" "}
         <em>of course</em>. That is why people who do this for a living call a proof{" "}
         <strong style={{color:pal.navyT}}>beautiful</strong>. Not complicated.{" "}
         <strong style={{color:pal.navyT}}>Obvious once you see it, invisible until you do</strong>.
-      </div>
+      </>, <>Una dimostrazione di quattro righe può arrivare come un <strong style={{color:pal.goldT}}>gioco di prestigio</strong>: ridi, poi pensi <em>ma certo</em>. È per questo che chi lo fa di mestiere chiama <strong style={{color:pal.navyT}}>bella</strong> una dimostrazione. Non complicata. <strong style={{color:pal.navyT}}>Ovvia una volta che la vedi, invisibile finché non la vedi</strong>.</>)}</div>
     <div style={{marginBottom:"1.2rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-        color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.6rem"}}>
+        color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:"0.6rem"}}>{tr(<>
         ✦ What makes it special
-      </div>
+      </>, <>✦ Che cos'ha di speciale</>)}</div>
       {SPARKS.map((s,i)=>{
         const c=pal[s.col]
         return <motion.div key={i} initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}
@@ -1216,19 +1270,19 @@ function Oly_S1({next,dark}){
     {/* The claim about what the training is worth leads; the hand-off to the
         puzzle is demoted to support. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink,
-      lineHeight:1.5,marginBottom:"0.5rem"}}>
+      lineHeight:1.5,marginBottom:"0.5rem"}}>{tr(<>
       What it trains, underneath the medals, is an instinct that{" "}
       <span style={{color:pal.goldT}}>doesn’t switch off when the test ends</span>: the habit of
       hunting for hidden structure inside any hard problem, in any field, for the rest of your life.
-    </div>
+    </>, <>Quello che allena, sotto le medaglie, è un istinto che <span style={{color:pal.goldT}}>non si spegne quando finisce la gara</span>: l'abitudine di cercare la struttura nascosta dentro qualunque problema difficile, in qualunque campo, per il resto della vita.</>)}</div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.75,
-      marginBottom:"1rem"}}>
+      marginBottom:"1rem"}}>{tr(<>
       You used it a minute ago, on the tiles. Nobody told you to count anything, and the
       prize was safe the whole time.
-    </div>
+    </>, <>L'hai usato un minuto fa, sulle tessere. Nessuno ti ha detto di contare niente, e il premio è stato al sicuro per tutto il tempo.</>)}</div>
 
     <SlideVerdict dark={dark}/>
-    {revealed&&<Next dark={dark} onClick={next} label="Four countries, one map →"/>}
+    {revealed&&<Next dark={dark} onClick={next} label={tr("Four countries, one map →", "Quattro paesi, una mappa →")}/>}
   </>
 }
 
@@ -1254,6 +1308,29 @@ const AREAS=[
    chips:["Pigeonhole","Invariants","Extremal Principle"],
    teaser:"Scatter any five points inside a square one unit wide. Two of them are always closer together than you would like, and the bound is the same every time, whatever you do with the other three. Nothing is measured to get there: the argument counts, and counting is enough."},
 ]
+// The same, in Italian.
+const AREAS_IT=[
+  {key:"algebra",name:markItalian("Algebra"),icon:"𝑓(𝑥)",col:"gold",
+   hook:markItalian("Stringila. Non risolverla."),
+   blurb:markItalian("L'algebra scolastica isola la x. L'algebra olimpica la limita, la confronta, e impone l'uguaglianza tra espressioni che non si somigliano per niente, usando un piccolo kit di attrezzi che ricompare ovunque guardi."),
+   chips:["AM-GM",markItalian("Cauchy-Schwarz"),markItalian("Equazioni funzionali")],
+   teaser:markItalian("Per tre numeri qualsiasi a, b e c, positivi o no: a²+b²+c² non può mai essere più piccolo di ab+bc+ca. Comunque tu li scelga, la disuguaglianza vale, e tutta la ragione è che un quadrato non è mai negativo. La tappa dell'algebra è dove quell'unico fatto comincia a ripagare.")},
+  {key:"geometry",name:markItalian("Geometria"),icon:"△",col:"navy",
+   hook:markItalian("Un disegno, novanta gradi di certezza."),
+   blurb:markItalian("Quasi niente coordinate, quasi niente trigonometria, solo inseguire angoli attorno a circonferenze, triangoli e quadrilateri, anello dopo anello, finché la cosa che ti chiedono di dimostrare si rivela obbligata da sempre."),
+   chips:[markItalian("Inseguire gli angoli"),markItalian("Teorema dell'angolo alla circonferenza"),markItalian("Teorema di Talete")],
+   teaser:markItalian("Disegna una circonferenza e scegli un diametro, una retta per il centro che tocca entrambi i bordi. Scegli un terzo punto qualsiasi altrove sulla circonferenza e uniscilo a entrambi gli estremi del diametro. Comunque tu abbia scelto quel punto, l'angolo che ottieni è sempre esattamente un angolo retto.")},
+  {key:"numbertheory",name:markItalian("Teoria dei numeri"),icon:"ℤ",col:"bronze",
+   hook:markItalian("Il ramo di 2300 anni fa."),
+   blurb:markItalian("Domande su numeri interi, resti e divisibilità, ragionate con l'aritmetica modulare finché un'affermazione su infiniti interi non crolla in una piccola manciata di casi esauribili."),
+   chips:[markItalian("Aritmetica modulare"),markItalian("La dimostrazione di Euclide"),markItalian("Divisibilità")],
+   teaser:markItalian("Non esiste un numero primo più grande di tutti. Per quanto lontano tu conti, ce n'è sempre un altro che aspetta oltre l'ultimo che hai trovato, un fatto che Euclide dimostrò in poche righe, più di duemila anni fa.")},
+  {key:"combinatorics",name:markItalian("Combinatoria"),icon:"⚄",col:"silver",
+   hook:markItalian("Contare fino alla certezza."),
+   blurb:markItalian("Niente analisi, spesso nessuna formula, solo struttura, e due mosse caratteristiche che trasformano uno spazio di possibilità schiacciante in un unico fatto garantito e verificabile."),
+   chips:[markItalian("Principio dei cassetti"),markItalian("Invarianti"),markItalian("Principio estremale")],
+   teaser:markItalian("Sparpaglia cinque punti qualsiasi dentro un quadrato di lato uno. Due di loro sono sempre più vicini di quanto vorresti, e il limite è lo stesso ogni volta, qualunque cosa tu faccia con gli altri tre. Niente viene misurato per arrivarci: l'argomento conta, e contare basta.")},
+]
 
 // ── S2: The four pillars, a map of the territory ─────────────────────────
 function Oly_S2({next,dark}){
@@ -1269,7 +1346,7 @@ function Oly_S2({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Four territories, and about six ideas that keep turning up in all of them. Learn the six and you can already make a dent." },
+        text:tr("Four territories, and about six ideas that keep turning up in all of them. Learn the six and you can already make a dent.", "Quattro territori, e una mezza dozzina di idee che ricompaiono in tutti. Impara quelle sei e puoi già lasciare il segno.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
@@ -1280,9 +1357,9 @@ function Oly_S2({next,dark}){
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         Every problem lives in one of four countries.
-      </div>
+      </>, <>Ogni problema vive in uno di quattro paesi.</>)}</div>
       {/* The four names that are the entire point of the slide are four
           objects, colour matched to the cards below, and the instruction sits
           under them as a support line. */}
@@ -1294,18 +1371,18 @@ function Oly_S2({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         A claim and nothing else: that is the whole genre, and it sounds like it could be about
         anything at all. It is not.
-      </div>
+      </>, <>Un'affermazione e nient'altro: questo è tutto il genere, e sembra che possa parlare di qualsiasi cosa. Non è così.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"0.7rem"}}>{tr(<>
         Thousands of olympiad problems exist, on every subject imaginable, but almost all of them
         sort into just <strong style={{color:pal.navyT}}>four territories</strong>. Every major
         competition, the IMO included, draws from all four, year after year.
-      </div>
+      </>, <>Esistono migliaia di problemi olimpici, su ogni argomento immaginabile, ma quasi tutti si dividono in soli <strong style={{color:pal.navyT}}>quattro territori</strong>. Ogni grande competizione, IMO compresa, attinge da tutti e quattro, anno dopo anno.</>)}</div>
       <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginBottom:"0.7rem"}}>
-        {AREAS.map(a=>{
+        {tr(AREAS, AREAS_IT).map(a=>{
           const c=pal[a.col]
           return <span key={a.key} style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",
             padding:"0.45rem 0.9rem",borderRadius:999,fontFamily:"'DM Mono',monospace",
@@ -1316,13 +1393,13 @@ function Oly_S2({next,dark}){
         })}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.7,marginBottom:"1rem"}}>
+        color:pal.ink,lineHeight:1.7,marginBottom:"1rem"}}>{tr(<>
         Tap one. Each opens with a real claim, not a definition.
-      </div>
+      </>, <>Toccane uno. Ognuno si apre con una vera affermazione, non con una definizione.</>)}</div>
     </motion.div>
 
     <div style={{display:"flex",flexDirection:"column",gap:"0.6rem",marginBottom:"1.1rem"}}>
-      {AREAS.map(a=>{
+      {tr(AREAS, AREAS_IT).map(a=>{
         const c=pal[a.col]
         const isOpen=open.has(a.key)
         return <motion.div key={a.key} layout style={{borderRadius:12,overflow:"hidden",
@@ -1371,7 +1448,7 @@ function Oly_S2({next,dark}){
                   transition={{duration:2.2,repeat:Infinity,repeatDelay:1.2}}
                   style={{fontSize:"1.2rem",display:"inline-block"}}>★</motion.span>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,color:TXT(c, dark),
-                  textTransform:"uppercase",letterSpacing:"0.1em"}}>A taste of the problem</div>
+                  textTransform:"uppercase",letterSpacing:"0.1em"}}>{tr(<>A taste of the problem</>, <>Un assaggio del problema</>)}</div>
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,fontWeight:500}}>
                 {a.teaser}
@@ -1394,16 +1471,16 @@ function Oly_S2({next,dark}){
           under. The sentence that frames them is worth keeping; the rows are
           not. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.75rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.75rem"}}>{tr(<>
         A handful of ideas recur so often they become a{" "}
         <span style={{color:pal.navyT}}>shared vocabulary</span> among competitors, whichever
         country the problem belongs to.
-      </div>
+      </>, <>Una manciata di idee ricorre così spesso da diventare un <span style={{color:pal.navyT}}>vocabolario comune</span> tra i concorrenti, a qualunque paese appartenga il problema.</>)}</div>
       <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.75}}>
+        color:pal.ink,lineHeight:1.75}}>{tr(<>
         Learn <strong style={{color:pal.navyT}}>those few well</strong> and you can already make a
         dent in problems from all four countries.
-      </div>
+      </>, <>Impara <strong style={{color:pal.navyT}}>bene quelle poche</strong> e puoi già lasciare il segno su problemi di tutti e quattro i paesi.</>)}</div>
     </motion.div>
 
     {/* The prompt leads with the claim as its own object and asks its
@@ -1412,43 +1489,43 @@ function Oly_S2({next,dark}){
         the actual sorting rule, and the explanation carries the one line
         worth taking forward. */}
     <MCQ dark={dark}
-      topic="Sorting by what it is about"
+      topic={tr("Sorting by what it is about", "Smistare per argomento")}
       flavour="quick"
       accent={pal.navy}
-      coachTip="Read the nouns, not the difficulty. What kind of object does the claim actually talk about?"
+      coachTip={tr("Read the nouns, not the difficulty. What kind of object does the claim actually talk about?", "Leggi i sostantivi, non la difficoltà. Di che tipo di oggetto parla davvero l'affermazione?")}
       q={<>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
-          color:pal.navyT,lineHeight:1.35,marginBottom:"0.5rem"}}>
+          color:pal.navyT,lineHeight:1.35,marginBottom:"0.5rem"}}>{tr(<>
           Show that 2ⁿ + 1 is never a multiple of 7.
-        </div>
-        <div style={{fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        </>, <>Mostra che 2ⁿ + 1 non è mai un multiplo di 7.</>)}</div>
+        <div style={{fontSize:"1.2rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Which of the four countries is this problem from?
-        </div>
+        </>, <>Da quale dei quattro paesi viene questo problema?</>)}</div>
       </>}
-      options={["Number theory","Algebra","Geometry","Combinatorics"]}
+      options={[tr("Number theory", "Teoria dei numeri"),tr("Algebra", "Algebra"),tr("Geometry", "Geometria"),tr("Combinatorics", "Combinatoria")]}
       wrongNotes={[
         null,
-        "There is an unknown in there, and that is not enough to make it algebra. The question is about divisibility by 7, which is a question about whole numbers and their remainders.",
-        "Nothing here is a shape, a length or an angle. The objects in the sentence are integers and a divisor.",
-        "Nothing is being counted or arranged. A single expression is being asked what remainder it can leave, which is the number theorist’s question.",
+        tr("There is an unknown in there, and that is not enough to make it algebra. The question is about divisibility by 7, which is a question about whole numbers and their remainders.", "C'è un'incognita lì dentro, e non basta a farne algebra. La domanda riguarda la divisibilità per 7, che è una domanda sui numeri interi e sui loro resti."),
+        tr("Nothing here is a shape, a length or an angle. The objects in the sentence are integers and a divisor.", "Niente qui è una figura, una lunghezza o un angolo. Gli oggetti nella frase sono interi e un divisore."),
+        tr("Nothing is being counted or arranged. A single expression is being asked what remainder it can leave, which is the number theorist’s question.", "Niente viene contato o disposto. A una sola espressione si chiede quale resto può lasciare, che è la domanda del teorico dei numeri."),
       ]}
       correct={0}
-      explanation={<>
+      explanation={<>{tr(<>
         Every object in that sentence is a whole number, and what it asks about is divisibility.
         That is what sorts it, and not whether it looks hard.
-        <ExFacts dark={dark} accent={pal.navy} items={[
-          { term:"Powers of 2, the number 7, the word multiple", read:"are all whole numbers and a divisibility question, which is number theory and nothing else." },
-          { term:"The other three countries", read:"would have handed you an expression to bound, a figure to measure, or a set of things to count." },
+        </>, <>Ogni oggetto in quella frase è un numero intero, e quello che chiede riguarda la divisibilità. È questo a smistarla, non se sembra difficile.</>)}<ExFacts dark={dark} accent={pal.navy} items={[
+          { term:tr("Powers of 2, the number 7, the word multiple", "Potenze di 2, il numero 7, la parola multiplo"), read:tr("are all whole numbers and a divisibility question, which is number theory and nothing else.", "sono tutti numeri interi e una domanda di divisibilità, cioè teoria dei numeri e nient'altro.") },
+          { term:tr("The other three countries", "Gli altri tre paesi"), read:tr("would have handed you an expression to bound, a figure to measure, or a set of things to count.", "ti avrebbero dato un'espressione da limitare, una figura da misurare, o un insieme di cose da contare.") },
         ]}/>
       </>}
-      takeaway={<>Sort a problem by the objects it talks about and the tools come with the
-        country. Sorting by how hard it looks tells you nothing you can use.</>}
-      hint="Ignore the difficulty and list the nouns. Powers of two, the number 7, and the word multiple: what kind of object is every one of them?"
+      takeaway={<>{tr(<>Sort a problem by the objects it talks about and the tools come with the
+        country. Sorting by how hard it looks tells you nothing you can use.</>, <>Smista un problema in base agli oggetti di cui parla e gli strumenti arrivano con il paese. Smistarlo in base a quanto sembra difficile non ti dice niente che tu possa usare.</>)}</>}
+      hint={tr("Ignore the difficulty and list the nouns. Powers of two, the number 7, and the word multiple: what kind of object is every one of them?", "Ignora la difficoltà ed elenca i sostantivi. Potenze di due, il numero 7 e la parola multiplo: che tipo di oggetto è ciascuno?")}
       onAnswer={v=>{if(v){setAns(true)}}}
     />
     {ans&&<>
     <SlideVerdict dark={dark}/>
-    <Next dark={dark} onClick={next} label="The best way to cut ten in two →"/>
+    <Next dark={dark} onClick={next} label={tr("The best way to cut ten in two →", "Il modo migliore di tagliare dieci in due →")}/>
     </>}
   </>
 }
@@ -1691,9 +1768,9 @@ function Oly_S3({next,dark}){
   const[belief,setBelief]=useState(null)
   const tally=useSlideTallies()
   const beliefOpts=useDealt(()=>[
-    {k:"flat",t:"Not much. Every cut of 10 lands on roughly the same product."},
-    {k:"capped",t:"It climbs to a best cut and falls away again. The sum 10 alone decides how high it ever gets."},
-    {k:"nolimit",t:"It keeps climbing the more lopsided the cut gets. Nothing caps it."},
+    {k:"flat",t:tr("Not much. Every cut of 10 lands on roughly the same product.", "Non molto. Ogni taglio di 10 dà più o meno lo stesso prodotto.")},
+    {k:"capped",t:tr("It climbs to a best cut and falls away again. The sum 10 alone decides how high it ever gets.", "Sale fino a un taglio migliore e poi ricade. È la somma 10 da sola a decidere quanto in alto può arrivare.")},
+    {k:"nolimit",t:tr("It keeps climbing the more lopsided the cut gets. Nothing caps it.", "Continua a salire più il taglio è sbilanciato. Niente lo limita.")},
   ])
   const[claimed,setClaimed]=useState(null)
   const[grabbed,setGrabbed]=useState(false)
@@ -1732,7 +1809,7 @@ function Oly_S3({next,dark}){
       bFoundRef.current=true
       setBFound(true)
       playSound("discover")
-      coachSay?.("correct","Two exactly, and the only place it happens is where the rectangle turns into a square.")
+      coachSay?.("correct",tr("Two exactly, and the only place it happens is where the rectangle turns into a square.", "Esattamente due, e l'unico posto in cui succede è dove il rettangolo diventa un quadrato."))
     }
   }
   const bDrag=useDragFraction(applyBFrac,()=>setBGrabs(n=>n+1))
@@ -1750,27 +1827,27 @@ function Oly_S3({next,dark}){
     playSound("discover")
     coachSay?.(belief==="capped"?"correct":"thinking",
       belief==="capped"
-        ? "Your call held. Twenty-five is the most a sum of ten has to give, and that ceiling has a name."
-        : "The curve has a top, and the sum you were handed put it there before you chose anything. That ceiling has a name.")
+        ? tr("Your call held. Twenty-five is the most a sum of ten has to give, and that ceiling has a name.", "La tua previsione ha retto. Venticinque è il massimo che una somma di dieci può dare, e quel tetto ha un nome.")
+        : tr("The curve has a top, and the sum you were handed put it there before you chose anything. That ceiling has a name.", "La curva ha una cima, e ce l'ha messa la somma che ti è stata data prima che tu scegliessi qualsiasi cosa. Quel tetto ha un nome."))
   }
 
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"The sum is pinned at ten and the cut is yours. Before you drag anything, decide what you think the product is allowed to do." },
+        text:tr("The sum is pinned at ten and the cut is yours. Before you drag anything, decide what you think the product is allowed to do.", "La somma è fissata a dieci e il taglio è tuo. Prima di trascinare qualsiasi cosa, decidi che cosa pensi che possa fare il prodotto.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Area 1 of 4 · Algebra
-        </div>
+        </>, <>Territorio 1 di 4 · Algebra</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         Fixed sum, greedy product.
-      </div>
+      </>, <>Somma fissa, prodotto ingordo.</>)}</div>
       {/* The rule of the game, which is what the reader has to hold in their
           head to play, leads; the aside about olympiad problems sits under it
           as support. */}
@@ -1782,46 +1859,46 @@ function Oly_S3({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         First territory. Olympiad algebra hardly ever asks you to solve for x. It asks how big
         something is allowed to get.
-      </div>
+      </>, <>Primo territorio. L'algebra olimpica non ti chiede quasi mai di ricavare x. Ti chiede quanto può diventare grande qualcosa.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.5rem"}}>{tr(<>
         Cut any positive number into two pieces.{" "}
         <span style={{color:pal.goldT}}>Multiply the pieces together.</span> That’s the entire game.
-      </div>
+      </>, <>Taglia un numero positivo qualsiasi in due pezzi. <span style={{color:pal.goldT}}>Moltiplica i pezzi tra loro.</span> È tutto il gioco.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"1.5rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"1.5rem"}}>{tr(<>
         A version of it is hiding inside a{" "}
         <strong style={{color:pal.navyT}}>surprising share</strong> of the hardest-looking olympiad
         algebra problems, including plenty that never mention a split at all. Play it first. The
         why can wait.
-      </div>
+      </>, <>Una sua versione si nasconde dentro una <strong style={{color:pal.navyT}}>parte sorprendente</strong> dei problemi di algebra olimpica dall'aria più difficile, compresi molti che non nominano mai una divisione. Giocalo prima. Il perché può aspettare.</>)}</div>
     </motion.div>
 
     <div style={{marginBottom:"2rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.bronzeF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           Put the cut where it pays
-        </div>
+        </>, <>Metti il taglio dove rende</>)}</div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"1rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"1rem"}}>{tr(<>
         Drag the cut along the bar. Left piece <strong style={{color:pal.navyT}}>a</strong>, right
         piece <strong style={{color:pal.goldT}}>b</strong>, and whatever you do they add to 10. The
         product stays <strong style={{color:pal.bronzeT}}>covered up</strong> while you choose, so
         where you leave the cut is a claim rather than a reading.
-      </div>
+      </>, <>Trascina il taglio lungo la barra. Pezzo sinistro <strong style={{color:pal.navyT}}>a</strong>, pezzo destro <strong style={{color:pal.goldT}}>b</strong>, e qualunque cosa tu faccia sommano a 10. Il prodotto resta <strong style={{color:pal.bronzeT}}>coperto</strong> mentre scegli, quindi dove lasci il taglio è un'affermazione e non una lettura.</>)}</div>
       {!grabbed&&<span style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.08em",textTransform:"uppercase",color:pal.navyT,
         background:dark?`${pal.navy}22`:`${pal.navy}12`,border:`1.5px solid ${pal.navy}`,
         borderRadius:20,padding:"0.35rem 0.85rem",marginBottom:"0.8rem"}}>
         <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-          style={{display:"inline-block"}}>▸</motion.span>
+          style={{display:"inline-block"}}>▸</motion.span>{tr(<>
         Drag the cut
-      </span>}
+      </>, <>Trascina il taglio</>)}</span>}
       {/* THE CUT, FROM THE KEYBOARD. aria names a and b and stops there:
           the product is covered up on purpose until the claim is made, and a
           reader using a screen reader has to be able to make that same claim
@@ -1831,7 +1908,7 @@ function Oly_S3({next,dark}){
         {...sliderKeys({value:cut, min:0.4, max:9.6, step:0.05,
           onChange:v=>{setGrabbed(true);setCut(v)}, disabled:undefined})}
         {...sliderAria({value:cut, min:0.4, max:9.6,
-          label:"the cut along a bar of ten",
+          label:tr("the cut along a bar of ten", "il taglio lungo una barra di dieci"),
           valueText:`a = ${say(cut)}, b = ${say(SUM-cut)}`, disabled:undefined})}
         style={{position:"relative",height:46,borderRadius:12,marginBottom:"0.75rem",
           border:`1.5px solid ${pal.bdr}`,background:pal.bg2,cursor:"ew-resize",
@@ -1863,17 +1940,17 @@ function Oly_S3({next,dark}){
           className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.25rem",
             border:`2px solid ${pal.gold}55`,background:dark?`${pal.gold}14`:`${pal.gold}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.45rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.45rem"}}>{tr(<>
             Say it before you see it
-          </div>
+          </>, <>Dillo prima di vederlo</>)}</div>
           {/* Written for a reader whose handle has not moved: the cut is where
               they will leave it, not where they left it, so the card can sit
               above an untouched bar and still be true. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,
-            lineHeight:1.5,marginBottom:"0.85rem"}}>
+            lineHeight:1.5,marginBottom:"0.85rem"}}>{tr(<>
             Wherever you leave the cut is your claim for the best a 10 can be made to do. Now the
             separate question, about every cut you do not take:{" "}
-            <span style={{color:pal.goldT}}>what does the product do across the rest of the bar?</span>
+            <span style={{color:pal.goldT}}>what does the product do across the rest of the bar?</span></>, <>Dovunque lasci il taglio è la tua affermazione sul massimo che si può far fare a un 10. Ora la domanda separata, su ogni taglio che non scegli: <span style={{color:pal.goldT}}>che cosa fa il prodotto nel resto della barra?</span></>)}
           </div>
           <div style={{display:"grid",gap:"0.55rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",
             marginBottom:"1rem"}}>
@@ -1907,7 +1984,7 @@ function Oly_S3({next,dark}){
               background:belief?pal.goldF:pal.bdr,color:TXT(belief?"#fff":pal.ink2, dark),
               fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
               letterSpacing:"0.05em",cursor:belief?"pointer":"default"}}>
-            {belief?"Commit to it →":"Pick one, then commit"}
+            {belief?tr("Commit to it →", "Impegnati →"):tr("Pick one, then commit", "Scegline una, poi impegnati")}
           </motion.button>
         </motion.div>
       ):(
@@ -1916,7 +1993,7 @@ function Oly_S3({next,dark}){
               itself is the shape of the claim: an arch, which is why there
               IS a cap and why it sits over the middle. Three readings with
               no arch between them would leave the ceiling an assertion. */}
-          <svg role="img" aria-label={`A smooth arch rising from the left, peaking in the middle and falling to the right: the product of two numbers against where the sum of 10 is cut. A gold dot sits at the very top of the arch, at the even split, 5 and 5, where the product reaches 25. A bronze dot with a dashed drop to the axis marks the cut you claimed, at ${claimed.toFixed(2)}, giving ${claimProduct.toFixed(2)}${claimed===cut?", with the navy marker for where you are standing now sitting inside it, because you have not moved yet":`, and a navy dot marks where you are standing now, at ${cut.toFixed(2)}, giving ${product.toFixed(2)}`}. A dashed gold line runs across the frame at the height of the peak, and no part of the arch reaches above it.`}
+          <svg role="img" aria-label={tr(`A smooth arch rising from the left, peaking in the middle and falling to the right: the product of two numbers against where the sum of 10 is cut. A gold dot sits at the very top of the arch, at the even split, 5 and 5, where the product reaches 25. A bronze dot with a dashed drop to the axis marks the cut you claimed, at ${claimed.toFixed(2)}, giving ${claimProduct.toFixed(2)}${claimed===cut?", with the navy marker for where you are standing now sitting inside it, because you have not moved yet":`, and a navy dot marks where you are standing now, at ${cut.toFixed(2)}, giving ${product.toFixed(2)}`}. A dashed gold line runs across the frame at the height of the peak, and no part of the arch reaches above it.`, `Un arco morbido che sale da sinistra, raggiunge il massimo in mezzo e scende a destra: il prodotto di due numeri in funzione di dove viene tagliata la somma 10. Un punto dorato sta proprio in cima all'arco, alla divisione pari, 5 e 5, dove il prodotto arriva a 25. Un punto bronzo con una caduta tratteggiata fino all'asse segna il taglio che hai dichiarato, in ${claimed.toFixed(2)}, che dà ${claimProduct.toFixed(2)}${claimed===cut?", con il segnalino blu di dove ti trovi adesso che ci sta dentro, perché non ti sei ancora mosso":`, e un punto blu segna dove ti trovi adesso, in ${cut.toFixed(2)}, che dà ${product.toFixed(2)}`}. Una linea dorata tratteggiata attraversa il riquadro all'altezza della cima, e nessuna parte dell'arco arriva più su.`)}
             viewBox={`0 0 ${S3_PX1+S3_PX0} 110`} width="100%"
             style={{display:"block",height:"auto",marginBottom:"0.3rem"}}>
             <line x1={S3_PX0} y1={S3_PY1} x2={S3_PX1} y2={S3_PY1} stroke={pal.bdr} strokeWidth={1.5}/>
@@ -1936,9 +2013,9 @@ function Oly_S3({next,dark}){
           </svg>
           <div style={{display:"flex",gap:"1rem",flexWrap:"wrap",marginBottom:"1rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
-            <span style={{color:pal.goldT}}>● top: 25.00, at 5 | 5</span>
-            <span style={{color:pal.bronzeT}}>● your cut: {claimed.toFixed(2)} → {claimProduct.toFixed(2)}</span>
-            {claimed!==cut&&<span style={{color:pal.navyT}}>● where you are now</span>}
+            {tr(<><span style={{color:pal.goldT}}>● top: 25.00, at 5 | 5</span>
+            <span style={{color:pal.bronzeT}}>● your cut: {claimed.toFixed(2)} → {claimProduct.toFixed(2)}</span></>, <><span style={{color:pal.goldT}}>● cima: 25.00, a 5 | 5</span><span style={{color:pal.bronzeT}}>● il tuo taglio: {claimed.toFixed(2)} → {claimProduct.toFixed(2)}</span></>)}
+            {claimed!==cut&&<span style={{color:pal.navyT}}>{tr(<>● where you are now</>, <>● dove sei adesso</>)}</span>}
           </div>
           <div className="kaus-cardx" style={{display:"flex",gap:"0.85rem",alignItems:"flex-start",borderRadius:12,
             padding:"0.95rem 1.15rem",marginBottom:"0.8rem",
@@ -1950,27 +2027,27 @@ function Oly_S3({next,dark}){
               color:TXT(belief==="capped"?"#2D5A4E":pal.gold, dark)}}>{belief==="capped"?"✓":"✗"}</span>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
               {belief==="capped"
-                ? <>Your call held. The curve climbs, turns over at{" "}
+                ? <>{tr(<>Your call held. The curve climbs, turns over at{" "}
                   <strong style={{color:pal.goldT}}>25.00</strong>, and there is no cut anywhere on
                   that bar that gets past it, so the sum you were handed had fixed the ceiling
-                  before you chose anything.</>
+                  before you chose anything.</>, <>La tua previsione ha retto. La curva sale, si gira a <strong style={{color:pal.goldT}}>25.00</strong>, e non c'è nessun taglio su quella barra che la superi, quindi la somma che ti è stata data aveva fissato il tetto prima che tu scegliessi qualsiasi cosa.</>)}</>
                 : belief==="flat"
-                ? <>You called the cut barely mattering. It matters enormously, from nearly nothing
+                ? <>{tr(<>You called the cut barely mattering. It matters enormously, from nearly nothing
                   at the ends to <strong style={{color:pal.goldT}}>25.00</strong> in the middle. What
-                  does not move is the top of the curve, and the sum 10 fixed that on its own.</>
-                : <>You called it for no ceiling. The curve turns over instead: every cut past the
+                  does not move is the top of the curve, and the sum 10 fixed that on its own.</>, <>Avevi detto che il taglio contava appena. Conta enormemente, da quasi niente agli estremi a <strong style={{color:pal.goldT}}>25.00</strong> in mezzo. Quello che non si muove è la cima della curva, e l'ha fissata da sola la somma 10.</>)}</>
+                : <>{tr(<>You called it for no ceiling. The curve turns over instead: every cut past the
                   middle buys you less, not more, and the lopsided end is the worst place to stand.{" "}
                   <strong style={{color:pal.goldT}}>25.00</strong> is the most a sum of 10 will ever
-                  release.</>}
+                  release.</>, <>Avevi detto nessun tetto. La curva invece si gira: ogni taglio oltre il centro ti compra meno, non di più, e l'estremo sbilanciato è il posto peggiore in cui stare. <strong style={{color:pal.goldT}}>25.00</strong> è il massimo che una somma di 10 rilascerà mai.</>)}</>}
               {claimNear
-                ? <> And you had put your cut within a hair of the top.</>
-                : <> Your own cut was worth {claimProduct.toFixed(2)}.</>}
+                ? <>{tr(<> And you had put your cut within a hair of the top.</>, <> E avevi messo il tuo taglio a un soffio dalla cima.</>)}</>
+                : <>{tr(<> Your own cut was worth </>, <> Il tuo taglio valeva </>)}{claimProduct.toFixed(2)}.</>}
             </div>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Drag it again, now that you can see the number. The navy dot rides the curve, and the
             dashed gold line is a lid it can touch exactly once and never cross.
-          </div>
+          </>, <>Trascinalo di nuovo, ora che puoi vedere il numero. Il punto blu segue la curva, e la linea dorata tratteggiata è un coperchio che può toccare esattamente una volta e mai attraversare.</>)}</div>
         </motion.div>
       )}
     </div>
@@ -1983,9 +2060,9 @@ function Oly_S3({next,dark}){
     <div style={{marginBottom:"1.4rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.bronzeF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           The recurring toolkit
-        </div>
+        </>, <>Il kit di attrezzi che ricorre</>)}</div>
       </div>
       {/* The punchline, that recognising which method a problem is secretly
           asking for is most of the battle, leads this block instead of
@@ -1995,15 +2072,15 @@ function Oly_S3({next,dark}){
         {/* "Here is what makes olympiad algebra learnable rather than just
             hard" announced a point instead of making it, and the trailing
             "each reusable with small variations across many different
-            problems" was a qualifier the line underneath already covers. */}
+            problems" was a qualifier the line underneath already covers. */}{tr(<>
         A large share of olympiad algebra collapses onto a{" "}
         <strong style={{color:pal.navyT}}>small set of recurring methods</strong>.
-      </div>
+      </>, <>Una gran parte dell'algebra olimpica si riduce a un <strong style={{color:pal.navyT}}>piccolo insieme di metodi ricorrenti</strong>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.5rem"}}>{tr(<>
         Recognising which method a problem is{" "}
         <span style={{color:pal.goldT}}>secretly asking for</span> is most of the battle.
-      </div>
+      </>, <>Riconoscere quale metodo un problema sta <span style={{color:pal.goldT}}>chiedendo in segreto</span> è gran parte della battaglia.</>)}</div>
       {/* THE COLON HAD NOTHING AFTER IT. The method it hands off to waits for
           the commitment on the bar, so a reader who had tapped nothing met a
           heading promising a small set of methods, a lead-in promising the
@@ -2012,11 +2089,11 @@ function Oly_S3({next,dark}){
           where the ceiling sits, which is what the bar is for and what stays
           behind the commitment. While it is still closed, the line says what
           opens it. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
         First on the list, and the one hiding inside the split-10 bar above: the{" "}
         <strong style={{color:pal.navyT}}>AM-GM inequality</strong>, two lines about two different
         ways of averaging a pair of numbers.
-        {claimed===null&&" Claim a cut on the bar and commit to a call, and it opens up in full here."}
+        </>, <>Primo della lista, e quello nascosto dentro la barra del 10 diviso qui sopra: la <strong style={{color:pal.navyT}}>disuguaglianza AM-GM</strong>, due righe su due modi diversi di fare la media di una coppia di numeri.</>)}{claimed===null&&tr(" Claim a cut on the bar and commit to a call, and it opens up in full here.", " Dichiara un taglio sulla barra e impegnati con una risposta, e qui si apre per intero.")}
       </div>
 
       {/* SECOND ON THE LIST, AND IT WAS MISSING ENTIRELY. This chapter
@@ -2030,7 +2107,7 @@ function Oly_S3({next,dark}){
         border:`2px solid ${pal.gold}55`,background:dark?`${pal.gold}10`:`${pal.gold}07`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,
-          marginBottom:"0.35rem"}}>second on the list · pairing</div>
+          marginBottom:"0.35rem"}}>{tr(<>second on the list · pairing</>, <>secondo della lista · accoppiare</>)}</div>
         {/* THE SCHOOLMASTER STORY IS TOLD IN FULL IN CHAPTER 6, where the
             arithmetic series is derived from it. Telling it again here as
             though it were new makes a reader who has been through that
@@ -2038,11 +2115,11 @@ function Oly_S3({next,dark}){
             on its own for anyone who starts here, and the move, which is
             what this card is actually for, gets the room. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.8,marginBottom:"0.55rem"}}>
+          lineHeight:1.8,marginBottom:"0.55rem"}}>{tr(<>
           Told to add 1 + 2 + 3 + … + 100, a nine-year-old called{" "}
           <strong style={{color:pal.goldT}}>Gauss</strong> added nothing at all. He folded the
           list in half and read off what the pairs came to.
-        </div>
+        </>, <>Quando gli chiesero di sommare 1 + 2 + 3 + … + 100, un bambino di nove anni di nome <strong style={{color:pal.goldT}}>Gauss</strong> non sommò niente. Piegò la lista a metà e lesse a quanto facevano le coppie.</>)}</div>
         {/* THE FOLD, FOLDED. Three lines of "1 + 100 = 101" are the
             arithmetic of the move with the move itself left out: what
             Gauss did was lay the list against itself back to front, and
@@ -2065,7 +2142,7 @@ function Oly_S3({next,dark}){
               them, and a line that describes the whole figure never had to
               live inside it. */}
           <svg viewBox="0 0 250 104" role="img"
-            aria-label="The list written out forwards on the top row, 1, 2, 3 and on to 50, and backwards on the row under it, 100, 99, 98 and on to 51. Every column adds to the same 101, and there are fifty of them."
+            aria-label={tr("The list written out forwards on the top row, 1, 2, 3 and on to 50, and backwards on the row under it, 100, 99, 98 and on to 51. Every column adds to the same 101, and there are fifty of them.", "La lista scritta in avanti nella riga in alto, 1, 2, 3 e così via fino a 50, e all'indietro nella riga sotto, 100, 99, 98 e così via fino a 51. Ogni colonna somma allo stesso 101, e sono cinquanta.")}
             style={{width:"100%",display:"block"}}>
             {[{x:34,a:"1",b:"100"},{x:94,a:"2",b:"99"},{x:154,a:"3",b:"98"},
               {x:224,a:"50",b:"51"}].map(({x,a,b})=>(
@@ -2083,50 +2160,50 @@ function Oly_S3({next,dark}){
               fontFamily="'DM Mono',monospace" fill={pal.ink2}>…</text>
           </svg>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.82rem)",fontWeight:700,
-            letterSpacing:"0.02em",color:pal.ink2,textAlign:"center",marginTop:"0.4rem"}}>
+            letterSpacing:"0.02em",color:pal.ink2,textAlign:"center",marginTop:"0.4rem"}}>{tr(<>
             50 columns, every one of them 101
-          </div>
+          </>, <>50 colonne, ciascuna da 101</>)}</div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.8}}>
+          lineHeight:1.8}}>{tr(<>
           50 × 101 = <strong style={{color:pal.goldT}}>5050</strong>, and the same fold works on
           any n: the list pairs into n/2 pairs each worth n+1, so{" "}
           <strong style={{color:pal.goldT,fontFamily:"'DM Mono',monospace"}}>1 + 2 + … + n = n(n+1)/2</strong>.
           The move is the one worth keeping, not the formula: when a sum is hard to add
           forwards, try folding it and see what the two ends come to.
-        </div>
+        </>, <>50 × 101 = <strong style={{color:pal.goldT}}>5050</strong>, e la stessa piegatura funziona per ogni n: la lista si accoppia in n/2 coppie ciascuna da n+1, quindi <strong style={{color:pal.goldT,fontFamily:"'DM Mono',monospace"}}>1 + 2 + … + n = n(n+1)/2</strong>. È la mossa quella da tenere, non la formula: quando una somma è difficile da fare in avanti, prova a piegarla e guarda a quanto fanno i due estremi.</>)}</div>
       </div>
     </div>
 
     {/* Only the named rule waits for the commitment, because it states the
         cap and says where it sits, which is exactly what the bar is for. */}
     {claimed!==null&&<>
-    <Insight dark={dark} col={pal.navy} title="The AM-GM inequality"
+    <Insight dark={dark} col={pal.navy} title={tr("The AM-GM inequality", "La disuguaglianza AM-GM")}
       terms={[
         // The two bars drawn below use navy for the arithmetic mean and gold
         // for the geometric mean, so these two accent dots carry the same two
         // colours: the dot beside a name and the bar carrying its value have
         // to agree.
-        {sym:"(x+y)/2",desc:"arithmetic mean. Add the two numbers, divide by two: the ordinary average",accent:pal.navy},
-        {sym:"√(xy)",desc:"geometric mean. Multiply the two numbers, then take the square root: an older, stranger cousin",accent:pal.gold},
-      ]}>
+        {sym:"(x+y)/2",desc:tr("arithmetic mean. Add the two numbers, divide by two: the ordinary average", "media aritmetica. Somma i due numeri, dividi per due: la media normale"),accent:pal.navy},
+        {sym:"√(xy)",desc:tr("geometric mean. Multiply the two numbers, then take the square root: an older, stranger cousin", "media geometrica. Moltiplica i due numeri, poi fai la radice quadrata: una cugina più antica e più strana"),accent:pal.gold},
+      ]}>{tr(<>
       For 5 and 5, both come out to exactly 5, no gap at all. But for 1 and 9, the average is
       still a comfortable 5, while the geometric mean, √9 = 3, has fallen well behind. And the gap
       never goes the other way, for a reason that fits on one line: (√x − √y)² ≥ 0 expands to
       x + y ≥ 2√(xy). AM-GM is nothing but the fact that a square is never negative, and equality
       needs √x = √y, which is why the ceiling is reached exactly at the even split:
-      <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",margin:"0.8rem 0"}}>
+      </>, <>Per 5 e 5, vengono entrambe esattamente 5, nessuna differenza. Ma per 1 e 9, la media è ancora un comodo 5, mentre la media geometrica, √9 = 3, è rimasta parecchio indietro. E la differenza non va mai nell'altro verso, per una ragione che sta in una riga: (√x − √y)² ≥ 0 sviluppato dà x + y ≥ 2√(xy). AM-GM non è altro che il fatto che un quadrato non è mai negativo, e l'uguaglianza richiede √x = √y, ed è per questo che il tetto si raggiunge esattamente alla divisione pari:</>)}<div style={{display:"flex",flexDirection:"column",gap:"0.5rem",margin:"0.8rem 0"}}>
         <div style={{display:"flex",alignItems:"center",gap:"0.7rem"}}>
-          <span style={{width:140,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.navyT,fontWeight:800}}>arithmetic mean</span>
+          {tr(<><span style={{width:140,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.navyT,fontWeight:800}}>arithmetic mean</span></>, <><span style={{width:140,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.navyT,fontWeight:800}}>media aritmetica</span></>)}
           <div style={{height:15,width:140,borderRadius:6,background:pal.navy}}/>
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.navyT,fontWeight:800}}>5</span>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:"0.7rem"}}>
-          <span style={{width:140,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.goldT,fontWeight:800}}>geometric mean</span>
+          {tr(<><span style={{width:140,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.goldT,fontWeight:800}}>geometric mean</span></>, <><span style={{width:140,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.goldT,fontWeight:800}}>media geometrica</span></>)}
           <div style={{height:15,width:84,borderRadius:6,background:pal.gold}}/>
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.goldT,fontWeight:800}}>3</span>
         </div>
-      </div>
+      </div>{tr(<>
       It holds for any two non-negative numbers, which is all the square root asks for, and
       it holds for every pair of them rather than for the two the bars happen to be showing.
       That is the <strong style={{color:pal.goldT}}>AM-GM inequality</strong>,
@@ -2137,7 +2214,7 @@ function Oly_S3({next,dark}){
       meet. Whenever a problem hands you one of these two quantities as a fixed total and asks
       you to bound the other, this is usually the first tool worth reaching for.
 
-      {/* THE WORD NOBODY JUSTIFIES. "An older, stranger cousin" is honest and
+      </>, <>Vale per qualunque coppia di numeri non negativi, che è tutto quello che chiede la radice quadrata, e vale per ogni coppia, non solo per le due che le barre stanno mostrando. È la <strong style={{color:pal.goldT}}>disuguaglianza AM-GM</strong>, una delle singole idee più riusate nella matematica olimpica.<br/><br/>Fissa la somma, e limita quanto può diventare grande il prodotto, esattamente il rompicapo che hai appena giocato, e il limite sta alla divisione pari perché è l'unico punto in cui le due medie finalmente si incontrano. Ogni volta che un problema ti dà una di queste due grandezze come totale fisso e ti chiede di limitare l'altra, di solito è il primo strumento a cui vale la pena ricorrere.</>)}{/* THE WORD NOBODY JUSTIFIES. "An older, stranger cousin" is honest and
           leaves the reader holding the obvious question: there is no geometry
           anywhere in a square root, so why is it called the geometric mean?
           There is, it is the side of the equal-area square, and saying so
@@ -2149,11 +2226,11 @@ function Oly_S3({next,dark}){
         <div style={{padding:"0.7rem 1.1rem",background:dark?`${pal.gold}18`:`${pal.gold}0c`,
           borderBottom:`1.5px solid ${pal.gold}35`,fontFamily:"'DM Mono',monospace",
           fontSize:"1.03rem",fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
-          color:pal.goldT}}>
+          color:pal.goldT}}>{tr(<>
           Why on earth it is called geometric
-        </div>
+        </>, <>Perché mai si chiama geometrica</>)}</div>
         <div style={{padding:"1.1rem",background:dark?"rgba(0,0,0,0.18)":"#fff",
-          fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,lineHeight:1.78}}>
+          fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,lineHeight:1.78}}>{tr(<>
           There is no geometry anywhere in <span style={{fontFamily:"'DM Mono',monospace"}}>√(xy)</span>,
           which makes the name look like somebody showing off. It is not. Lay out a rectangle
           with sides x and y. Its area is xy, so the square holding that same area has side{" "}
@@ -2162,14 +2239,14 @@ function Oly_S3({next,dark}){
           <strong style={{color:pal.goldT}}>The geometric mean is the side of the square equal
           in area to your rectangle</strong>, which is where the word has come from the whole
           time.
-          <div style={{marginTop:"0.6rem"}}>
+          </>, <>In <span style={{fontFamily:"'DM Mono',monospace"}}>√(xy)</span> non c'è nessuna geometria, il che fa sembrare il nome un'esibizione. Non lo è. Disegna un rettangolo con lati x e y. La sua area è xy, quindi il quadrato che ha la stessa area ha lato <span style={{fontFamily:"'DM Mono',monospace"}}>√(xy)</span>, ed è una lunghezza che puoi costruire con riga e compasso. <strong style={{color:pal.goldT}}>La media geometrica è il lato del quadrato di area uguale al tuo rettangolo</strong>, ed è da lì che la parola è venuta per tutto il tempo.</>)}<div style={{marginTop:"0.6rem"}}>{tr(<>
             And it hands the inequality back as a sentence about shapes. Fixing x + y fixes
             the rectangle’s perimeter, so AM ≥ GM is saying that among all rectangles of that
             perimeter, none holds more area than the square.{" "}
             <strong style={{color:pal.navyT}}>Which is the bar you just dragged.</strong> A
             sum of 10 builds a 5 by 5 square holding 25, and every other cut is a thinner
             rectangle with less inside it.
-          </div>
+          </>, <>E restituisce la disuguaglianza come una frase sulle figure. Fissare x + y fissa il perimetro del rettangolo, quindi AM ≥ GM dice che tra tutti i rettangoli con quel perimetro, nessuno contiene più area del quadrato. <strong style={{color:pal.navyT}}>Che è la barra che hai appena trascinato.</strong> Una somma di 10 costruisce un quadrato 5 per 5 che contiene 25, e ogni altro taglio è un rettangolo più sottile con meno dentro.</>)}</div>
         </div>
       </div>
 
@@ -2184,9 +2261,9 @@ function Oly_S3({next,dark}){
         <div style={{padding:"0.7rem 1.1rem",background:dark?`${pal.gold}18`:`${pal.gold}0c`,
           borderBottom:`1.5px solid ${pal.gold}35`,fontFamily:"'DM Mono',monospace",
           fontSize:"1.03rem",fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
-          color:pal.goldT}}>
+          color:pal.goldT}}>{tr(<>
           It never stopped at two numbers
-        </div>
+        </>, <>Non si è mai fermata a due numeri</>)}</div>
         <div style={{padding:"1.1rem",background:dark?"rgba(0,0,0,0.18)":"#fff"}}>
           <div style={{textAlign:"center",marginBottom:"0.9rem"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,
@@ -2194,21 +2271,21 @@ function Oly_S3({next,dark}){
               (x₁ + x₂ + … + xₙ)/n ≥ ⁿ√(x₁x₂…xₙ)
             </div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,
-              lineHeight:1.65,marginTop:"0.4rem"}}>
+              lineHeight:1.65,marginTop:"0.4rem"}}>{tr(<>
               for any n non-negative numbers, with equality exactly when they are all equal
-            </div>
+            </>, <>per n numeri non negativi qualsiasi, con l'uguaglianza esattamente quando sono tutti uguali</>)}</div>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-            lineHeight:1.8,marginBottom:"0.9rem"}}>
+            lineHeight:1.8,marginBottom:"0.9rem"}}>{tr(<>
             Same sentence as before, any number of terms: the ordinary average never dips below
             the geometric one. Turn it around and it becomes the thing you actually use, a{" "}
             <strong style={{color:pal.goldT}}>ceiling on the product from nothing but the sum</strong>.
             If n non-negative numbers add to S, their product can never exceed (S/n)ⁿ.
-          </div>
+          </>, <>Stessa frase di prima, con quanti termini vuoi: la media normale non scende mai sotto quella geometrica. Girala ed è la cosa che usi davvero, un <strong style={{color:pal.goldT}}>tetto sul prodotto a partire solo dalla somma</strong>. Se n numeri non negativi sommano a S, il loro prodotto non può mai superare (S/n)ⁿ.</>)}</div>
           <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
             {[
-              {n:"n = 2",eg:"sum 10 → product ≤ 5² = 25",note:"the game you just played"},
-              {n:"n = 3",eg:"sum 3 → product ≤ 1³ = 1",note:"you will need exactly this later"},
+              {n:"n = 2",eg:tr("sum 10 → product ≤ 5² = 25", "somma 10 → prodotto ≤ 5² = 25"),note:tr("the game you just played", "il gioco che hai appena fatto")},
+              {n:"n = 3",eg:tr("sum 3 → product ≤ 1³ = 1", "somma 3 → prodotto ≤ 1³ = 1"),note:tr("you will need exactly this later", "ti servirà esattamente questo più avanti")},
             ].map(({n,eg,note})=>(
               <div key={n} style={{flex:1,minWidth:210,borderRadius:12,padding:"0.8rem 0.95rem",
                 border:`2px solid ${pal.navy}45`,background:dark?`${pal.navy}12`:`${pal.navy}07`}}>
@@ -2224,17 +2301,17 @@ function Oly_S3({next,dark}){
           <div style={{padding:"0.85rem 1rem",borderRadius:12,
             background:dark?`${pal.bronze}14`:`${pal.bronze}0a`,borderLeft:`4px solid ${pal.bronze}`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.bronzeT,marginBottom:"0.35rem"}}>
+              letterSpacing:"0.1em",textTransform:"uppercase",color:pal.bronzeT,marginBottom:"0.35rem"}}>{tr(<>
               The part competitors care about most
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            </>, <>La parte che sta più a cuore ai concorrenti</>)}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
               The equality case is not a footnote, it is the answer. AM-GM tells you a bound
               exists; <strong style={{color:pal.bronzeT}}>“equal only when all the numbers are
               equal”</strong> tells you exactly where that bound is reached, so the maximum you
               were asked for is found without calculus, without testing values, in one line. That
               is why 5 and 5 beat every other split of 10, and it is the first thing to check on
               any olympiad inequality: set every variable equal and see what the bound becomes.
-            </div>
+            </>, <>Il caso di uguaglianza non è una nota a piè di pagina, è la risposta. AM-GM ti dice che un limite esiste; <strong style={{color:pal.bronzeT}}>"uguale solo quando tutti i numeri sono uguali"</strong> ti dice esattamente dove viene raggiunto quel limite, quindi il massimo che ti hanno chiesto si trova senza analisi, senza provare valori, in una riga. È per questo che 5 e 5 battono ogni altra divisione di 10, ed è la prima cosa da controllare su qualunque disuguaglianza olimpica: poni tutte le variabili uguali e guarda che cosa diventa il limite.</>)}</div>
           </div>
         </div>
       </div>
@@ -2243,36 +2320,36 @@ function Oly_S3({next,dark}){
     <div style={{marginBottom:"1.3rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.bronzeF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           Watch it wear a disguise
-        </div>
+        </>, <>Guardala travestirsi</>)}</div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"1rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"1rem"}}>{tr(<>
         Same game, one thing swapped. Take any positive <strong style={{color:pal.navyT}}>x</strong>{" "}
         and let its partner be <strong style={{color:pal.goldT}}>1/x</strong>. Multiply the pair and
         you get 1, every time, whatever you picked. So here it is the{" "}
         <strong style={{color:pal.bronzeT}}>product</strong> that is nailed down, and the sum that
         is free to move.
-      </div>
+      </>, <>Stesso gioco, una cosa scambiata. Prendi un qualsiasi <strong style={{color:pal.navyT}}>x</strong> positivo e dagli come compagno <strong style={{color:pal.goldT}}>1/x</strong>. Moltiplica la coppia e ottieni 1, ogni volta, qualunque cosa tu abbia scelto. Quindi qui è il <strong style={{color:pal.bronzeT}}>prodotto</strong> a essere inchiodato, e la somma a essere libera di muoversi.</>)}</div>
       {bCall===null?(
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
           className="kaus-cardx" style={{borderRadius:16,padding:"1.1rem 1.25rem",
             border:`2px solid ${pal.navy}55`,background:dark?`${pal.navy}14`:`${pal.navy}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.navyT,marginBottom:"0.45rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.navyT,marginBottom:"0.45rem"}}>{tr(<>
             Call it, then you get the handle
-          </div>
+          </>, <>Dillo, poi avrai la manopola</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,
-            lineHeight:1.5,marginBottom:"0.85rem"}}>
+            lineHeight:1.5,marginBottom:"0.85rem"}}>{tr(<>
             The bar had its sum pinned, and a ceiling appeared over the product. This one runs the
             other way round. With the product pinned at 1, what does that do to{" "}
             <span style={{color:pal.navyT}}>x + 1/x</span>?
-          </div>
+          </>, <>La barra aveva la somma fissata, e sopra il prodotto è comparso un tetto. Questa va al contrario. Con il prodotto fissato a 1, che cosa fa questo a <span style={{color:pal.navyT}}>x + 1/x</span>?</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
-              {k:"pins",tag:"PINS IT",t:"the sum comes out the same number for every x"},
-              {k:"ceiling",tag:"CAPS IT",t:"there is a largest value it can never get past"},
-              {k:"floor",tag:"FLOORS IT",t:"there is a smallest value it can never get under"},
+              {k:"pins",tag:tr("PINS IT", "LA FISSA"),t:tr("the sum comes out the same number for every x", "la somma viene lo stesso numero per ogni x")},
+              {k:"ceiling",tag:tr("CAPS IT", "LA LIMITA DALL'ALTO"),t:tr("there is a largest value it can never get past", "c'è un valore massimo che non può mai superare")},
+              {k:"floor",tag:tr("FLOORS IT", "LA LIMITA DAL BASSO"),t:tr("there is a smallest value it can never get under", "c'è un valore minimo sotto cui non può mai scendere")},
             ].map(({k,tag,t},i)=>{
               const hue=OPT_HUES(dark)[i%4]
           const hueT=OPT_HUES_T(dark)[i%4]
@@ -2283,9 +2360,9 @@ function Oly_S3({next,dark}){
                   // answers. Each line sends them to the handle with a
                   // different thing to watch; none of them scores the call.
                   coachSay(k==="floor"?"exploring":"challenge",
-                    k==="floor" ? "Then there is a smallest value it can never get under. Find the x where it sits, and check it really cannot go lower."
-                    : k==="pins" ? "Careful. Try x = 1 and then x = 2 before you commit to that, and see whether the sum really came out the same."
-                    : "A ceiling means it cannot get LARGE. Try a big x, or a tiny one, and see which direction this thing actually runs off in.")
+                    k==="floor" ? tr("Then there is a smallest value it can never get under. Find the x where it sits, and check it really cannot go lower.", "Allora c'è un valore minimo sotto cui non può mai scendere. Trova la x in cui sta, e controlla che davvero non possa andare più giù.")
+                    : k==="pins" ? tr("Careful. Try x = 1 and then x = 2 before you commit to that, and see whether the sum really came out the same.", "Attento. Prova x = 1 e poi x = 2 prima di impegnarti, e guarda se la somma viene davvero uguale.")
+                    : tr("A ceiling means it cannot get LARGE. Try a big x, or a tiny one, and see which direction this thing actually runs off in.", "Un tetto vuol dire che non può diventare GRANDE. Prova una x grande, o una minuscola, e guarda in quale direzione scappa davvero questa cosa."))
                 }}
                 initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}}
                 transition={{delay:0.05+i*0.07,type:"spring",stiffness:300,damping:24}}
@@ -2308,12 +2385,12 @@ function Oly_S3({next,dark}){
             background:dark?`${pal.navy}22`:`${pal.navy}12`,border:`1.5px solid ${pal.navy}`,
             borderRadius:20,padding:"0.35rem 0.85rem"}}>
             <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>▸</motion.span>
+              style={{display:"inline-block"}}>▸</motion.span>{tr(<>
             Drag x
-          </span>}
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>
+          </>, <>Trascina x</>)}</span>}
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>
             x sweeps from 0.4 to 5.2
-          </span>
+          </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>x va da 0.4 a 5.2</span></>)}
         </div>
         {/* THE SECOND BAR, FROM THE KEYBOARD. The value the keys step is the
             EXPONENT, because the track is logarithmic: x runs from 0.4 to
@@ -2328,8 +2405,8 @@ function Oly_S3({next,dark}){
             onChange:u=>{setBGrabs(n=>n+1);applyBFrac((u-S3_BU0)/(S3_BU1-S3_BU0))}, disabled:undefined})}
           {...sliderAria({value:Number(Math.log10(bx).toFixed(3)),
             min:Number(S3_BU0.toFixed(3)), max:Number(S3_BU1.toFixed(3)),
-            label:"x, the width of a rectangle whose area stays at one",
-            valueText:`x = ${say(bx)}, and x plus one over x is ${say(bSum,3)}`, disabled:undefined})}
+            label:tr("x, the width of a rectangle whose area stays at one", "x, la base di un rettangolo la cui area resta uno"),
+            valueText:tr(`x = ${say(bx)}, and x plus one over x is ${say(bSum,3)}`, `x = ${say(bx)}, e x più uno su x fa ${say(bSum,3)}`), disabled:undefined})}
           style={{position:"relative",height:36,marginBottom:"0.5rem",
             cursor:"ew-resize",touchAction:"none",userSelect:"none"}}>
           <div style={{position:"absolute",left:0,right:0,top:15,height:6,borderRadius:2,
@@ -2344,7 +2421,7 @@ function Oly_S3({next,dark}){
             two sides are drawn as two coloured bars so the sum of them is
             something with a visible length, and the square is the one
             moment both bars are equal. */}
-        <svg role="img" aria-label={`A rectangle whose area stays at 1 however its shape changes. Right now it is ${bx>1.05?`${say(bx)} wide and ${say(1/bx)} tall, a flat wide box`:bx<0.95?`${say(bx)} wide and ${say(1/bx)} tall, a narrow tall box`:"a square, both sides equal"}. Its base is drawn as one thick bar and its height as another, so the two together show the sum of the sides${bx>0.95&&bx<1.05?", and at this shape the two bars are the same length":""}.`}
+        <svg role="img" aria-label={tr(`A rectangle whose area stays at 1 however its shape changes. Right now it is ${bx>1.05?`${say(bx)} wide and ${say(1/bx)} tall, a flat wide box`:bx<0.95?`${say(bx)} wide and ${say(1/bx)} tall, a narrow tall box`:"a square, both sides equal"}. Its base is drawn as one thick bar and its height as another, so the two together show the sum of the sides${bx>0.95&&bx<1.05?", and at this shape the two bars are the same length":""}.`, `Un rettangolo la cui area resta 1 comunque cambi forma. Adesso è ${bx>1.05?`largo ${say(bx)} e alto ${say(1/bx)}, una scatola larga e piatta`:bx<0.95?`largo ${say(bx)} e alto ${say(1/bx)}, una scatola stretta e alta`:"un quadrato, con entrambi i lati uguali"}. La sua base è disegnata come una barra spessa e la sua altezza come un'altra, così le due insieme mostrano la somma dei lati${bx>0.95&&bx<1.05?", e con questa forma le due barre hanno la stessa lunghezza":""}.`)}
           viewBox="0 0 320 196" width="100%" style={{display:"block",height:"auto"}}>
           <rect x={S3_BX} y={S3_BY-S3_BS/bx} width={S3_BS*bx} height={S3_BS/bx}
             fill={pal.navy} opacity={dark?0.18:0.1}/>
@@ -2361,9 +2438,9 @@ function Oly_S3({next,dark}){
         </svg>
         <div style={{display:"flex",gap:"1.1rem",flexWrap:"wrap",alignItems:"baseline",
           margin:"0.5rem 0 0.35rem",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800}}>
-          <span style={{color:pal.navyT}}>x = {bx.toFixed(2)}</span>
+          {tr(<><span style={{color:pal.navyT}}>x = {bx.toFixed(2)}</span>
           <span style={{color:pal.goldT}}>1/x = {(1/bx).toFixed(2)}</span>
-          <span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2)}, and it has not moved once</span>
+          <span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2)}, and it has not moved once</span></>, <><span style={{color:pal.navyT}}>x = {bx.toFixed(2)}</span><span style={{color:pal.goldT}}>1/x = {(1/bx).toFixed(2)}</span><span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2)}, e non si è mossa una volta</span></>)}
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,
           color:TXT(bFound?pal.bronze:pal.ink, dark),lineHeight:1.3,
@@ -2373,8 +2450,8 @@ function Oly_S3({next,dark}){
         {bLow!==null&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           color:pal.ink2,marginTop:"0.2rem"}}>
           {bFound
-            ? "and that is where it stops: the rectangle is a square, and nothing you drag gets under it"
-            : `lowest you have driven it so far: ${bLow.toFixed(3)}`}
+            ? tr("and that is where it stops: the rectangle is a square, and nothing you drag gets under it", "ed è lì che si ferma: il rettangolo è un quadrato, e niente di quello che trascini va più sotto")
+            : tr(`lowest you have driven it so far: ${bLow.toFixed(3)}`, `il minimo a cui l'hai portata finora: ${bLow.toFixed(3)}`)}
         </div>}
       </>)}
       {(bFound||bGrabs>=2)&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:0.4}}
@@ -2385,40 +2462,40 @@ function Oly_S3({next,dark}){
             color:TXT(bCall==="floor"?"#2D5A4E":pal.bronze, dark)}}>{bCall==="floor"?"✓":"✗"}</span>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
             {bCall==="floor"
-              ? <>Your call held: a floor, at 2, and the sum runs off upwards as far as you like in
-                either direction from there.</>
+              ? <>{tr(<>Your call held: a floor, at 2, and the sum runs off upwards as far as you like in
+                either direction from there.</>, <>La tua previsione ha retto: un pavimento, a 2, e la somma scappa verso l'alto quanto vuoi in entrambe le direzioni da lì.</>)}</>
               : bCall==="ceiling"
-              ? <>You called a ceiling. It goes the other way. This track stops at 5.2, so it has
+              ? <>{tr(<>You called a ceiling. It goes the other way. This track stops at 5.2, so it has
                 a largest reading on it, but push x towards 0 or out past the end and whichever of
                 x and 1/x is running away carries the sum up with nothing to stop it. The one thing
-                pinning the product buys you is a bottom, not a top.</>
-              : <>You called the sum pinned too. It moved the whole time, from 2 upwards without
-                limit. The product is the pinned quantity; all the sum gets is a bottom.</>}
+                pinning the product buys you is a bottom, not a top.</>, <>Avevi detto un tetto. Va dall'altra parte. Questo binario si ferma a 5.2, quindi ha una lettura massima, ma spingi x verso 0 o oltre la fine e quello tra x e 1/x che scappa si porta dietro la somma senza niente che la fermi. L'unica cosa che fissare il prodotto ti compra è un fondo, non una cima.</>)}</>
+              : <>{tr(<>You called the sum pinned too. It moved the whole time, from 2 upwards without
+                limit. The product is the pinned quantity; all the sum gets is a bottom.</>, <>Avevi detto che anche la somma era fissata. Si è mossa per tutto il tempo, da 2 in su senza limite. La grandezza fissata è il prodotto; alla somma tocca solo un fondo.</>)}</>}
           </div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:pal.ink,
-          lineHeight:1.6,marginBottom:"0.6rem"}}>
+          lineHeight:1.6,marginBottom:"0.6rem"}}>{tr(<>
           Two games, one inequality, read in opposite directions:{" "}
           <span style={{color:pal.goldT}}>pin the sum and the product meets a ceiling, pin the
           product and the sum meets a floor</span>, and both extremes sit in the same place, where
           the two numbers are equal.
-        </div>
+        </>, <>Due giochi, una disuguaglianza, letta in direzioni opposte: <span style={{color:pal.goldT}}>fissa la somma e il prodotto incontra un tetto, fissa il prodotto e la somma incontra un pavimento</span>, ed entrambi gli estremi stanno nello stesso posto, dove i due numeri sono uguali.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           {bFound
-            ? <>You drove it down to 2.000 and no further, at x = 1, which is that equality case
-              arriving in person. </>
-            : <>The best you have managed is {(bLow===null?bSum:bLow).toFixed(3)}; keep pushing
-              towards the square and it settles on exactly 2, never under. </>}
+            ? <>{tr(<>You drove it down to 2.000 and no further, at x = 1, which is that equality case
+              arriving in person. </>, <>L'hai portata giù fino a 2.000 e non oltre, con x = 1, che è proprio quel caso di uguaglianza che arriva di persona. </>)}</>
+            : <>{tr(<>The best you have managed is </>, <>Il meglio che hai ottenuto è </>)}{(bLow===null?bSum:bLow).toFixed(3)}{tr(<>; keep pushing
+              towards the square and it settles on exactly 2, never under. </>, <>; continua a spingere verso il quadrato e si assesta esattamente su 2, mai sotto. </>)}</>}{tr(<>
           Nothing on this slide asked you to memorise the inequality. It asked you to{" "}
           <strong style={{color:pal.goldT}}>recognise its shape through a disguise</strong>, which is
           what an olympiad problem will really demand, because it is not going to use the word
           “sum” either.
-        </div>
+        </>, <>Niente in questa slide ti ha chiesto di imparare a memoria la disuguaglianza. Ti ha chiesto di <strong style={{color:pal.goldT}}>riconoscerne la forma attraverso un travestimento</strong>, che è quello che pretenderà davvero un problema olimpico, perché neanche lui userà la parola "somma".</>)}</div>
       </motion.div>}
     </div>
 
     <SlideVerdict dark={dark}/>
-    <Next dark={dark} onClick={next} label="An angle that will not change →"/>
+    <Next dark={dark} onClick={next} label={tr("An angle that will not change →", "Un angolo che non cambia →")}/>
     </>}
   </>
 }
@@ -2440,9 +2517,9 @@ function Oly_S4({next,dark}){
   // leaves nothing to be surprised by.
   const[call,setCall]=useState(null)
   const callOpts=useDealt(()=>[
-    {k:"grows",t:"It opens wider as P moves further from A and B"},
-    {k:"same",t:"It stays on the same number, wherever P lands"},
-    {k:"wanders",t:"It wanders; P is free, so the angle is too"},
+    {k:"grows",t:tr("It opens wider as P moves further from A and B", "Si apre di più man mano che P si allontana da A e B")},
+    {k:"same",t:tr("It stays on the same number, wherever P lands", "Resta sullo stesso numero, ovunque atterri P")},
+    {k:"wanders",t:tr("It wanders; P is free, so the angle is too", "Vaga; P è libero, quindi lo è anche l'angolo")},
   ])
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"})},[])
   useEffect(()=>{return piPresence("exploring",8000)},[])
@@ -2473,7 +2550,7 @@ function Oly_S4({next,dark}){
     // diagram nobody has read yet. The readout already counts the drops and
     // the verdict above already scores the call, so saying "same angle
     // wherever P lands" here would be the third thing on screen saying it.
-    if(nt===3) coachSay?.("thinking","The 120° at the centre never moved either. Look at the two numbers together: one of them is half the other.")
+    if(nt===3) coachSay?.("thinking",tr("The 120° at the centre never moved either. Look at the two numbers together: one of them is half the other.", "Anche i 120° al centro non si sono mai mossi. Guarda i due numeri insieme: uno è la metà dell'altro."))
   }
   const Pp=t!==null?pt(angleB+t*(360-ARC)):null
   const inscribed=Pp?angleBetween({x:A.x-Pp.x,y:A.y-Pp.y},{x:B.x-Pp.x,y:B.y-Pp.y}):null
@@ -2497,20 +2574,20 @@ function Oly_S4({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Olympiad geometry is mostly angle chasing. Here is one angle worth chasing before I tell you anything about it." },
+        text:tr("Olympiad geometry is mostly angle chasing. Here is one angle worth chasing before I tell you anything about it.", "La geometria olimpica è soprattutto inseguire angoli. Eccone uno che vale la pena inseguire prima che io ti dica qualcosa su di lui.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Area 2 of 4 · Geometry
-        </div>
+        </>, <>Territorio 2 di 4 · Geometria</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         Three points on a circle, and only one of them moves.
-      </div>
+      </>, <>Tre punti su una circonferenza, e se ne muove solo uno.</>)}</div>
       {/* THERE USED TO BE THREE ROWS UNDER THIS PARAGRAPH reading "You
           change", "Watch" and "It settles", printed above a playground the
           reader had not touched. Every job they did is done better by what
@@ -2527,27 +2604,27 @@ function Oly_S4({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Algebra’s move was to bound a quantity rather than solve for it. Geometry’s move is to
         chase an angle around a picture until it has nowhere left to go.
-      </div>
+      </>, <>La mossa dell'algebra era limitare una grandezza invece di ricavarla. La mossa della geometria è inseguire un angolo in giro per un disegno finché non ha più nessun posto dove andare.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"0.75rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"0.75rem"}}>{tr(<>
         Olympiad geometry rarely needs coordinates or trigonometry. Most of it is{" "}
         <strong style={{color:pal.navyT}}>angle-chasing</strong>: tracking how angles relate to
         each other around circles, triangles and quadrilaterals until something is{" "}
         <strong style={{color:pal.navyT}}>forced</strong> to be true.
-      </div>
+      </>, <>La geometria olimpica raramente ha bisogno di coordinate o di trigonometria. Gran parte è <strong style={{color:pal.navyT}}>inseguire gli angoli</strong>: seguire come gli angoli sono legati tra loro attorno a circonferenze, triangoli e quadrilateri finché qualcosa non è <strong style={{color:pal.navyT}}>obbligato</strong> a essere vero.</>)}</div>
       {/* The theorem below is not new to the reader: Euclidean Geometry
           proves it, from the radii being equal. Said out loud, because it is
           the chapter's own claim in miniature, that the olympiad asks more of
           the same tools rather than handing out better ones. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"0.75rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"0.75rem"}}>{tr(<>
         Nothing below is a tool you do not already own. Euclidean Geometry proved the result this
         slide runs on, out of the radii all being the same length. What changes here is what gets
         asked of it.
-      </div>
+      </>, <>Niente qui sotto è uno strumento che non hai già. Geometria euclidea ha dimostrato il risultato su cui gira questa slide, partendo dal fatto che i raggi hanno tutti la stessa lunghezza. Quello che cambia qui è che cosa gli si chiede.</>)}</div>
     </motion.div>
 
     {/* The call card STAYS after the call is made. It used to be swapped out
@@ -2561,15 +2638,15 @@ function Oly_S4({next,dark}){
           border:`2px solid ${pal.gold}55`,
           background:dark?`${pal.gold}14`:`${pal.gold}0a`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.45rem"}}>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.45rem"}}>{tr(<>
           Call it first
-        </div>
+        </>, <>Dillo prima</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink,
-          lineHeight:1.5,marginBottom:"0.85rem"}}>
+          lineHeight:1.5,marginBottom:"0.85rem"}}>{tr(<>
           A and B stay nailed down. P is about to land somewhere on the far arc, then somewhere
           else, then somewhere else again. What does{" "}
           <span style={{color:pal.goldT}}>∠APB</span> do?
-        </div>
+        </>, <>A e B restano inchiodati. P sta per atterrare da qualche parte sull'arco opposto, poi da un'altra parte, poi da un'altra ancora. Che cosa fa <span style={{color:pal.goldT}}>∠APB</span>?</>)}</div>
         <div style={{display:"grid",gap:"0.55rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))"}}>
           {callOpts.map(({k,t},i)=>{
             const hue=OPT_HUES(dark)[i%4]
@@ -2580,9 +2657,9 @@ function Oly_S4({next,dark}){
                 if(call!==null)return
                 setCall(k);tally.mark("call",k==="same",true)
                 coachSay(k==="same"?"exploring":"challenge",
-                  k==="same" ? "Strong claim. Drop P a few times and keep your eye on the readout rather than on the picture."
-                  : k==="grows" ? "Then the number should climb as P slides away from A and B. Drop it a few times and watch whether it does."
-                  : "If it really wandered, the angle would be useless and olympiad geometry would not be built on it. Drop P and see.")
+                  k==="same" ? tr("Strong claim. Drop P a few times and keep your eye on the readout rather than on the picture.", "Affermazione forte. Lascia cadere P qualche volta e tieni d'occhio la lettura invece del disegno.")
+                  : k==="grows" ? tr("Then the number should climb as P slides away from A and B. Drop it a few times and watch whether it does.", "Allora il numero dovrebbe salire mentre P si allontana da A e B. Lascialo cadere qualche volta e guarda se lo fa.")
+                  : tr("If it really wandered, the angle would be useless and olympiad geometry would not be built on it. Drop P and see.", "Se vagasse davvero, l'angolo sarebbe inutile e la geometria olimpica non ci sarebbe costruita sopra. Lascia cadere P e guarda."))
               }}
               initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
               transition={{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
@@ -2612,7 +2689,7 @@ function Oly_S4({next,dark}){
         style={{marginTop:"0.95rem",padding:"0.6rem 1.05rem",background:pal.navyF,border:"none",
           borderRadius:9,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           fontWeight:800,cursor:"pointer"}}>
-        {tries===0?"Drop P somewhere on the arc →":"Drop it somewhere else →"}
+        {tries===0?tr("Drop P somewhere on the arc →", "Lascia cadere P da qualche parte sull'arco →"):tr("Drop it somewhere else →", "Lascialo cadere da un'altra parte →")}
       </motion.button>}
     </motion.div>
 
@@ -2627,10 +2704,11 @@ function Oly_S4({next,dark}){
           O, rather than a point and a pair of lines a screen reader would be
           hunting for. */}
       <svg role="img" aria-label={t===null
-          ? "A circle with A and B fixed on its rim, each joined to the centre O by a dashed line, and the 120 degree central angle AOB marked between them. P has not landed on the far arc yet."
-          : `A circle with A and B fixed on its rim and the point P standing somewhere on the far arc, with two lines running from P to A and to B. ${
+          ? tr("A circle with A and B fixed on its rim, each joined to the centre O by a dashed line, and the 120 degree central angle AOB marked between them. P has not landed on the far arc yet.", "Una circonferenza con A e B fissi sul bordo, ciascuno unito al centro O da una linea tratteggiata, e l'angolo al centro AOB di 120 gradi segnato tra loro. P non è ancora atterrato sull'arco opposto.")
+          : tr(`A circle with A and B fixed on its rim and the point P standing somewhere on the far arc, with two lines running from P to A and to B. ${
           history.length<=1?"This is the first place P has been dropped."
-          :`The latest P is drawn solid, and the ${history.length-1} places it was dropped before are still there faintly, each with its own pair of lines to A and to B, and all of them open by the same amount.`}`}
+          :`The latest P is drawn solid, and the ${history.length-1} places it was dropped before are still there faintly, each with its own pair of lines to A and to B, and all of them open by the same amount.`}`, `Una circonferenza con A e B fissi sul bordo e il punto P da qualche parte sull'arco opposto, con due linee che vanno da P ad A e a B. ${history.length<=1?"Questo è il primo posto in cui P è stato lasciato cadere."
+          :`L'ultimo P è disegnato pieno, e i ${history.length-1} posti in cui è stato lasciato cadere prima ci sono ancora tenui, ciascuno con la sua coppia di linee verso A e B, e tutti aperti della stessa misura.`}`)}
         width={260} height={260} style={{flexShrink:0}}>
         <circle cx={O.x} cy={O.y} r={R} fill="none" stroke={pal.bdr} strokeWidth={2}/>
         {/* Faint trail of every past P dropped: the eye does the "always the
@@ -2697,13 +2775,13 @@ function Oly_S4({next,dark}){
           {/* One drop says what it is: one drop. Claiming "always the same
               angle" off a single data point is the exact habit the module
               spends eight slides arguing against. */}
-          {tries===0?"Drop it, and keep your eye on the angle."
-            :tries===1?"One drop down. Put P somewhere else and compare."
-            :`Dropped ${tries===1?"once":tries===2?"twice":`${tries} times`}, always the same angle.`}
+          {tries===0?tr("Drop it, and keep your eye on the angle.", "Lascialo cadere, e tieni d'occhio l'angolo.")
+            :tries===1?tr("One drop down. Put P somewhere else and compare.", "Una caduta fatta. Metti P da un'altra parte e confronta.")
+            :tr(`Dropped ${tries===1?"once":tries===2?"twice":`${tries} times`}, always the same angle.`, `Lasciato cadere ${tries===1?"once":tries===2?"twice":`${tries} times`} volte, sempre lo stesso angolo.`)}
         </div>
-        {history.length>=2&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.goldT,marginTop:"0.35rem",opacity:0.85}}>
+        {history.length>=2&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.goldT,marginTop:"0.35rem",opacity:0.85}}>{tr(<>
           faint gold lines = every P you’ve already tried
-        </div>}
+        </>, <>linee dorate tenui = ogni P che hai già provato</>)}</div>}
       </div>
     </div>
 
@@ -2723,20 +2801,20 @@ function Oly_S4({next,dark}){
         color:TXT(call==="same"?"#2D5A4E":pal.gold, dark),fontWeight:800}}>{call==="same"?"✓":"✗"}</span>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
         {call==="same"
-          ? <>Your call held. {tries} different positions for P, one number for ∠APB, and P was
-            never the thing deciding it.</>
-          : <>You called it for the angle moving. It has not moved once in {tries} drops, and P is
-            the only thing on that diagram you changed, so whatever fixes ∠APB is not P.</>}
+          ? <>{tr(<>Your call held. {tries} different positions for P, one number for ∠APB, and P was
+            never the thing deciding it.</>, <>La tua previsione ha retto. {tries} posizioni diverse per P, un numero per ∠APB, e non è mai stato P a deciderlo.</>)}</>
+          : <>{tr(<>You called it for the angle moving. It has not moved once in {tries} drops, and P is
+            the only thing on that diagram you changed, so whatever fixes ∠APB is not P.</>, <>Avevi detto che l'angolo si muoveva. Non si è mosso una volta in {tries} cadute, e P è l'unica cosa che hai cambiato in quel disegno, quindi qualunque cosa fissi ∠APB non è P.</>)}</>}
       </div>
     </motion.div>}
 
-    {tries>=2&&<Insight dark={dark} col={pal.navy} title="The Inscribed Angle Theorem"
-      terms={[{sym:"∠APB",desc:"always 60°, exactly half the 120° angle A and B make at the centre",accent:pal.gold}]}>
+    {tries>=2&&<Insight dark={dark} col={pal.navy} title={tr("The Inscribed Angle Theorem", "Il teorema dell'angolo alla circonferenza")}
+      terms={[{sym:"∠APB",desc:tr("always 60°, exactly half the 120° angle A and B make at the centre", "sempre 60°, esattamente la metà dei 120° che A e B formano al centro"),accent:pal.gold}]}>{tr(<>
       However many times you dropped P, ∠APB always landed on the same number. Anywhere P sits on{" "}
       <i>that</i> arc, the angle it sees between A and B depends only on the arc between them,
       never on where along it P happens to be. Walk P across the chord to the other arc and it
       changes, to 120° here, the supplement, which is the same theorem seen from the other side.
-      <div className="kaus-cardx" style={{background:dark?`${pal.gold}16`:`${pal.gold}0d`,border:`1.5px solid ${pal.gold}40`,
+      </>, <>Per quante volte tu abbia lasciato cadere P, ∠APB è sempre arrivato sullo stesso numero. Ovunque stia P su <i>quell'</i>arco, l'angolo sotto cui vede A e B dipende solo dall'arco tra loro, mai da dove si trovi P lungo di esso. Porta P oltre la corda sull'altro arco e cambia, qui a 120°, il supplementare, che è lo stesso teorema visto dall'altra parte.</>)}<div className="kaus-cardx" style={{background:dark?`${pal.gold}16`:`${pal.gold}0d`,border:`1.5px solid ${pal.gold}40`,
         borderRadius:12,padding:"0.95rem 1.15rem",margin:"0.9rem 0"}}>
         {/* A 150-WORD PARAGRAPH STOOD HERE AND IT WAS A CHAIN WEARING PROSE.
             The order IS the proof (radii, then the exterior angle, then the
@@ -2745,44 +2823,44 @@ function Oly_S4({next,dark}){
             removed and no slide moved: the same sentences, one beat per rung.
             Simone approved reshaping inside a card on 2026-11-16. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.75,marginBottom:"0.7rem"}}>
+          lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
           Here is why, and the whole of it rests on one thing: every radius has the same length.
           For any two points on a circle, the angle their chord makes{" "}
           <strong style={{color:pal.goldT}}>at the centre</strong> is always exactly{" "}
           <strong style={{color:pal.goldT}}>double</strong> the angle that same chord makes from
           the far arc.
-        </div>
+        </>, <>Ecco perché, e tutto poggia su una cosa sola: ogni raggio ha la stessa lunghezza. Per due punti qualsiasi su una circonferenza, l'angolo che la loro corda forma <strong style={{color:pal.goldT}}>al centro</strong> è sempre esattamente il <strong style={{color:pal.goldT}}>doppio</strong> dell'angolo che la stessa corda forma dall'arco opposto.</>)}</div>
         <StepChain dark={dark} col={pal.gold} bare
-          label="Draw OP as well as OA and OB" verdict="three radii, two isosceles triangles"
+          label={tr("Draw OP as well as OA and OB", "Traccia OP oltre a OA e OB")} verdict={tr("three radii, two isosceles triangles", "tre raggi, due triangoli isosceli")}
           steps={[
-            <>OA, OB and OP are all radii, so they are all the same length. That makes OAP and
+            <>{tr(<>OA, OB and OP are all radii, so they are all the same length. That makes OAP and
               OBP <strong style={{color:pal.goldT}}>isosceles</strong>, and an isosceles triangle
               has its two base angles equal: the angle at A equals the angle OPA, and the angle at
-              B equals the angle OPB.</>,
-            <>An exterior angle of a triangle is the sum of the two it does not touch. So the
+              B equals the angle OPB.</>, <>OA, OB e OP sono tutti raggi, quindi hanno tutti la stessa lunghezza. Questo rende <strong style={{color:pal.goldT}}>isosceli</strong> OAP e OBP, e un triangolo isoscele ha i due angoli alla base uguali: l'angolo in A è uguale all'angolo OPA, e l'angolo in B è uguale all'angolo OPB.</>)}</>,
+            <>{tr(<>An exterior angle of a triangle is the sum of the two it does not touch. So the
               angle at O on the A side is <strong style={{color:pal.goldT}}>twice OPA</strong>,
               and on the B side <strong style={{color:pal.goldT}}>twice OPB</strong>. The doubling
-              is already there, one triangle at a time.</>,
-            <>Now the one place the argument forks. If OP falls between PA and PB, add the two
+              is already there, one triangle at a time.</>, <>Un angolo esterno di un triangolo è la somma dei due che non tocca. Quindi l'angolo in O dal lato di A è <strong style={{color:pal.goldT}}>il doppio di OPA</strong>, e dal lato di B <strong style={{color:pal.goldT}}>il doppio di OPB</strong>. Il raddoppio c'è già, un triangolo alla volta.</>)}</>,
+            <>{tr(<>Now the one place the argument forks. If OP falls between PA and PB, add the two
               halves and the central angle is twice the whole angle at P. If P sits close enough
               to A or to B that OP swings outside them, subtract instead, and the same doubling
-              drops out. Two cases, one answer, and no third case exists.</>,
+              drops out. Two cases, one answer, and no third case exists.</>, <>Ora l'unico punto in cui l'argomento si biforca. Se OP cade tra PA e PB, somma le due metà e l'angolo al centro è il doppio dell'intero angolo in P. Se P sta abbastanza vicino ad A o a B che OP finisce fuori, sottrai invece, e viene fuori lo stesso raddoppio. Due casi, una risposta, e un terzo caso non esiste.</>)}</>,
           ]}
-          coda={{k:"And that is why nothing moves",read:<>The centre angle cannot change while A
+          coda={{k:tr("And that is why nothing moves", "Ed è per questo che niente si muove"),read:<>{tr(<>The centre angle cannot change while A
             and B stay put, so nothing on that arc can change either. That one fact is quietly
-            running everything below.</>}}/>
-      </div>
+            running everything below.</>, <>L'angolo al centro non può cambiare finché A e B restano fermi, quindi non può cambiare niente nemmeno su quell'arco. Quel solo fatto sta facendo girare in silenzio tutto quello che segue.</>)}</>}}/>
+      </div>{tr(<>
       Push A and B all the way apart, until the line between them cuts straight through the
       centre, a diameter. The central angle is now 180°, so the inscribed angle is locked to
       exactly half of that: <strong style={{color:pal.goldT}}>90°</strong>, always, from
       absolutely anywhere on the circle. That special case has its own name:{" "}
       <strong>Thales’ Theorem</strong>, one of the most reused single facts in olympiad
       geometry.
-      <div style={{display:"flex",alignItems:"center",gap:"0.9rem",margin:"0.8rem 0"}}>
+      </>, <>Allontana A e B fino in fondo, finché la linea tra loro non passa dritta per il centro, un diametro. L'angolo al centro ora è 180°, quindi l'angolo alla circonferenza è bloccato esattamente alla metà: <strong style={{color:pal.goldT}}>90°</strong>, sempre, da qualunque punto della circonferenza. Quel caso speciale ha un nome tutto suo: <strong>il teorema di Talete</strong>, uno dei singoli fatti più riusati della geometria olimpica.</>)}<div style={{display:"flex",alignItems:"center",gap:"0.9rem",margin:"0.8rem 0"}}>
         {/* The paragraph beside this says the angle is locked to 90 from
             anywhere on the circle. The thumbnail is the one drawing of it,
             and the small square in the corner is where the claim lands. */}
-        <svg role="img" aria-label="A circle with a straight line drawn right through its centre, from one side of the rim to the other. A third point on the rim above is joined to both ends of that line, and the corner where the two joins meet carries a small square: a right angle."
+        <svg role="img" aria-label={tr("A circle with a straight line drawn right through its centre, from one side of the rim to the other. A third point on the rim above is joined to both ends of that line, and the corner where the two joins meet carries a small square: a right angle.", "Una circonferenza con una retta tracciata dritta per il centro, da un lato del bordo all'altro. Un terzo punto sul bordo in alto è unito a entrambi gli estremi di quella retta, e l'angolo in cui si incontrano le due linee porta un quadratino: un angolo retto.")}
           width={130} height={82}>
           <circle cx={65} cy={41} r={34} fill="none" stroke={dark?"rgba(255,255,255,0.25)":"rgba(0,0,0,0.15)"} strokeWidth={1.5}/>
           <line x1={31} y1={41} x2={99} y2={41} stroke={pal.bronze} strokeWidth={2}/>
@@ -2792,17 +2870,17 @@ function Oly_S4({next,dark}){
           <circle cx={31} cy={41} r={4} fill={pal.bronze}/><circle cx={99} cy={41} r={4} fill={pal.bronze}/>
           <circle cx={48} cy={11.6} r={4.5} fill={pal.gold}/>
         </svg>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,fontStyle:"italic"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,fontStyle:"italic"}}>{tr(<>
           Diameter as the base, any third point on the circle: always a right angle.
-        </div>
-      </div>
+        </>, <>Il diametro come base, un terzo punto qualsiasi sulla circonferenza: sempre un angolo retto.</>)}</div>
+      </div>{tr(<>
       Chain four points into a quadrilateral and the same theorem gives another fact free:
       opposite angles add to 180°. Each is half the arc facing it, the two arcs make the whole
       circle, so the two angles make half of 360°.
-    </Insight>}
+    </>, <>Unisci quattro punti in un quadrilatero e lo stesso teorema ti regala un altro fatto: gli angoli opposti sommano a 180°. Ciascuno è metà dell'arco che ha di fronte, i due archi fanno l'intera circonferenza, quindi i due angoli fanno metà di 360°.</>)}</Insight>}
 
     <SlideVerdict dark={dark}/>
-    {tries>=2&&<Next dark={dark} onClick={next} label="The remainders a square can never leave →"/>}
+    {tries>=2&&<Next dark={dark} onClick={next} label={tr("The remainders a square can never leave →", "I resti che un quadrato non può mai lasciare →")}/>}
   </>
 }
 
@@ -2824,20 +2902,20 @@ function Oly_S5({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Sixteen cases is not giving up and checking everything. Sixteen cases that between them cover every pair of integers alive is a proof." },
+        text:tr("Sixteen cases is not giving up and checking everything. Sixteen cases that between them cover every pair of integers alive is a proof.", "Sedici casi non vuol dire arrendersi e controllare tutto. Sedici casi che insieme coprono ogni coppia di interi esistente sono una dimostrazione.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Area 3 of 4 · Number Theory
-        </div>
+        </>, <>Territorio 3 di 4 · Teoria dei numeri</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         Sometimes, checking everything is the trick.
-      </div>
+      </>, <>A volte, controllare tutto è il trucco.</>)}</div>
       {/* The technique is the one thing this slide teaches, so it gets the
           hero band; the history, the exhaustive-cases point and the hand-off
           to the grid sit around it at their proper weights. */}
@@ -2849,44 +2927,44 @@ function Oly_S5({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Angle-chasing forces a result by following one moving thing. Number theory does it by
         herding a number into a small box and checking every corner of it.
-      </div>
+      </>, <>Inseguire gli angoli impone un risultato seguendo una cosa che si muove. La teoria dei numeri lo fa spingendo un numero in una piccola scatola e controllandone ogni angolo.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.78,marginBottom:"0.7rem"}}>
         {/* “Among the oldest” rather than “the oldest”: the Elements is mostly
             geometry, and geometry was being done in Babylon and Egypt long
             before Euclid wrote any of it down, so the date below supports a
-            claim of great age and not a claim of first place. */}
+            claim of great age and not a claim of first place. */}{tr(<>
         Number theory is among the oldest of the four territories. Euclid was already proving facts
         about primes over 2,300 years ago: hand him any finite list of primes and he would{" "}
         <strong style={{color:pal.goldT}}>multiply them together, add one, and show you that
         whatever divides the result cannot be any prime on your list</strong>.
-      </div>
+      </>, <>La teoria dei numeri è tra i più antichi dei quattro territori. Euclide dimostrava già fatti sui primi più di 2300 anni fa: dagli una lista finita qualsiasi di primi e lui li avrebbe <strong style={{color:pal.goldT}}>moltiplicati tra loro, avrebbe aggiunto uno, e ti avrebbe mostrato che qualunque cosa divida il risultato non può essere nessun primo della tua lista</strong>.</>)}</div>
       <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         border:`2px solid ${pal.bronze}50`,background:dark?`${pal.bronze}10`:`${pal.bronze}07`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.bronzeT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.bronzeT,marginBottom:"0.4rem"}}>{tr(<>
           Its secret weapon
-        </div>
+        </>, <>La sua arma segreta</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45}}>
+          color:pal.ink,lineHeight:1.45}}>{tr(<>
           Stop wrestling with the numbers themselves. Reason about{" "}
           <span style={{color:pal.bronzeT}}>what’s left over</span> after dividing by something small.
-        </div>
+        </>, <>Smetti di lottare con i numeri stessi. Ragiona su <span style={{color:pal.bronzeT}}>quello che avanza</span> dopo aver diviso per qualcosa di piccolo.</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"0.7rem"}}>{tr(<>
         The opening puzzle warned you off brute force, but a sharp competitor also knows exactly
         when a problem collapses down to a <em>handful</em> of cases, and then{" "}
         <strong style={{color:pal.bronzeT}}>checking every single one isn’t cheating, it’s the
         entire proof</strong>.
-      </div>
+      </>, <>Il rompicapo d'apertura ti ha messo in guardia contro la forza bruta, ma un concorrente sveglio sa anche esattamente quando un problema si riduce a una <em>manciata</em> di casi, e allora <strong style={{color:pal.bronzeT}}>controllarli tutti uno per uno non è barare, è tutta la dimostrazione</strong>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"1.4rem"}}>
+        fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"1.4rem"}}>{tr(<>
         Watch it happen below. Four values of n are enough to see it, and the line under them is what carries it to the rest.
-      </div>
+      </>, <>Guardalo succedere qui sotto. Quattro valori di n bastano per vederlo, e la riga sotto è quella che lo porta a tutto il resto.</>)}</div>
     </motion.div>
 
     <div style={{display:"flex",gap:"0.7rem",marginBottom:"1.7rem",flexWrap:"wrap",justifyContent:"center"}}>
@@ -2913,13 +2991,13 @@ function Oly_S5({next,dark}){
               they were shown. */}
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.goldT,
             whiteSpace:"nowrap"}}>
-            {sq} mod 4 = {modPick[n]===sq%4 ? sq%4 : "?"}
+            {tr(<>{sq} mod 4 = </>, <>{sq} mod 4 = </>)}{modPick[n]===sq%4 ? sq%4 : "?"}
           </div>
           {/* FOUR CARDS, FOUR IDENTICAL ROWS OF 0 1 2 3. Which division is
               being done is printed on the card, directly above the row, so
               a reader moving by tab met sixteen buttons carrying four names
               between them. The row takes the division as its name. */}
-          {modPick[n]!==sq%4&&<div role="group" aria-label={`${sq} mod 4`}
+          {modPick[n]!==sq%4&&<div role="group" aria-label={tr(`${sq} mod 4`, `${sq} mod 4`)}
             style={{display:"flex",gap:"0.25rem",justifyContent:"center",
             marginTop:"0.45rem"}}>
             {[0,1,2,3].map(v=>{
@@ -2953,16 +3031,16 @@ function Oly_S5({next,dark}){
           the end is set as a question rather than as the last sentence of a
           block. */}
       <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-        color:pal.ink,lineHeight:1.75}}>
+        color:pal.ink,lineHeight:1.75}}>{tr(<>
         Every gold line says the same thing: a square is{" "}
         <strong style={{color:pal.goldT}}>0 or 1 mod 4</strong>. Never 2, never 3. And you do not
         have to trust the picture.
-      </div>
+      </>, <>Ogni linea dorata dice la stessa cosa: un quadrato è <strong style={{color:pal.goldT}}>0 o 1 mod 4</strong>. Mai 2, mai 3. E non devi fidarti del disegno.</>)}</div>
       <div style={{display:"grid",gap:"0.45rem",marginTop:"0.6rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(185px, 100%),1fr))"}}>
         {[
-          {k:"x is even", a:"x = 2m", b:"(2m)² = 4m²", r:"0"},
-          {k:"x is odd",  a:"x = 2m+1", b:"(2m+1)² = 4(m²+m) + 1", r:"1"},
+          {k:tr("x is even", "x è pari"), a:"x = 2m", b:"(2m)² = 4m²", r:"0"},
+          {k:tr("x is odd", "x è dispari"),  a:"x = 2m+1", b:"(2m+1)² = 4(m²+m) + 1", r:"1"},
         ].map(({k,a,b,r})=>(
           <div key={k} style={{minWidth:0,padding:"0.6rem 0.75rem",borderRadius:12,
             border:`1.5px solid ${pal.gold}55`,background:dark?`${pal.gold}14`:`${pal.gold}0a`}}>
@@ -2974,30 +3052,30 @@ function Oly_S5({next,dark}){
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink,
               lineHeight:1.5,overflowWrap:"anywhere"}}>{b}</div>
             <div style={{marginTop:"0.3rem",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-              fontWeight:800,color:pal.goldT}}>lands on {r}</div>
+              fontWeight:800,color:pal.goldT}}>{tr(<>lands on {r}</>, <>finisce su {r}</>)}</div>
           </div>
         ))}
       </div>
       <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-        color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>
+        color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>{tr(<>
         There is no third kind of integer to try.
-      </div>
+      </>, <>Non c'è un terzo tipo di intero da provare.</>)}</div>
       <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.75,marginTop:"0.6rem",paddingTop:"0.6rem",
-        borderTop:`1px solid ${pal.navy}30`}}>
+        borderTop:`1px solid ${pal.navy}30`}}>{tr(<>
         x has 4 possible remainders and so does y. That is{" "}
         <strong style={{color:pal.goldT,whiteSpace:"nowrap"}}>16 pairs</strong>, and every pair of
         whole numbers that will ever exist is one of them. Sixteen checks instead of infinity.
-      </div>
+      </>, <>x ha 4 resti possibili e così anche y. Fanno <strong style={{color:pal.goldT,whiteSpace:"nowrap"}}>16 coppie</strong>, e ogni coppia di numeri interi che esisterà mai è una di loro. Sedici verifiche invece dell'infinito.</>)}</div>
       <div style={{marginTop:"0.75rem",paddingTop:"0.65rem",
         borderTop:`1px solid ${pal.navy}30`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
           letterSpacing:"0.11em",textTransform:"uppercase",color:TXT(pal.navy, dark),
-          marginBottom:"0.3rem"}}>Before you tap anything</div>
+          marginBottom:"0.3rem"}}>{tr(<>Before you tap anything</>, <>Prima di toccare qualsiasi cosa</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.32rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5}}>
+          color:pal.ink,lineHeight:1.5}}>{tr(<>
           Can x² + y² leave remainder 3 when divided by 4?
-        </div>
+        </>, <>x² + y² può lasciare resto 3 quando lo dividi per 4?</>)}</div>
       </div>
     </motion.div>
 
@@ -3006,7 +3084,7 @@ function Oly_S5({next,dark}){
     {call===null
       ?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",
         gap:"0.55rem",marginBottom:"1.1rem"}}>
-        {[{k:"yes",t:"Yes, somewhere in those 16"},{k:"no",t:"No, not once in all 16"}].map(({k,t})=>(
+        {[{k:"yes",t:tr("Yes, somewhere in those 16", "Sì, da qualche parte tra quei 16")},{k:"no",t:tr("No, not once in all 16", "No, nemmeno una volta in tutti i 16")}].map(({k,t})=>(
           <motion.button key={k} whileHover={{y:-2,scale:1.02}} whileTap={{scale:0.97}}
             onClick={()=>{setCall(k);tally.mark("mod4",k==="no",true)}}
             style={{padding:"0.8rem 0.9rem",borderRadius:12,cursor:"pointer",
@@ -3020,10 +3098,10 @@ function Oly_S5({next,dark}){
         background:dark?`${pal.navy}14`:`${pal.navy}09`,
         fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
         {call==="no"
-          ?<>You called it: not once. Now go and make the sixteen cells say so, because a call is
-            not a proof until every case has been looked at.</>
-          :<>You called yes. Sixteen cells and no more, so one of them will settle this
-            either way. Go and find your 3.</>}
+          ?<>{tr(<>You called it: not once. Now go and make the sixteen cells say so, because a call is
+            not a proof until every case has been looked at.</>, <>L'avevi detto: nemmeno una volta. Ora vai a far dire la stessa cosa alle sedici caselle, perché una previsione non è una dimostrazione finché ogni caso non è stato guardato.</>)}</>
+          :<>{tr(<>You called yes. Sixteen cells and no more, so one of them will settle this
+            either way. Go and find your 3.</>, <>Avevi detto sì. Sedici caselle e non di più, quindi una di loro deciderà la questione in un senso o nell'altro. Vai a trovare il tuo 3.</>)}</>}
       </div>}
 
     {/* The caption keeps the meaning of a cell and the instruction sits on a
@@ -3035,13 +3113,13 @@ function Oly_S5({next,dark}){
         background:dark?`${pal.navy}22`:`${pal.navy}12`,border:`1.5px solid ${pal.navy}`,
         borderRadius:20,padding:"0.35rem 0.85rem",flexShrink:0}}>
         <motion.span animate={{scale:[1,1.2,1]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-          style={{display:"inline-block"}}>👆</motion.span>
+          style={{display:"inline-block"}}>👆</motion.span>{tr(<>
         Tap a cell
-      </span>
-      <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,flex:1,minWidth:200,lineHeight:1.55}}>
+      </>, <>Tocca una casella</>)}</span>
+      {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,flex:1,minWidth:200,lineHeight:1.55}}>
         Every cell is <strong className="kaus-nowrap" style={{color:pal.ink}}>(x²+y²) mod 4</strong> for its row’s x and
         column’s y, one of the 16 combinations above.
-      </span>
+      </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,flex:1,minWidth:200,lineHeight:1.55}}>Ogni casella è <strong className="kaus-nowrap" style={{color:pal.ink}}>(x²+y²) mod 4</strong> per la x della sua riga e la y della sua colonna, una delle 16 combinazioni qui sopra.</span></>)}
     </div>
 
     <div style={{display:"flex",gap:"1.2rem",flexWrap:"wrap",marginBottom:"1.4rem"}}>
@@ -3050,9 +3128,9 @@ function Oly_S5({next,dark}){
       <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:"5px",width:245}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"center",textAlign:"center",
           fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.ink2,lineHeight:1.25,
-          fontStyle:"italic"}}>
+          fontStyle:"italic"}}>{tr(<>
           x²+y²<br/>mod 4
-        </div>
+        </>, <>x²+y²<br/>mod 4</>)}</div>
         {[0,1,2,3].map(c=><div key={c} style={{textAlign:"center",fontFamily:"'DM Mono',monospace",
           fontSize:"1.12rem",color:pal.bronzeT,fontWeight:800,alignSelf:"center"}}>y≡{c}</div>)}
         {[0,1,2,3].map(r=><React.Fragment key={r}>
@@ -3070,8 +3148,8 @@ function Oly_S5({next,dark}){
               // sixteen unnamed controls; each one now says which pair of
               // remainders it is and, once opened, what it came to.
               aria-label={show
-                ? `x ≡ ${r}, y ≡ ${c}: the sum of the squares is ${val} mod 4`
-                : `Try x ≡ ${r} with y ≡ ${c}`}
+                ? tr(`x ≡ ${r}, y ≡ ${c}: the sum of the squares is ${val} mod 4`, `x ≡ ${r}, y ≡ ${c}: la somma dei quadrati è ${val} mod 4`)
+                : tr(`Try x ≡ ${r} with y ≡ ${c}`, `Prova x ≡ ${r} con y ≡ ${c}`)}
               style={{aspectRatio:"1",borderRadius:6,
                 border:show?`1px solid ${val===3?"#c83030":pal.bdr}`:`1.5px dashed ${pal.bdr}`,
                 background:!show?pal.bg2:(val===3?"#c83030":val===0||val===1?`${pal.goldF}30`:pal.bg2),
@@ -3086,17 +3164,17 @@ function Oly_S5({next,dark}){
       </div>
       <div style={{flex:1,minWidth:180,display:"flex",flexDirection:"column",gap:"0.6rem",justifyContent:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2}}>
-          {cellsTried}/16 combinations tried
-        </div>
+          {tr(<>{cellsTried}/16 combinations tried
+        </>, <>{cellsTried}/16 combinazioni provate</>)}</div>
         {/* The slide's whole claim is that 3 never appears. This tally lights
             up each residue the moment a cell shows it and keeps 3 visibly
             dark, so the absence is something the reader watches accumulate
             while clicking, rather than prose arriving after the reveal. */}
         {cellsTried>0&&<div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.4rem"}}>
+            letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.4rem"}}>{tr(<>
             Remainders seen
-          </div>
+          </>, <>Resti visti</>)}</div>
           <div style={{display:"flex",gap:"0.4rem"}}>
             {[0,1,2,3].map(v=>{
               const seen=Object.values(tried).includes(v)
@@ -3116,16 +3194,16 @@ function Oly_S5({next,dark}){
           </div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
             color:TXT(Object.values(tried).includes(3)?"#c83030":pal.ink2, dark),marginTop:"0.4rem"}}>
-            {Object.values(tried).includes(3)?"a 3 appeared":"still no 3"}
+            {Object.values(tried).includes(3)?tr("a 3 appeared", "è comparso un 3"):tr("still no 3", "ancora nessun 3")}
           </div>
         </div>}
         {/* Once all sixteen are on screen this button has nothing left to
             do, and it was staying put above two thousand pixels of them. */}
         {!revealed && (
-          <motion.button whileHover={{y:-1}} whileTap={{scale:0.97}} onClick={()=>{setRevealed(true);coachSay?.("exploring","Not one 3 in sixteen cells. And sixteen was every case there is.")}}
+          <motion.button whileHover={{y:-1}} whileTap={{scale:0.97}} onClick={()=>{setRevealed(true);coachSay?.("exploring",tr("Not one 3 in sixteen cells. And sixteen was every case there is.", "Nemmeno un 3 in sedici caselle. E sedici erano tutti i casi che esistono."))}}
             style={{padding:"0.6rem 1rem",background:pal.navyF,border:"none",borderRadius:6,
               color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-              cursor:"pointer"}}>Reveal all 16 →</motion.button>
+              cursor:"pointer"}}>{tr(<>Reveal all 16 →</>, <>Mostrale tutte e 16 →</>)}</motion.button>
         )}
       </div>
     </div>
@@ -3136,45 +3214,47 @@ function Oly_S5({next,dark}){
         proof, so they are two steps; and the three numbers at the end are
         three numbers, so they are shown as three, with their residues and
         their verdicts, which is the whole argument in one glance. */}
-    {revealed&&<Insight dark={dark} col={pal.navy} title="What the 16 cells prove">
+    {revealed&&<Insight dark={dark} col={pal.navy} title={tr("What the 16 cells prove", "Che cosa dimostrano le 16 caselle")}>{tr(<>
       Every one of the 16 cells lands on 0, 1, or 2, never a{" "}
       <strong style={{color:TXT("#c83030", dark)}}>3</strong>. Not a coincidence, not a pattern that just
       happens to hold for small numbers: with only 4 possible residues mod 4, those 16 cells
       cover every combination that could ever exist. The absence is total.
 
-      <ProofStep dark={dark} col={pal.gold} n={1} label="The right-hand side">
+      </>, <>Ognuna delle 16 caselle finisce su 0, 1 o 2, mai su <strong style={{color:TXT("#c83030", dark)}}>3</strong>. Non una coincidenza, non uno schema che per caso vale per i numeri piccoli: con solo 4 resti possibili mod 4, quelle 16 caselle coprono ogni combinazione che potrebbe mai esistere. L'assenza è totale.</>)}<ProofStep dark={dark} col={pal.gold} n={1} label={tr("The right-hand side", "Il lato destro")}>{tr(<>
         4z+3 is always ≡3 (mod 4), by definition, for any integer z.
-      </ProofStep>
-      <ProofStep dark={dark} col={pal.gold} n={2} label="The left-hand side">
+      </>, <>4z+3 è sempre ≡3 (mod 4), per definizione, per ogni intero z.</>)}</ProofStep>
+      <ProofStep dark={dark} col={pal.gold} n={2} label={tr("The left-hand side", "Il lato sinistro")}>{tr(<>
         And x²+y² can never land on 3 (mod 4), as you just watched exhaustively.
-      </ProofStep>
-      <ProofTurn dark={dark} col={pal.navy}>So the two can never meet</ProofTurn>
+      </>, <>E x²+y² non può mai finire su 3 (mod 4), come hai appena visto in modo esaustivo.</>)}</ProofStep>
+      <ProofTurn dark={dark} col={pal.navy}>{tr(<>So the two can never meet</>, <>Quindi i due non possono mai incontrarsi</>)}</ProofTurn>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",lineHeight:1.8,
         marginTop:"0.5rem"}} className="kaus-prose">
-        <strong style={{color:pal.goldT}}>x² + y² = 4z + 3 has no integer solutions at all</strong>:
+        {tr(<><strong style={{color:pal.goldT}}>x² + y² = 4z + 3 has no integer solutions at all</strong>:
         not “probably none,” not “none found yet.” None, ever, proven by 16 cases because 16 cases
         really was every case.
-      </div>
+      </>, <><strong style={{color:pal.goldT}}>x² + y² = 4z + 3 non ha nessuna soluzione intera</strong>: non "probabilmente nessuna", non "nessuna trovata finora". Nessuna, mai, dimostrato con 16 casi perché 16 casi erano davvero tutti i casi.</>)}</div>
 
-      <ProofTurn dark={dark} col={pal.navy}>Try it on a real number</ProofTurn>
+      <ProofTurn dark={dark} col={pal.navy}>{tr(<>Try it on a real number</>, <>Provalo su un numero vero</>)}</ProofTurn>
       <div style={{display:"grid",gap:"0.45rem",marginTop:"0.5rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(190px, 100%),1fr))"}}>
         {[
-          {n:"43", r:"3", bad:true,  say:<>However long you search, you will never find two
-            integers whose squares add up to it.</>},
-          {n:"50", r:"2", bad:false, say:<>50 = 1² + 7². Residue 2, which is not forbidden.</>},
-          {n:"8",  r:"0", bad:false, say:<>8 = 2² + 2². Residue 0, which is not forbidden.</>},
+          {n:"43", r:"3", bad:true,  say:<>{tr(<>However long you search, you will never find two
+            integers whose squares add up to it.</>, <>Per quanto tu cerchi a lungo, non troverai mai due interi i cui quadrati sommino a lui.</>)}</>},
+          {n:"50", r:"2", bad:false, say:<>{tr(<>50 = 1² + 7². Residue 2, which is not forbidden.</>, <>50 = 1² + 7². Resto 2, che non è vietato.</>)}</>},
+          {n:"8",  r:"0", bad:false, say:<>{tr(<>8 = 2² + 2². Residue 0, which is not forbidden.</>, <>8 = 2² + 2². Resto 0, che non è vietato.</>)}</>},
         ].map(({n,r,bad,say})=>{
           const c=bad?"#c83030":pal.gold
           return <div key={n} style={{minWidth:0,padding:"0.6rem 0.75rem",borderRadius:12,
             border:`1.5px solid ${c}55`,background:dark?`${c}14`:`${c}0a`}}>
             <div style={{display:"flex",alignItems:"baseline",gap:"0.4rem",marginBottom:"0.25rem"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
                 color:TXT(c, dark)}}>{n}</span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
                 letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>
                 mod 4 = {r}
-              </span>
+              </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
+                color:TXT(c, dark)}}>{n}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:700,
+                letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>mod 4 = {r}</span></>)}
             </div>
             <div className="kaus-prose" style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink,lineHeight:1.55}}>{say}</div>
@@ -3182,9 +3262,9 @@ function Oly_S5({next,dark}){
         })}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",lineHeight:1.8,
-        marginTop:"0.6rem"}} className="kaus-prose">
+        marginTop:"0.6rem"}} className="kaus-prose">{tr(<>
         One small grid, and an infinite search question is already closed.
-      </div>
+      </>, <>Una piccola griglia, e una domanda di ricerca infinita è già chiusa.</>)}</div>
     </Insight>}
 
     {/* THE SAME MOVE, ONE BASE OVER. This chapter declares a
@@ -3199,20 +3279,20 @@ function Oly_S5({next,dark}){
       border:`2px solid ${pal.gold}55`,background:dark?`${pal.gold}10`:`${pal.gold}07`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,
-        marginBottom:"0.35rem"}}>the same move, one base over</div>
+        marginBottom:"0.35rem"}}>{tr(<>the same move, one base over</>, <>la stessa mossa, una base più in là</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>{tr(<>
         What is the last digit of 7<sup>2023</sup>?
-      </div>
+      </>, <>Qual è l'ultima cifra di 7<sup>2023</sup>?</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.8,marginBottom:"0.6rem"}}>
+        lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
         That number has over seventeen hundred digits and nobody is going to compute it. But the
         last digit of a product depends on the last digits alone, which is the same sentence as
         above with <strong style={{color:pal.goldT}}>mod 10</strong> in place of mod 4. So keep
         multiplying by 7 and watch only the end.
-      </div>
+      </>, <>Quel numero ha più di millesettecento cifre e nessuno lo calcolerà. Ma l'ultima cifra di un prodotto dipende solo dalle ultime cifre, che è la stessa frase di sopra con <strong style={{color:pal.goldT}}>mod 10</strong> al posto di mod 4. Quindi continua a moltiplicare per 7 e guarda solo la fine.</>)}</div>
       <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap",marginBottom:"0.6rem"}}>
-        {[["7¹","7"],["7²","9"],["7³","3"],["7⁴","1"],["7⁵","7 again"]].map(([k,v],i)=>(
+        {[["7¹","7"],["7²","9"],["7³","3"],["7⁴","1"],["7⁵",tr("7 again", "di nuovo 7")]].map(([k,v],i)=>(
           <div key={k} style={{minWidth:0,flex:"1 1 72px",borderRadius:12,padding:"0.5rem 0.4rem",
             textAlign:"center",border:`1.5px solid ${i===4?pal.gold:`${pal.gold}55`}`,
             background:i===4?(dark?`${pal.gold}22`:`${pal.gold}14`):"transparent"}}>
@@ -3224,17 +3304,17 @@ function Oly_S5({next,dark}){
         ))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.8}}>
+        lineHeight:1.8}}>{tr(<>
         It has nowhere else to go: there are only ten possible last digits, so the run has to
         repeat, and it does, every <strong style={{color:pal.goldT}}>four</strong> steps. Now
         2023 = 4×505 + 3, so 7<sup>2023</sup> sits three steps into a fresh turn of the cycle,
         and its last digit is <strong style={{color:pal.goldT}}>3</strong>. The number itself was
         never computed, and never needed to be.
-      </div>
+      </>, <>Non ha nessun altro posto dove andare: le ultime cifre possibili sono solo dieci, quindi la sequenza deve ripetersi, e lo fa, ogni <strong style={{color:pal.goldT}}>quattro</strong> passi. Ora 2023 = 4×505 + 3, quindi 7<sup>2023</sup> sta tre passi dentro un nuovo giro del ciclo, e la sua ultima cifra è <strong style={{color:pal.goldT}}>3</strong>. Il numero stesso non è mai stato calcolato, e non c'è mai stato bisogno di farlo.</>)}</div>
     </div>}
 
     <SlideVerdict dark={dark}/>
-    {revealed&&<Next dark={dark} onClick={next} label="The argument no amount of checking can match →"/>}
+    {revealed&&<Next dark={dark} onClick={next} label={tr("The argument no amount of checking can match →", "L'argomento che nessuna quantità di verifiche può eguagliare →")}/>}
   </>
 }
 
@@ -3280,8 +3360,8 @@ function SixParty({ dark }){
   const inTrio = (i, j) => !!trio && trio.includes(i) && trio.includes(j)
   const FRIEND = pal.gold, STRANGER = pal.navy
   const lab = trio
-    ? `Party ${thrown}. ${PARTY_LET[trio[0]]}, ${PARTY_LET[trio[1]]} and ${PARTY_LET[trio[2]]} are three mutual ${found.friends ? "friends" : "strangers"}.`
-    : `Party ${thrown} of six people, every pair either friends or strangers. The three have not been named yet.`
+    ? tr(`Party ${thrown}. ${PARTY_LET[trio[0]]}, ${PARTY_LET[trio[1]]} and ${PARTY_LET[trio[2]]} are three mutual ${found.friends ? "friends" : "strangers"}.`, `Festa ${thrown}. ${PARTY_LET[trio[0]]}, ${PARTY_LET[trio[1]]} e ${PARTY_LET[trio[2]]} sono tre ${found.friends ? "amici" : "sconosciuti"} reciproci.`)
+    : tr(`Party ${thrown} of six people, every pair either friends or strangers. The three have not been named yet.`, `Festa ${thrown} con sei persone, ogni coppia amici oppure sconosciuti. I tre non sono ancora stati nominati.`)
   const btn = (on) => ({
     padding:"0.7rem 1rem", borderRadius:12, cursor:on?"pointer":"default",
     border:`2px solid ${on?pal.bronze:pal.bdr}`,
@@ -3294,14 +3374,14 @@ function SixParty({ dark }){
     <div style={{ display:"flex", gap:"1.1rem", flexWrap:"wrap", alignItems:"center",
                   fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", fontWeight:700,
                   color:pal.ink2, marginBottom:"0.5rem" }}>
-      <span style={{ display:"flex", alignItems:"center", gap:"0.4rem" }}>
+      {tr(<><span style={{ display:"flex", alignItems:"center", gap:"0.4rem" }}>
         <span aria-hidden="true" style={{ width:22, height:3, background:FRIEND, borderRadius:2 }}/>
         friends
       </span>
       <span style={{ display:"flex", alignItems:"center", gap:"0.4rem" }}>
         <span aria-hidden="true" style={{ width:22, height:3, background:STRANGER, borderRadius:2 }}/>
         strangers
-      </span>
+      </span></>, <><span style={{ display:"flex", alignItems:"center", gap:"0.4rem" }}><span aria-hidden="true" style={{ width:22, height:3, background:FRIEND, borderRadius:2 }}/>amici</span><span style={{ display:"flex", alignItems:"center", gap:"0.4rem" }}><span aria-hidden="true" style={{ width:22, height:3, background:STRANGER, borderRadius:2 }}/>sconosciuti</span></>)}
     </div>
     <svg viewBox="0 0 330 300" role="img" aria-label={lab}
       style={{ width:"100%", display:"block", maxWidth:360, margin:"0 auto" }}>
@@ -3329,20 +3409,20 @@ function SixParty({ dark }){
     <div style={{ display:"flex", gap:"0.55rem", flexWrap:"wrap", marginTop:"0.6rem" }}>
       <motion.button type="button" whileTap={{ scale:0.96 }}
         onClick={() => { setEdges(dealParty()); setShown(false); setThrown(t => t + 1) }}
-        style={btn(true)}>
+        style={btn(true)}>{tr(<>
         🎉 Throw another party
-      </motion.button>
+      </>, <>🎉 Organizza un'altra festa</>)}</motion.button>
       <motion.button type="button" whileTap={{ scale:0.96 }} disabled={shown}
         onClick={() => { setShown(true); setSeen(s => s + 1); playSound("discover") }}
         style={btn(!shown)}>
-        {shown ? "There they are" : "Where are the three?"}
+        {shown ? tr("There they are", "Eccoli") : tr("Where are the three?", "Dove sono i tre?")}
       </motion.button>
     </div>
     {/* The count is the argument in its shortest form: it has never not
         worked, and the reader is the one who kept throwing. */}
     {seen > 0 && <div style={{ marginTop:"0.55rem", fontFamily:"'DM Mono',monospace",
       fontSize:"1.02rem", fontWeight:800, color:TXT(pal.bronze, dark) }}>
-      {thrown} part{thrown === 1 ? "y" : "ies"} thrown · {seen} with three of a kind
+      {tr(<>{thrown} part{thrown === 1 ? "y" : "ies"} thrown · {seen} with three of a kind</>, <>{thrown} {thrown === 1 ? "festa organizzata" : "feste organizzate"} · {seen} con un tris</>)}
     </div>}
   </div>
 }
@@ -3421,7 +3501,7 @@ function Oly_S6({next,dark}){
   useEffect(()=>{
     if(full&&!toldFull){
       setToldFull(true)
-      coachSay?.("correct","Five down. Before I say anything, work out for yourself why it was five and not four.")
+      coachSay?.("correct",tr("Five down. Before I say anything, work out for yourself why it was five and not four.", "Cinque fatti. Prima che io dica qualcosa, capisci da solo perché erano cinque e non quattro."))
     }
   },[full])
 
@@ -3432,20 +3512,20 @@ function Oly_S6({next,dark}){
            forces a crowded hole" is printed at heading size a screen below
            this, and the formal card under the playground says it a third
            time. He says the thing none of the three say instead. */
-        text:"The clever half of this is never the counting. It is noticing what the counting has made impossible." },
+        text:tr("The clever half of this is never the counting. It is noticing what the counting has made impossible.", "La metà furba di tutto questo non è mai il conteggio. È accorgersi di che cosa il conteggio ha reso impossibile.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Area 4 of 4 · Combinatorics
-        </div>
+        </>, <>Territorio 4 di 4 · Combinatoria</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         Two ways to force certainty.
-      </div>
+      </>, <>Due modi di imporre la certezza.</>)}</div>
       {/* The party claim reads as a claim and its emphatic verdict follows,
           the note naming the branch of mathematics it founded sits quieter,
           the pigeonhole principle gets the hero band it deserves since it is
@@ -3459,76 +3539,76 @@ function Oly_S6({next,dark}){
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Remainders shrank an infinite problem down to a handful of cases. Combinatorics pulls
         the same trick on people, boxes and handshakes.
-      </div>
+      </>, <>I resti hanno ridotto un problema infinito a una manciata di casi. La combinatoria fa lo stesso trucco con persone, scatole e strette di mano.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"0.6rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"0.6rem"}}>{tr(<>
         Invite any six people to a party. However the friendships fall, you are guaranteed{" "}
         <strong style={{color:pal.goldT}}>three who all know each other</strong> or{" "}
         <strong style={{color:pal.goldT}}>three complete strangers</strong>.
-      </div>
+      </>, <>Invita sei persone qualsiasi a una festa. Comunque vadano le amicizie, hai la garanzia di <strong style={{color:pal.goldT}}>tre che si conoscono tutti tra loro</strong> o di <strong style={{color:pal.goldT}}>tre perfetti sconosciuti</strong>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.75rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.75rem"}}>{tr(<>
         Not “probably.” <span style={{color:pal.goldT}}><em>Every</em> group of six</span>, no
         exceptions, ever.
-      </div>
+      </>, <>Non "probabilmente". <span style={{color:pal.goldT}}><em>Ogni</em> gruppo di sei</span>, senza eccezioni, mai.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:600,color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
+        fontWeight:600,color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>{tr(<>
         That single fact is the founding example of an entire branch of mathematics, Ramsey
         theory, and the whole argument rests on an idea simple enough to fit in one sentence.
-      </div>
+      </>, <>Quel solo fatto è l'esempio fondatore di un intero ramo della matematica, la teoria di Ramsey, e tutto l'argomento poggia su un'idea abbastanza semplice da stare in una frase.</>)}</div>
       <div className="kaus-cardx" style={{textAlign:"center",padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.8rem",
         border:`2px solid ${pal.gold}55`,background:dark?`${pal.gold}12`:`${pal.gold}08`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.goldT,marginBottom:"0.4rem"}}>{tr(<>
           The whole idea
-        </div>
+        </>, <>Tutta l'idea</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35,letterSpacing:"-0.01em"}}>
+          color:pal.ink,lineHeight:1.35,letterSpacing:"-0.01em"}}>{tr(<>
           More pigeons than holes forces a{" "}
           <span style={{color:pal.goldT}}>crowded hole</span>.
-        </div>
+        </>, <>Più piccioni che buche impone una <span style={{color:pal.goldT}}>buca affollata</span>.</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"1.5rem"}}>
+        fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"1.5rem"}}>{tr(<>
         The six-person proof takes a few careful steps. Watch the same idea do its work
         somewhere simpler first.
-      </div>
+      </>, <>La dimostrazione con sei persone richiede qualche passaggio attento. Guarda prima la stessa idea fare il suo lavoro in un posto più semplice.</>)}</div>
     </motion.div>
 
     <div style={{marginBottom:"1.2rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.goldF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           Try to beat √2/2
-        </div>
+        </>, <>Prova a battere √2/2</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-        <strong style={{color:pal.goldT}}>Claim:</strong> place any 5 points inside a 1×1 square,
+        {tr(<><strong style={{color:pal.goldT}}>Claim:</strong> place any 5 points inside a 1×1 square,
         same idea as the party, different costume. Two of them will always end up within{" "}
         <strong className="kaus-nowrap">√2/2 ≈ 0.7071</strong> of each other. Try to beat it. There is exactly one
         arrangement that even matches it, and finding that one is the puzzle.
-      </div>
+      </>, <><strong style={{color:pal.goldT}}>Affermazione:</strong> metti 5 punti qualsiasi dentro un quadrato 1×1, stessa idea della festa, costume diverso. Due di loro finiranno sempre entro <strong className="kaus-nowrap">√2/2 ≈ 0,7071</strong> l'uno dall'altro. Prova a batterla. C'è esattamente una disposizione che riesce almeno a eguagliarla, e trovarla è il rompicapo.</>)}</div>
     </div>
 
     <div style={{display:"flex",gap:"0.7rem",marginBottom:"1.1rem",alignItems:"center",flexWrap:"wrap"}}>
       <motion.button whileHover={{y:-1,boxShadow:`0 6px 16px ${pal.gold}45`}} whileTap={{scale:0.97}} onClick={scatter}
         style={{padding:"0.62rem 1.15rem",background:pal.goldF,border:"none",
           borderRadius:9,color:"#fff",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-          fontWeight:700,cursor:"pointer"}}>🎲 Scatter 5 points</motion.button>
+          fontWeight:700,cursor:"pointer"}}>{tr(<>🎲 Scatter 5 points</>, <>🎲 Sparpaglia 5 punti</>)}</motion.button>
       <motion.button whileHover={{y:-1}} whileTap={{scale:0.97}} onClick={placeOne}
         disabled={full}
         style={{padding:"0.62rem 1.15rem",background:"none",
           border:`1.5px solid ${full?pal.bdr:pal.gold}`,
           borderRadius:9,color:full?pal.ink2:pal.goldT,fontFamily:"'DM Mono',monospace",
           fontSize:"0.93rem",fontWeight:700,cursor:full?"default":"pointer",
-          opacity:full?0.55:1}}>+ Place one point</motion.button>
+          opacity:full?0.55:1}}>{tr(<>+ Place one point</>, <>+ Piazza un punto</>)}</motion.button>
       <motion.button whileHover={{y:-1}} whileTap={{scale:0.97}} onClick={resetPts}
         style={{padding:"0.62rem 1.15rem",background:"none",border:`1.5px solid ${pal.bdr}`,
           borderRadius:9,color:pal.ink2,fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-          fontWeight:700,cursor:"pointer"}}>Reset</motion.button>
+          fontWeight:700,cursor:"pointer"}}>{tr(<>Reset</>, <>Ricomincia</>)}</motion.button>
       {/* The square below is clickable, but nothing says so except the
           crosshair cursor. The pill goes once the first point lands. */}
       {points.length===0&&<span style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",
@@ -3537,11 +3617,11 @@ function Oly_S6({next,dark}){
         background:dark?`${pal.gold}22`:`${pal.gold}12`,border:`1.5px solid ${pal.gold}`,
         borderRadius:20,padding:"0.35rem 0.85rem"}}>
         <motion.span animate={{scale:[1,1.2,1]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-          style={{display:"inline-block"}}>👆</motion.span>
+          style={{display:"inline-block"}}>👆</motion.span>{tr(<>
         Or tap the square
-      </span>}
+      </>, <>Oppure tocca il quadrato</>)}</span>}
       <div style={{marginLeft:"auto",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-        color:pal.ink2,fontWeight:700}}>{points.length}/5 placed</div>
+        color:pal.ink2,fontWeight:700}}>{tr(<>{points.length}/5 placed</>, <>{points.length}/5 piazzati</>)}</div>
     </div>
 
     <div style={{borderRadius:16,overflow:"hidden",marginBottom:"1.1rem",
@@ -3556,7 +3636,7 @@ function Oly_S6({next,dark}){
           the one thing the counter cannot: where the points have actually
           landed relative to the quartering lines, which is what the
           pigeonhole argument is about. */}
-      <svg role="img" aria-label={`A square frame, quartered by a dashed line down the middle and another across, with a badge in each corner counting the points in that quarter. It holds ${points.length} of 5 points.${full&&whyFive!==null?" With five points in four quarters, at least one quarter has two of them in it.":""}`}
+      <svg role="img" aria-label={tr(`A square frame, quartered by a dashed line down the middle and another across, with a badge in each corner counting the points in that quarter. It holds ${points.length} of 5 points.${full&&whyFive!==null?" With five points in four quarters, at least one quarter has two of them in it.":""}`, `Un riquadro quadrato, diviso in quattro da una linea tratteggiata verticale e da una orizzontale, con un'etichetta in ogni angolo che conta i punti in quel quarto. Contiene ${points.length} punti su 5.${full&&whyFive!==null?" Con cinque punti in quattro quarti, almeno un quarto ne ha due.":""}`)}
         viewBox={`0 0 ${SIZE+PAD*2} ${SIZE+PAD*2}`} width={SIZE+PAD*2} height={SIZE+PAD*2}
         style={{display:"block",margin:"0 auto",maxWidth:"100%",height:"auto",
         background:dark?"#0f0d0a":"#fdfbf7",cursor:full?"default":"crosshair"}}
@@ -3604,15 +3684,15 @@ function Oly_S6({next,dark}){
         pigeonhole step, so that is what the call is on. */}
     {full&&whyFive===null&&<div style={{marginBottom:"1.1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>
+        color:pal.ink,lineHeight:1.45,marginBottom:"0.6rem"}}>{tr(<>
         Four points can be placed with every pair further apart than that. Five cannot. Why is
         five the number?
-      </div>
+      </>, <>Quattro punti si possono piazzare con ogni coppia più lontana di così. Cinque no. Perché il numero è cinque?</>)}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",gap:"0.5rem"}}>
-        {[{k:"boxes",t:"Four quarter-squares hold one point each, and a fifth has nowhere new to go"},
-          {k:"corners",t:"Four points can be pushed into the four corners, and a fifth cannot"},
-          {k:"diag",t:"√2/2 is the diagonal of the whole square, so five points cannot fit along it"},
-          {k:"halves",t:"Any five points include two in the same half of the square"}].map(({k,t})=>(
+        {[{k:"boxes",t:tr("Four quarter-squares hold one point each, and a fifth has nowhere new to go", "Quattro quarti di quadrato tengono un punto ciascuno, e un quinto non ha nessun posto nuovo dove andare")},
+          {k:"corners",t:tr("Four points can be pushed into the four corners, and a fifth cannot", "Quattro punti si possono spingere nei quattro angoli, e un quinto no")},
+          {k:"diag",t:tr("√2/2 is the diagonal of the whole square, so five points cannot fit along it", "√2/2 è la diagonale di tutto il quadrato, quindi cinque punti non ci stanno lungo di essa")},
+          {k:"halves",t:tr("Any five points include two in the same half of the square", "Cinque punti qualsiasi ne comprendono due nella stessa metà del quadrato")}].map(({k,t})=>(
           <motion.button key={k} whileHover={{y:-2,scale:1.02}} whileTap={{scale:0.97}}
             onClick={()=>{setWhyFive(k);fiveTally.mark("why5",k==="boxes",true)}}
             style={{padding:"0.75rem 0.85rem",borderRadius:12,cursor:"pointer",
@@ -3624,67 +3704,67 @@ function Oly_S6({next,dark}){
     </div>}
 
     {full&&whyFive!==null&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,
-      textAlign:"center",marginBottom:"1rem"}}>
-      The badge in each corner counts the points in that quarter-square, {quadCounts.join(" + ")}{" "}
+      textAlign:"center",marginBottom:"1rem"}}>{tr(<>
+      The badge in each corner counts the points in that quarter-square, </>, <>L'etichetta in ogni angolo conta i punti in quel quarto di quadrato, </>)}{quadCounts.join(" + ")}{tr(<>{" "}
       = 5, across only 4 boxes.
-    </div>}
+    </>, <>{" "}= 5, in sole 4 scatole.</>)}</div>}
 
     {full&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,scale:[1,1.08,1],y:0}}
       transition={{duration:0.5}}
       className="kaus-cardx" style={{background:dark?`${pal.gold}14`:`${pal.gold}09`,border:`1.5px solid ${pal.gold}40`,
         borderRadius:12,padding:"0.85rem 1.1rem",marginBottom:"1.1rem",textAlign:"center"}}>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.ink}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.ink}}>{tr(<>
         Your crowded pair, distance <strong style={{color:TXT("#c83030", dark)}}>
-        {crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3):"…"}</strong>
+        {crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3):"…"}</strong></>, <>La tua coppia affollata, distanza <strong style={{color:TXT("#c83030", dark)}}>{crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3):"…"}</strong></>)}
       </div>
     </motion.div>}
 
     {/* The proof used to need five points placed and a follow-up answered
         before it would appear. It is the chapter's central argument. */}
-    <Insight dark={dark} col={pal.gold} title="Holes, pigeons, bound"
-      terms={[{sym:"Pigeonhole Principle",
-        desc:"More items than containers ⇒ some container holds more than one. Always.",
-        accent:pal.gold}]}>
+    <Insight dark={dark} col={pal.gold} title={tr("Holes, pigeons, bound", "Buche, piccioni, limite")}
+      terms={[{sym:tr("Pigeonhole Principle", "Principio dei cassetti"),
+        desc:tr("More items than containers ⇒ some container holds more than one. Always.", "Più oggetti che contenitori ⇒ qualche contenitore ne tiene più di uno. Sempre."),
+        accent:pal.gold}]}>{tr(<>
       Two things happen here, and only one of them is clever.
 
-      <ProofStep dark={dark} col={pal.gold} n="1" label="The actual pigeonhole">
+      </>, <>Qui succedono due cose, e solo una è furba.</>)}<ProofStep dark={dark} col={pal.gold} n="1" label={tr("The actual pigeonhole", "Il vero principio dei cassetti")}>{tr(<>
         The 4 quarter-squares are the holes, your 5 points are the pigeons. Four boxes
         cannot hold one each when there are five to place, so one is <em>forced</em> to take
         two. With four points nothing is forced, which is exactly what the fifth changes.
         No distance has been mentioned yet.
-      </ProofStep>
+      </>, <>I 4 quarti di quadrato sono le buche, i tuoi 5 punti sono i piccioni. Quattro scatole non possono tenerne uno ciascuna quando ce ne sono cinque da piazzare, quindi una è <em>obbligata</em> a prenderne due. Con quattro punti niente è obbligato, ed è esattamente quello che cambia il quinto. Finora non si è nominata nessuna distanza.</>)}</ProofStep>
 
-      <ProofStep dark={dark} col={pal.gold} n="2" label="Plain geometry">
+      <ProofStep dark={dark} col={pal.gold} n="2" label={tr("Plain geometry", "Semplice geometria")}>{tr(<>
         Once two points are stuck sharing one 0.5-side square, they cannot be farther apart
         than that square’s corner-to-corner diagonal,{" "}
         <strong style={{color:pal.goldT}}>0.5√2 ≈ 0.707</strong>. Pigeonhole’s entire job
         was making sure this step always has two trapped points to measure. ∎
-      </ProofStep>
+      </>, <>Una volta che due punti sono bloccati a condividere un quadrato di lato 0,5, non possono essere più lontani della diagonale da angolo ad angolo di quel quadrato, <strong style={{color:pal.goldT}}>0,5√2 ≈ 0,707</strong>. Tutto il lavoro del principio dei cassetti era assicurarsi che questo passaggio abbia sempre due punti intrappolati da misurare. ∎</>)}</ProofStep>
 
       <ProofTurnOpen dark={dark} col={pal.bronze} open={partyOpen}
-        onOpen={()=>setPartyOpen(true)}>The same shape, again</ProofTurnOpen>
+        onOpen={()=>setPartyOpen(true)}>{tr(<>The same shape, again</>, <>La stessa forma, di nuovo</>)}</ProofTurnOpen>
 
       {partyOpen&&<motion.div initial={{opacity:0,height:0}} animate={{opacity:1,height:"auto"}}
         transition={{duration:0.25}} style={{overflow:"hidden"}}>
-        <div style={{marginTop:"0.55rem"}}>
+        <div style={{marginTop:"0.55rem"}}>{tr(<>
           Six people, five points, same two-step shape in a different costume. Throw the party
           yourself: fifteen relationships, decided at random, and go looking for three who all
           gave the same answer about each other.
-        </div>
+        </>, <>Sei persone, cinque punti, la stessa forma in due passi con un costume diverso. Organizza tu la festa: quindici rapporti, decisi a caso, e vai a cercare tre che si sono dati tutti la stessa risposta.</>)}</div>
 
         <SixParty dark={dark}/>
 
-        <ProofStep dark={dark} col={pal.bronze} n="1" label="The pigeonhole, in colours">
+        <ProofStep dark={dark} col={pal.bronze} n="1" label={tr("The pigeonhole, in colours", "Il principio dei cassetti, a colori")}>{tr(<>
           Take any one of the six. Five relationships, two colours, so one colour has at least
           three of them. Those three are the only people left to look at.
-        </ProofStep>
+        </>, <>Prendi una qualsiasi delle sei persone. Cinque rapporti, due colori, quindi un colore ne ha almeno tre. Quei tre sono le uniche persone da guardare.</>)}</ProofStep>
 
-        <ProofStep dark={dark} col={pal.bronze} n="2" label="The easier fact about pairs">
+        <ProofStep dark={dark} col={pal.bronze} n="2" label={tr("The easier fact about pairs", "Il fatto più facile sulle coppie")}>{tr(<>
           If any two of those three gave each other that same colour, they close the triangle
           with the person you started from. If none of them did, the three of them are the
           triangle. There is no third case, which is why it is every party and not most of
           them. ∎
-        </ProofStep>
+        </>, <>Se due di quei tre si sono dati quello stesso colore, chiudono il triangolo con la persona da cui sei partito. Se nessuno l'ha fatto, i tre stessi sono il triangolo. Non c'è un terzo caso, ed è per questo che vale per ogni festa e non per la maggior parte. ∎</>)}</ProofStep>
       </motion.div>}
     </Insight>
 
@@ -3692,20 +3772,20 @@ function Oly_S6({next,dark}){
       className="kaus-cardx" style={{background:dark?`${pal.bronze}14`:`${pal.bronze}09`,border:`1.5px solid ${pal.bronze}35`,
         borderRadius:12,padding:"1.5rem 1.6rem",marginTop:"0.4rem",marginBottom:"1.3rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,color:pal.bronzeT,
-        textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:"0.5rem"}}>Technique 2 of 2</div>
+        textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:"0.5rem"}}>{tr(<>Technique 2 of 2</>, <>Tecnica 2 di 2</>)}</div>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.bronzeF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           Invariants, a preview
-        </div>
+        </>, <>Invarianti, un'anteprima</>)}</div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.95}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.95}}>{tr(<>
         Pigeonhole counts possibilities down to one. Its cousin, invariants, works differently:
         instead of counting, it goes hunting for a single quantity that <strong style={{color:pal.bronzeT}}>
         never changes</strong>, no matter which choices you make along the way, the same trick,
         in disguise, as the parity trap that made Loyd’s sliding puzzle impossible right at the start.
         You’ll meet one again in the capstone, in the handshake challenge.
-      </div>
+      </>, <>Il principio dei cassetti conta le possibilità fino a una. Suo cugino, l'invariante, lavora in modo diverso: invece di contare, va a caccia di una singola quantità che <strong style={{color:pal.bronzeT}}>non cambia mai</strong>, qualunque scelta tu faccia lungo la strada, lo stesso trucco, travestito, della trappola della parità che ha reso impossibile il rompicapo di Loyd proprio all'inizio. Ne incontrerai di nuovo uno nella prova finale, nella sfida delle strette di mano.</>)}</div>
 
       {/* The module uses an invariant twice, in the sliding puzzle's parity
           and in the capstone's handshake challenge, and naming the recipe
@@ -3717,20 +3797,20 @@ function Oly_S6({next,dark}){
         <div style={{padding:"0.7rem 1.05rem",background:dark?`${pal.navy}18`:`${pal.navy}0c`,
           borderBottom:`1.5px solid ${pal.navy}35`,fontFamily:"'DM Mono',monospace",
           fontSize:"1.03rem",fontWeight:800,letterSpacing:"0.08em",textTransform:"uppercase",
-          color:pal.navyT}}>
+          color:pal.navyT}}>{tr(<>
           How you actually find one
-        </div>
+        </>, <>Come se ne trova davvero uno</>)}</div>
         <div style={{padding:"1.05rem",background:dark?"rgba(0,0,0,0.18)":"#fff"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem"}}>
+            color:pal.ink,lineHeight:1.45,marginBottom:"0.85rem"}}>{tr(<>
             Reach for an invariant when a problem asks{" "}
-            <span style={{color:pal.navyT}}>“can you ever get from here to there?”</span>
+            <span style={{color:pal.navyT}}>“can you ever get from here to there?”</span></>, <>Usa un invariante quando un problema chiede <span style={{color:pal.navyT}}>"puoi mai arrivare da qui a lì?"</span></>)}
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.9rem"}}>
             {[
-              {n:"1",t:<>Name a quantity the moves might touch: a count, a total, a parity, a remainder.</>},
-              {n:"2",t:<>Check it against <b style={{color:pal.navyT}}>one single move</b>. If it survives one, it survives a million.</>},
-              {n:"3",t:<>Compute it at the start and at the target. Different values means <b style={{color:pal.navyT}}>you can never get there</b>, and you are done.</>},
+              {n:"1",t:<>{tr(<>Name a quantity the moves might touch: a count, a total, a parity, a remainder.</>, <>Nomina una quantità che le mosse potrebbero toccare: un conteggio, un totale, una parità, un resto.</>)}</>},
+              {n:"2",t:<>{tr(<>Check it against <b style={{color:pal.navyT}}>one single move</b>. If it survives one, it survives a million.</>, <>Controllala contro <b style={{color:pal.navyT}}>una sola mossa</b>. Se sopravvive a una, sopravvive a un milione.</>)}</>},
+              {n:"3",t:<>{tr(<>Compute it at the start and at the target. Different values means <b style={{color:pal.navyT}}>you can never get there</b>, and you are done.</>, <>Calcolala all'inizio e all'obiettivo. Valori diversi vogliono dire che <b style={{color:pal.navyT}}>non puoi mai arrivarci</b>, e hai finito.</>)}</>},
             ].map(({n,t})=>(
               <div key={n} style={{display:"flex",gap:"0.8rem",alignItems:"flex-start",
                 padding:"0.6rem 0.85rem",borderRadius:12,
@@ -3743,23 +3823,23 @@ function Oly_S6({next,dark}){
               </div>
             ))}
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             Step 2 is where all the power sits. Checking one move is finite work, and it buys you a
             statement about <b style={{color:pal.bronzeT}}>every sequence of moves that will ever
             exist</b>, which is why Loyd’s puzzle fell to a single observation instead of a search.
-          </div>
+          </>, <>Il passo 2 è dove sta tutta la potenza. Controllare una mossa è un lavoro finito, e ti compra un'affermazione su <b style={{color:pal.bronzeT}}>ogni sequenza di mosse che esisterà mai</b>, ed è per questo che il rompicapo di Loyd è caduto con una sola osservazione invece che con una ricerca.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
-            lineHeight:1.72,marginTop:"0.5rem"}}>
+            lineHeight:1.72,marginTop:"0.5rem"}}>{tr(<>
             Note what this can and cannot do: a mismatched invariant proves something is
             impossible, for good. <strong style={{color:pal.goldT}}>A matching one proves nothing on its own</strong>, it only means this
             particular obstruction is not in the way.
-          </div>
+          </>, <>Nota che cosa può e non può fare: un invariante che non coincide dimostra che qualcosa è impossibile, per sempre. <strong style={{color:pal.goldT}}>Uno che coincide da solo non dimostra niente</strong>, vuol dire solo che questo particolare ostacolo non è sulla strada.</>)}</div>
         </div>
       </div>
     </motion.div>}
 
     <SlideVerdict dark={dark}/>
-    {full&&<Next dark={dark} onClick={next} label="Two before you compete →"/>}
+    {full&&<Next dark={dark} onClick={next} label={tr("Two before you compete →", "Due prima di gareggiare →")}/>}
   </>
 }
 
@@ -3794,9 +3874,9 @@ function SquareChain({ dark }){
   return <div style={{ marginBottom:"1.1rem" }}>
     <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.96rem", fontWeight:800,
                   letterSpacing:"0.1em", textTransform:"uppercase", color:TXT(pal.gold, dark),
-                  marginBottom:"0.5rem" }}>
+                  marginBottom:"0.5rem" }}>{tr(<>
       Check a pair yourself
-    </div>
+    </>, <>Verifica tu una coppia</>)}</div>
     <div style={{ display:"flex", gap:"0.5rem", flexWrap:"wrap" }}>
       {SQ_CHAIN.map((pr, i) => {
         const on = at === i
@@ -3825,14 +3905,14 @@ function SquareChain({ dark }){
         {" "}= {Math.round(Math.sqrt(q))}²</div>
     </motion.div>}
     {at === 2 && <div style={{ marginTop:"0.6rem", fontFamily:"'Fraunces',serif",
-      fontSize:"1.25rem", color:pal.ink2, lineHeight:1.65 }}>
+      fontSize:"1.25rem", color:pal.ink2, lineHeight:1.65 }}>{tr(<>
       And the three are one pair, jumped twice: 4·8 − 2 = 30, then 4·30 − 8 = 112. The proof
       runs that move the other way, downhill.
-    </div>}
+    </>, <>E i tre sono una coppia, che salta due volte: 4·8 − 2 = 30, poi 4·30 − 8 = 112. La dimostrazione fa quella mossa al contrario, in discesa.</>)}</div>}
   </div>
 }
 
-function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic="Try the jump first"}){
+function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic=tr("Try the jump first", "Prova prima il salto")}){
   const tally = useSlideTallies()
   const[val,setVal]=useState("")
   const[res,setRes]=useState(null)
@@ -3847,7 +3927,7 @@ function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic="Try the
     tally.mark("vieta", ok)
     setRes(ok)
     setTries(t=>t+1)
-    setReaction(randomVariant(ok?VIETA_CORRECT:VIETA_WRONG,ok?correctMsgRef:wrongMsgRef))
+    setReaction(randomVariant(ok?tr(VIETA_CORRECT, VIETA_CORRECT_IT):tr(VIETA_WRONG, VIETA_WRONG_IT),ok?correctMsgRef:wrongMsgRef))
     if(ok){pi.clearWrong();playSound("discover");onSolved?.()}
     else {playSound("wrong");pi.bumpWrong()}
   }
@@ -3855,14 +3935,14 @@ function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic="Try the
   // CORRECT_LINES here would praise somebody for pressing the surrender
   // button, which is the sort of line that makes Pi stop being worth
   // listening to.
-  function giveUp(){setRes(true);setReaction("Fine, I’ll hand it over. Read the line below and the jump is yours next time it shows up.");onSolved?.()}
+  function giveUp(){setRes(true);setReaction(tr("Fine, I’ll hand it over. Read the line below and the jump is yours next time it shows up.", "Va bene, te la consegno. Leggi la riga qui sotto e il salto sarà tuo la prossima volta che si presenta."));onSolved?.()}
 
   // A wrong value used to draw one line from a shared pool. The whole
   // point of this question is that you never find P, so the hint says
   // that rather than telling the reader to look again.
   const pi = useCoachCompanion({
     dark,
-    hint: "You are not meant to find the roots. Read the sum off the quadratic first, using the rule above it, then take away the root you were handed.",
+    hint: tr("You are not meant to find the roots. Read the sum off the quadratic first, using the rule above it, then take away the root you were handed.", "Non devi trovare le radici. Leggi prima la somma dall'equazione di secondo grado, usando la regola qui sopra, poi togli la radice che ti è stata data."),
     wrongThreshold: 1,
   })
 
@@ -3885,35 +3965,35 @@ function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic="Try the
             claim with a = 8 put in and b left as the unknown, and until
             that is shown the reader is being asked to work on an equation
             they have no reason to believe in. Two lines of algebra, and S
-            and P get their names. */}
+            and P get their names. */}{tr(<>
         The pair (8, 30) satisfies (a²+b²)/(ab+1) = 4. Hold a = 8 and let the other one be x:
         clearing the fraction gives 64 + x² = 4(8x + 1), and collecting everything on one side
         gives <strong className="kaus-nowrap" style={{color:pal.goldT}}>x² − 32x + 60 = 0</strong>, which has{" "}
         <strong style={{color:pal.goldT}}>x = 30</strong> as one root (900 − 960 + 60 = 0 ✓).
         Vieta: for x² − Sx + P = 0 the two roots add up to S and multiply to P.
-      </div>
+      </>, <>La coppia (8, 30) soddisfa (a²+b²)/(ab+1) = 4. Tieni a = 8 e chiama x l'altro: togliendo la frazione ottieni 64 + x² = 4(8x + 1), e raccogliendo tutto da un lato ottieni <strong className="kaus-nowrap" style={{color:pal.goldT}}>x² − 32x + 60 = 0</strong>, che ha <strong style={{color:pal.goldT}}>x = 30</strong> come radice (900 − 960 + 60 = 0 ✓). Viète: per x² − Sx + P = 0 le due radici sommano a S e moltiplicate danno P.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink,
-        lineHeight:1.5,marginTop:"0.7rem",paddingLeft:"0.9rem",borderLeft:`4px solid ${pal.gold}`}}>
+        lineHeight:1.5,marginTop:"0.7rem",paddingLeft:"0.9rem",borderLeft:`4px solid ${pal.gold}`}}>{tr(<>
         One root is 30. What is the{" "}
         <span style={{color:pal.goldT}}>other one</span>, exactly?
-      </div>
+      </>, <>Una radice è 30. Qual è esattamente <span style={{color:pal.goldT}}>l'altra</span>?</>)}</div>
     </div>
     <HintButton dark={dark} accent={pal.gold} onOpen={()=>tally.hint("vieta")}
-      hint="Everything you need is already on the line above, and none of it is P. Ask what is left of the sum once the root you were given has taken its share."/>
+      hint={tr("Everything you need is already on the line above, and none of it is P. Ask what is left of the sum once the root you were given has taken its share.", "Tutto quello che ti serve è già nella riga sopra, e niente di quello è P. Chiediti che cosa resta della somma una volta che la radice che ti è stata data si è presa la sua parte.")}/>
     <div style={{display:"flex",gap:"0.6rem",alignItems:"center",flexWrap:"wrap"}}>
       <input value={val} onChange={e=>{setVal(e.target.value);setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}
-        aria-label="The other root"
-        placeholder="the other root"
+        aria-label={tr("The other root", "L'altra radice")}
+        placeholder={tr("the other root", "l'altra radice")}
         style={{flex:"1 1 190px",minWidth:0,maxWidth:260,padding:"0.6rem 0.9rem",borderRadius:6,
           border:`1.5px solid ${res===true?"#2D5A4E":res===false?"#A32D2D":pal.bdr}`,background:pal.card,color:pal.ink,
           fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",outline:"none",transition:"border-color 0.15s"}}/>
       <motion.button whileHover={{y:-1,boxShadow:`0 4px 12px ${pal.gold}45`}} whileTap={{scale:0.97}} onClick={check}
         style={{padding:"0.6rem 1.2rem",background:pal.goldF,border:"none",borderRadius:6,color:"#fff",
-          fontWeight:800,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem"}}>Check →</motion.button>
+          fontWeight:800,cursor:"pointer",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem"}}>{tr(<>Check →</>, <>Verifica →</>)}</motion.button>
       {res===false&&tries>=1&&<motion.button initial={{opacity:0}} animate={{opacity:1}} whileHover={{opacity:0.8}}
         onClick={giveUp}
         style={{background:"none",border:"none",cursor:"pointer",color:pal.ink2,fontFamily:"'DM Mono',monospace",
-          fontSize:"1.03rem",textDecoration:"underline",padding:0}}>Just show me →</motion.button>}
+          fontSize:"1.03rem",textDecoration:"underline",padding:0}}>{tr(<>Just show me →</>, <>Fammi vedere e basta →</>)}</motion.button>}
     </div>
     {/* The post-answer shape here matches the rest of the module: the point
         at heading size, then the working under How it follows. The wrong
@@ -3921,30 +4001,30 @@ function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic="Try the
         is a number the learner is meant to go back and get. */}
     {res!==null&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
       style={{marginTop:"0.9rem",display:"flex",flexDirection:"column",gap:"0.7rem"}}>
-      <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That’s it.":"No, not that one.")} size={36} showBubble={true} autoSpeak dark={dark}/>
+      <Coach mood={res?"correct":"wrong"} message={reaction||(res?tr("That’s it.", "È quella."):tr("No, not that one.", "No, non quella."))} size={36} showBubble={true} autoSpeak dark={dark}/>
       {res?<>
-        <Takeaway dark={dark}>
+        <Takeaway dark={dark}>{tr(<>
           Know what two roots must add to, and know one of them, and the second root costs you a
           subtraction. No factoring, no discriminant, no guessing.
-        </Takeaway>
+        </>, <>Sai a che cosa devono sommare due radici, ne conosci una, e la seconda ti costa una sottrazione. Niente scomposizione, niente discriminante, niente tentativi.</>)}</Takeaway>
         <ExplainPanel dark={dark} col={pal.gold}>
           <ExSteps dark={dark} accent={pal.gold} steps={[
-            <>The roots are required to add to <strong>32</strong>, and one of them was handed to
-              you as 30.</>,
-            <>So the other is <strong>32 − 30 = 2</strong>, and the pair (30, 8) has just become
-              (2, 8), one step down the chain the real proof walks: …, 2, 8, 30, 112, …</>,
+            <>{tr(<>The roots are required to add to <strong>32</strong>, and one of them was handed to
+              you as 30.</>, <>Le radici devono sommare a <strong>32</strong>, e una delle due ti è stata data come 30.</>)}</>,
+            <>{tr(<>So the other is <strong>32 − 30 = 2</strong>, and the pair (30, 8) has just become
+              (2, 8), one step down the chain the real proof walks: …, 2, 8, 30, 112, …</>, <>Quindi l'altra è <strong>32 − 30 = 2</strong>, e la coppia (30, 8) è appena diventata (2, 8), un gradino più giù nella catena che percorre la dimostrazione vera: …, 2, 8, 30, 112, …</>)}</>,
           ]}/>
-          <div style={{marginTop:"0.8rem"}}>
+          <div style={{marginTop:"0.8rem"}}>{tr(<>
             That free second root is the entire engine behind{" "}
             <strong style={{color:pal.goldT}}>Vieta jumping</strong>, and you are about to watch it
             drive the whole proof below.
-          </div>
+          </>, <>Quella seconda radice gratuita è l'intero motore dietro il <strong style={{color:pal.goldT}}>salto di Viète</strong>, e stai per vederlo guidare tutta la dimostrazione qui sotto.</>)}</div>
         </ExplainPanel>
       </>:(
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",lineHeight:1.75,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",lineHeight:1.75,color:pal.ink}}>{tr(<>
           No factoring needed here, just the one fact: both roots of this equation
           are required to sum to 32, and one of them is 30.
-        </div>
+        </>, <>Qui non serve nessuna scomposizione, solo un fatto: entrambe le radici di questa equazione devono sommare a 32, e una delle due è 30.</>)}</div>
       )}
     </motion.div>}
   </div>
@@ -3962,20 +4042,20 @@ function Oly_S7({next,dark}){
       { mood:"thinking", eyebrow:"Coach Pi",
         /* Pi was the fourth telling of the same framing, before the reader
            had seen either problem. He says the thing none of the four say. */
-        text:"You are allowed to be stuck on the second one. Everybody alive is." },
+        text:tr("You are allowed to be stuck on the second one. Everybody alive is.", "Sulla seconda puoi restare bloccato. Ci resta chiunque sia vivo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Before You Compete
-        </div>
+        </>, <>Prima di gareggiare</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         One nobody skips. One nobody has solved.
-      </div>
+      </>, <>Una che nessuno salta. Una che nessuno ha risolto.</>)}</div>
       {/* The two problems that are the two halves of this slide get one card
           each, matched to the colour each problem keeps below: navy for the
           unsolved one, gold for the solved one. */}
@@ -3991,16 +4071,16 @@ function Oly_S7({next,dark}){
         {/* The heading above says "one nobody skips, one nobody has
             solved" and the two cards under this say it again with an icon
             each. This sentence was the third telling, and the hand-off from
-            the four territories is the part only it can carry. */}
+            the four territories is the part only it can carry. */}{tr(<>
         Four territories, one idea apiece.
-      </div>
+      </>, <>Quattro territori, un'idea ciascuno.</>)}</div>
 
       <div style={{display:"flex",gap:"0.55rem",flexWrap:"wrap",marginBottom:"1rem"}}>
         {[
-          {tag:"Cracked by teenagers",col:pal.gold,icon:"⚡",
-           t:<>Solved decades ago with a trick so unexpected the judges almost didn’t believe it worked.</>},
-          {tag:"Never solved",col:pal.navy,icon:"🕳️",
-           t:<>Not by you, not by anyone alive, which puts you in exactly the same position as the best mathematicians on Earth.</>},
+          {tag:tr("Cracked by teenagers", "Risolto da ragazzi"),col:pal.gold,icon:"⚡",
+           t:<>{tr(<>Solved decades ago with a trick so unexpected the judges almost didn’t believe it worked.</>, <>Risolto decenni fa con un trucco così inaspettato che i giudici quasi non credevano che funzionasse.</>)}</>},
+          {tag:tr("Never solved", "Mai risolto"),col:pal.navy,icon:"🕳️",
+           t:<>{tr(<>Not by you, not by anyone alive, which puts you in exactly the same position as the best mathematicians on Earth.</>, <>Né da te, né da nessuno al mondo, il che ti mette esattamente nella stessa posizione dei migliori matematici della Terra.</>)}</>},
         ].map(({tag,col,icon,t})=>(
           <div key={tag} style={{flex:1,minWidth:230,borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`}}>
@@ -4018,27 +4098,27 @@ function Oly_S7({next,dark}){
         ))}
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.78,marginBottom:"1.5rem"}}>
+        color:pal.ink,lineHeight:1.78,marginBottom:"1.5rem"}}>{tr(<>
         Following the solved one is well within reach.{" "}
         <strong style={{color:pal.goldT}}>Finding it yourself, cold, is a different story</strong>,
         and that gap is exactly what practice closes.
-      </div>
+      </>, <>Seguire quello risolto è del tutto alla tua portata. <strong style={{color:pal.goldT}}>Trovarlo da solo, a freddo, è un'altra storia</strong>, ed è proprio quel divario che la pratica chiude.</>)}</div>
     </motion.div>
 
     <div style={{marginBottom:"1.1rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.goldF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           Solved, by a stroke of genius
-        </div>
+        </>, <>Risolto, con un colpo di genio</>)}</div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         In 1988, Problem 6 asked competitors to prove: if a and b are positive integers and{" "}
         <strong style={{color:pal.goldT}}>ab+1 divides a²+b²</strong>, then the quotient{" "}
         <strong style={{color:pal.goldT}}>(a²+b²)/(ab+1)</strong> is always a perfect square. The
         organizers sent it to four professional number theorists, who worked on it for six
         hours and got nowhere. The jury included it anyway.
-        {/* "Eleven teenagers got a perfect score" stood here. The number is
+        </>, <>Nel 1988, il Problema 6 chiedeva ai concorrenti di dimostrare: se a e b sono interi positivi e <strong style={{color:pal.goldT}}>ab+1 divide a²+b²</strong>, allora il quoziente <strong style={{color:pal.goldT}}>(a²+b²)/(ab+1)</strong> è sempre un quadrato perfetto. Gli organizzatori lo mandarono a quattro teorici dei numeri professionisti, che ci lavorarono sei ore senza arrivare da nessuna parte. La giuria lo inserì comunque.</>)}{/* "Eleven teenagers got a perfect score" stood here. The number is
             Engel's, in the preface to Problem-Solving Strategies, and other
             retellings of the same afternoon say one perfect score and
             eleven partial ones. The official per-problem results for 1988
@@ -4049,18 +4129,18 @@ function Oly_S7({next,dark}){
             problem was extremely difficult, and the competition's single
             special prize went to a Bulgarian contestant for his solution
             to it. */}
-        {" "}Teenagers solved it in the hall that week, and the one special prize of the whole
+        {tr(<>{" "}Teenagers solved it in the hall that week, and the one special prize of the whole
         competition went to a Bulgarian for the way he did it.
-      </div>
+      </>, <>{" "}Dei ragazzi lo risolsero in aula quella settimana, e l'unico premio speciale dell'intera competizione andò a un bulgaro per il modo in cui lo fece.</>)}</div>
     </div>
 
     <SquareChain dark={dark}/>
 
-    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>
+    <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"1.1rem"}}>{tr(<>
       Checking pairs never proves <em>every</em> pair, though, and expanding the algebra makes
       no square fall out. That is where the professionals stalled. The proof turns on one
       unusual move, and you can run it yourself before reading a word about it.
-    </div>
+    </>, <>Però controllare coppie non dimostra mai <em>ogni</em> coppia, e sviluppare l'algebra non fa cadere fuori nessun quadrato. È lì che si erano fermati i professionisti. La dimostrazione gira su una mossa insolita, e puoi farla tu prima di leggerne una parola.</>)}</div>
 
     {/* `predict`: this arrives deliberately BEFORE the proof names the
         technique, so the learner runs the move once before being told what it
@@ -4069,32 +4149,32 @@ function Oly_S7({next,dark}){
       flavour="predict"
 />
 
-    {jumpSolved&&<Insight dark={dark} col={pal.gold} title="Vieta jumping"
+    {jumpSolved&&<Insight dark={dark} col={pal.gold} title={tr("Vieta jumping", "Salto di Viète")}
       terms={[
-        {sym:"Contradiction",desc:"assume the claim is false, then chase that assumption until it breaks",accent:pal.gold},
-        {sym:"Extremal principle",desc:"among every counterexample, pin down the single smallest one",accent:pal.gold},
-        {sym:"Vieta’s formulas",desc:"a quadratic’s two roots sum and multiply to fixed values, know one, get the other free",accent:pal.gold},
-        {sym:"Infinite descent",desc:"a counterexample that always spawns a smaller one can’t exist at all",accent:pal.gold},
-      ]}>
+        {sym:"Contradiction",desc:tr("assume the claim is false, then chase that assumption until it breaks", "assumi che l'affermazione sia falsa, poi insegui quell'ipotesi finché non si rompe"),accent:pal.gold},
+        {sym:tr("Extremal principle", "Principio estremale"),desc:tr("among every counterexample, pin down the single smallest one", "tra tutti i controesempi, fissa il più piccolo"),accent:pal.gold},
+        {sym:tr("Vieta’s formulas", "Formule di Viète"),desc:tr("a quadratic’s two roots sum and multiply to fixed values, know one, get the other free", "le due radici di un'equazione di secondo grado hanno somma e prodotto fissi, ne conosci una, l'altra è gratis"),accent:pal.gold},
+        {sym:tr("Infinite descent", "Discesa infinita"),desc:tr("a counterexample that always spawns a smaller one can’t exist at all", "un controesempio che ne genera sempre uno più piccolo non può esistere affatto"),accent:pal.gold},
+      ]}>{tr(<>
       That’s the whole engine, and you just ran it yourself: one root of a quadratic hands you the
       other, no factoring required. Wrap that move in three more ideas and it’s strong enough to
       prove the entire claim. Here’s the full chain, in order.
-      <div style={{display:"flex",flexDirection:"column",gap:"0",margin:"1rem 0"}}>
+      </>, <>È tutto il motore, e l'hai appena fatto girare tu: una radice di un'equazione di secondo grado ti dà l'altra, senza bisogno di scomporre. Avvolgi quella mossa in altre tre idee ed è abbastanza forte da dimostrare tutta l'affermazione. Ecco la catena completa, in ordine.</>)}<div style={{display:"flex",flexDirection:"column",gap:"0",margin:"1rem 0"}}>
         {[
-          {n:1,label:"Contradiction",body:<>assume the claim is
+          {n:1,label:tr("Contradiction", "Assurdo"),body:<>{tr(<>assume the claim is
             false. Some pair (a, b) gives a quotient k = (a²+b²)/(ab+1) that is <em>not</em> a
-            perfect square. If that assumption can be walked into a wall, the claim survives.</>},
-          {n:2,label:"The extremal principle",body:<>many pairs
+            perfect square. If that assumption can be walked into a wall, the claim survives.</>, <>assumi che l'affermazione sia falsa. Qualche coppia (a, b) dà un quoziente k = (a²+b²)/(ab+1) che <em>non</em> è un quadrato perfetto. Se quell'ipotesi si può far sbattere contro un muro, l'affermazione sopravvive.</>)}</>},
+          {n:2,label:tr("The extremal principle", "Il principio estremale"),body:<>{tr(<>many pairs
             might produce this same non-square k. Instead of an arbitrary one, pin down the single
             pair with the smallest sum a+b. Some pair has to be smallest; this costs nothing, and
             it gives one concrete pair to actually reason about. Name its larger member a, so
-            a ≥ b, which is the only thing step 4 will ask of the labelling.</>},
-          {n:3,label:"Vieta’s formulas make the jump",body:<>the
+            a ≥ b, which is the only thing step 4 will ask of the labelling.</>, <>molte coppie potrebbero produrre lo stesso k non quadrato. Invece di una qualsiasi, fissa l'unica coppia con la somma a+b più piccola. Una coppia più piccola deve esserci; non costa niente, e ti dà una coppia concreta su cui ragionare davvero. Chiama a il suo elemento più grande, così a ≥ b, che è l'unica cosa che il passo 4 chiederà alle etichette.</>)}</>},
+          {n:3,label:tr("Vieta’s formulas make the jump", "Le formule di Viète fanno il salto"),body:<>{tr(<>the
             divisibility condition rearranges into a² − k·b·a + (b²−k) = 0: an ordinary quadratic
             in a, with b and k held fixed, the shape you just solved by hand. Your minimal pair’s
             a is one root, so the other is a′ = k·b − a, free. All three are whole numbers, so a′
-            is whole too, and with b it gives the same k.</>},
-          {n:4,label:"Infinite descent closes it",body:<>and it is smaller, which you can see
+            is whole too, and with b it gives the same k.</>, <>la condizione di divisibilità si riscrive come a² − k·b·a + (b²−k) = 0: un'equazione di secondo grado normale in a, con b e k fissi, la forma che hai appena risolto a mano. La a della tua coppia minima è una radice, quindi l'altra è a′ = k·b − a, gratis. Sono tutti e tre numeri interi, quindi anche a′ è intero, e con b dà lo stesso k.</>)}</>},
+          {n:4,label:tr("Infinite descent closes it", "La discesa infinita la chiude"),body:<>{tr(<>and it is smaller, which you can see
             rather than take on faith. Vieta’s other formula gives a·a′ = b² − k, so a′ = (b²−k)/a,
             which is below b²/a, and since the pair was labelled with a the larger, b²/a is at most
             a. So a′ &lt; a, and (a′, b) has a smaller sum than the pair you called smallest.
@@ -4102,7 +4182,7 @@ function Oly_S7({next,dark}){
             is at least k·b, so the whole expression is at least 1 + k·b + b² − k, which is at
             least 1 + b² because b ≥ 1. A value that big is not zero, so a′ ≤ −1 is not a root. The only escape left is a′ = 0, and that
             forces k = b², a perfect square, contradicting Step 1 instead. A counterexample that
-            always makes a smaller counterexample can never start, so k was a square all along. ∎</>},
+            always makes a smaller counterexample can never start, so k was a square all along. ∎</>, <>ed è più piccola, cosa che puoi vedere invece di prenderla sulla fiducia. L'altra formula di Viète dà a·a′ = b² − k, quindi a′ = (b²−k)/a, che sta sotto b²/a, e siccome la coppia era etichettata con a il più grande, b²/a è al massimo a. Quindi a′ {"<"} a, e (a′, b) ha una somma più piccola della coppia che avevi chiamato la più piccola. Nemmeno il negativo è una via d'uscita: con a′ ≤ −1 il termine al quadrato è almeno 1 e −k·b·a′ è almeno k·b, quindi tutta l'espressione è almeno 1 + k·b + b² − k, che è almeno 1 + b² perché b ≥ 1. Un valore così grande non è zero, quindi a′ ≤ −1 non è una radice. L'unica via d'uscita rimasta è a′ = 0, e questo obbliga k = b², un quadrato perfetto, contraddicendo invece il passo 1. Un controesempio che produce sempre un controesempio più piccolo non può mai cominciare, quindi k era un quadrato da sempre. ∎</>)}</>},
         ].map((s,i)=>(
           <motion.div key={s.n} initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
             transition={{delay:i*0.08,duration:0.4}}
@@ -4122,13 +4202,13 @@ function Oly_S7({next,dark}){
             </div>
           </motion.div>
         ))}
-      </div>
+      </div>{tr(<>
       None of those four moves belongs only to this problem. Contradiction, the extremal
       principle, Vieta’s formulas, and infinite descent are some of the most reused tools in
       olympiad mathematics; this proof is just an unusually clean example of chaining all four
       together. Recognising when a problem is shaped for that chain is a skill built by seeing
       it more than once, not a spark you either have or don’t.
-    </Insight>}
+    </>, <>Nessuna di quelle quattro mosse appartiene solo a questo problema. Assurdo, principio estremale, formule di Viète e discesa infinita sono tra gli strumenti più riusati della matematica olimpica; questa dimostrazione è solo un esempio insolitamente pulito di come concatenarli tutti e quattro. Riconoscere quando un problema ha la forma per quella catena è un'abilità che si costruisce vedendola più di una volta, non una scintilla che hai o non hai.</>)}</Insight>}
 
     {/* THE UNSOLVED PROBLEM USED TO COME FIRST, and it cost the slide two
         hundred and fifty words of reading, including the Erdős story and
@@ -4141,37 +4221,37 @@ function Oly_S7({next,dark}){
     <div style={{marginBottom:"1.1rem"}}>
       <div style={{display:"flex",alignItems:"center",gap:"0.7rem",marginBottom:"0.9rem"}}>
         <div style={{width:5,height:30,borderRadius:2,background:pal.navyF,flexShrink:0}}/>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink}}>{tr(<>
           Unsolved: how many people force five?
-        </div>
+        </>, <>Irrisolto: quante persone impongono cinque?</>)}</div>
       </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         You have met this already. Six people at a party forces 3 mutual friends or 3 mutual
         strangers, and that 6 is called <strong style={{color:pal.navyT}}>R(3,3)</strong>.
         Ask the same thing for groups of five and you get R(5,5). Nobody has found it since
         the 1950s.
-      </div>
+      </>, <>L'hai già incontrato. Sei persone a una festa impongono 3 amici reciproci o 3 sconosciuti reciproci, e quel 6 si chiama <strong style={{color:pal.navyT}}>R(3,3)</strong>. Fai la stessa domanda per gruppi di cinque e ottieni R(5,5). Nessuno l'ha trovato dagli anni Cinquanta.</>)}</div>
     </div>
 
-    <Insight dark={dark} col={pal.navy} title="R(5,5): nobody knows"
-      terms={[{sym:"43 ≤ R(5,5) ≤ 46",desc:"the exact value is still unknown, as of the most recent published bound",accent:pal.navy}]}>
+    <Insight dark={dark} col={pal.navy} title={tr("R(5,5): nobody knows", "R(5,5): nessuno lo sa")}
+      terms={[{sym:"43 ≤ R(5,5) ≤ 46",desc:tr("the exact value is still unknown, as of the most recent published bound", "il valore esatto è ancora sconosciuto, secondo il limite pubblicato più recente"),accent:pal.navy}]}>
       {/* Three paragraphs ran twenty-six lines with nothing for the eye to
           land on, and the first of them is a RANGE: two numbers with a gap
           between them that nobody has closed. A gap is a thing you can draw,
           so it is drawn, with the two dates that pinned each end beside it.
           The Erdős line is a story and gets told as one, in its two halves,
-          and the closing thought gets its own rule. */}
+          and the closing thought gets its own rule. */}{tr(<>
       Somewhere between 43 and 46, and nobody, with pen and paper or with the fastest computers
       there are, has pinned down which.
-      <svg viewBox="0 0 300 62" width="100%" height="62" role="img"
-        aria-label="The value of R(5,5) lies somewhere between 43 and 46, and is not known"
+      </>, <>Da qualche parte tra 43 e 46, e nessuno, con carta e penna o con i computer più veloci che esistano, ha stabilito quale.</>)}<svg viewBox="0 0 300 62" width="100%" height="62" role="img"
+        aria-label={tr("The value of R(5,5) lies somewhere between 43 and 46, and is not known", "Il valore di R(5,5) sta da qualche parte tra 43 e 46, e non è noto")}
         style={{display:"block",marginTop:"0.6rem"}}>
         <rect x="36" y="16" width="228" height="18" rx="9" fill={pal.navy} fillOpacity="0.16"
           stroke={pal.navy} strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 4"/>
         <line x1="36" y1="8" x2="36" y2="42" stroke={pal.navy} strokeWidth="2.6" strokeLinecap="round"/>
         <line x1="264" y1="8" x2="264" y2="42" stroke={pal.navy} strokeWidth="2.6" strokeLinecap="round"/>
         <text x="150" y="31" textAnchor="middle" fontFamily="DM Mono" fontSize="16"
-          fontWeight="800" fill={TXT(pal.navy, dark)}>somewhere in here</text>
+          fontWeight="800" fill={TXT(pal.navy, dark)}>{tr(<>somewhere in here</>, <>da qualche parte qui dentro</>)}</text>
         <text x="36" y="57" textAnchor="middle" fontFamily="DM Mono" fontSize="16"
           fontWeight="800" fill={TXT(pal.navy, dark)}>43</text>
         <text x="264" y="57" textAnchor="middle" fontFamily="DM Mono" fontSize="16"
@@ -4180,8 +4260,8 @@ function Oly_S7({next,dark}){
       <div style={{display:"grid",gap:"0.45rem",marginTop:"0.3rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(165px, 100%),1fr))"}}>
         {[
-          {k:"The lower bound", v:"has stood since 1989"},
-          {k:"The upper bound", v:"came down to 46 only in 2024"},
+          {k:tr("The lower bound", "Il limite inferiore"), v:tr("has stood since 1989", "regge dal 1989")},
+          {k:tr("The upper bound", "Il limite superiore"), v:tr("came down to 46 only in 2024", "è sceso a 46 solo nel 2024")},
         ].map(({k,v})=>(
           <div key={k} style={{minWidth:0,padding:"0.5rem 0.7rem",borderRadius:10,
             border:`1.5px solid ${pal.navy}45`,background:dark?`${pal.navy}12`:`${pal.navy}08`}}>
@@ -4196,17 +4276,17 @@ function Oly_S7({next,dark}){
       <div style={{marginTop:"0.85rem",paddingTop:"0.7rem",borderTop:`1px solid ${pal.navy}38`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.9rem",fontWeight:800,
           letterSpacing:"0.11em",textTransform:"uppercase",color:TXT(pal.navy, dark),
-          marginBottom:"0.35rem"}}>Paul Erdős put it this way</div>
-        <div className="kaus-prose" style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+          marginBottom:"0.35rem"}}>{tr(<>Paul Erdős put it this way</>, <>Paul Erdős la metteva così</>)}</div>
+        <div className="kaus-prose" style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           If aliens threatened to destroy Earth unless we handed over the exact value of R(5,5),
           we should throw every mathematician and every computer at it, and we would probably
           make it.
-        </div>
+        </>, <>Se degli alieni minacciassero di distruggere la Terra a meno che non consegnassimo il valore esatto di R(5,5), dovremmo lanciarci contro ogni matematico e ogni computer, e probabilmente ce la faremmo.</>)}</div>
         <div className="kaus-prose" style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,
-          lineHeight:1.7}}>
+          lineHeight:1.7}}>{tr(<>
           If they asked for R(6,6), our best move would be to{" "}
           <strong style={{color:pal.navyT}}>attack the aliens</strong>.
-        </div>
+        </>, <>Se chiedessero R(6,6), la nostra mossa migliore sarebbe <strong style={{color:pal.navyT}}>attaccare gli alieni</strong>.</>)}</div>
       </div>
 
       <div className="kaus-prose" style={{marginTop:"0.85rem",paddingTop:"0.7rem",
@@ -4216,19 +4296,19 @@ function Oly_S7({next,dark}){
             five", and the aside at the foot of the slide already carries
             "a question a child can understand, and the best minds alive
             cannot finish it". So it says the one thing neither of them does,
-            which is why it is hard. */}
+            which is why it is hard. */}{tr(<>
         Erdős was not joking about the computers. Settling R(5,5) by checking means sorting
         every way 45 people could be friends or strangers, and 45 people make 990 pairs, so
         that is{" "}
         <strong style={{color:pal.navyT}}>two to the power of 990 arrangements</strong>, a
         number with about three hundred digits. The question is simple. The only method anyone
         has for it is not.
-      </div>
+      </>, <>Erdős non scherzava sui computer. Decidere R(5,5) controllando vuol dire passare in rassegna ogni modo in cui 45 persone possono essere amici o sconosciuti, e 45 persone fanno 990 coppie, quindi sono <strong style={{color:pal.navyT}}>due alla 990 disposizioni</strong>, un numero con circa trecento cifre. La domanda è semplice. L'unico metodo che chiunque abbia per risolverla no.</>)}</div>
     </Insight>
 
 
     <SlideVerdict dark={dark}/>
-    {jumpSolved&&<Next dark={dark} onClick={next} label="Now compete →"/>}
+    {jumpSolved&&<Next dark={dark} onClick={next} label={tr("Now compete →", "Ora gareggia →")}/>}
   </>
 }
 
@@ -4247,12 +4327,12 @@ const OLY_CHALLENGES=[
    // twenty-one rendered lines on a phone. The body takes the theme and the
    // challenge's own colour so it can be set as numbered links.
    body:(dark,col)=><StepChain dark={dark} col={col} bare steps={[
-     <>Divide by 4 and there are only four possible leftovers: 0, 1, 2, 3. You were handed
-       five numbers.</>,
-     <>Two of them have to land on the same leftover, and no choice of five numbers can dodge
-       that. Pigeonhole, with the remainders as the holes.</>,
-     <>And two numbers with the same remainder mod 4 have a difference that leaves remainder 0,
-       which is the long way of saying a − b is a multiple of 4. ∎</>,
+     <>{tr(<>Divide by 4 and there are only four possible leftovers: 0, 1, 2, 3. You were handed
+       five numbers.</>, <>Dividendo per 4 ci sono solo quattro resti possibili: 0, 1, 2, 3. Ti sono stati dati cinque numeri.</>)}</>,
+     <>{tr(<>Two of them have to land on the same leftover, and no choice of five numbers can dodge
+       that. Pigeonhole, with the remainders as the holes.</>, <>Due di loro devono finire sullo stesso resto, e nessuna scelta di cinque numeri può evitarlo. Principio dei cassetti, con i resti come buche.</>)}</>,
+     <>{tr(<>And two numbers with the same remainder mod 4 have a difference that leaves remainder 0,
+       which is the long way of saying a − b is a multiple of 4. ∎</>, <>E due numeri con lo stesso resto mod 4 hanno una differenza che lascia resto 0, che è il modo lungo di dire che a − b è un multiplo di 4. ∎</>)}</>,
    ]}/>},
   {id:"B",label:"Challenge B",tech:"Invariants",col:"bronze",icon:"🔗",
    // SIX RENDERED LINES OF FLAT PROSE AT PHONE WIDTH (rule 5 and 6). A claim
@@ -4273,13 +4353,13 @@ const OLY_CHALLENGES=[
    // not name the total degree at all: the name is not what the argument
    // needs.
    body:(dark,col)=><StepChain dark={dark} col={col} bare steps={[
-     <>Every handshake adds exactly 2 to the tally, one for each hand in it.</>,
-     <>So add up how many hands each person shook and the total cannot come out odd, whatever
-       the group got up to: it is always 2 × (number of handshakes).</>,
-     <>Now the people who shook an even number contribute an even amount between them, so
-       whatever is left over for the odd-number people is even too.</>,
-     <>And a pile of odd numbers only adds up to something even when there is an even number of
-       them in the pile. ∎</>,
+     <>{tr(<>Every handshake adds exactly 2 to the tally, one for each hand in it.</>, <>Ogni stretta di mano aggiunge esattamente 2 al conteggio, uno per ciascuna mano coinvolta.</>)}</>,
+     <>{tr(<>So add up how many hands each person shook and the total cannot come out odd, whatever
+       the group got up to: it is always 2 × (number of handshakes).</>, <>Quindi somma quante mani ha stretto ciascuno e il totale non può venire dispari, qualunque cosa abbia combinato il gruppo: è sempre 2 × (numero di strette di mano).</>)}</>,
+     <>{tr(<>Now the people who shook an even number contribute an even amount between them, so
+       whatever is left over for the odd-number people is even too.</>, <>Ora le persone che ne hanno stretto un numero pari contribuiscono insieme con una quantità pari, quindi anche quello che resta per le persone con un numero dispari è pari.</>)}</>,
+     <>{tr(<>And a pile of odd numbers only adds up to something even when there is an even number of
+       them in the pile. ∎</>, <>E un mucchio di numeri dispari dà una somma pari solo quando nel mucchio ce n'è un numero pari. ∎</>)}</>,
    ]}/>},
   {id:"C",label:"Challenge C",tech:"AM-GM",col:"navy",icon:"⚖️",
    claim:"For positive reals a, b, c with a + b + c = 3, prove that abc ≤ 1.",
@@ -4289,10 +4369,65 @@ const OLY_CHALLENGES=[
    insightTitle:"Spotting the shape",
    terms:[{sym:"(a+b+c)/3 ≥ ∛(abc)",desc:"AM-GM for three numbers, equality exactly when a=b=c"}],
    body:(dark,col)=><StepChain dark={dark} col={col} bare steps={[
-     <>A fixed sum and a product you want to bound. That is the shape AM-GM was built for, and
-       recognising it is most of the work.</>,
-     <>Since a + b + c = 3, the left side is 3/3 = 1, so 1 ≥ ∛(abc).</>,
-     <>Cube both sides and 1 ≥ abc, which is the claim, with equality at a = b = c = 1. ∎</>,
+     <>{tr(<>A fixed sum and a product you want to bound. That is the shape AM-GM was built for, and
+       recognising it is most of the work.</>, <>Una somma fissa e un prodotto che vuoi limitare. È la forma per cui è stata costruita AM-GM, e riconoscerla è gran parte del lavoro.</>)}</>,
+     <>{tr(<>Since a + b + c = 3, the left side is 3/3 = 1, so 1 ≥ ∛(abc).</>, <>Siccome a + b + c = 3, il lato sinistro è 3/3 = 1, quindi 1 ≥ ∛(abc).</>)}</>,
+     <>{tr(<>Cube both sides and 1 ≥ abc, which is the claim, with equality at a = b = c = 1. ∎</>, <>Eleva al cubo entrambi i lati e 1 ≥ abc, che è l'affermazione, con uguaglianza in a = b = c = 1. ∎</>)}</>,
+   ]}/>},
+]
+// The same, in Italian.
+const OLY_CHALLENGES_IT=[
+  {id:"A",label:markItalian("Sfida A"),tech:"Pigeonhole",col:"gold",icon:"🕳️",
+   claim:markItalian("Tra 5 interi qualsiasi, due hanno una differenza divisibile per 4."),
+   context:markItalian("L'idea esatta del quadrato con cui hai giocato nel giro della combinatoria, 5 piccioni, meno buche, puntata su una domanda tutta nuova."),
+   hint:markItalian("Dividi ciascuno dei cinque per 4 e tieni solo quello che avanza. Ora conta quanti resti diversi ci sono, e metti quel numero accanto a cinque."),
+   fun:markItalian("Smista per classi di resto, poi applica il principio dei cassetti. Quella coppia è una delle mosse più riusate di tutta la teoria dei numeri olimpica, e una volta che l'hai vista non riesci più a non vederla."),
+   insightTitle:markItalian("Piccioni e buche"),
+   // Leads with the count that decides it, four leftovers and five numbers,
+   // and the pigeon-and-hole casting arrives after: the metaphor is the label
+   // for the argument, not the argument.
+   // A PROOF IS A CHAIN AND IT IS DRAWN AS ONE. These three bodies were
+   // paragraphs with a <br/><br/> in the middle, which measured sixteen to
+   // twenty-one rendered lines on a phone. The body takes the theme and the
+   // challenge's own colour so it can be set as numbered links.
+   body:(dark,col)=><StepChain dark={dark} col={col} bare steps={[
+     <>Dividendo per 4 ci sono solo quattro resti possibili: 0, 1, 2, 3. Ti sono stati dati cinque numeri.</>,
+     <>Due di loro devono finire sullo stesso resto, e nessuna scelta di cinque numeri può evitarlo. Principio dei cassetti, con i resti come buche.</>,
+     <>E due numeri con lo stesso resto mod 4 hanno una differenza che lascia resto 0, che è il modo lungo di dire che a − b è un multiplo di 4. ∎</>,
+   ]}/>},
+  {id:"B",label:markItalian("Sfida B"),tech:"Invariants",col:"bronze",icon:"🔗",
+   // SIX RENDERED LINES OF FLAT PROSE AT PHONE WIDTH (rule 5 and 6). A claim
+   // is a prompt, so it cannot usually buy relief with emphasis without
+   // pointing at its own answer. Here the two words worth lifting are odd and
+   // even, and they give nothing away: the hidden step is that a handshake
+   // adds 2 to the tally, and keeping the two words apart while reading is
+   // the actual difficulty of the sentence. So the claim becomes JSX, and the
+   // relief lands on the one contrast the reader has to hold.
+   claim:<>In qualunque gruppo di persone che si stringono la mano, il numero di persone che hanno stretto un numero <b style={{fontWeight:800}}>dispari</b> di mani è <b style={{fontWeight:800}}>pari</b>.</>,
+   context:markItalian("Stessa famiglia dell'anteprima sugli invarianti della stessa tappa di combinatoria; questa volta costruisci tu tutto l'argomento, da zero."),
+   hint:markItalian("Somma il numero di strette di mano fatte da ciascuno. Che cosa conta esattamente quel totale?"),
+   fun:markItalian("È il lemma delle strette di mano, il primo vero teorema che quasi tutti incontrano nella teoria dei grafi, e viene fuori da un solo invariante pulito: la somma dei gradi è sempre pari."),
+   insightTitle:markItalian("La quantità che vale la pena seguire"),
+   // Leads with the one load-bearing fact, that a handshake adds 2, and does
+   // not name the total degree at all: the name is not what the argument
+   // needs.
+   body:(dark,col)=><StepChain dark={dark} col={col} bare steps={[
+     <>Ogni stretta di mano aggiunge esattamente 2 al conteggio, uno per ciascuna mano coinvolta.</>,
+     <>Quindi somma quante mani ha stretto ciascuno e il totale non può venire dispari, qualunque cosa abbia combinato il gruppo: è sempre 2 × (numero di strette di mano).</>,
+     <>Ora le persone che ne hanno stretto un numero pari contribuiscono insieme con una quantità pari, quindi anche quello che resta per le persone con un numero dispari è pari.</>,
+     <>E un mucchio di numeri dispari dà una somma pari solo quando nel mucchio ce n'è un numero pari. ∎</>,
+   ]}/>},
+  {id:"C",label:markItalian("Sfida C"),tech:"AM-GM",col:"navy",icon:"⚖️",
+   claim:markItalian("Per reali positivi a, b, c con a + b + c = 3, dimostra che abc ≤ 1."),
+   context:markItalian("La disuguaglianza AM-GM della tappa di algebra, di nuovo qui, stessa forma somma fissa che limita il prodotto, ora con tre numeri invece di due."),
+   hint:markItalian("Che a + b + c = 3 non è una decorazione. Senza, abc può essere grande quanto vuoi. Quindi ti serve lo strumento che si mangia una somma e restituisce qualcosa su un prodotto."),
+   fun:markItalian("È il battito a tre variabili di migliaia di problemi di algebra olimpica: somma fissa, prodotto limitato, uguaglianza quando tutto è uguale, qui a = b = c = 1."),
+   insightTitle:markItalian("Riconoscere la forma"),
+   terms:[{sym:"(a+b+c)/3 ≥ ∛(abc)",desc:markItalian("AM-GM per tre numeri, uguaglianza esattamente quando a=b=c")}],
+   body:(dark,col)=><StepChain dark={dark} col={col} bare steps={[
+     <>Una somma fissa e un prodotto che vuoi limitare. È la forma per cui è stata costruita AM-GM, e riconoscerla è gran parte del lavoro.</>,
+     <>Siccome a + b + c = 3, il lato sinistro è 3/3 = 1, quindi 1 ≥ ∛(abc).</>,
+     <>Eleva al cubo entrambi i lati e 1 ≥ abc, che è l'affermazione, con uguaglianza in a = b = c = 1. ∎</>,
    ]}/>},
 ]
 
@@ -4304,6 +4439,7 @@ function Oly_S8({next,dark,onGoToPractice}){
   const[techCall,setTechCall]=useState({})
   const tally=useSlideTallies()
   const TECHS=["Pigeonhole","Invariants","AM-GM"]
+  const techName=t=>tr(t, {Pigeonhole:"Principio dei cassetti",Invariants:"Invarianti","AM-GM":"AM-GM"}[t]||t)
   const[celebrated,setCelebrated]=useState(false)
   const cardRefs=useRef({})
   const later=useTimers()
@@ -4313,9 +4449,9 @@ function Oly_S8({next,dark,onGoToPractice}){
   const solvedCount=Object.values(revealed).filter(Boolean).length
 
   useEffect(()=>{
-    if(solvedCount===OLY_CHALLENGES.length&&!celebrated){
+    if(solvedCount===tr(OLY_CHALLENGES, OLY_CHALLENGES_IT).length&&!celebrated){
       setCelebrated(true)
-      coachSay?.("celebrate","Three real competition ideas, start to finish, and none of them handed to you.")
+      coachSay?.("celebrate",tr("Three real competition ideas, start to finish, and none of them handed to you.", "Tre vere idee da gara, dall'inizio alla fine, e nessuna ti è stata consegnata."))
     }
   },[solvedCount])
 
@@ -4333,8 +4469,8 @@ function Oly_S8({next,dark,onGoToPractice}){
     // challenge twice at once. The "first time only" test reads `revealed`
     // directly here and the speech happens outside the updater.
     if(opening&&!revealed[id]){
-      const ch=OLY_CHALLENGES.find(c=>c.id===id)
-      if(ch) coachSay?.("thinking","Take a real swing at this one before you ask for the working.")
+      const ch=tr(OLY_CHALLENGES, OLY_CHALLENGES_IT).find(c=>c.id===id)
+      if(ch) coachSay?.("thinking",tr("Take a real swing at this one before you ask for the working.", "Prova davvero questa prima di chiedere lo svolgimento."))
     }
     // Cards no longer collapse one another, so nothing above the one being
     // opened changes height. The scroll still goes to the card's own top,
@@ -4355,20 +4491,20 @@ function Oly_S8({next,dark,onGoToPractice}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Sit with each claim for a minute before you open it. That minute is the part that does the work." },
+        text:tr("Sit with each claim for a minute before you open it. That minute is the part that does the work.", "Resta un minuto su ogni affermazione prima di aprirla. Quel minuto è la parte che fa il lavoro.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
+          color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>{tr(<>
           Now Compete
-        </div>
+        </>, <>Ora gareggia</>)}</div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
-        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.2,letterSpacing:"-0.015em",marginBottom:"0.7rem"}}>{tr(<>
         Three problems. Your move.
-      </div>
+      </>, <>Tre problemi. Tocca a te.</>)}</div>
       {/* The four ideas being recapped become four chips, each in the colour
           of the slide it came from, and the instruction for this slide stands
           on its own where it can be read.
@@ -4381,16 +4517,16 @@ function Oly_S8({next,dark,onGoToPractice}){
           one thing that actually changes here: until now every idea arrived
           with the name of its territory over it. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.8,marginBottom:"0.65rem"}}>
+        color:pal.ink,lineHeight:1.8,marginBottom:"0.65rem"}}>{tr(<>
         Every idea so far arrived with the name of its territory over it.
         Nothing below carries that label.
-      </div>
+      </>, <>Finora ogni idea è arrivata con il nome del suo territorio sopra. Niente qui sotto porta quell'etichetta.</>)}</div>
       <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginBottom:"0.85rem"}}>
         {[
-          {t:"AM-GM’s equality case",col:pal.gold},
-          {t:"The inscribed angle theorem",col:pal.navy},
-          {t:"Squares are 0 or 1 mod 4",col:pal.bronze},
-          {t:"A pigeonhole bound",col:pal.silver},
+          {t:tr("AM-GM’s equality case", "Il caso di uguaglianza di AM-GM"),col:pal.gold},
+          {t:tr("The inscribed angle theorem", "Il teorema dell'angolo alla circonferenza"),col:pal.navy},
+          {t:tr("Squares are 0 or 1 mod 4", "I quadrati sono 0 o 1 mod 4"),col:pal.bronze},
+          {t:tr("A pigeonhole bound", "Un limite col principio dei cassetti"),col:pal.silver},
         ].map(({t,col},i)=>(
           <motion.span key={i} initial={{opacity:0,scale:0.9}} animate={{opacity:1,scale:1}}
             transition={{delay:0.08+i*0.07,type:"spring",stiffness:320}}
@@ -4407,15 +4543,15 @@ function Oly_S8({next,dark,onGoToPractice}){
             in the beat at the top of this slide, and this line repeated it
             word for word a few seconds later, highlighted, as if it were
             new. The instruction stays; only the wording that was already
-            spoken is replaced. */}
+            spoken is replaced. */}{tr(<>
         Three real competition problems below, one tool each.{" "}
         <span style={{color:pal.goldT}}>Have a genuine go before you open anything</span>.
         Then read how the idea cracks it.
-      </div>
+      </>, <>Tre veri problemi di gara qui sotto, uno strumento ciascuno. <span style={{color:pal.goldT}}>Provaci davvero prima di aprire qualsiasi cosa</span>. Poi leggi come l'idea lo apre.</>)}</div>
     </motion.div>
 
     <div style={{display:"flex",gap:"0.8rem",marginBottom:"1.4rem",alignItems:"center",justifyContent:"center"}}>
-      {OLY_CHALLENGES.map((ch,i)=>{
+      {tr(OLY_CHALLENGES, OLY_CHALLENGES_IT).map((ch,i)=>{
         const c=pal[ch.col]
         const done=revealed[ch.id]
         const active=chosen.has(ch.id)
@@ -4435,7 +4571,7 @@ function Oly_S8({next,dark,onGoToPractice}){
       })}
     </div>
 
-    {OLY_CHALLENGES.map(ch=>{
+    {tr(OLY_CHALLENGES, OLY_CHALLENGES_IT).map(ch=>{
       const isOpen=chosen.has(ch.id)
       const done=!!revealed[ch.id]
       const c=pal[ch.col]
@@ -4455,10 +4591,10 @@ function Oly_S8({next,dark,onGoToPractice}){
             <span style={{fontSize:"1.7rem",flexShrink:0,marginTop:"0.1rem"}}>{ch.icon}</span>
             <div style={{minWidth:0,flex:"1 1 auto"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(c, dark),fontWeight:800,
-                textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.6rem"}}>{ch.label}{techCall[ch.id]?` · ${ch.tech}`:""}</div>
+                textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.6rem"}}>{ch.label}{techCall[ch.id]?` · ${techName(ch.tech)}`:""}</div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT(c, dark),fontWeight:700,
                 background:`${c}1c`,display:"inline-block",padding:"0.18rem 0.55rem",borderRadius:6,
-                textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>Claim</div>
+                textTransform:"uppercase",letterSpacing:"0.08em",marginBottom:"0.5rem"}}>{tr(<>Claim</>, <>Affermazione</>)}</div>
               {/* The claim is the object the reader is being asked to sit
                   with, so it reads a clear step above the card's labels. */}
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:600,color:pal.ink,lineHeight:1.5}}>
@@ -4477,9 +4613,9 @@ function Oly_S8({next,dark,onGoToPractice}){
           {!techCall[ch.id]
             ?<div style={{marginBottom:"0.9rem"}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-                color:pal.ink,lineHeight:1.5,marginBottom:"0.55rem"}}>
+                color:pal.ink,lineHeight:1.5,marginBottom:"0.55rem"}}>{tr(<>
                 Before anything else: which of the three tools is this claim shaped for?
-              </div>
+              </>, <>Prima di tutto: per quale dei tre strumenti ha la forma questa affermazione?</>)}</div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",gap:"0.5rem"}}>
                 {TECHS.map(t=>(
                   <motion.button key={t} whileHover={{y:-2,scale:1.02}} whileTap={{scale:0.97}}
@@ -4487,7 +4623,7 @@ function Oly_S8({next,dark,onGoToPractice}){
                     style={{padding:"0.7rem 0.8rem",borderRadius:12,cursor:"pointer",
                       border:`2px solid ${c}`,background:dark?`${c}1c`:`${c}0d`,color:pal.ink,
                       fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-                      lineHeight:1.35,textAlign:"left"}}>{t}</motion.button>
+                      lineHeight:1.35,textAlign:"left"}}>{techName(t)}</motion.button>
                 ))}
               </div>
             </div>
@@ -4495,11 +4631,11 @@ function Oly_S8({next,dark,onGoToPractice}){
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
                 lineHeight:1.65}}>
                 {techCall[ch.id]===ch.tech
-                  ?<>You called <strong style={{color:TXT(c, dark)}}>{ch.tech}</strong>, which is the
-                    one. Now go and run it before you unlock anything.</>
-                  :<>You called <strong>{techCall[ch.id]}</strong>; the shape here is{" "}
-                    <strong style={{color:TXT(c, dark)}}>{ch.tech}</strong>. Work out why before you
-                    unlock, because that is the part worth having.</>}
+                  ?<>{tr(<>You called <strong style={{color:TXT(c, dark)}}>{techName(ch.tech)}</strong>, which is the
+                    one. Now go and run it before you unlock anything.</>, <>Hai detto <strong style={{color:TXT(c, dark)}}>{techName(ch.tech)}</strong>, ed è quello. Ora vai a usarlo prima di sbloccare qualsiasi cosa.</>)}</>
+                  :<>{tr(<>You called <strong>{techName(techCall[ch.id])}</strong>; the shape here is{" "}
+                    <strong style={{color:TXT(c, dark)}}>{techName(ch.tech)}</strong>. Work out why before you
+                    unlock, because that is the part worth having.</>, <>Hai detto <strong>{techName(techCall[ch.id])}</strong>; la forma qui è <strong style={{color:TXT(c, dark)}}>{techName(ch.tech)}</strong>. Capisci perché prima di sbloccare, perché è la parte che vale la pena avere.</>)}</>}
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:TXT(c, dark),
                 lineHeight:1.65,fontStyle:"italic",marginTop:"0.45rem"}}>
@@ -4517,9 +4653,9 @@ function Oly_S8({next,dark,onGoToPractice}){
                 fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
                 letterSpacing:"0.04em",display:"flex",alignItems:"center",justifyContent:"center",
                 gap:"0.6rem"}}>
-              <span aria-hidden="true" style={{fontSize:"1.2rem"}}>🔓</span>
+              {tr(<><span aria-hidden="true" style={{fontSize:"1.2rem"}}>🔓</span>
               I’ve had a go, show me how it cracks →
-            </motion.button>
+            </>, <><span aria-hidden="true" style={{fontSize:"1.2rem"}}>🔓</span>Ci ho provato, fammi vedere come si apre →</>)}</motion.button>
           ):(<>
             <Insight dark={dark} col={c} title={ch.insightTitle}
               terms={ch.terms?.map(t=>({...t,accent:c}))}>{ch.body(dark,c)}</Insight>
@@ -4545,41 +4681,41 @@ function Oly_S8({next,dark,onGoToPractice}){
       </div>
     })}
 
-    {solvedCount===OLY_CHALLENGES.length&&<motion.div initial={{opacity:0,y:10,scale:0.97}} animate={{opacity:1,y:0,scale:1}}
+    {solvedCount===tr(OLY_CHALLENGES, OLY_CHALLENGES_IT).length&&<motion.div initial={{opacity:0,y:10,scale:0.97}} animate={{opacity:1,y:0,scale:1}}
       transition={{duration:0.5}}
       className="kaus-cardx" style={{background:dark?`linear-gradient(135deg,${pal.gold}20,${pal.navy}14)`:`linear-gradient(135deg,${pal.gold}16,${pal.navy}0c)`,
         border:`1.5px solid ${pal.gold}50`,borderRadius:16,padding:"1.6rem 1.5rem",
         marginTop:"0.6rem",marginBottom:"1.1rem",textAlign:"center"}}>
       <div style={{fontSize:"clamp(1.9rem,8vw,2.6rem)",marginBottom:"0.4rem"}}>🏆</div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,color:pal.goldT,marginBottom:"0.6rem",letterSpacing:"-0.015em"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,color:pal.goldT,marginBottom:"0.6rem",letterSpacing:"-0.015em"}}>{tr(<>
         Three for three.
-      </div>
+      </>, <>Tre su tre.</>)}</div>
       {/* The sentence that names the module's actual thread is lifted out of
           the closing paragraph and set on its own, above the support
           lines. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,
-        maxWidth:540,margin:"0 auto 0.85rem",textAlign:"left"}}>
+        maxWidth:540,margin:"0 auto 0.85rem",textAlign:"left"}}>{tr(<>
         Pigeonhole, an invariant, and AM-GM: three completely different families of thought, each
         one turning an overwhelming space of possibilities into{" "}
         <strong style={{color:pal.goldT}}>one clean, checkable fact</strong>.
-      </div>
+      </>, <>Principio dei cassetti, un invariante e AM-GM: tre famiglie di pensiero del tutto diverse, ognuna che trasforma uno spazio di possibilità schiacciante in <strong style={{color:pal.goldT}}>un fatto pulito e verificabile</strong>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,color:pal.ink,
-        lineHeight:1.5,maxWidth:540,margin:"0 auto 0.6rem",textAlign:"left"}}>
+        lineHeight:1.5,maxWidth:540,margin:"0 auto 0.6rem",textAlign:"left"}}>{tr(<>
         That collapse, from <span style={{color:pal.ink2}}>“too many cases”</span> to{" "}
         <span style={{color:pal.goldT}}>“one certain statement”</span>, is the real thread running
         through this whole module.
-      </div>
+      </>, <>Quel crollo, da <span style={{color:pal.ink2}}>"troppi casi"</span> a <span style={{color:pal.goldT}}>"un'affermazione certa"</span>, è il vero filo che attraversa tutto questo modulo.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.75,
-        maxWidth:540,margin:"0 auto"}}>
+        maxWidth:540,margin:"0 auto"}}>{tr(<>
         And that is the difference between a proof that feels like an idea and one that feels like a chore.
-      </div>
+      </>, <>Ed è la differenza tra una dimostrazione che sembra un'idea e una che sembra una fatica.</>)}</div>
     </motion.div>}
 
     <SlideVerdict dark={dark}/>
     {/* `next`, not `onGoToPractice`: this is the final slide, and its
         button now ends the chapter rather than jumping over the closing
         screen into the questions. goNext already calls onComplete here. */}
-    <Next dark={dark} onClick={next} label="Finish the chapter →"/>
+    <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>
   </>
 }
 
@@ -4684,16 +4820,16 @@ export default function OlympicModule({sent,darkMode,onComplete,onGoToPractice,s
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>One idea can outrun a thousand calculations.</>}
-        blurb={<>A puzzle-maker once said he would pay $1,000 for a solution to a sliding-tile puzzle. He never paid a cent, and <strong style={{color:pal.goldT}}>the reason is four lines long</strong>. That is the sport in here, played every year in over a hundred countries, with no calculators and nothing to memorise.</>}/>
+        title={<>{tr(<>One idea can outrun a thousand calculations.</>, <>Un'idea può battere mille calcoli.</>)}</>}
+        blurb={<>{tr(<>A puzzle-maker once said he would pay $1,000 for a solution to a sliding-tile puzzle. He never paid a cent, and <strong style={{color:pal.goldT}}>the reason is four lines long</strong>. That is the sport in here, played every year in over a hundred countries, with no calculators and nothing to memorise.</>, <>Un inventore di rompicapi disse una volta che avrebbe pagato 1000 dollari per una soluzione a un gioco del quindici. Non pagò mai un centesimo, e <strong style={{color:pal.goldT}}>la ragione è lunga quattro righe</strong>. Questo è lo sport che trovi qui, praticato ogni anno in più di cento paesi, senza calcolatrici e senza niente da imparare a memoria.</>)}</>}/>
 
 
 <ChapterDoors n={20} dark={darkMode} pal={pal} learnCol={pal.bronze} practiceCol={pal.gold}
         /* "The history behind it" is not what the last two slides are: one is
            a solved problem beside an open one, the other is three real
            competition problems with no label on them. */
-        learnDesc={"What this sport actually is, a tour of its four territories, one problem teenagers cracked and one nobody has, and three claims to close with."}
-        practiceDesc={"Problems spanning the whole chapter, and a streak that gets noticed."}
+        learnDesc={tr("What this sport actually is, a tour of its four territories, one problem teenagers cracked and one nobody has, and three claims to close with.", "Che cos'è davvero questo sport, un giro dei suoi quattro territori, un problema che dei ragazzi hanno risolto e uno che nessuno ha risolto, e tre affermazioni da chiudere.")}
+        practiceDesc={tr("Problems spanning the whole chapter, and a streak that gets noticed.", "Problemi da tutto il capitolo, e una serie che viene notata.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -4701,7 +4837,7 @@ export default function OlympicModule({sent,darkMode,onComplete,onGoToPractice,s
   )
   
   function goPrevOrExit(){stopSpeaking();piSilence();if(slide>0){setSlide(s=>Math.max(s-1,0));scrollPageToTop()}else{setView("landing")}}
-  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.bronze}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.bronze}14`,border:`1.5px solid ${pal.bronze}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.bronze}14`}}><span aria-hidden="true">←</span> Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2,boxShadow:`0 4px 14px ${pal.bronze}28`}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.bronze}14`,border:`1.5px solid ${pal.bronze}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.bronze}14`}}>{tr(<><span aria-hidden="true">←</span> Previous</>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per
             far vedere a che punto siamo, non ha senso, lo si sa gia' con

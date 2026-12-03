@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import Path from "../SlidePath"
@@ -133,6 +134,21 @@ const CORRECT_LINES = [
   "That one. An integral is a total, and you kept hold of what it is a total of.",
   "Got it. The bookkeeping is where this chapter goes wrong, and yours held.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT = [
+  markItalian("È così: area e accumulo si rivelano un'idea sola, cosa che nessuno ha visto arrivare per moltissimo tempo."),
+  markItalian("Hai riconosciuto lo schema invece di macinare l'algebra."),
+  markItalian("È l'istinto su cui gira il teorema fondamentale, ed è un teorema davvero strano."),
+  markItalian("Sì. Infiniti niente sommati insieme hanno dato un qualcosa perfettamente finito."),
+  markItalian("Hai letto l'integrale invece dei suoi simboli."),
+  markItalian("L'accumulo sta facendo clic, e una volta che succede non smette più di essere utile."),
+  markItalian("Stessa domanda, costume diverso, e ci hai visto attraverso."),
+  markItalian("Giusto. Hai chiesto che cosa si sta sommando prima di chiedere quanto fa."),
+  markItalian("Corretto, e ogni domanda di questo capitolo è la stessa sotto sotto: un totale costruito con un tasso."),
+  markItalian("Sì. Le fettine erano una storia sulla risposta, non la risposta, e tu sei andato dritto alla risposta."),
+  markItalian("Quella. Un integrale è un totale, e tu non hai perso di vista di che cosa è il totale."),
+  markItalian("Preso. È nella contabilità che questo capitolo va storto, e la tua ha retto."),
+]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
 // landed on. Lines that asserted what the reader had just done were therefore
@@ -152,6 +168,19 @@ const WRONG_LINES = [
   "No. A definite integral hands back a number and an indefinite one hands back a function. Which was asked for.",
   "Not that. Check the limits. Swapping them flips the sign and changes nothing else, which is a strange and useful fact.",
   "No. Say what the area is between, and what it is under, before you pick.",
+]
+// The same, in Italian.
+const WRONG_LINES_IT = [
+  markItalian("No. Un integrale fa il totale di qualcosa, quindi chiediti quanto vale una fettina prima di chiederti del tutto."),
+  markItalian("Non è questa. Rileggi la riga sopra le opzioni e di' esattamente che cosa chiede."),
+  markItalian("No. Da qualche parte a un pezzo si chiede di fare il lavoro di un altro pezzo. Sotto il segno di integrale sembrano tutti uguali."),
+  markItalian("Non quella. Torna all'ultima cosa che ti ha mostrato la slide e confronta con lei la tua risposta."),
+  markItalian("No. La costante di integrazione è sopravvissuta, e doveva farlo? Quella costante è la differenza tra una famiglia e una funzione."),
+  markItalian("Quasi. Confronta la tua risposta con la grandezza di cui dovrebbe essere il totale."),
+  markItalian("Non è questa. Qual è la variabile di integrazione, e quale sta solo facendo il viaggio?"),
+  markItalian("No. Un integrale definito restituisce un numero e uno indefinito una funzione. Che cosa ti è stato chiesto?"),
+  markItalian("Non quella. Controlla gli estremi. Scambiarli cambia il segno e nient'altro, il che è un fatto strano e utile."),
+  markItalian("No. Di' tra che cosa sta l'area, e sotto che cosa sta, prima di scegliere."),
 ]
 
 // There is no pool of generic question teases. A line that fits every
@@ -400,7 +429,7 @@ function LevelBadge({dark,label}){const pal=P(dark);return<div style={{backgroun
 
 // The staging band the other modules use: full column width, says what is
 // coming, and puts the join at the top of the screen when pressed.
-function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+function ContinueButton({ dark, onClick, label=tr("Keep going", "Continua"), color, done, step, of }) {
   const pal = P(dark)
   return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
     step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
@@ -615,7 +644,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -659,7 +688,7 @@ function HintButton({hint,dark,accent, onOpen}){
           <motion.span animate={{rotate:[0,-14,12,-8,0]}}
             transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
             style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-          <span>Need a hint?</span>
+          {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
         </motion.button>
       ):(
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -679,8 +708,9 @@ function HintButton({hint,dark,accent, onOpen}){
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             {/* The hint payload gets as much attention as the button: the
                 body is set at 1.23rem, a string hint arrives one sentence at
@@ -782,9 +812,19 @@ const CHALLENGE_FLAVOURS = {
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT = {
+  work:    { icon:"🛠",  label:markItalian("Mettilo all'opera"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Occhio alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
+}
 
 function ChallengeBanner({dark,col,topic,flavour="work"}){
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return<>
     <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
@@ -852,9 +892,9 @@ function ExplainPanel({dark,children,takeaway}){
           display:"flex",alignItems:"center",gap:"0.6rem"}}>
           <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-            letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+            letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
             the one thing to keep
-          </div>
+          </>, <>l'unica cosa da tenere</>)}</div>
         </div>
         <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
           <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -867,9 +907,10 @@ function ExplainPanel({dark,children,takeaway}){
     <div className="mcq-explain" style={{marginTop:takeaway?"1rem":0}}>
       <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
       <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-        <span style={{fontSize:"1.12rem"}}>📐</span>
+        {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
     </div>
@@ -1042,14 +1083,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,
+function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,coachTip,
   flavour,bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
@@ -1081,7 +1122,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
     <ChallengeBanner dark={dark} col={col} topic={topic} flavour={flavour}/>
     <QuestionCard dark={dark} col={col} answered={sel!==null} coachTip={coachTip}>{q}</QuestionCard>
     {hint&&<HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/>}
-    <PickRail dark={dark} label={sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}/>
+    <PickRail dark={dark} label={sel===null?tr(`Pick one of ${options.length}`, `Scegli una delle ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}/>
     {/* A grid, not a column: four short options become two rows instead of
         four screens of scrolling, and a long option still claims a full row
         on its own. Every letter carries its own hue, deliberately never the
@@ -1108,7 +1149,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
             :{delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
           whileTap={!ok?{scale:0.975}:{}}
-          onClick={()=>{if(ok)return;setSel(i);const right=i===newCorrect;setReaction(right?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(WRONG_LINES,wrongMsgRef));if(right){playSound("correct");onAnswer(true)}else{playSound("wrong");onAnswer(false)}}}
+          onClick={()=>{if(ok)return;setSel(i);const right=i===newCorrect;setReaction(right?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),wrongMsgRef));if(right){playSound("correct");onAnswer(true)}else{playSound("wrong");onAnswer(false)}}}
           style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",
             fontSize:"1.3rem",cursor:ok?"default":"pointer",background:bg,color:TXT(txt, dark),fontWeight:fw,
             display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",fontFamily:"inherit",
@@ -1132,7 +1173,7 @@ function MCQInner({onHintOpen, q,options,correct,explanation,takeaway,hint,dark,
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
       <div style={{marginBottom:"0.7rem"}}>
-        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+        <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
         {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
           back through the order before it can index a source-ordered list. */}
       {!ok && <WrongNote dark={dark}>
@@ -1152,7 +1193,7 @@ function NumQ(props){
   return <NumQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",accent,coachTip,
+function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic=tr("Put it to work", "Mettila al lavoro"),accent,coachTip,
   flavour,bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
@@ -1169,24 +1210,24 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
   // Same single-voice arrangement as MCQ above: the bridge speaks, `coachTip`
   // is read inside the question card, and nothing holds the second line back
   // until the first has finished talking.
-  function land(ok2){setRes(ok2);setReaction(ok2?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(WRONG_LINES,wrongMsgRef));onAnswer?.(ok2)}
+  function land(ok2){setRes(ok2);setReaction(ok2?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(WRONG_LINES, WRONG_LINES_IT),wrongMsgRef));onAnswer?.(ok2)}
   async function check(){if(!val.trim()||res!==null)return;try{const ok2=checkNumeric(val,answer);land(ok2)}catch{land(false)}}
   return<Arena dark={dark} col={col}>
     <ChallengeBanner dark={dark} col={col} topic={topic} flavour={flavour}/>
     <QuestionCard dark={dark} col={col} answered={res!==null} coachTip={coachTip}>{q}</QuestionCard>
     {hint&&<HintButton hint={hint} dark={dark} accent={col} onOpen={onHintOpen}/>}
-    <PickRail dark={dark} label={res===null?"Type your answer":res?"Solved":"Try again"}/>
+    <PickRail dark={dark} label={res===null?tr("Type your answer", "Scrivi la tua risposta"):res?tr("Solved", "Risolta"):tr("Try again", "Riprova")}/>
     <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
       transition={{delay:0.08,type:"spring",stiffness:290,damping:22}}
       style={{display:"flex",gap:"0.6rem",flexWrap:"wrap"}}>
-      <input value={val} aria-label="Type your answer" onChange={e=>{setVal(e.target.value);if(res===false)setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}  placeholder="Type your answer"
+      <input value={val} aria-label={tr("Type your answer", "Scrivi la tua risposta")} onChange={e=>{setVal(e.target.value);if(res===false)setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}  placeholder={tr("Type your answer", "Scrivi la tua risposta")}
         className="kaus-cardx" style={{flex:"1 1 230px",minWidth:0,padding:"0.85rem 1.1rem",borderRadius:12,
           border:`2px solid ${res===true?pal.sage:res===false?"#A32D2D":`${col}55`}`,
           background:dark?"rgba(255,255,255,0.03)":"#fff",color:pal.ink,fontSize:"1.3rem",
           fontFamily:"'DM Mono',monospace",fontWeight:700,outline:"none"}}/>
       <motion.button whileHover={{y:-3,scale:1.03,boxShadow:`0 10px 24px ${col}3d`}} whileTap={{scale:0.975}} onClick={check}
         className="kaus-cardx" style={{background:whiteOn(col),border:"none",borderRadius:12,padding:"0.85rem 1.5rem",color:"#fff",
-          fontSize:"1.12rem",fontWeight:800,cursor:"pointer",fontFamily:"'DM Mono',monospace"}}>Check</motion.button>
+          fontSize:"1.12rem",fontWeight:800,cursor:"pointer",fontFamily:"'DM Mono',monospace"}}>{tr(<>Check</>, <>Verifica</>)}</motion.button>
     </motion.div>
     <AnimatePresence>
       {res!==null&&<motion.div initial={{opacity:0,y:5}} animate={{opacity:1,y:0}}
@@ -1195,7 +1236,7 @@ function NumQInner({onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer
           border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
           boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={res?"correct":"wrong"} message={reaction||(res?"Correct":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+          <Coach mood={res?"correct":"wrong"} message={reaction||(res?tr("Correct", "Corretto"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         <ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>
       </motion.div>}
@@ -1222,6 +1263,17 @@ const CAR_PICKS = [
     says:<>Fifty kilometres, which is the distance if the needle had stayed on 50 for the whole hour. For most of that hour you were going faster than that.</> },
   { k:"none", label:"None of them",
     says:<>That is the honest answer. There is no single speed to multiply by, because there was never a single speed. The needle was somewhere different at every instant of that hour.</> },
+]
+// The same, in Italian.
+const CAR_PICKS_IT = [
+  { k:"60", label:"60 × 1",
+    says:<>Sessanta chilometri, che sarebbe la distanza se la lancetta fosse rimasta su 60 per tutta l'ora. Non è così. Per una parte di quell'ora era su 80, e quel tratto l'hai appena buttato via.</> },
+  { k:"80", label:"80 × 1",
+    says:<>Ottanta chilometri, che sarebbe la distanza se la lancetta fosse rimasta su 80 per tutta l'ora. Non è così. Per una parte andavi a 50, e quel tratto te lo sei appena fatto pagare 80.</> },
+  { k:"50", label:"50 × 1",
+    says:<>Cinquanta chilometri, che sarebbe la distanza se la lancetta fosse rimasta su 50 per tutta l'ora. Per gran parte di quell'ora andavi più veloce.</> },
+  { k:"none", label:markItalian("Nessuna delle tre"),
+    says:<>È la risposta onesta. Non c'è nessuna velocità unica per cui moltiplicare, perché non c'è mai stata una velocità unica. La lancetta stava da una parte diversa in ogni istante di quell'ora.</> },
 ]
 
 function Int_S1({next,dark}){
@@ -1292,21 +1344,21 @@ function Int_S1({next,dark}){
   // The pipe captions are a grid rather than absolutely positioned, so a pipe
   // carries no `left` percentage.
   const PIPES=[
-    {x:100,icon:"🚗",col:pal.warm,label:"Speed → distance",
-     body:"Your phone sums v·dt over every instant of the drive."},
-    {x:150,icon:"💊",col:pal.sage,label:"Concentration → exposure",
-     body:"The dose your body actually took over 8 hours is the area under that curve."},
-    {x:200,icon:"🌊",col:waterCol,label:"Flow rate → volume",
-     body:"A dam’s flow never sits still. The day’s volume is that whole wobble added up."},
+    {x:100,icon:"🚗",col:pal.warm,label:tr("Speed → distance", "Velocità → distanza"),
+     body:tr("Your phone sums v·dt over every instant of the drive.", "Il tuo telefono somma v·dt su ogni istante del tragitto.")},
+    {x:150,icon:"💊",col:pal.sage,label:tr("Concentration → exposure", "Concentrazione → esposizione"),
+     body:tr("The dose your body actually took over 8 hours is the area under that curve.", "La dose che il tuo corpo ha davvero preso in 8 ore è l'area sotto quella curva.")},
+    {x:200,icon:"🌊",col:waterCol,label:tr("Flow rate → volume", "Portata → volume"),
+     body:tr("A dam’s flow never sits still. The day’s volume is that whole wobble added up.", "La portata di una diga non sta mai ferma. Il volume della giornata è tutta quell'oscillazione sommata.")},
   ]
 
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Multiplication needs a rate that holds still. Yours never does, and everything in this chapter is the way around that." },
+        text:tr("Multiplication needs a rate that holds still. Yours never does, and everything in this chapter is the way around that.", "La moltiplicazione ha bisogno di un tasso che stia fermo. Il tuo non lo fa mai, e tutto questo capitolo è il modo per aggirare il problema.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand} size="max(12.4px, 0.84rem)" track="0.16em">The Integral</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand} size="max(12.4px, 0.84rem)" track="0.16em">{tr(<>The Integral</>, <>L'integrale</>)}</SlideEyebrow>
 
       {/* THE FIRST BUTTON ERASED THE WHOLE OPENING ARGUMENT. Written as
           {phase===0}, "Go on then" unmounted the headline, the reservoir
@@ -1321,14 +1373,14 @@ function Int_S1({next,dark}){
           {/* The question, before anything is claimed. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",
             fontWeight:700,letterSpacing:"-0.01em",color:pal.ink,lineHeight:1.35,
-            marginBottom:"0.75rem"}}>
+            marginBottom:"0.75rem"}}>{tr(<>
             You were in a car for one hour. The needle read 60, then 80, then 50.
             How far did you go?
-          </div>
-          <DoPill dark={dark} color={pal.warm} cue="⇢">Pick one and multiply it by the hour</DoPill>
+          </>, <>Sei stato in macchina un'ora. La lancetta segnava 60, poi 80, poi 50. Quanta strada hai fatto?</>)}</div>
+          <DoPill dark={dark} color={pal.warm} cue="⇢">{tr(<>Pick one and multiply it by the hour</>, <>Scegline uno e moltiplicalo per l'ora</>)}</DoPill>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(118px, 100%),1fr))",
             gap:"0.5rem",marginTop:"0.65rem",marginBottom:"0.8rem"}}>
-            {CAR_PICKS.map(({k,label})=>(
+            {tr(CAR_PICKS, CAR_PICKS_IT).map(({k,label})=>(
               <motion.button key={k} whileHover={{y:-2}} whileTap={{scale:0.97}}
                 onClick={()=>setGuess(k)}
                 aria-pressed={guess===k}
@@ -1346,7 +1398,7 @@ function Int_S1({next,dark}){
               style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.1rem",marginBottom:"1.1rem"}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
                 lineHeight:1.6,marginBottom:"0.5rem"}}>
-                {(CAR_PICKS.find(c=>c.k===guess)||{}).says}
+                {(tr(CAR_PICKS, CAR_PICKS_IT).find(c=>c.k===guess)||{}).says}
               </div>
               {/* NOT A SECOND COPY OF THE COACH. This line first read
                   "multiplying needs a rate that holds still, yours never
@@ -1355,18 +1407,18 @@ function Int_S1({next,dark}){
                   the three buttons have between them just shown, which
                   the coach does not say. */}
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-                color:pal.warmT,lineHeight:1.45}}>
+                color:pal.warmT,lineHeight:1.45}}>{tr(<>
                 Every number on this screen was the speed for part of that hour and the wrong
                 number for the rest of it.
-              </div>
+              </>, <>Ogni numero su questo schermo era la velocità per una parte di quell'ora e il numero sbagliato per il resto.</>)}</div>
             </motion.div>
           )}
 
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
             fontWeight:800,letterSpacing:"-0.015em",color:pal.ink,lineHeight:1.35,
-            marginTop:"1.3rem",marginBottom:"0.9rem"}}>
+            marginTop:"1.3rem",marginBottom:"0.9rem"}}>{tr(<>
             A rate pours in. A total rises up. That’s every integral there ever was.
-          </div>
+          </>, <>Un tasso entra. Un totale sale. È ogni integrale che sia mai esistito.</>)}</div>
 
           {/* The reservoir hero: three real-world rates feeding one tank.
               The three pipe labels below the tank are an equal-width CSS
@@ -1385,7 +1437,7 @@ function Int_S1({next,dark}){
                   one, and which is which is the whole distinction the
                   chapter is built on. The three captions below name the
                   three examples, so the label does not repeat them. */}
-              <svg role="img" aria-label="A tank seen from the side, filling with water. Three pipes feed into it from above, each with a small icon at its mouth and a dashed line running down it that keeps moving: that movement is the rate pouring in. The water level in the tank rises and the surface ripples: that level is the total accumulated so far."
+              <svg role="img" aria-label={tr("A tank seen from the side, filling with water. Three pipes feed into it from above, each with a small icon at its mouth and a dashed line running down it that keeps moving: that movement is the rate pouring in. The water level in the tank rises and the surface ripples: that level is the total accumulated so far.", "Una vasca vista di lato, che si riempie d'acqua. Tre tubi la alimentano dall'alto, ciascuno con una piccola icona alla bocca e una linea tratteggiata che scende e continua a muoversi: quel movimento è il tasso che entra. Il livello dell'acqua nella vasca sale e la superficie si increspa: quel livello è il totale accumulato finora.")}
                 viewBox={`0 0 ${TANK_W} ${TANK_H}`} width="100%" style={{display:"block"}}>
                 {/* Pipes, each with a tiny icon right at its mouth so the
                     label below (now in a plain grid, not pinned to this x)
@@ -1424,9 +1476,9 @@ function Int_S1({next,dark}){
                 <motion.text x={(wallL+wallR)/2} y={floor-10} textAnchor="middle"
                   fontFamily="DM Mono" fontSize={14} fontWeight={700}
                   fill={dark?"#bcd4ee":"#2860a8"}
-                  initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.9}}>
+                  initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.9}}>{tr(<>
                   total accumulated so far
-                </motion.text>
+                </>, <>totale accumulato finora</>)}</motion.text>
               </svg>
             </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.7rem",marginTop:"0.8rem"}}>
@@ -1456,22 +1508,22 @@ function Int_S1({next,dark}){
                 they could not have reached on their own: what you do
                 instead, and the name of it. */}
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-              fontWeight:600,color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+              fontWeight:600,color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
               So you take the rate at{" "}
               <em style={{color:pal.ink,fontWeight:700}}>every single instant</em>, let each one
               contribute an infinitely small amount, and add the lot.
-            </div>
+            </>, <>Quindi prendi il tasso in <em style={{color:pal.ink,fontWeight:700}}>ogni singolo istante</em>, lasci che ciascuno contribuisca con una quantità infinitamente piccola, e sommi tutto.</>)}</div>
             <div style={{borderRadius:12,padding:"0.8rem 1rem",
               background:dark?`${pal.warm}16`:`${pal.warm}0b`,
               border:`2px solid ${pal.warm}`}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-                color:pal.warmT,lineHeight:1.35,marginBottom:"0.25rem"}}>
+                color:pal.warmT,lineHeight:1.35,marginBottom:"0.25rem"}}>{tr(<>
                 That sum is the integral.
-              </div>
+              </>, <>Quella somma è l'integrale.</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                color:pal.ink,lineHeight:1.65}}>
+                color:pal.ink,lineHeight:1.65}}>{tr(<>
                 It was invented for this one job: getting a total back out of a rate that won’t sit still.
-              </div>
+              </>, <>È stato inventato per questo unico lavoro: ricavare un totale da un tasso che non sta fermo.</>)}</div>
             </div>
           </div>
 
@@ -1480,8 +1532,8 @@ function Int_S1({next,dark}){
               padding:"0.85rem 1.4rem",borderRadius:12,
               border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}18`:`${pal.warm}0c`,
               color:TXT(pal.warm, dark),fontSize:"1.2rem",fontWeight:700}}>
-              <span aria-hidden="true">✓</span> And here is how
-            </div>
+              {tr(<><span aria-hidden="true">✓</span> And here is how
+            </>, <><span aria-hidden="true">✓</span> Ed ecco come</>)}</div>
           ) : (
             <motion.button whileHover={{x:4,boxShadow:`0 6px 24px ${pal.warm}44`}}
               whileTap={{scale:0.97}}
@@ -1489,9 +1541,9 @@ function Int_S1({next,dark}){
               className="kaus-cardx" style={{background:pal.warmF,border:"none",borderRadius:12,
                 padding:"0.85rem 1.8rem",color:"#fff",fontSize:"1.2rem",
                 fontWeight:700,cursor:"pointer",
-                boxShadow:`0 4px 18px ${pal.warm}33`}}>
+                boxShadow:`0 4px 18px ${pal.warm}33`}}>{tr(<>
               Go on then →
-            </motion.button>
+            </>, <>Avanti allora →</>)}</motion.button>
           )}
         </motion.div>
       )}
@@ -1499,18 +1551,18 @@ function Int_S1({next,dark}){
 {phase>=1&&(
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
-            color:pal.warmT,lineHeight:1.1,marginBottom:"0.6rem"}}>
+            color:pal.warmT,lineHeight:1.1,marginBottom:"0.6rem"}}>{tr(<>
             Slice. Approximate. Take the limit.
-          </div>
+          </>, <>Affetta. Approssima. Passa al limite.</>)}</div>
           {/* One card per move of the method, and the instruction is a pill
               on the control itself rather than a line of prose further
               down. */}
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.5rem",marginBottom:"0.7rem"}}>
             {[
-              {n:"1",t:"Slice",b:"Chop [a,b] into pieces so narrow that f barely moves across one."},
-              {n:"2",t:"Sum",b:"Every slice is worth width × height. Add the lot."},
-              {n:"3",t:"Shrink",b:"Now let the slices go infinitely thin. Yes, infinitely."},
-              {n:"4",t:"The limit",b:<><strong style={{color:pal.warmT}}>That limit is the definite integral.</strong></>},
+              {n:"1",t:tr("Slice", "Affetta"),b:tr("Chop [a,b] into pieces so narrow that f barely moves across one.", "Taglia [a,b] in pezzi così stretti che f si muove appena su uno di essi.")},
+              {n:"2",t:tr("Sum", "Somma"),b:tr("Every slice is worth width × height. Add the lot.", "Ogni fettina vale larghezza × altezza. Somma tutto.")},
+              {n:"3",t:tr("Shrink", "Restringi"),b:tr("Now let the slices go infinitely thin. Yes, infinitely.", "Ora rendi le fettine infinitamente sottili. Sì, infinitamente.")},
+              {n:"4",t:tr("The limit", "Il limite"),b:<>{tr(<><strong style={{color:pal.warmT}}>That limit is the definite integral.</strong></>, <><strong style={{color:pal.warmT}}>Quel limite è l'integrale definito.</strong></>)}</>},
             ].map(({n,t,b})=>(
               <div key={n} style={{borderRadius:12,padding:"0.7rem 0.9rem",
                 border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}07`}}>
@@ -1526,7 +1578,7 @@ function Int_S1({next,dark}){
               definition and a question, all under one button on the
               chapter's first screen. Each part is asked for now. */}
           <ContinueButton dark={dark} done={stage>=1} step={1} of={4} onClick={()=>setStage(1)}
-            color={pal.sand} label="The curve we are going to slice"/>
+            color={pal.sand} label={tr("The curve we are going to slice", "La curva che stiamo per affettare")}/>
 
           {stage>=1&&<>
           {/* THIS CHAPTER OPENS ITS FIRST FIGURE ON A SINE AND NEVER SAYS
@@ -1542,28 +1594,28 @@ function Int_S1({next,dark}){
             border:`1.5px dashed ${pal.sand}`,
             background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)",
             fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-            <b style={{color:pal.sandT}}>Thirty seconds on that curve, if you have not met it.</b>{" "}
+            {tr(<><b style={{color:pal.sandT}}>Thirty seconds on that curve, if you have not met it.</b>{" "}
             Walk a point round a circle and track only its height: that height is{" "}
             <b>sin(x)</b>, and the stretch written <b>[0, π]</b> is exactly half the walk, which
             is why the curve rises once and comes back down. Trigonometry is where it is built
             properly. All that matters here is that it is a genuine curve with no area formula
             anybody ever taught you, which is the only reason it is worth slicing.
-          </div>
+          </>, <><b style={{color:pal.sandT}}>Trenta secondi su quella curva, se non l'hai mai incontrata.</b> Fai girare un punto su una circonferenza e segui solo la sua altezza: quell'altezza è <b>sin(x)</b>, e il tratto scritto <b>[0, π]</b> è esattamente metà del giro, ed è per questo che la curva sale una volta e torna giù. La si costruisce come si deve in Trigonometria. Qui conta solo che è una vera curva senza nessuna formula dell'area che ti abbiano mai insegnato, che è l'unica ragione per cui vale la pena affettarla.</>)}</div>
           </>}
 
           {stage>=1&&<ContinueButton dark={dark} done={stage>=2} step={2} of={4} onClick={()=>setStage(2)}
-            color={pal.warm} label="Slice it yourself"/>}
+            color={pal.warm} label={tr("Slice it yourself", "Affettala tu")}/>}
 
           {stage>=2&&<>
-          <DoPill dark={dark} color={pal.warm} cue="↔">Add more slices</DoPill>
+          <DoPill dark={dark} color={pal.warm} cue="↔">{tr(<>Add more slices</>, <>Aggiungi fettine</>)}</DoPill>
           {/* One line naming what the sliding actually demonstrates, which
               is the only reason the definition below is allowed to say
               "lim". */}
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-            color:pal.ink,lineHeight:1.6,marginBottom:"0.8rem"}}>
+            color:pal.ink,lineHeight:1.6,marginBottom:"0.8rem"}}>{tr(<>
             Watch the <b style={{color:pal.warmT}}>error</b>, not the picture. It’s the bit that proves the sum has
             somewhere to land: <b style={{color:pal.sageT}}>the answer stops depending on how fine the slices are</b>, and past some n it stops mattering whether each box is measured at its left end, its right end or its midpoint: to three decimals they agree.
-          </div>
+          </>, <>Guarda l'<b style={{color:pal.warmT}}>errore</b>, non il disegno. È la parte che dimostra che la somma ha un posto dove arrivare: <b style={{color:pal.sageT}}>la risposta smette di dipendere da quanto sono fini le fettine</b>, e oltre un certo n smette di importare se ogni rettangolo è misurato all'estremo sinistro, a quello destro o al punto medio: a tre decimali coincidono.</>)}</div>
 
           <div style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
             boxShadow:dark?"0 8px 40px rgba(0,0,0,0.55)":"0 8px 36px rgba(0,0,0,0.13)"}}>
@@ -1574,9 +1626,9 @@ function Int_S1({next,dark}){
               display:"flex",justifyContent:"space-between",alignItems:"center"}}>
               <div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                  color:"rgba(255,255,255,0.75)"}}>f(x) = sin(x)+1.2 on [0,π]</div>
+                  color:"rgba(255,255,255,0.75)"}}>{tr(<>f(x) = sin(x)+1.2 on [0,π]</>, <>f(x) = sin(x)+1,2 su [0,π]</>)}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                  color:"#fff",fontWeight:700}}>{bars} rectangles</div>
+                  color:"#fff",fontWeight:700}}>{tr(<>{bars} rectangles</>, <>{bars} rettangoli</>)}</div>
               </div>
               <div style={{textAlign:"right"}}>
                 {/* The error is drawn below the plot as a bar with its own
@@ -1585,15 +1637,15 @@ function Int_S1({next,dark}){
                     sum it sits above. The header keeps the two numbers being
                     compared. */}
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                  color:"rgba(255,255,255,0.55)"}}>
+                  color:"rgba(255,255,255,0.55)"}}>{tr(<>
                   your sum
-                </div>
+                </>, <>la tua somma</>)}</div>
                 <motion.div key={bars} initial={{scale:1.18}} animate={{scale:1}}
                   transition={{type:"spring",stiffness:420,damping:18}}
                   style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
                     color:"#fff",fontWeight:800,lineHeight:1}}>{approx.toFixed(3)}</motion.div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-                  color:"rgba(255,255,255,0.6)"}}>true: {trueArea.toFixed(3)}</div>
+                  color:"rgba(255,255,255,0.6)"}}>{tr(<>true: </>, <>vera: </>)}{trueArea.toFixed(3)}</div>
               </div>
             </div>
 
@@ -1610,7 +1662,7 @@ function Int_S1({next,dark}){
                   where each rectangle misses the curve, which get narrower
                   and more numerous together. A reader who hears only the
                   numbers watches them converge and never sees why. */}
-              <svg role="img" aria-label={`The curve of sin x plus 1.2 arching over a numbered frame from 0 to pi. Underneath it stand ${bars} ${bars===1?"rectangle":"rectangles"} of equal width, each one reaching up to meet the curve at its own midpoint, so on a rising or falling stretch it overshoots the curve on one side of that midpoint and falls short on the other. Their areas come to ${say(approx,3)} against the true area of ${say(trueArea,3)}.`}
+              <svg role="img" aria-label={tr(`The curve of sin x plus 1.2 arching over a numbered frame from 0 to pi. Underneath it stand ${bars} ${bars===1?"rectangle":"rectangles"} of equal width, each one reaching up to meet the curve at its own midpoint, so on a rising or falling stretch it overshoots the curve on one side of that midpoint and falls short on the other. Their areas come to ${say(approx,3)} against the true area of ${say(trueArea,3)}.`, `La curva di sin x più 1,2 che fa un arco sopra un riquadro numerato da 0 a pi greco. Sotto di essa ci ${bars===1?"sta 1 rettangolo":`stanno ${bars} rettangoli`} di uguale larghezza, ognuno che sale fino a incontrare la curva nel proprio punto medio, quindi su un tratto in salita o in discesa sfora la curva da un lato di quel punto medio e resta sotto dall'altro. Le loro aree fanno ${say(approx,3)} contro l'area vera di ${say(trueArea,3)}.`)}
                 viewBox={`0 0 ${W} ${H+16}`} width="100%" style={{display:"block"}}>
                 {[0.5,1,1.5,2,2.5].map(y=>(
                   <line key={y} x1={28} y1={sy(y)} x2={W-10} y2={sy(y)}
@@ -1623,7 +1675,7 @@ function Int_S1({next,dark}){
                     and the ticks are told that rather than assuming a square
                     plot. */}
                 <Axes ox={sx(0)} oy={sy(0)} W={W} H={H+16}
-                  sx={(W-38)/(b-a)} sy={(H-28)/2.8} dark={dark} xLabel="x (rad)" part="lines"/>
+                  sx={(W-38)/(b-a)} sy={(H-28)/2.8} dark={dark} xLabel={tr("x (rad)", "x (rad)")} part="lines"/>
 
                 {/* Riemann rectangles */}
                 {rects.map(({x,h},i)=>(
@@ -1646,7 +1698,7 @@ function Int_S1({next,dark}){
                 {/* The numbers go on last: an SVG has no z-index, so drawn
                     where the axes are they end up under the curve. */}
                 <Axes ox={sx(0)} oy={sy(0)} W={W} H={H+16}
-                  sx={(W-38)/(b-a)} sy={(H-28)/2.8} dark={dark} xLabel="x (rad)" bg={dark?"#110e06":"#fdf8f0"} part="labels"/>
+                  sx={(W-38)/(b-a)} sy={(H-28)/2.8} dark={dark} xLabel={tr("x (rad)", "x (rad)")} bg={dark?"#110e06":"#fdf8f0"} part="labels"/>
               </svg>
             </div>
 
@@ -1664,12 +1716,13 @@ function Int_S1({next,dark}){
                 marginBottom:"0.4rem"}}>
                 <motion.span key={bars} initial={{opacity:0}} animate={{opacity:1}}
                   style={{color:TXT(bars>=50?pal.sageT:pal.warmT, dark),fontWeight:800}}>
-                  {bars>=50?"converging to the true area →":"error shrinks as n grows"}
+                  {bars>=50?tr("converging to the true area →", "converge all'area vera →"):tr("error shrinks as n grows", "l'errore si riduce man mano che n cresce")}
                 </motion.span>
               </div>
               <div style={{display:"flex",alignItems:"center",gap:"0.6rem",marginBottom:"0.5rem"}}>
-                <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                  color:pal.ink2,flexShrink:0}}>error</span>
+                {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                  color:pal.ink2,flexShrink:0}}>error</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                  color:pal.ink2,flexShrink:0}}>errore</span></>)}
                 <div style={{flex:1,height:12,borderRadius:6,overflow:"hidden",
                   background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)"}}>
                   <motion.div animate={{width:`${Math.min(100,Math.abs(approx-trueArea)/1.2*100)}%`}}
@@ -1684,23 +1737,23 @@ function Int_S1({next,dark}){
                 </motion.span>
               </div>
               <PiSlider min={1} max={80} value={bars} color={pal.warm} dark={dark}
-                ariaLabel="how many rectangles the area is cut into"
+                ariaLabel={tr("how many rectangles the area is cut into", "in quanti rettangoli è tagliata l'area")}
                 readout={`n = ${bars} rectangle${bars===1?"":"s"}`}
                 onChange={e=>setBars(Number(e.target.value))}/>
               <motion.div key={Math.round(bars/10)} initial={{opacity:0,y:4}} animate={{opacity:1,y:0}}
                 style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                   color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>
-                {bars<=5&&"Look at the gaps. The curve bulges over the box here and ducks under it there."}
-                {bars>5&&bars<=20&&"Better. They’re hugging the curve now, and the overshoot on one side of each midpoint is being paid for by the shortfall on the other."}
-                {bars>20&&bars<=50&&"The rectangles have all but vanished and the sum has stopped wandering."}
-                {bars>50&&<>The sum is now <strong style={{color:pal.sageT}}>{approx.toFixed(4)}</strong>. The true integral is {trueArea.toFixed(4)}. Push n further and that gap keeps closing. The limit of it <em>is</em> the integral, not a good guess at it.</>}
+                {bars<=5&&tr("Look at the gaps. The curve bulges over the box here and ducks under it there.", "Guarda i vuoti. La curva sporge sopra il rettangolo qui e ci passa sotto là.")}
+                {bars>5&&bars<=20&&tr("Better. They’re hugging the curve now, and the overshoot on one side of each midpoint is being paid for by the shortfall on the other.", "Meglio. Ora abbracciano la curva, e lo sforamento da un lato di ogni punto medio viene pagato dalla mancanza dall'altro.")}
+                {bars>20&&bars<=50&&tr("The rectangles have all but vanished and the sum has stopped wandering.", "I rettangoli sono quasi spariti e la somma ha smesso di vagare.")}
+                {bars>50&&<>{tr(<>The sum is now <strong style={{color:pal.sageT}}>{approx.toFixed(4)}</strong>. The true integral is </>, <>Ora la somma è <strong style={{color:pal.sageT}}>{approx.toFixed(4)}</strong>. L'integrale vero è </>)}{trueArea.toFixed(4)}{tr(<>. Push n further and that gap keeps closing. The limit of it <em>is</em> the integral, not a good guess at it.</>, <>. Spingi n più in là e quel divario continua a chiudersi. Il suo limite <em>è</em> l'integrale, non una buona stima.</>)}</>}
               </motion.div>
             </div>
           </div>
           </>}
 
           {stage>=2&&<ContinueButton dark={dark} done={stage>=3} step={3} of={4} onClick={()=>setStage(3)}
-            color={pal.sage} label="What that limit is called"/>}
+            color={pal.sage} label={tr("What that limit is called", "Come si chiama quel limite")}/>}
 
           {stage>=3&&<>
           {/* The formal definition */}
@@ -1708,7 +1761,7 @@ function Int_S1({next,dark}){
             boxShadow:dark?"0 4px 20px rgba(0,0,0,0.3)":"0 4px 16px rgba(0,0,0,0.08)"}}>
             <div style={{background:pal.sageF,padding:"0.75rem 1.2rem"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                color:"#fff",fontWeight:700}}>The formal definition</div>
+                color:"#fff",fontWeight:700}}>{tr(<>The formal definition</>, <>La definizione formale</>)}</div>
             </div>
             <div className="kaus-cardx" style={{background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
               padding:"0.9rem 1.2rem",borderRight: `1.5px solid ${pal.sage}`, borderBottom: `1.5px solid ${pal.sage}`, borderLeft: `1.5px solid ${pal.sage}`,borderTop:"none",
@@ -1718,8 +1771,8 @@ function Int_S1({next,dark}){
                   when you reach for the definition instead of a rule, so the
                   facts under it do not run together as one grey sentence. */}
               <div style={{fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,color:pal.sageT,
-                lineHeight:1.35,letterSpacing:"-0.02em",marginBottom:"0.6rem"}}>
-                ∫ₐᵇ f(x) dx = lim<sub style={{fontSize:"1.12rem"}}>n→∞</sub> Σ <span style={{color:pal.warmT}}>f(xᵢ)·Δx</span>
+                lineHeight:1.35,letterSpacing:"-0.02em",marginBottom:"0.6rem"}}>{tr(<>
+                ∫ₐᵇ f(x) dx = lim<sub style={{fontSize:"1.12rem"}}>n→∞</sub> Σ <span style={{color:pal.warmT}}>f(xᵢ)·Δx</span></>, <>∫ₐᵇ f(x) dx = lim<sub style={{fontSize:"1.12rem"}}>n→∞</sub> Σ <span style={{color:pal.warmT}}>f(xᵢ)·Δx</span></>)}
               </div>
               {/* 135px CELLS HOLDING SENTENCES. On a phone this grid is four
                   cards deep by the time it renders, so auto-fit put two
@@ -1733,19 +1786,19 @@ function Int_S1({next,dark}){
               <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%),1fr))",
                 gap:"0.45rem",marginBottom:"0.6rem"}}>
                 {[
-                  {s:"∫",c:pal.sage,t:<>An elongated <b style={{color:pal.sageT}}>S</b>, Leibniz wrote it for <i>summa</i>. Nobody ever tells you that, so the scariest symbol in the subject is really just the word sum.</>},
-                  {s:"dx",c:pal.warm,t:<>The <b style={{color:pal.warmT}}>width</b> of one slice, after it has been shrunk past every finite size.</>},
-                  {s:"f(xᵢ)",c:pal.warm,t:<>The <b style={{color:pal.warmT}}>height</b> of that slice. Height times width is its area.</>},
+                  {s:"∫",c:pal.sage,t:<>{tr(<>An elongated <b style={{color:pal.sageT}}>S</b>, Leibniz wrote it for <i>summa</i>. Nobody ever tells you that, so the scariest symbol in the subject is really just the word sum.</>, <>Una <b style={{color:pal.sageT}}>S</b> allungata, Leibniz la scrisse per <i>summa</i>. Nessuno te lo dice mai, quindi il simbolo più spaventoso della materia è in realtà solo la parola somma.</>)}</>},
+                  {s:"dx",c:pal.warm,t:<>{tr(<>The <b style={{color:pal.warmT}}>width</b> of one slice, after it has been shrunk past every finite size.</>, <>La <b style={{color:pal.warmT}}>larghezza</b> di una fettina, dopo che è stata ridotta oltre ogni misura finita.</>)}</>},
+                  {s:"f(xᵢ)",c:pal.warm,t:<>{tr(<>The <b style={{color:pal.warmT}}>height</b> of that slice. Height times width is its area.</>, <>L'<b style={{color:pal.warmT}}>altezza</b> di quella fettina. Altezza per larghezza è la sua area.</>)}</>},
                   // THREE SYMBOLS IN THE DEFINITION HAD NO CHIP, AND ONE OF
                   // THEM IS THE VERB. A reader was handed sigma, the limit
                   // and the slice number in the one line the chapter is
                   // built on, with cards explaining only the three they
                   // already half knew.
-                  {s:"Σ",c:pal.sage,t:<>The Greek S, and it means exactly what the ∫ means: <b style={{color:pal.sageT}}>add them all up</b>. This one adds a countable pile of real slices; the ∫ is what that becomes when the pile stops being countable.</>},
-                  {s:"Δx",c:pal.warm,t:<>The width of one slice <b style={{color:pal.warmT}}>while it is still a real number</b>. Cut [a, b] into n equal pieces and Δx is (b − a)/n. Shrink it to nothing and it is written dx.</>},
-                  {s:"xᵢ",c:pal.warm,t:<>Slice number <b style={{color:pal.warmT}}>i</b>, counting i = 1, 2, 3 up to n. The little i is a label, not a multiplication.</>},
-                  {s:"a, b",c:pal.sage,t:<>The two ends of the stretch you are measuring, riding on the ∫: a the <b style={{color:pal.sageT}}>left edge</b> of the shaded region, b the <b style={{color:pal.sageT}}>right edge</b>.</>},
-                  {s:"lim",c:pal.sage,t:<>What the total <b style={{color:pal.sageT}}>settles on</b> as n runs away to infinity. Not the value at infinity, which does not exist: the value the sums are closing in on.</>},
+                  {s:"Σ",c:pal.sage,t:<>{tr(<>The Greek S, and it means exactly what the ∫ means: <b style={{color:pal.sageT}}>add them all up</b>. This one adds a countable pile of real slices; the ∫ is what that becomes when the pile stops being countable.</>, <>La S greca, e vuol dire esattamente quello che vuol dire ∫: <b style={{color:pal.sageT}}>somma tutto</b>. Questa somma un mucchio contabile di fettine vere; ∫ è quello che diventa quando il mucchio smette di essere contabile.</>)}</>},
+                  {s:"Δx",c:pal.warm,t:<>{tr(<>The width of one slice <b style={{color:pal.warmT}}>while it is still a real number</b>. Cut [a, b] into n equal pieces and Δx is (b − a)/n. Shrink it to nothing and it is written dx.</>, <>La larghezza di una fettina <b style={{color:pal.warmT}}>finché è ancora un numero vero</b>. Taglia [a, b] in n pezzi uguali e Δx vale (b − a)/n. Riducila a niente e si scrive dx.</>)}</>},
+                  {s:"xᵢ",c:pal.warm,t:<>{tr(<>Slice number <b style={{color:pal.warmT}}>i</b>, counting i = 1, 2, 3 up to n. The little i is a label, not a multiplication.</>, <>La fettina numero <b style={{color:pal.warmT}}>i</b>, contando i = 1, 2, 3 fino a n. La piccola i è un'etichetta, non una moltiplicazione.</>)}</>},
+                  {s:"a, b",c:pal.sage,t:<>{tr(<>The two ends of the stretch you are measuring, riding on the ∫: a the <b style={{color:pal.sageT}}>left edge</b> of the shaded region, b the <b style={{color:pal.sageT}}>right edge</b>.</>, <>I due estremi del tratto che stai misurando, appoggiati sul ∫: a il <b style={{color:pal.sageT}}>bordo sinistro</b> della regione ombreggiata, b il <b style={{color:pal.sageT}}>bordo destro</b>.</>)}</>},
+                  {s:"lim",c:pal.sage,t:<>{tr(<>What the total <b style={{color:pal.sageT}}>settles on</b> as n runs away to infinity. Not the value at infinity, which does not exist: the value the sums are closing in on.</>, <>Dove si <b style={{color:pal.sageT}}>assesta</b> il totale mentre n corre verso l'infinito. Non il valore all'infinito, che non esiste: il valore a cui si stanno avvicinando le somme.</>)}</>},
                 ].map(({s,c,t})=>(
                   <div key={s} style={{borderRadius:12,padding:"0.6rem 0.75rem",
                     border:`1.5px solid ${c}66`,background:dark?`${c}12`:`${c}08`}}>
@@ -1757,10 +1810,10 @@ function Int_S1({next,dark}){
                 ))}
               </div>
               <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-                <b style={{color:pal.sageT}}>Reach for this definition</b> when no rule applies: a
+                {tr(<><b style={{color:pal.sageT}}>Reach for this definition</b> when no rule applies: a
                 function you only have as data points, a shape with no formula, a number a computer
                 spat out. Every one of those is this sum, stopped early.
-              </div>
+              </>, <><b style={{color:pal.sageT}}>Usa questa definizione</b> quando nessuna regola si applica: una funzione che hai solo come dati, una figura senza formula, un numero sputato fuori da un computer. Ognuno di questi è questa somma, fermata prima.</>)}</div>
             </div>
           </div>
           </>}
@@ -1774,23 +1827,23 @@ function Int_S1({next,dark}){
         screen the slide opens with, offering step 4 of 4 to somebody who
         has not pressed anything yet. */}
     {stage>=3&&<ContinueButton dark={dark} done={stage>=4} step={4} of={4} onClick={()=>setStage(4)}
-      color={pal.sage} label="Predict how fast the error falls"/>}
+      color={pal.sage} label={tr("Predict how fast the error falls", "Prevedi quanto in fretta scende l'errore")}/>}
 
     {stage>=4&&<>
       {/* The playground prints an error and claims a rate for it, and that
           claim is the one thing on this slide a reader can be wrong about.
           Asked before the slider is touched again, it is a prediction; the
           slider is then the check. */}
-      <MCQ dark={dark} topic="How fast the error falls"
+      <MCQ dark={dark} topic={tr("How fast the error falls", "Quanto in fretta scende l'errore")}
         accent={pal.sage}
         flavour="predict"
-        coachTip="Halve the width and you double the boxes. Whether that is a good trade depends on what each box is actually getting wrong."
+        coachTip={tr("Halve the width and you double the boxes. Whether that is a good trade depends on what each box is actually getting wrong.", "Dimezza la larghezza e raddoppi i rettangoli. Se è un buono scambio dipende da che cosa sta davvero sbagliando ciascun rettangolo.")}
         q={<>
           {/* These three were hard-coded at n = 4 while the panel directly
               above them printed whatever the reader had dragged to, so two
               different errors for the same sum sat on one screen. */}
           <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-            {[`n = ${bars} reads ${approx.toFixed(3)}`,`true area ${trueArea.toFixed(3)}`,`error ${Math.abs(approx-trueArea).toFixed(3)}`].map(t=>(
+            {[`n = ${bars} reads ${approx.toFixed(3)}`,tr(`true area ${trueArea.toFixed(3)}`, `area vera ${trueArea.toFixed(3)}`),`error ${Math.abs(approx-trueArea).toFixed(3)}`].map(t=>(
               <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                 fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
                 border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
@@ -1800,36 +1853,36 @@ function Int_S1({next,dark}){
               already sizes it; a wrapper written at 1.3rem here overrode
               that and made the one line a reader has to act on smaller than
               the prose above it. It inherits now. */}
-          <div style={{fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+          <div style={{fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
             Before you touch the slider again: <b style={{color:pal.sageT}}>double n</b> from
             wherever it now stands. What does the error do?
-          </div>
+          </>, <>Prima di toccare di nuovo il cursore: <b style={{color:pal.sageT}}>raddoppia n</b> da dovunque si trovi ora. Che cosa fa l'errore?</>)}</div>
         </>}
         options={[
-          "Quarters",
-          "Halves",
-          "Stays about where it is",
-          "Doubles, because there are twice as many boxes to be wrong about",
+          tr("Quarters", "Si riduce a un quarto"),
+          tr("Halves", "Si dimezza"),
+          tr("Stays about where it is", "Resta più o meno dov'è"),
+          tr("Doubles, because there are twice as many boxes to be wrong about", "Raddoppia, perché ci sono il doppio dei rettangoli su cui sbagliare"),
         ]}
       wrongNotes={[
         null,
-        "Halving is what an end-point rule does: its error tracks the slope, so it falls in step with the width. A midpoint box cancels the slope and is left with the curvature, which falls as the square.",
-        "Drag the slider and watch the error readout. It does not hold still at all: every doubling cuts it, and the only question is by how much.",
-        "Each box is also half as wide, and its own error shrinks faster than the count of boxes grows. More boxes is never worse.",
+        tr("Halving is what an end-point rule does: its error tracks the slope, so it falls in step with the width. A midpoint box cancels the slope and is left with the curvature, which falls as the square.", "Dimezzarsi è quello che fa una regola agli estremi: il suo errore segue la pendenza, quindi scende di pari passo con la larghezza. Un rettangolo al punto medio annulla la pendenza e resta con la curvatura, che scende come il quadrato."),
+        tr("Drag the slider and watch the error readout. It does not hold still at all: every doubling cuts it, and the only question is by how much.", "Trascina il cursore e guarda la lettura dell'errore. Non sta fermo per niente: ogni raddoppio lo taglia, e l'unica domanda è di quanto."),
+        tr("Each box is also half as wide, and its own error shrinks faster than the count of boxes grows. More boxes is never worse.", "Ogni rettangolo è anche largo la metà, e il suo errore si riduce più in fretta di quanto cresca il numero di rettangoli. Più rettangoli non è mai peggio."),
       ]}
         correct={0}
         explanation={<ExBeats dark={dark} accent={pal.sage} beats={[
-          {k:"What cancels", read:<>Each box meets the curve at its own midpoint, so on any
+          {k:tr("What cancels", "Che cosa si annulla"), read:<>{tr(<>Each box meets the curve at its own midpoint, so on any
             stretch the overshoot on one side of that midpoint very nearly cancels the shortfall
-            on the other.</>},
-          {k:"What survives", read:<>The bend of the curve across the box, and that leftover goes
-            as the square of the width. Halve the width and it falls by four, not by two.</>},
-          {k:"Watch it happen", read:<>Double n on the slider and the error reading divides by
-            about four: from 4 boxes to 8 it goes 0.052 to 0.013.</>},
+            on the other.</>, <>Ogni rettangolo incontra la curva nel proprio punto medio, quindi su ogni tratto lo sforamento da un lato di quel punto medio quasi annulla la mancanza dall'altro.</>)}</>},
+          {k:tr("What survives", "Che cosa sopravvive"), read:<>{tr(<>The bend of the curve across the box, and that leftover goes
+            as the square of the width. Halve the width and it falls by four, not by two.</>, <>La piega della curva sul rettangolo, e quell'avanzo va come il quadrato della larghezza. Dimezza la larghezza e scende di quattro volte, non di due.</>)}</>},
+          {k:tr("Watch it happen", "Guardalo succedere"), read:<>{tr(<>Double n on the slider and the error reading divides by
+            about four: from 4 boxes to 8 it goes 0.052 to 0.013.</>, <>Raddoppia n sul cursore e la lettura dell'errore si divide circa per quattro: da 4 rettangoli a 8 passa da 0.052 a 0.013.</>)}</>},
         ]}/>}
-        takeaway={<>Midpoint boxes are not merely finer than end-point boxes, they are a different
-          rate of convergence, because the error they leave is curvature rather than slope.</>}
-        hint="Work out what cancels and what does not. The slope across each box is cancelled by the midpoint; the bend is not. Then ask what halving the width does to a leftover that depends on width squared."
+        takeaway={<>{tr(<>Midpoint boxes are not merely finer than end-point boxes, they are a different
+          rate of convergence, because the error they leave is curvature rather than slope.</>, <>I rettangoli al punto medio non sono solo più fini di quelli agli estremi, hanno un'altra velocità di convergenza, perché l'errore che lasciano è curvatura e non pendenza.</>)}</>}
+        hint={tr("Work out what cancels and what does not. The slope across each box is cancelled by the midpoint; the bend is not. Then ask what halving the width does to a leftover that depends on width squared.", "Capisci che cosa si annulla e che cosa no. La pendenza su ogni rettangolo viene annullata dal punto medio; la piega no. Poi chiediti che cosa fa dimezzare la larghezza a un avanzo che dipende dal quadrato della larghezza.")}
         onAnswer={v=>{if(v){setAns(true)}}}
       />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -1843,14 +1896,14 @@ function Int_S1({next,dark}){
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
           border:`1.5px solid ${pal.sage}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.45}}>
+            color:pal.ink,lineHeight:1.45}}>{tr(<>
             The integral answers exactly one question, asked in a hundred costumes:{" "}
-            <span style={{color:pal.sageT}}>given a varying rate, what is the total?</span>
+            <span style={{color:pal.sageT}}>given a varying rate, what is the total?</span></>, <>L'integrale risponde a esattamente una domanda, posta in cento costumi: <span style={{color:pal.sageT}}>dato un tasso che varia, qual è il totale?</span></>)}
           </div>
         </div>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="∫ₐᵇ f(x)dx = lim(n→∞) Σ f(xᵢ)·Δx : infinitely many infinitely thin slices"/>
-        <Next dark={dark} onClick={next} label="When area counts against you →"/>
+        <LevelBadge dark={dark} label={tr("∫ₐᵇ f(x)dx = lim(n→∞) Σ f(xᵢ)·Δx : infinitely many infinitely thin slices", "∫ₐᵇ f(x)dx = lim(n→∞) Σ f(xᵢ)·Δx : infinite fettine infinitamente sottili")}/>
+        <Next dark={dark} onClick={next} label={tr("When area counts against you →", "Quando l'area conta contro di te →")}/>
       </motion.div>}
     </>}
   </>
@@ -1922,10 +1975,10 @@ function Int_S2({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Area that counts negative sounds like nonsense until you notice what is being totalled. It is a balance, not paint." },
+        text:tr("Area that counts negative sounds like nonsense until you notice what is being totalled. It is a balance, not paint.", "Un'area che conta negativa sembra un'assurdità finché non noti che cosa si sta sommando. È un saldo, non vernice.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand} size="max(12.4px, 0.84rem)" track="0.16em">Signed Area</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand} size="max(12.4px, 0.84rem)" track="0.16em">{tr(<>Signed Area</>, <>Area con segno</>)}</SlideEyebrow>
       {/* The integral itself is the hero, with the live b inside it, and the
           instruction is two words on a pill. The one claim that remains, that
           below the axis counts negative, is the thing the red lobe below
@@ -1934,24 +1987,24 @@ function Int_S2({next,dark}){
         color:pal.ink,lineHeight:1.25,letterSpacing:"-0.02em",marginBottom:"0.3rem"}}>
         ∫₀<motion.sup key={bVal.toFixed(2)} initial={{scale:1.35}} animate={{scale:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
-          style={{display:"inline-block",color:pal.sandT,fontSize:"1.4rem"}}>{bVal.toFixed(2)}</motion.sup>{" "}
+          style={{display:"inline-block",color:pal.sandT,fontSize:"1.4rem"}}>{bVal.toFixed(2)}</motion.sup>{tr(<>{" "}
         sin(x) dx
-      </div>
+      </>, <>{" "}sin(x) dx</>)}</div>
       <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
-        color:pal.ink,marginBottom:"0.55rem",lineHeight:1.5}}>
+        color:pal.ink,marginBottom:"0.55rem",lineHeight:1.5}}>{tr(<>
         How far can the total climb before it starts losing ground?
-      </div>
+      </>, <>Fin dove può salire il totale prima di cominciare a perdere terreno?</>)}</div>
       {/* THE THREAD: opens from what the last slide left behind. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
         fontWeight:500,color:pal.ink,lineHeight:1.6,
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         You just totalled a speed that would not sit still and got a distance out of it. One
         thing was quietly assumed on that slide: that the rate was always positive. Cars
         reverse, accounts lose money, and the total has to be able to come back down.
-      </div>
+      </>, <>Hai appena sommato una velocità che non stava ferma e ne hai ricavato una distanza. In quella slide si dava per scontata in silenzio una cosa: che il tasso fosse sempre positivo. Le macchine vanno in retromarcia, i conti perdono soldi, e il totale deve poter tornare giù.</>)}</div>
       {/* THE TWO NUMBERS ON THE SIGN HAD NO NAME IN THIS CHAPTER. The
           slides call them the upper and lower limit, the practice pool
           calls them the bounds ten times over, and nothing said they are
@@ -1959,17 +2012,17 @@ function Int_S2({next,dark}){
           chapter is read after Limits and "the limit of an integral" would
           mean something else entirely. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.72,marginBottom:"0.8rem"}}>
+        lineHeight:1.72,marginBottom:"0.8rem"}}>{tr(<>
         The 0 and the b riding on the sign are where the totting up starts and stops. They go
         by the limits of integration, or just the <b>bounds</b>, which is the word worth
         keeping: nothing here is approaching anything.
-      </div>
-      <DoPill dark={dark} color={pal.sand} cue="↔">Drag b</DoPill>
+      </>, <>Lo 0 e la b appoggiati sul segno sono dove comincia e finisce la somma. Si chiamano estremi di integrazione, o semplicemente <b>estremi</b>, che è la parola da tenere: qui niente si sta avvicinando a niente.</>)}</div>
+      <DoPill dark={dark} color={pal.sand} cue="↔">{tr(<>Drag b</>, <>Trascina b</>)}</DoPill>
       {/* What dragging PROVES: push b all the way to 2π and the running
           total comes back to where it started, which no "area" in the
           everyday sense ever does. Stating the claim is not proving it. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem",textAlign:"center"}}>
+        color:pal.ink,lineHeight:1.7,marginBottom:"0.9rem",textAlign:"center"}}>{tr(<>
         Area below the axis counts <b style={{color:TXT("#c03050", dark)}}>negative</b>.
         <span style={{display:"block",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.2rem"}}>
           {/* "That round trip is the proof: an integral is a running balance,
@@ -1979,7 +2032,12 @@ function Int_S2({next,dark}){
               reader has not made yet. The card under the slider still draws
               the conclusion, which is where it belongs. */}
           Push b the whole way and watch the total.
-        </span>
+        </span></>, <>L'area sotto l'asse conta <b style={{color:TXT("#c03050", dark)}}>negativa</b>.<span style={{display:"block",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.2rem"}}>{/* "That round trip is the proof: an integral is a running balance,
+              not a quantity of paint" used to finish this sentence, with the
+              coach having said the same thing one card above and the slider
+              below about to show it. Three statements of a discovery the
+              reader has not made yet. The card under the slider still draws
+              the conclusion, which is where it belongs. */}Spingi b fino in fondo e guarda il totale.</span></>)}
       </div>
     </motion.div>
 
@@ -1996,12 +2054,12 @@ function Int_S2({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:"#fff",fontWeight:800,
           letterSpacing:"-0.01em"}}>
           {/* The title above this panel sets its limits as real
-              characters; a caret here put ASCII beside them. */}
+              characters; a caret here put ASCII beside them. */}{tr(<>
           ∫₀<sup>b</sup> sin(x) dx
-        </div>
+        </>, <>∫₀<sup>b</sup> sin(x) dx</>)}</div>
         <div style={{textAlign:"right"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            color:"rgba(255,255,255,0.6)"}}>signed total</div>
+            color:"rgba(255,255,255,0.6)"}}>{tr(<>signed total</>, <>totale con segno</>)}</div>
           <motion.div key={signedArea.toFixed(2)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:18}}
             style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",color:"#fff",fontWeight:800,lineHeight:1}}>
@@ -2016,7 +2074,7 @@ function Int_S2({next,dark}){
             one back. So the description reports the two lobes separately and
             only then the total, which is the order in which the picture
             makes the minus sign mean something. */}
-        <svg ref={figRef} role="img" aria-label={`The sine curve drawn from just left of 0 across to 2 pi, with the region between the curve and the axis shaded from 0 out to b equals ${say(bVal)}. ${bVal<=Math.PI?`All of it lies above the axis, one green hump holding ${say(posArea,3)} of area, which is the signed total.`:`The green hump above the axis stops at pi with ${say(posArea,3)} of area; past pi a second region is shaded below the axis in red, ${say(-negArea,3)} of area so far, and it counts as negative, so the two together leave a signed total of ${say(signedArea,3)}.`}`}
+        <svg ref={figRef} role="img" aria-label={tr(`The sine curve drawn from just left of 0 across to 2 pi, with the region between the curve and the axis shaded from 0 out to b equals ${say(bVal)}. ${bVal<=Math.PI?`All of it lies above the axis, one green hump holding ${say(posArea,3)} of area, which is the signed total.`:`The green hump above the axis stops at pi with ${say(posArea,3)} of area; past pi a second region is shaded below the axis in red, ${say(-negArea,3)} of area so far, and it counts as negative, so the two together leave a signed total of ${say(signedArea,3)}.`}`, `La curva del seno tracciata da appena a sinistra di 0 fino a 2 pi greco, con la regione tra la curva e l'asse ombreggiata da 0 fino a b uguale ${say(bVal)}. ${bVal<=Math.PI?`Sta tutta sopra l'asse, una gobba verde con ${say(posArea,3)} di area, che è il totale con segno.`:`La gobba verde sopra l'asse si ferma a pi greco con ${say(posArea,3)} di area; oltre pi greco una seconda regione è ombreggiata in rosso sotto l'asse, finora ${say(-negArea,3)} di area, e conta come negativa, quindi le due insieme lasciano un totale con segno di ${say(signedArea,3)}.`}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Signed area is the whole point of this slide and cannot be read
               off a bare line, so the frame numbers the y axis and the +1 and
@@ -2025,7 +2083,7 @@ function Int_S2({next,dark}){
               are the landmarks the narration names. y is drawn at 85/2.5 px
               per unit, x at 290/7. */}
           <Axes ox={sx(0)} oy={sy(0)} W={W} H={H}
-            sx={(W-30)/7} sy={(H/2-15)/2.5} dark={dark} xLabel="x (rad)" part="lines"/>
+            sx={(W-30)/7} sy={(H/2-15)/2.5} dark={dark} xLabel={tr("x (rad)", "x (rad)")} part="lines"/>
           {/* Positive area, sage */}
           {posPts&&<polygon points={posPts} fill={pal.sage} opacity={0.4}/>}
           {/* Negative area, warm/red, only appears past π */}
@@ -2042,7 +2100,7 @@ function Int_S2({next,dark}){
           <text {...figHalo(dark?"#0e1208":"#f4f8f0")} x={sx(bVal)} y={22} fontSize={15} fontFamily="DM Mono" fontWeight={700}
             fill={TXT(pal.sand, dark)} textAnchor="middle">b</text>
           <Axes ox={sx(0)} oy={sy(0)} W={W} H={H}
-            sx={(W-30)/7} sy={(H/2-15)/2.5} dark={dark} xLabel="x (rad)"
+            sx={(W-30)/7} sy={(H/2-15)/2.5} dark={dark} xLabel={tr("x (rad)", "x (rad)")}
             part="labels" bg={dark?"#0e1208":"#f4f8f0"}/>
           {["0","π","2π"].map((label,i)=>(
             <text {...figHalo(dark?"#0e1208":"#f4f8f0")} key={i} x={sx([0,Math.PI,2*Math.PI][i])} y={H-4}
@@ -2055,20 +2113,20 @@ function Int_S2({next,dark}){
         background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.9)",
         borderTop:`1px solid ${dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)"}`}}>
         <PiSlider min={0.05} max={TWO_PI} step={0.02} value={bVal} color={pal.sand} dark={dark}
-          ariaLabel="b, the upper limit"
+          ariaLabel={tr("b, the upper limit", "b, l'estremo superiore")}
           readout={`b = ${bVal.toFixed(2)}`}
           onChange={e=>handleSlide(Number(e.target.value))}/>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",margin:"0.5rem 0"}}>
           <div style={{padding:"0.5rem 0.7rem",borderRadius:9,textAlign:"center",
             background:dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}44`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700}}>above axis (green)</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700}}>{tr(<>above axis (green)</>, <>sopra l'asse (verde)</>)}</div>
             <motion.div key={posArea.toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
               style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",color:pal.sageT,fontWeight:800}}>+{posArea.toFixed(3)}</motion.div>
           </div>
           <div style={{padding:"0.5rem 0.7rem",borderRadius:9,textAlign:"center",
             background:"rgba(192,48,80,0.1)",border:"1.5px solid rgba(192,48,80,0.3)"}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#c03050", dark),fontWeight:700}}>below axis (red)</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:TXT("#c03050", dark),fontWeight:700}}>{tr(<>below axis (red)</>, <>sotto l'asse (rosso)</>)}</div>
             <motion.div key={negArea.toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
               style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",color:TXT("#c03050", dark),fontWeight:800}}>
@@ -2081,15 +2139,15 @@ function Int_S2({next,dark}){
         </div>
         <motion.div key={Math.round(bVal*10)} initial={{opacity:0,y:3}} animate={{opacity:1,y:0}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-          {bVal<Math.PI-0.05&&"Still climbing. Every slice out here sits above the axis, so every slice adds."}
-          {Math.abs(bVal-Math.PI)<=0.05&&<strong style={{color:pal.sageT}}>Peak. +2, right at b=π, and the very next step starts giving it back.</strong>}
-          {bVal>Math.PI+0.05&&bVal<TWO_PI-0.05&&"Past π, sin(x) has gone negative. Every new slice now takes something off."}
-          {bVal>=TWO_PI-0.05&&<strong style={{color:pal.warmT}}>Back to zero at b=2π: the red lobe ate the green one whole.</strong>}
+          {bVal<Math.PI-0.05&&tr("Still climbing. Every slice out here sits above the axis, so every slice adds.", "Sta ancora salendo. Ogni fettina qui sta sopra l'asse, quindi ogni fettina aggiunge.")}
+          {Math.abs(bVal-Math.PI)<=0.05&&<strong style={{color:pal.sageT}}>{tr(<>Peak. +2, right at b=π, and the very next step starts giving it back.</>, <>Il picco. +2, proprio a b=π, e il passo dopo comincia già a restituire.</>)}</strong>}
+          {bVal>Math.PI+0.05&&bVal<TWO_PI-0.05&&tr("Past π, sin(x) has gone negative. Every new slice now takes something off.", "Oltre π, sin(x) è diventato negativo. Ogni nuova fettina ora toglie qualcosa.")}
+          {bVal>=TWO_PI-0.05&&<strong style={{color:pal.warmT}}>{tr(<>Back to zero at b=2π: the red lobe ate the green one whole.</>, <>Di nuovo a zero a b=2π: il lobo rosso si è mangiato per intero quello verde.</>)}</strong>}
         </motion.div>
       </div>
     </motion.div>
 
-    {!explored&&<DoPill dark={dark} color={pal.sand} cue="→">Drag past π</DoPill>}
+    {!explored&&<DoPill dark={dark} color={pal.sand} cue="→">{tr(<>Drag past π</>, <>Trascina oltre π</>)}</DoPill>}
 
     {explored&&<>
       {/* The two quantities just distinguished get one bordered card each,
@@ -2102,40 +2160,40 @@ function Int_S2({next,dark}){
           background:dark?"rgba(168,137,62,0.1)":"rgba(168,137,62,0.11)",
           border:`2px solid ${pal.sand}`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
           ⚠ This one catches everybody once
-        </div>
+        </>, <>⚠ Questa frega tutti una volta</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
-          <i>Signed area</i> and <i>area</i> are two different numbers, and only one of them is ∫f.
-        </div>
+          {tr(<><i>Signed area</i> and <i>area</i> are two different numbers, and only one of them is ∫f.
+        </>, <><i>Area con segno</i> e <i>area</i> sono due numeri diversi, e solo uno dei due è ∫f.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(220px, 100%), 1fr))",gap:"0.6rem"}}>
           <div style={{borderRadius:12,padding:"0.85rem 1rem",
             border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-              color:pal.sageT,marginBottom:"0.25rem"}}>∫₀²π sin x dx = 0</div>
+              color:pal.sageT,marginBottom:"0.25rem"}}>{tr(<>∫₀²π sin x dx = 0</>, <>∫₀²π sin x dx = 0</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
-              <b style={{color:pal.sageT}}>Signed.</b> The red lobe cancels the green one exactly. This is the number the slider just landed on.
-            </div>
+              {tr(<><b style={{color:pal.sageT}}>Signed.</b> The red lobe cancels the green one exactly. This is the number the slider just landed on.
+            </>, <><b style={{color:pal.sageT}}>Con segno.</b> Il lobo rosso annulla esattamente quello verde. È il numero su cui è appena arrivato il cursore.</>)}</div>
           </div>
           <div style={{borderRadius:12,padding:"0.85rem 1rem",
             border:"2px solid #c03050",background:dark?"rgba(192,48,80,0.14)":"rgba(192,48,80,0.11)"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
-              color:TXT("#c03050", dark),marginBottom:"0.25rem"}}>enclosed area = 4</div>
+              color:TXT("#c03050", dark),marginBottom:"0.25rem"}}>{tr(<>enclosed area = 4</>, <>area racchiusa = 4</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
-              <b style={{color:TXT("#c03050", dark)}}>Unsigned.</b> 2 above plus 2 below. Paint does not cancel paint.
-            </div>
+              {tr(<><b style={{color:TXT("#c03050", dark)}}>Unsigned.</b> 2 above plus 2 below. Paint does not cancel paint.
+            </>, <><b style={{color:TXT("#c03050", dark)}}>Senza segno.</b> 2 sopra più 2 sotto. La vernice non annulla la vernice.</>)}</div>
           </div>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
           lineHeight:1.7,marginTop:"0.8rem"}}>
-          <b style={{color:pal.sandT}}>So read the question first.</b> A word like <i>enclosed</i>,{" "}
+          {tr(<><b style={{color:pal.sandT}}>So read the question first.</b> A word like <i>enclosed</i>,{" "}
           <i>the area of the region</i> or <i>how much paint</i> means unsigned: integrate{" "}
           <b style={{color:pal.sandT}}>|f(x)|</b>, or split at
           each zero and flip the sign of every negative piece. A word like <i>net</i>,{" "}
           <i>signed total</i>, <i>displacement</i> or <i>change</i> means you wanted the signed
           one all along.
-        </div>
+        </>, <><b style={{color:pal.sandT}}>Quindi leggi prima la domanda.</b> Una parola come <i>racchiusa</i>, <i>l'area della regione</i> o <i>quanta vernice</i> vuol dire senza segno: integra <b style={{color:pal.sandT}}>|f(x)|</b>, o dividi in ogni zero e cambia segno a ogni pezzo negativo. Una parola come <i>netto</i>, <i>totale con segno</i>, <i>spostamento</i> o <i>variazione</i> vuol dire che volevi da sempre quello con segno.</>)}</div>
       </motion.div>
 
       {/* This question is answerable from THIS slide, by the cancellation
@@ -2147,52 +2205,52 @@ function Int_S2({next,dark}){
           reasoning. */}
       {/* `predict`: the FTC arrives on the next slide, so this question is
           genuinely called before the machinery that would settle it. */}
-      <MCQ dark={dark} topic="Cancellation over a full period"
+      <MCQ dark={dark} topic={tr("Cancellation over a full period", "Annullamento su un periodo intero")}
         accent={pal.sand}
         flavour="predict"
-        coachTip="Signed total and area agree only while the curve stays on one side. Over a full turn, cosine does not."
+        coachTip={tr("Signed total and area agree only while the curve stays on one side. Over a full turn, cosine does not.", "Totale con segno e area coincidono solo finché la curva resta da una parte. Su un giro intero, il coseno no.")}
         q={<>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-            color:pal.sandT,lineHeight:1.2,marginBottom:"0.5rem"}}>∫₀²π cos(x) dx</div>
-          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+            color:pal.sandT,lineHeight:1.2,marginBottom:"0.5rem"}}>{tr(<>∫₀²π cos(x) dx</>, <>∫₀²π cos(x) dx</>)}</div>
+          <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
             Same full turn, different curve. What is the <b style={{color:pal.sandT}}>signed</b> total?
-          </div>
+          </>, <>Stesso giro intero, curva diversa. Qual è il totale <b style={{color:pal.sandT}}>con segno</b>?</>)}</div>
         </>}
         options={["0","2","−2","4"]}
       wrongNotes={[
         null,
-        "2 is one hump on its own, measured as though everything counted positive. A full turn carries as much curve below the axis as above it.",
-        "That is one hump counted negative. There are two of them in a full turn, they are opposite, and opposites cancel rather than survive.",
-        "4 is the two humps added as paint, with the sign thrown away. A signed integral is a balance, so it lets them cancel.",
+        tr("2 is one hump on its own, measured as though everything counted positive. A full turn carries as much curve below the axis as above it.", "2 è una gobba da sola, misurata come se tutto contasse positivo. Un giro intero ha tanta curva sotto l'asse quanta sopra."),
+        tr("That is one hump counted negative. There are two of them in a full turn, they are opposite, and opposites cancel rather than survive.", "Quella è una gobba contata negativa. In un giro intero ce ne sono due, sono opposte, e gli opposti si annullano invece di sopravvivere."),
+        tr("4 is the two humps added as paint, with the sign thrown away. A signed integral is a balance, so it lets them cancel.", "4 sono le due gobbe sommate come vernice, buttando via il segno. Un integrale con segno è un saldo, quindi le lascia annullare."),
       ]}
         correct={0}
         // The one idea that makes the rest obvious leads: a whole turn cannot
         // care where it was started. The three regions, which are the
         // definition's own shape, become the confirmation.
         explanation={<>
-          <div style={{marginBottom:"0.85rem"}}>
+          <div style={{marginBottom:"0.85rem"}}>{tr(<>
             A whole turn cannot care where you started it. You just dragged sine out from zero and
             watched it hand everything back; <strong style={{color:pal.sageT}}>cosine is that same wave already a quarter turn along</strong>,
             so it has exactly the same cancelling to do, only in a different order.
-          </div>
+          </>, <>Un giro intero non può curarsi di dove l'hai cominciato. Hai appena trascinato il seno partendo da zero e l'hai visto restituire tutto; <strong style={{color:pal.sageT}}>il coseno è la stessa onda già un quarto di giro più avanti</strong>, quindi ha esattamente lo stesso annullamento da fare, solo in un altro ordine.</>)}</div>
           <ExFacts dark={dark} accent={pal.sand} items={[
-            { term:"[0, π/2]", read:"sits above the axis, a positive quarter." },
-            { term:"[π/2, 3π/2]", read:"sits below the axis, the whole negative middle hump." },
-            { term:"[3π/2, 2π]", read:"sits above again, the matching positive quarter." },
+            { term:"[0, π/2]", read:tr("sits above the axis, a positive quarter.", "sta sopra l'asse, un quarto positivo.") },
+            { term:"[π/2, 3π/2]", read:tr("sits below the axis, the whole negative middle hump.", "sta sotto l'asse, tutta la gobba negativa centrale.") },
+            { term:"[3π/2, 2π]", read:tr("sits above again, the matching positive quarter.", "sta di nuovo sopra, il quarto positivo corrispondente.") },
           ]}/>
-          <div style={{marginTop:"0.75rem"}}>
+          <div style={{marginTop:"0.75rem"}}>{tr(<>
             The negative middle is exactly as big as the two positive ends put together, so the signed
             total is <strong>0</strong>.
-          </div>
+          </>, <>La parte negativa centrale è grande esattamente quanto le due estremità positive messe insieme, quindi il totale con segno è <strong>0</strong>.</>)}</div>
           {/* AN ExNote HEADED "CONFIRMED ON THE NEXT SLIDE" STOOD HERE,
               checking the answer with an antiderivative the reader has not
               been given yet. It pointed a slide forward and used a tool
               from there to confirm something the symmetry argument above
               has already settled on its own. */}
         </>}
-        takeaway={<>Any function that spends a full period as much below the axis as above it integrates to zero, whatever its formula. Symmetry answers these before algebra gets a chance.</>}
-        hint="Nothing here needs integrating. One word in that question is doing all of the work, and the word is signed. Decide what the curve is worth while it is under the axis, then look at the full turn again."
-        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Sketch one full turn of cosine. Measure how much of it sits above the axis against how much sits below.")}}}
+        takeaway={<>{tr(<>Any function that spends a full period as much below the axis as above it integrates to zero, whatever its formula. Symmetry answers these before algebra gets a chance.</>, <>Qualunque funzione che passa un periodo intero tanto sotto l'asse quanto sopra ha integrale zero, qualunque sia la sua formula. La simmetria risponde a queste prima che l'algebra abbia una possibilità.</>)}</>}
+        hint={tr("Nothing here needs integrating. One word in that question is doing all of the work, and the word is signed. Decide what the curve is worth while it is under the axis, then look at the full turn again.", "Qui non c'è niente da integrare. Una parola in quella domanda fa tutto il lavoro, e la parola è con segno. Decidi quanto vale la curva mentre sta sotto l'asse, poi guarda di nuovo il giro intero.")}
+        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Sketch one full turn of cosine. Measure how much of it sits above the axis against how much sits below.", "Disegna un giro intero del coseno. Misura quanto ne sta sopra l'asse e quanto sotto."))}}}
       />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         {/* No green strip restating that the signed area is 0 and that
@@ -2200,8 +2258,8 @@ function Int_S2({next,dark}){
             two screens earlier and the takeaway makes it better. The badge
             below carries the formula the slide leaves you with. */}
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="Signed area: above = +, below = − · unsigned: integrate |f| or split"/>
-        <Next dark={dark} onClick={next} label="The link nobody expected →"/>
+        <LevelBadge dark={dark} label={tr("Signed area: above = +, below = − · unsigned: integrate |f| or split", "Area con segno: sopra = +, sotto = − · senza segno: integra |f| o dividi")}/>
+        <Next dark={dark} onClick={next} label={tr("The link nobody expected →", "Il legame che nessuno si aspettava →")}/>
       </motion.div>}
     </>}
   </>
@@ -2311,10 +2369,10 @@ function Int_S3({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Slopes and areas were separate trades for two thousand years. Watch the moment they turn out to be one question asked backwards." },
+        text:tr("Slopes and areas were separate trades for two thousand years. Watch the moment they turn out to be one question asked backwards.", "Pendenze e aree sono state mestieri separati per duemila anni. Guarda il momento in cui si rivelano la stessa domanda fatta al contrario.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">The Fundamental Theorem of Calculus</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">{tr(<>The Fundamental Theorem of Calculus</>, <>Il teorema fondamentale del calcolo integrale</>)}</SlideEyebrow>
 
       {/* The hook frames the surprise without giving away which way it
           goes. Naming FTC Part 1 in plain English here, three blocks before
@@ -2328,22 +2386,22 @@ function Int_S3({next,dark}){
           sentence is the hero now. */}
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.35,letterSpacing:"-0.01em"}}>
+          color:pal.ink,lineHeight:1.35,letterSpacing:"-0.01em"}}>{tr(<>
           Tangents on one side of mathematics, areas on the other, and no reason
           to think the two answers had anything to do with each other.
-        </div>
+        </>, <>Le tangenti da una parte della matematica, le aree dall'altra, e nessuna ragione di pensare che le due risposte avessero qualcosa a che fare tra loro.</>)}</div>
         {/* THE THREAD: opens from what the last slide left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Two slides of adding up slivers, by hand, and it works. It is also unbearably slow, and
           there is no reason yet to think it could be anything else. Here is the thing nobody
           sees coming: the answer has been sitting inside the derivatives chapter the whole
           time.
-        </div>
+        </>, <>Due slide di somme di fettine, a mano, e funziona. È anche insopportabilmente lento, e non c'è ancora nessuna ragione di pensare che possa essere altrimenti. Ecco la cosa che nessuno vede arrivare: la risposta stava dentro il capitolo sulle derivate da sempre.</>)}</div>
       </div>
 
       {/* The reframing that makes this theorem obvious instead of memorised.
@@ -2355,16 +2413,16 @@ function Int_S3({next,dark}){
       <div className="kaus-cardx" style={{borderRadius:12,padding:"1rem 1.1rem",marginBottom:"1.1rem",
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}07`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>{tr(<>
           There is only <span style={{color:pal.sageT}}>one curve</span> here, and two questions you
           can ask it.
-        </div>
+        </>, <>Qui c'è <span style={{color:pal.sageT}}>una sola curva</span>, e due domande che puoi farle.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
           {[
-            {q:"How steep is it right here?",a:"the derivative",c:pal.warm,
-             s:"A local question. Zoom in far enough on a smooth curve and it looks like a straight line: report that line’s slope."},
-            {q:"How much has piled up so far?",a:"the integral",c:pal.sage,
-             s:"A global question. Sweep across the curve and report the running total underneath it."},
+            {q:tr("How steep is it right here?", "Quanto è ripida proprio qui?"),a:tr("the derivative", "la derivata"),c:pal.warm,
+             s:tr("A local question. Zoom in far enough on a smooth curve and it looks like a straight line: report that line’s slope.", "Una domanda locale. Ingrandisci abbastanza una curva liscia e sembra una retta: riporta la pendenza di quella retta.")},
+            {q:tr("How much has piled up so far?", "Quanto si è accumulato finora?"),a:tr("the integral", "l'integrale"),c:pal.sage,
+             s:tr("A global question. Sweep across the curve and report the running total underneath it.", "Una domanda globale. Scorri lungo la curva e riporta il totale progressivo sotto di essa.")},
           ].map(({q,a,c,s})=>(
             <div key={a} style={{borderRadius:12,padding:"0.85rem 1rem",
               border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -2430,7 +2488,7 @@ function Int_S3({next,dark}){
             lives: the shaded region ends at a vertical edge standing exactly
             under the curve, so the height of that edge is the rate at which
             the shading is growing. That is the fundamental theorem, drawn. */}
-        <svg role="img" aria-label={`The curve of x squared over 2 plus a half on a numbered frame. The region under it from 0 up to x equals ${say(xVal)} is shaded, and the shading ends at a vertical edge rising from the axis to meet the curve, ${say(f(xVal))} tall. The shaded area so far is ${say(A(xVal),3)}.`}
+        <svg role="img" aria-label={tr(`The curve of x squared over 2 plus a half on a numbered frame. The region under it from 0 up to x equals ${say(xVal)} is shaded, and the shading ends at a vertical edge rising from the axis to meet the curve, ${say(f(xVal))} tall. The shaded area so far is ${say(A(xVal),3)}.`, `La curva di x al quadrato diviso 2 più un mezzo su un riquadro numerato. La regione sotto di essa da 0 fino a x uguale ${say(xVal)} è ombreggiata, e l'ombreggiatura finisce su un bordo verticale che sale dall'asse fino alla curva, alto ${say(f(xVal))}. L'area ombreggiata finora è ${say(A(xVal),3)}.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {[0,1,2,3].map(y=>(
             <line key={y} x1={sx(0)} y1={sy(y)} x2={X1} y2={sy(y)}
@@ -2486,7 +2544,7 @@ function Int_S3({next,dark}){
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",margin:"0 0 0.5rem"}}>
           <div style={{padding:"0.55rem 0.7rem",borderRadius:9,textAlign:"center",
             background:dark?"rgba(45,90,78,0.18)":"rgba(45,90,78,0.11)",border:`1.5px solid ${pal.sage}44`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700}}>area so far, A(x)</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.sageT,fontWeight:700}}>{tr(<>area so far, A(x)</>, <>area finora, A(x)</>)}</div>
             <motion.div key={A(xVal).toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
               style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",color:pal.sageT,fontWeight:800}}>{A(xVal).toFixed(3)}</motion.div>
@@ -2494,7 +2552,7 @@ function Int_S3({next,dark}){
           <div style={{padding:"0.55rem 0.7rem",borderRadius:9,textAlign:"center",
             background:dark?`${pal.warm}18`:`${pal.warm}0c`,border:`1.5px solid ${pal.warm}44`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.warmT,fontWeight:700}}>
-              {called?"growth rate of A":"curve height, f(x)"}
+              {called?tr("growth rate of A", "velocità di crescita di A"):tr("curve height, f(x)", "altezza della curva, f(x)")}
             </div>
             <motion.div key={f(xVal).toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
@@ -2510,21 +2568,21 @@ function Int_S3({next,dark}){
             is appended under them. */}
         <div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-            color:pal.ink,lineHeight:1.55,marginBottom:"0.8rem"}}>
+            color:pal.ink,lineHeight:1.55,marginBottom:"0.8rem"}}>{tr(<>
             x is parked at <b style={{color:pal.sandT}}>{X_START.toFixed(2)}</b> and the shaded
             area behind it is <b style={{color:pal.sageT}}>{A(X_START).toFixed(3)}</b>. Say what
             happens when x goes out to <b style={{color:pal.sandT}}>{X_END.toFixed(2)}</b>, twice
             as far along the axis, before you are allowed to move it.
-          </div>
+          </>, <>x è fermo a <b style={{color:pal.sandT}}>{X_START.toFixed(2)}</b> e l'area ombreggiata dietro è <b style={{color:pal.sageT}}>{A(X_START).toFixed(3)}</b>. Di' che cosa succede quando x arriva a <b style={{color:pal.sandT}}>{X_END.toFixed(2)}</b>, il doppio più in là sull'asse, prima di poterlo muovere.</>)}</div>
           {[
-            {k:"pred",q:"1 · What does the shaded area do?",v:pred,set:setPred,opts:[
-              {v:"double",t:`Doubles, to about ${(2*A(X_START)).toFixed(2)}`},
-              {v:"more",t:"More than doubles"},
-              {v:"less",t:"Less than doubles"}]},
-            {k:"fast",q:"2 · And where is the area gaining fastest?",v:fast,set:setFast,opts:[
-              {v:"back",t:"Back at x = 0.60"},
-              {v:"out",t:"Out at x = 1.20"},
-              {v:"same",t:"The same at both"}]},
+            {k:"pred",q:tr("1 · What does the shaded area do?", "1 · Che cosa fa l'area ombreggiata?"),v:pred,set:setPred,opts:[
+              {v:"double",t:tr(`Doubles, to about ${(2*A(X_START)).toFixed(2)}`, `Raddoppia, a circa ${(2*A(X_START)).toFixed(2)}`)},
+              {v:"more",t:tr("More than doubles", "Più che raddoppia")},
+              {v:"less",t:tr("Less than doubles", "Meno che raddoppia")}]},
+            {k:"fast",q:tr("2 · And where is the area gaining fastest?", "2 · E dove l'area cresce più in fretta?"),v:fast,set:setFast,opts:[
+              {v:"back",t:tr("Back at x = 0.60", "Indietro a x = 0,60")},
+              {v:"out",t:tr("Out at x = 1.20", "Avanti a x = 1,20")},
+              {v:"same",t:tr("The same at both", "Uguale in entrambi")}]},
           ].map(({k,q,v,set,opts})=>(
             <div key={k} style={{marginBottom:"0.8rem"}}>
               {/* These are the two questions the whole widget is gated on,
@@ -2562,7 +2620,7 @@ function Int_S3({next,dark}){
               background:called?(dark?`${pal.sage}18`:`${pal.sage}0c`):(ready?pal.ink:pal.bdr),
               color:called?TXT(pal.sage, dark):(ready?TXT(dark?"#181510":"#fff", dark):mutedText(dark)),
               fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800}}>
-            {called?"✓ Committed":ready?"Commit, then let x move":"Answer both, then commit"}
+            {called?"✓ Committed":ready?tr("Commit, then let x move", "Impegnati, poi lascia muovere x"):tr("Answer both, then commit", "Rispondi a entrambe, poi impegnati")}
           </motion.button>
         </div>
         {called && <>
@@ -2573,13 +2631,13 @@ function Int_S3({next,dark}){
               display:"flex",flexDirection:"column",gap:"0.7rem"}}>
             <Coach mood={callOk?"correct":"wrong"} size={36} showBubble autoSpeak dark={dark}
               message={callOk
-                ? "Both calls good, and you made them before the picture did."
-                : "The sweep has settled it. Now put those two numbers beside what you said."}/>
+                ? tr("Both calls good, and you made them before the picture did.", "Entrambe le risposte giuste, e le hai date prima del disegno.")
+                : tr("The sweep has settled it. Now put those two numbers beside what you said.", "Lo scorrimento ha deciso. Ora metti quei due numeri accanto a quello che avevi detto.")}/>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(135px, 100%),1fr))",gap:"0.5rem"}}>
               {[
                 {l:"A at 0.60",v:A(X_START).toFixed(3),c:pal.sageT},
                 {l:"A at 1.20",v:A(X_END).toFixed(3),c:pal.sageT},
-                {l:"the ratio",v:`×${(A(X_END)/A(X_START)).toFixed(2)}`,c:pal.warmT},
+                {l:tr("the ratio", "il rapporto"),v:`×${(A(X_END)/A(X_START)).toFixed(2)}`,c:pal.warmT},
               ].map(({l,v,c})=>(
                 <div key={l} style={{borderRadius:12,padding:"0.5rem 0.6rem",textAlign:"center",
                   border:`1.5px solid ${pal.bdr}`,background:dark?"rgba(0,0,0,0.22)":"rgba(255,255,255,0.7)"}}>
@@ -2589,19 +2647,19 @@ function Int_S3({next,dark}){
                 </div>
               ))}
             </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
               Twice the width, <b style={{color:pal.warmT}}>2.64 times the area</b>. The strips you
               added on the way out are taller than the ones you laid down near zero, because the
               curve is higher out there, so every new strip of the same width buys more area than
               the last one did. Which means A cannot climb at a steady speed, and it pins down the
               speed it does climb at: <b style={{color:pal.warmT}}>the height of the curve at the
-              edge you are pushing</b>, {f(X_START).toFixed(2)} back at 0.60 and {f(X_END).toFixed(2)} out
+              edge you are pushing</b>, </>, <>Il doppio della larghezza, <b style={{color:pal.warmT}}>2,64 volte l'area</b>. Le strisce che hai aggiunto andando avanti sono più alte di quelle stese vicino allo zero, perché lì la curva è più in alto, quindi ogni nuova striscia della stessa larghezza compra più area dell'ultima. Il che vuol dire che A non può salire a velocità costante, e fissa la velocità a cui sale: <b style={{color:pal.warmT}}>l'altezza della curva al bordo che stai spingendo</b>, </>)}{f(X_START).toFixed(2)}{tr(<> back at 0.60 and </>, <> indietro a 0,60 e </>)}{f(X_END).toFixed(2)}{tr(<> out
               at 1.20, and nothing else.
-            </div>
+            </>, <> avanti a 1,20, e nient'altro.</>)}</div>
           </motion.div>
-          <DoPill dark={dark} color={pal.sand} cue="↔">Now drag x anywhere</DoPill>
+          <DoPill dark={dark} color={pal.sand} cue="↔">{tr(<>Now drag x anywhere</>, <>Ora trascina x dove vuoi</>)}</DoPill>
           <PiSlider min={0.05} max={2.4} step={0.02} value={xVal} color={pal.sand} dark={dark}
-            ariaLabel="x, the right edge of the shaded area"
+            ariaLabel={tr("x, the right edge of the shaded area", "x, il bordo destro dell'area ombreggiata")}
             readout={`x = ${xVal.toFixed(2)}`}
             onChange={e=>setXVal(Number(e.target.value))}/>
         </>}
@@ -2618,10 +2676,12 @@ function Int_S3({next,dark}){
         boxShadow:dark?`0 6px 26px ${pal.warm}3a`:`0 6px 20px ${pal.warm}22`}}>
       <div style={{background:pal.warmF,padding:"0.6rem 1.15rem",display:"flex",
         alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.4rem"}}>
-        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+        {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
           fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase"}}>FTC, part 1</span>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-          color:"rgba(255,255,255,0.92)",fontWeight:700}}>the name for what you just watched</span>
+          color:"rgba(255,255,255,0.92)",fontWeight:700}}>the name for what you just watched</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+          fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase"}}>TFC, parte 1</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+          color:"rgba(255,255,255,0.92)",fontWeight:700}}>il nome di quello che hai appena visto</span></>)}
       </div>
       <div className="kaus-cardx" style={{padding:"1rem 1.15rem",background:dark?`${pal.warm}12`:`${pal.warm}07`}}>
         <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
@@ -2630,19 +2690,19 @@ function Int_S3({next,dark}){
           <span style={{color:pal.sageT}}>d/dx</span>[∫₀ˣ f(t) dt] = <span style={{color:pal.warmT}}>f(x)</span>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.72,marginBottom:"0.7rem"}}>
+          lineHeight:1.72,marginBottom:"0.7rem"}}>{tr(<>
           Nudge x forward by a hair dx and A picks up that orange sliver,
           <b style={{color:pal.warmT}}> f(x)·dx</b> of new area. Divide by dx and you have the rate
           A is growing at. The sliver is really f(c)·dx for some c inside that hair, and as the
           hair closes up c is squeezed onto x, so the rate becomes exactly f(x) provided f has no
           jump there. Continuity is doing quiet work in this step. That is why the
           panel above stopped calling that number a height and started calling it a speed.
-        </div>
+        </>, <>Sposta x in avanti di un capello dx e A raccoglie quella fettina arancione,<b style={{color:pal.warmT}}> f(x)·dx</b> di area nuova. Dividi per dx e hai la velocità a cui cresce A. La fettina è in realtà f(c)·dx per qualche c dentro quel capello, e quando il capello si chiude c viene schiacciato su x, quindi la velocità diventa esattamente f(x) purché f non abbia salti lì. La continuità fa un lavoro silenzioso in questo passaggio. È per questo che il pannello qui sopra ha smesso di chiamare quel numero un'altezza e ha cominciato a chiamarlo una velocità.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
-          <b style={{color:pal.sageT}}>So the two trades are inverse.</b> Accumulating undoes
+          {tr(<><b style={{color:pal.sageT}}>So the two trades are inverse.</b> Accumulating undoes
           differentiating, so every antiderivative you will ever learn is a derivative rule read
           right to left.
-        </div>
+        </>, <><b style={{color:pal.sageT}}>Quindi i due mestieri sono inversi.</b> Accumulare disfa il derivare, quindi ogni primitiva che imparerai è una regola di derivazione letta da destra a sinistra.</>)}</div>
         {/* PART 2 WAS THE SECOND HALF OF THAT PARAGRAPH, four sentences of
             argument run together with a <br/><br/> in the middle of them. It
             is three steps, so it is three steps, each on its own line with
@@ -2652,26 +2712,26 @@ function Int_S3({next,dark}){
           background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,
-            marginBottom:"0.5rem"}}>and that is part 2, in three lines</div>
-          <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.75}}>
+            marginBottom:"0.5rem"}}>{tr(<>and that is part 2, in three lines</>, <>ed ecco la parte 2, in tre righe</>)}</div>
+          <div style={{fontSize:"1.22rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Call A(x) the area from a up to x. You have just watched <b>A′ = f</b>, so A is an
             antiderivative, and any other one F differs from it by a constant. A(a) is the area
             from a to a, which is nothing.
-          </div>
+          </>, <>Chiama A(x) l'area da a fino a x. Hai appena visto che <b>A′ = f</b>, quindi A è una primitiva, e qualunque altra F differisce da lei per una costante. A(a) è l'area da a ad a, cioè niente.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.6vw,1.55rem)",
             fontWeight:800,color:TXT(pal.sageT, dark),lineHeight:1.4,marginTop:"0.6rem",
             overflowWrap:"anywhere"}}>
             ∫ₐᵇ f = A(b) − A(a) = F(b) − F(a)
           </div>
-          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.65,marginTop:"0.5rem"}}>
+          <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.65,marginTop:"0.5rem"}}>{tr(<>
             The constant cancels in the subtraction, which is why any antiderivative will do.
-          </div>
+          </>, <>La costante si cancella nella sottrazione, ed è per questo che va bene qualunque primitiva.</>)}</div>
         </div>
       </div>
     </motion.div>}
 
       </>},
-      {cue:"Now the formula you will actually compute with", node:<>
+      {cue:tr("Now the formula you will actually compute with", "Ora la formula con cui calcolerai davvero"), node:<>
     {/* ∫ₐᵇf = F(b) − F(a) is the formula every later slide and every
         practice question actually runs on, so it gets its own banded card at
         hero size, with what it MEANS underneath (not a restatement of its
@@ -2684,13 +2744,15 @@ function Int_S3({next,dark}){
         boxShadow:dark?`0 6px 26px ${pal.sage}3a`:`0 6px 20px ${pal.sage}22`}}>
       <div style={{background:pal.sageF,padding:"0.6rem 1.15rem",display:"flex",
         alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:"0.4rem"}}>
-        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-          fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase"}}>FTC, part 2</span>
+        {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+          fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase"}}>FTC, part 2</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
+          fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase"}}>TFC, parte 2</span></>)}
         {/* The beat's cue above this card already reads "now the formula you
             will actually compute with", so this banner said it again, two
             lines later and in the same words. */}
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-          color:"rgba(255,255,255,0.9)",fontWeight:700}}>no slivers, no limits, one subtraction</span>
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+          color:"rgba(255,255,255,0.9)",fontWeight:700}}>no slivers, no limits, one subtraction</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+          color:"rgba(255,255,255,0.9)",fontWeight:700}}>niente fettine, niente limiti, una sottrazione</span></>)}
       </div>
       <div className="kaus-cardx" style={{padding:"1rem 1.15rem",background:dark?`${pal.sage}12`:`${pal.sage}07`}}>
         <div className="kaus-nowrap-wide" style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,7.4vw,2.3rem)",
@@ -2699,15 +2761,15 @@ function Int_S3({next,dark}){
           ∫ₐᵇ f(x) dx = F(b) − F(a)
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.55,marginBottom:"0.7rem"}}>
+          color:pal.ink,lineHeight:1.55,marginBottom:"0.7rem"}}>{tr(<>
           An infinite sum, replaced by <span style={{color:pal.sageT}}>one subtraction</span>.
-        </div>
+        </>, <>Una somma infinita, sostituita da <span style={{color:pal.sageT}}>una sottrazione</span>.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(165px, 100%), 1fr))",gap:"0.5rem",
           marginBottom:"0.75rem"}}>
           {[
-            {n:"1",t:"Find any F with F′ = f",s:"Any one will do. Two antiderivatives differ by a constant, and the constant cancels in the subtraction."},
-            {n:"2",t:"Evaluate at both ends",s:"F(b), then F(a). Two numbers, no limits, no rectangles."},
-            {n:"3",t:"Subtract",s:"F(b) − F(a) is the exact area, not an approximation to it."},
+            {n:"1",t:tr("Find any F with F′ = f", "Trova una F qualsiasi con F′ = f"),s:tr("Any one will do. Two antiderivatives differ by a constant, and the constant cancels in the subtraction.", "Va bene una qualsiasi. Due primitive differiscono per una costante, e la costante si cancella nella sottrazione.")},
+            {n:"2",t:tr("Evaluate at both ends", "Calcola in entrambi gli estremi"),s:tr("F(b), then F(a). Two numbers, no limits, no rectangles.", "F(b), poi F(a). Due numeri, niente limiti, niente rettangoli.")},
+            {n:"3",t:tr("Subtract", "Sottrai"),s:tr("F(b) − F(a) is the exact area, not an approximation to it.", "F(b) − F(a) è l'area esatta, non un'approssimazione.")},
           ].map(({n,t,s})=>(
             <div key={n} style={{borderRadius:12,padding:"0.6rem 0.8rem",
               border:`1.5px solid ${pal.sage}66`,background:dark?"rgba(0,0,0,0.18)":"rgba(255,255,255,0.6)"}}>
@@ -2718,24 +2780,24 @@ function Int_S3({next,dark}){
           ))}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
-          <b style={{color:pal.sageT}}>What it buys you:</b> slicing is honest but hopeless by
+          {tr(<><b style={{color:pal.sageT}}>What it buys you:</b> slicing is honest but hopeless by
           hand, since exactness wants infinitely many rectangles. Part 2 says you never take
           that limit again, because somebody already took it when they differentiated F.{" "}
-          <b style={{color:pal.sageT}}>Use it whenever you can name an antiderivative.</b>
+          <b style={{color:pal.sageT}}>Use it whenever you can name an antiderivative.</b></>, <><b style={{color:pal.sageT}}>Che cosa ti compra:</b> affettare è onesto ma senza speranza a mano, perché l'esattezza vuole infiniti rettangoli. La parte 2 dice che non passerai mai più a quel limite, perché qualcuno l'ha già fatto quando ha derivato F. <b style={{color:pal.sageT}}>Usala ogni volta che sai nominare una primitiva.</b></>)}
         </div>
       </div>
     </motion.div>
       </>},
-      {cue:"Work one all the way through", node:<>
+      {cue:tr("Work one all the way through", "Svolgine uno fino in fondo"), node:<>
     {/* Worked example */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       style={{borderRadius:16,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 4px 28px rgba(0,0,0,0.4)":"0 4px 22px rgba(0,0,0,0.1)"}}>
       <div style={{background:dark?"#141008":"#f5f0e8",
         padding:"0.65rem 1.1rem",borderBottom:`1px solid ${pal.bdr}`,
-        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,fontWeight:700}}>
+        fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,fontWeight:700}}>{tr(<>
         Watch it work: ∫₀² (x²/2 + 1/2) dx
-      </div>
+      </>, <>Guardalo lavorare: ∫₀² (x²/2 + 1/2) dx</>)}</div>
 
       <div style={{background:dark?"#110e06":"#fdf8f0"}}>
         {/* The heading above says which integral is being worked. This
@@ -2744,8 +2806,8 @@ function Int_S3({next,dark}){
             vertical edges and above by the curve. The arithmetic below
             evaluates it; the picture says what is being evaluated. */}
         <svg role="img" aria-label={phase>=1
-          ?"The same curve on a numbered frame, with the region beneath it between the two limits a equals 0 and b equals 2 shaded, bounded on the left and right by vertical edges standing on the axis and above by the curve itself."
-          :"The same curve on a numbered frame, nothing shaded yet: the limits a equals 0 and b equals 2 have still to be marked on it."}
+          ?tr("The same curve on a numbered frame, with the region beneath it between the two limits a equals 0 and b equals 2 shaded, bounded on the left and right by vertical edges standing on the axis and above by the curve itself.", "La stessa curva su un riquadro numerato, con la regione sotto di essa tra i due estremi a uguale 0 e b uguale 2 ombreggiata, delimitata a sinistra e a destra da bordi verticali che poggiano sull'asse e in alto dalla curva stessa.")
+          :tr("The same curve on a numbered frame, nothing shaded yet: the limits a equals 0 and b equals 2 have still to be marked on it.", "La stessa curva su un riquadro numerato, ancora senza niente di ombreggiato: gli estremi a uguale 0 e b uguale 2 devono ancora essere segnati.")}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* This second plot shares sx/sy with the one above, so its
               hand-drawn frame is pinned to the same X0/X1/Y0 constants rather
@@ -2797,25 +2859,26 @@ function Int_S3({next,dark}){
             exit={{opacity:0}}>
             {phase===0&&<>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>
+                color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
                 First you need an F whose derivative is f(x) = x²/2 + 1/2:
-                <br/>
+                <br/></>, <>Prima ti serve una F la cui derivata sia f(x) = x²/2 + 1/2:<br/></>)}
                 {/* F is what this whole example is built to produce, so it
                     is not set smaller than the line asking for it. */}
-                <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
+                {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
                   color:pal.warmT,fontWeight:800,lineHeight:1.6}}>F(x) = x³/6 + x/2</span>
                 <br/>
                 <span style={{color:pal.ink2,fontSize:"1.2rem"}}>
                   Verify: F′(x) = x²/2 + 1/2 = f(x) ✓
-                </span>
+                </span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",
+                  color:pal.warmT,fontWeight:800,lineHeight:1.6}}>F(x) = x³/6 + x/2</span><br/><span style={{color:pal.ink2,fontSize:"1.2rem"}}>Verifica: F′(x) = x²/2 + 1/2 = f(x) ✓</span></>)}
               </div>
               <motion.button whileHover={{x:4}} whileTap={{scale:0.97}}
                 onClick={()=>setPhase(1)}
                 style={{background:pal.warmF,border:"none",borderRadius:12,
                   padding:"0.6rem 1.3rem",color:"#fff",fontSize:"1.03rem",
-                  fontWeight:700,cursor:"pointer"}}>
+                  fontWeight:700,cursor:"pointer"}}>{tr(<>
                 Evaluate at a and b →
-              </motion.button>
+              </>, <>Calcola in a e in b →</>)}</motion.button>
             </>}
             {phase===1&&<>
               <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.8rem"}}>
@@ -2839,10 +2902,10 @@ function Int_S3({next,dark}){
                 ))}
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-                color:pal.ink,lineHeight:1.8}}>
+                color:pal.ink,lineHeight:1.8}}>{tr(<>
                 The shaded area is exactly <strong style={{color:pal.warmT}}>7/3</strong>.
                 Two evaluations and a subtraction. That is the computation, and it is exact.
-              </div>
+              </>, <>L'area ombreggiata è esattamente <strong style={{color:pal.warmT}}>7/3</strong>. Due calcoli e una sottrazione. Questo è il calcolo, ed è esatto.</>)}</div>
             </>}
           </motion.div>
         </AnimatePresence>
@@ -2859,14 +2922,14 @@ function Int_S3({next,dark}){
         noting that the division by three inside F travels with every value F
         hands back, eliminates an option before the options are read. See
         _EXPLANATION_STANDARD.md. */}
-    <MCQ dark={dark} topic="Evaluating F, not f"
+    <MCQ dark={dark} topic={tr("Evaluating F, not f", "Calcolare F, non f")}
       accent={pal.sage}
       flavour="trap"
       /* The tip used to say three of the four were "clean numbers". Three of
          them are whole and one is a fraction, so it named the answer without
          anybody doing the integral. What it says now is the criterion, not
          the shape of the answer. */
-      coachTip="All four are correct arithmetic. They differ in which function got evaluated. And in whether both ends were used."
+      coachTip={tr("All four are correct arithmetic. They differ in which function got evaluated. And in whether both ends were used.", "Sono tutte e quattro aritmetica corretta. Differiscono per quale funzione è stata calcolata. E per se sono stati usati entrambi gli estremi.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.6rem"}}>
           {["f(x) = x²","F(x) = x³/3","F′ = f ✓"].map(t=>(
@@ -2877,34 +2940,34 @@ function Int_S3({next,dark}){
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.sageT,lineHeight:1.2,marginBottom:"0.4rem"}}>∫₁³ x² dx</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           The antiderivative is handed to you. What is the <b style={{color:pal.sageT}}>integral</b>?
-        </div>
+        </>, <>La primitiva ti è data. Quanto vale l'<b style={{color:pal.sageT}}>integrale</b>?</>)}</div>
       </>}
       /* "26/3 ≈ 8.67" was the only option carrying a decimal, which made it
          the odd one out before it was read. */
       options={["26/3","9 − 1 = 8","3³ − 1³ = 26","27/3"]}
       wrongNotes={[
         null,
-        "Those are f(3) and f(1), the original function. The endpoints go into F, the antiderivative, never back into f.",
-        "The cubes are right and the division by 3 was dropped. F is x³/3, so each endpoint carries that 3 underneath it.",
-        "That is F(3) on its own. The lower endpoint still has to come off: the integral is F(3) − F(1).",
+        tr("Those are f(3) and f(1), the original function. The endpoints go into F, the antiderivative, never back into f.", "Quelli sono f(3) e f(1), la funzione originale. Gli estremi vanno in F, la primitiva, mai di nuovo in f."),
+        tr("The cubes are right and the division by 3 was dropped. F is x³/3, so each endpoint carries that 3 underneath it.", "I cubi sono giusti ed è sparita la divisione per 3. F è x³/3, quindi ogni estremo porta quel 3 sotto."),
+        tr("That is F(3) on its own. The lower endpoint still has to come off: the integral is F(3) − F(1).", "Quello è F(3) da solo. L'estremo inferiore va ancora tolto: l'integrale è F(3) − F(1)."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>F(3) = <strong>27/3</strong> and F(1) = <strong>1/3</strong>, so the integral is <strong>26/3</strong>.</>,
-          <>Two evaluations and one subtraction replaced an infinite sum.</>,
+          <>{tr(<>F(3) = <strong>27/3</strong> and F(1) = <strong>1/3</strong>, so the integral is <strong>26/3</strong>.</>, <>F(3) = <strong>27/3</strong> e F(1) = <strong>1/3</strong>, quindi l'integrale è <strong>26/3</strong>.</>)}</>,
+          <>{tr(<>Two evaluations and one subtraction replaced an infinite sum.</>, <>Due calcoli e una sottrazione hanno sostituito una somma infinita.</>)}</>,
         ]}/>
         <ExFacts dark={dark} accent={pal.sage} items={[
-          { term:"9 − 1", read:"evaluated f, the original function and not F." },
-          { term:"26", read:"dropped the /3, the division that F carries having gone missing." },
-          { term:"27/3", read:"lost the lower limit, F(a) never having been subtracted." },
+          { term:"9 − 1", read:tr("evaluated f, the original function and not F.", "ha calcolato f, la funzione originale e non F.") },
+          { term:"26", read:tr("dropped the /3, the division that F carries having gone missing.", "ha perso il /3, la divisione che F porta con sé è sparita.") },
+          { term:"27/3", read:tr("lost the lower limit, F(a) never having been subtracted.", "ha perso l'estremo inferiore, F(a) non è mai stato sottratto.") },
         ]}/>
       </>}
-      takeaway={<>Part 2 only ever fails you in one place: substituting into the wrong function, or dropping the lower endpoint. The integration itself is finished the moment you have F.</>}
-      hint="Two functions are sitting in the chips above and only one of them is allowed anywhere near the endpoints. Pick that one, feed it 3, feed it 1, and then decide what to do with the pair it hands back."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("9 and 1 are 3² and 1², which is f, not F. The division by 3 that F carries never appears in that answer.")}}}
+      takeaway={<>{tr(<>Part 2 only ever fails you in one place: substituting into the wrong function, or dropping the lower endpoint. The integration itself is finished the moment you have F.</>, <>La parte 2 ti tradisce solo in un punto: sostituire nella funzione sbagliata, o perdere l'estremo inferiore. L'integrazione vera e propria è finita nel momento in cui hai F.</>)}</>}
+      hint={tr("Two functions are sitting in the chips above and only one of them is allowed anywhere near the endpoints. Pick that one, feed it 3, feed it 1, and then decide what to do with the pair it hands back.", "Nelle etichette qui sopra ci sono due funzioni e solo una può avvicinarsi agli estremi. Scegli quella, dalle 3, dalle 1, e poi decidi che cosa fare con la coppia che ti restituisce.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("9 and 1 are 3² and 1², which is f, not F. The division by 3 that F carries never appears in that answer.", "9 e 1 sono 3² e 1², cioè f, non F. La divisione per 3 che porta F non compare mai in quella risposta."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* No strip here saying the result is found with two evaluations and
@@ -2912,8 +2975,8 @@ function Int_S3({next,dark}){
           and the inverse-operations idea beside it is what the card opening
           the slide already says. */}
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="FTC: ∫ₐᵇf = F(b)−F(a) · d/dx[∫ₐˣf] = f(x)"/>
-      <Next dark={dark} onClick={next} label="Every derivative rule, backwards →"/>
+      <LevelBadge dark={dark} label={tr("FTC: ∫ₐᵇf = F(b)−F(a) · d/dx[∫ₐˣf] = f(x)", "TFC: ∫ₐᵇf = F(b)−F(a) · d/dx[∫ₐˣf] = f(x)")}/>
+      <Next dark={dark} onClick={next} label={tr("Every derivative rule, backwards →", "Ogni regola di derivazione, al contrario →")}/>
     </motion.div>}
       </>},
     ]}/>
@@ -2943,58 +3006,58 @@ function Int_S4({next,dark}){
 
   const rules=[
     {f:"xⁿ",   F:"xⁿ⁺¹/(n+1) + C", col:"#d04808",
-     note:"Power rule reversed. Raise exponent by 1, divide by the new exponent. Works for any n ≠ −1.",
+     note:tr("Power rule reversed. Raise exponent by 1, divide by the new exponent. Works for any n ≠ −1.", "La regola della potenza al contrario. Alza l'esponente di 1, dividi per il nuovo esponente. Funziona per ogni n ≠ −1."),
      ex:"∫x³ dx = x⁴/4 + C"},
     // The reason the exception exists leads, because it is the shorter route
     // and makes the rest follow; naming the case first and giving the rule
     // second puts them the wrong way round.
     {f:"1/x",  F:"ln|x| + C",        col:"#7050d0",
-     note:"The one exponent the power rule cannot touch: raise −1 by one and you land on 0, and then the rule wants you to divide by it. So this case needs a rule of its own, and d/dx[ln x]=1/x is that rule. For x<0 write ln(−x): the chain rule gives (−1)/(−x) = 1/x, the same answer, so the single expression ln|x| covers both signs.",
+     note:tr("The one exponent the power rule cannot touch: raise −1 by one and you land on 0, and then the rule wants you to divide by it. So this case needs a rule of its own, and d/dx[ln x]=1/x is that rule. For x<0 write ln(−x): the chain rule gives (−1)/(−x) = 1/x, the same answer, so the single expression ln|x| covers both signs.", "L'unico esponente che la regola della potenza non può toccare: alza −1 di uno e arrivi a 0, e poi la regola vuole che tu divida per quello. Quindi questo caso ha bisogno di una regola sua, e d/dx[ln x]=1/x è quella regola. Per x<0 scrivi ln(−x): la regola della catena dà (−1)/(−x) = 1/x, la stessa risposta, quindi l'unica espressione ln|x| copre entrambi i segni."),
      ex:"∫(1/x) dx = ln|x| + C"},
     {f:"eˣ",   F:"eˣ + C",           col:pal.sage,
-     note:"My favourite one. eˣ is its own derivative and its own antiderivative, so nothing happens to it at all.",
+     note:tr("My favourite one. eˣ is its own derivative and its own antiderivative, so nothing happens to it at all.", "La mia preferita. eˣ è la propria derivata e la propria primitiva, quindi non le succede proprio niente."),
      ex:"∫eˣ dx = eˣ + C"},
     {f:"sin x",F:"−cos x + C",        col:"#c03050",
-     note:"d/dx[−cos x] = sin x. That minus sign is the whole rule, and it’s the first thing everyone drops.",
-     ex:"∫sin x dx = −cos x + C"},
+     note:tr("d/dx[−cos x] = sin x. That minus sign is the whole rule, and it’s the first thing everyone drops.", "d/dx[−cos x] = sin x. Quel segno meno è tutta la regola, ed è la prima cosa che tutti perdono."),
+     ex:tr("∫sin x dx = −cos x + C", "∫sin x dx = −cos x + C")},
     {f:"cos x",F:"sin x + C",         col:"#2060c0",
-     note:"d/dx[sin x] = cos x. The trig derivatives run in a loop: sin→cos→−sin→−cos→sin. Four steps and you are exactly where you began, which is why this table never needs a fifth line.",
-     ex:"∫cos x dx = sin x + C"},
+     note:tr("d/dx[sin x] = cos x. The trig derivatives run in a loop: sin→cos→−sin→−cos→sin. Four steps and you are exactly where you began, which is why this table never needs a fifth line.", "d/dx[sin x] = cos x. Le derivate trigonometriche girano in tondo: sin→cos→−sin→−cos→sin. Quattro passi e sei esattamente dove eri partito, ed è per questo che questa tabella non ha mai bisogno di una quinta riga."),
+     ex:tr("∫cos x dx = sin x + C", "∫cos x dx = sin x + C")},
   ]
 
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Every derivative rule you own, read right to left. The only genuinely new thing here is the + C, and it is not decoration." },
+        text:tr("Every derivative rule you own, read right to left. The only genuinely new thing here is the + C, and it is not decoration.", "Ogni regola di derivazione che hai, letta da destra a sinistra. L'unica cosa davvero nuova qui è il + C, e non è decorazione.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.warm} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">Antiderivatives</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">{tr(<>Antiderivatives</>, <>Primitive</>)}</SlideEyebrow>
 
       {/* Hook: typographic, no dark box */}
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.2rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Every derivative rule runs in reverse.
-        </div>
+        </>, <>Ogni regola di derivazione funziona al contrario.</>)}</div>
         {/* THE THREAD: opens from what the last slide left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           The theorem says: to total a rate, find a function whose rate it <i>is</i>. So the
           whole job turns into one question. Given f, which function had f as its slope? You
           already know every forward answer there is.
-        </div>
+        </>, <>Il teorema dice: per fare il totale di un tasso, trova una funzione di cui quello <i>è</i> il tasso. Quindi tutto il lavoro si riduce a una domanda. Data f, quale funzione aveva f come pendenza? Ogni risposta in avanti la conosci già.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          fontWeight:600,color:pal.ink,lineHeight:1.8}}>
+          fontWeight:600,color:pal.ink,lineHeight:1.8}}>{tr(<>
           The antiderivative F(x) of f(x) is any function whose derivative is f.
-        </div>
+        </>, <>La primitiva F(x) di f(x) è qualunque funzione la cui derivata sia f.</>)}</div>
       </div>
 
       {/* The object this slide is about, at hero size. */}
@@ -3016,7 +3079,7 @@ function Int_S4({next,dark}){
             three sticks laid on them at the same x all leaning identically.
             Said in words the claim is a thing to believe; drawn, the three
             parallel sticks settle it. */}
-        <svg ref={figRef} role="img" aria-label="Three identical curves stacked one above another on a numbered frame, the same shape lifted to three different heights, labelled x squared plus 4, x squared, and x squared minus 2. A short straight stick rests on each curve at the same x, and all three sticks lean at exactly the same angle."
+        <svg ref={figRef} role="img" aria-label={tr("Three identical curves stacked one above another on a numbered frame, the same shape lifted to three different heights, labelled x squared plus 4, x squared, and x squared minus 2. A short straight stick rests on each curve at the same x, and all three sticks lean at exactly the same angle.", "Tre curve identiche impilate una sopra l'altra su un riquadro numerato, la stessa forma sollevata a tre altezze diverse, etichettate x al quadrato più 4, x al quadrato, e x al quadrato meno 2. Un breve bastoncino dritto poggia su ogni curva alla stessa x, e tutti e tre sono inclinati esattamente dello stesso angolo.")}
           viewBox="0 0 300 178" width="100%" style={{display:"block"}}>
           {/* This picture's entire argument is "+4 lifts it by four, −2
               drops it by two", which is unreadable without a y axis to
@@ -3089,7 +3152,7 @@ function Int_S4({next,dark}){
               −2.5 tick label. The frame gains twelve units of margin and the
               caption sits in them, clear of every number on the axis. */}
           <text {...figHalo(dark?"#110e06":"#f9f8fd")} x={150} y={174} fontSize={figPx(11.8, figK, 13)} fontFamily="DM Mono" fill={TXT(pal.warm, dark)}
-            fontWeight={700} textAnchor="middle">same slope 2x, every time</text>
+            fontWeight={700} textAnchor="middle">{tr(<>same slope 2x, every time</>, <>stessa pendenza 2x, ogni volta</>)}</text>
         </svg>
       </div>
       {/* THE OBSERVATION, ITS PROOF AND ITS ONE EXCEPTION WERE ONE 79-WORD
@@ -3098,33 +3161,33 @@ function Int_S4({next,dark}){
           only part of the slide that answers why it is a constant and not
           something else. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.75,marginBottom:"0.5rem"}}>
+        lineHeight:1.75,marginBottom:"0.5rem"}}>{tr(<>
         Three different functions, three identical tangents. Drop the{" "}
         <strong style={{color:TXT("#7050d0", dark)}}>+C</strong> and you silently discard
         infinitely many valid answers.
-      </div>
+      </>, <>Tre funzioni diverse, tre tangenti identiche. Lascia cadere il <strong style={{color:TXT("#7050d0", dark)}}>+C</strong> e butti via in silenzio infinite risposte valide.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-        lineHeight:1.75,marginBottom:"0.15rem"}}>
+        lineHeight:1.75,marginBottom:"0.15rem"}}>{tr(<>
         And what is missing is <em>exactly</em> a constant, never anything else:
-      </div>
+      </>, <>E quello che manca è <em>esattamente</em> una costante, mai nient'altro:</>)}</div>
       <ExSteps dark={dark} accent="#7050d0" steps={[
-        <>If F′ = G′, then (F − G)′ = 0.</>,
-        <>A function with zero slope across an unbroken stretch cannot change
-          value over it.</>,
-        <>So F − G is a number there, and nothing more.</>,
+        <>{tr(<>If F′ = G′, then (F − G)′ = 0.</>, <>Se F′ = G′, allora (F − G)′ = 0.</>)}</>,
+        <>{tr(<>A function with zero slope across an unbroken stretch cannot change
+          value over it.</>, <>Una funzione con pendenza zero su un tratto senza interruzioni non può cambiare valore su di esso.</>)}</>,
+        <>{tr(<>So F − G is a number there, and nothing more.</>, <>Quindi lì F − G è un numero, e nient'altro.</>)}</>,
       ]}/>
-      <ExNote dark={dark} accent="#7050d0" label="Unbroken matters">
+      <ExNote dark={dark} accent="#7050d0" label={tr("Unbroken matters", "Senza interruzioni conta")}>{tr(<>
         1/x lives on two separate pieces, and it is allowed a different constant
         on each one.
-      </ExNote>
+      </>, <>1/x vive su due pezzi separati, e su ciascuno può avere una costante diversa.</>)}</ExNote>
       <div style={{height:"1.2rem"}}/>
 
       {/* Three notation chips: horizontal, colorful */}
       <div style={{display:"flex",gap:"0.5rem",marginBottom:"1.2rem",flexWrap:"wrap"}}>
         {[
-          {sym:"∫ f(x) dx", desc:"indefinite integral", col:pal.warm},
-          {sym:"+ C",        desc:"constant of integration", col:"#7050d0"},
-          {sym:"F′(x)=f(x)", desc:"F is an antiderivative of f", col:pal.sage},
+          {sym:"∫ f(x) dx", desc:tr("indefinite integral", "integrale indefinito"), col:pal.warm},
+          {sym:"+ C",        desc:tr("constant of integration", "costante di integrazione"), col:"#7050d0"},
+          {sym:"F′(x)=f(x)", desc:tr("F is an antiderivative of f", "F è una primitiva di f"), col:pal.sage},
         ].map(({sym,desc,col})=>(
           <div key={sym} style={{
             // 90 was narrower than "antiderivative" at 1.25rem, so the third
@@ -3147,13 +3210,13 @@ function Int_S4({next,dark}){
     </motion.div>
 
       </>},
-      {cue:"Tap each rule and see where it comes from", node:<>
+      {cue:tr("Tap each rule and see where it comes from", "Tocca ogni regola e guarda da dove viene"), node:<>
     {/* Five rule cards: vibrant colored borders */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,
-      marginBottom:"0.5rem"}}>
+      marginBottom:"0.5rem"}}>{tr(<>
       These five cover almost everything you’ll meet.
-    </div>
-    <DoPill dark={dark} color={pal.warm} cue="▾" center={false}>Tap a rule</DoPill>
+    </>, <>Queste cinque coprono quasi tutto quello che incontrerai.</>)}</div>
+    <DoPill dark={dark} color={pal.warm} cue="▾" center={false}>{tr(<>Tap a rule</>, <>Tocca una regola</>)}</DoPill>
     <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.9rem"}}>
       {/* Openable only by click, like its twin in Derivatives. Same fix: a
           card that opens is a button, with the role, a stop in the tab order,
@@ -3163,7 +3226,7 @@ function Int_S4({next,dark}){
           initial={{opacity:0,x:-10}} animate={{opacity:1,x:0}}
           transition={{delay:0.04*i}}
           role="button" tabIndex={0} aria-expanded={picked.has(i)}
-          aria-label={`${f}: open where its antiderivative comes from`}
+          aria-label={tr(`${f}: open where its antiderivative comes from`, `${f}: apri da dove viene la sua primitiva`)}
           onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();e.currentTarget.click()}}}
           onClick={()=>{
             const opening = !picked.has(i)
@@ -3172,11 +3235,11 @@ function Int_S4({next,dark}){
             // them is really one derivative read backwards, and the one that
             // is NOT is the interesting one, so Pi names which is which.
             if(opening) coachSay(f==="1/x"?"challenge":"idle",
-              f==="xⁿ"   ? "Differentiating drops the power by one, so going back puts it up by one. The division is there to cancel what the power rule would have multiplied in."
-              : f==="1/x"  ? "This is the odd one out. The power rule would need n = −1 and then divide by zero, so the answer had to come from somewhere else entirely: ln."
-              : f==="eˣ"   ? "The function that is its own derivative is also its own antiderivative. Nothing to remember here, which is exactly why e is worth having."
-              : f==="sin x"? "Differentiating cosine hands you a minus you did not ask for, so undoing it has to put one back. Watch which of the two cards needs it."
-              :              "No minus on this one, and that asymmetry is the whole reason the previous rule needs one.")
+              f==="xⁿ"   ? tr("Differentiating drops the power by one, so going back puts it up by one. The division is there to cancel what the power rule would have multiplied in.", "Derivare abbassa la potenza di uno, quindi tornare indietro la alza di uno. La divisione c'è per annullare quello che la regola della potenza avrebbe moltiplicato.")
+              : f==="1/x"  ? tr("This is the odd one out. The power rule would need n = −1 and then divide by zero, so the answer had to come from somewhere else entirely: ln.", "Questa è quella diversa dalle altre. La regola della potenza avrebbe bisogno di n = −1 e poi dividerebbe per zero, quindi la risposta doveva venire da tutt'altra parte: ln.")
+              : f==="eˣ"   ? tr("The function that is its own derivative is also its own antiderivative. Nothing to remember here, which is exactly why e is worth having.", "La funzione che è la propria derivata è anche la propria primitiva. Niente da ricordare qui, ed è esattamente per questo che vale la pena avere e.")
+              : f==="sin x"? tr("Differentiating cosine hands you a minus you did not ask for, so undoing it has to put one back. Watch which of the two cards needs it.", "Derivare il coseno ti dà un meno che non avevi chiesto, quindi disfarlo deve rimetterne uno. Guarda quale delle due schede ne ha bisogno.")
+              :              tr("No minus on this one, and that asymmetry is the whole reason the previous rule needs one.", "Niente meno su questa, e quell'asimmetria è tutta la ragione per cui la regola precedente ne ha bisogno."))
           }}
           style={{borderRadius:12,cursor:"pointer",overflow:"hidden",
             border:`2px solid ${picked.has(i)?col:`${col}50`}`,
@@ -3213,7 +3276,7 @@ function Int_S4({next,dark}){
     </div>
 
       </>},
-      {cue:"What turns five rules into every polynomial", node:<>
+      {cue:tr("What turns five rules into every polynomial", "Che cosa trasforma cinque regole in ogni polinomio"), node:<>
     {/* Linearity is what turns five rules into every polynomial you will
         ever meet, and it is taught here, before it is needed, with the reason
         it is true rather than just its statement. A formula that appears only
@@ -3222,42 +3285,42 @@ function Int_S4({next,dark}){
     <div className="kaus-cardx" style={{borderRadius:12,padding:"1rem 1.15rem",marginBottom:"1rem",
       border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}07`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
+        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>{tr(<>
         The rule that multiplies the other five
-      </div>
+      </>, <>La regola che moltiplica le altre cinque</>)}</div>
       <div className="kaus-nowrap-wide" style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.2rem,5.5vw,2.3rem)",
         fontWeight:800,color:pal.sageT,lineHeight:1.25,letterSpacing:"-0.02em",
         marginBottom:"0.6rem"}}>
         ∫[a·f + b·g] dx = a∫f dx + b∫g dx
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-        color:pal.ink,lineHeight:1.55,marginBottom:"0.55rem"}}>
+        color:pal.ink,lineHeight:1.55,marginBottom:"0.55rem"}}>{tr(<>
         Integration splits across plus signs, and constants walk straight out of it.
-      </div>
-      <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+      </>, <>L'integrazione si divide attraverso i segni più, e le costanti ne escono dritte.</>)}</div>
+      <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
         Not a new fact, just slicing showing through. A slice of a sum is the slice of one plus
         the slice of the other, and order does not change a total.{" "}
         <strong style={{color:pal.sageT}}>This is the differentiation rule read right to
-        left.</strong>
+        left.</strong></>, <>Non un fatto nuovo, solo l'affettare che si vede in trasparenza. Una fettina di una somma è la fettina di uno più la fettina dell'altro, e l'ordine non cambia un totale. <strong style={{color:pal.sageT}}>È la regola di derivazione letta da destra a sinistra.</strong></>)}
       </div>
       <div style={{borderRadius:12,padding:"0.7rem 0.9rem",
         background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.65)",
         border:`1.5px solid ${pal.sage}55`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink,
-          fontWeight:700,lineHeight:1.7}}>
+          fontWeight:700,lineHeight:1.7}}>{tr(<>
           ∫(3x² − 5cos x) dx = 3·<span style={{color:pal.sageT}}>(x³/3)</span> − 5·<span style={{color:pal.sageT}}>(sin x)</span> + C = x³ − 5 sin x + C
-        </div>
+        </>, <>∫(3x² − 5cos x) dx = 3·<span style={{color:pal.sageT}}>(x³/3)</span> − 5·<span style={{color:pal.sageT}}>(sin x)</span> + C = x³ − 5 sin x + C</>)}</div>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.6rem"}}>
-        <b style={{color:pal.sageT}}>What it buys you:</b> every polynomial, and every sum of the
+        {tr(<><b style={{color:pal.sageT}}>What it buys you:</b> every polynomial, and every sum of the
         five above, becomes term-by-term work. One <b style={{color:TXT("#7050d0", dark)}}>+C</b> at the end
         covers the lot, because a sum of constants is still one constant.
-      </div>
-      <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.72,marginTop:"0.5rem"}}>
+      </>, <><b style={{color:pal.sageT}}>Che cosa ti compra:</b> ogni polinomio, e ogni somma delle cinque qui sopra, diventa un lavoro termine per termine. Un solo <b style={{color:TXT("#7050d0", dark)}}>+C</b> alla fine copre tutto, perché una somma di costanti è ancora una costante.</>)}</div>
+      <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.72,marginTop:"0.5rem"}}>{tr(<>
         Where it does <em>not</em> apply, and this is the trap: products and quotients.
         ∫f·g is <b style={{color:pal.warmT}}>not</b> ∫f · ∫g, ever, and no rewriting makes it so.
         Each of those two needs a move of its own.
-      </div>
+      </>, <>Dove <em>non</em> si applica, ed è questa la trappola: prodotti e quozienti. ∫f·g <b style={{color:pal.warmT}}>non</b> è ∫f · ∫g, mai, e nessuna riscrittura lo rende tale. Ognuno dei due ha bisogno di una mossa sua.</>)}</div>
     </div>
       </>},
     ]} onDone={()=>setWalked(true)}/>
@@ -3279,38 +3342,38 @@ function Int_S4({next,dark}){
         two of the five rules AND the linearity card below them, which is the
         combination the slide argues for and never writes out.
         The tip names what is being tested; the hint below carries the move. */}
-    <NumQ dark={dark} topic="Two rules and the thing that joins them"
+    <NumQ dark={dark} topic={tr("Two rules and the thing that joins them", "Due regole e la cosa che le unisce")}
       accent={pal.warm}
       flavour="quick"
-      coachTip="Linearity does the splitting. All that is left to watch is what each piece keeps on the way out."
+      coachTip={tr("Linearity does the splitting. All that is left to watch is what each piece keeps on the way out.", "La linearità fa la divisione. Resta solo da guardare che cosa si porta dietro ogni pezzo uscendo.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.warmT,lineHeight:1.25,marginBottom:"0.45rem"}}>
+          color:pal.warmT,lineHeight:1.25,marginBottom:"0.45rem"}}>{tr(<>
           ∫(6x² − 4cos x) dx = a·x³ + b·sin x + C
-        </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        </>, <>∫(6x² − 4cos x) dx = a·x³ + b·sin x + C</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What is <b style={{color:pal.warmT}}>a − b</b>?
-        </div>
+        </>, <>Quanto fa <b style={{color:pal.warmT}}>a − b</b>?</>)}</div>
       </>}
       answer="6"
       explanation={<>
-        <ExFormula dark={dark} accent={pal.warm} formula="∫(6x² − 4cos x) dx = 2x³ − 4sin x + C"
-          caption={<>Linearity is what lets the two terms be taken separately and each coefficient
-            carried outside: 6∫x² dx − 4∫cos x dx.</>}/>
+        <ExFormula dark={dark} accent={pal.warm} formula={tr("∫(6x² − 4cos x) dx = 2x³ − 4sin x + C", "∫(6x² − 4cos x) dx = 2x³ − 4sin x + C")}
+          caption={<>{tr(<>Linearity is what lets the two terms be taken separately and each coefficient
+            carried outside: 6∫x² dx − 4∫cos x dx.</>, <>La linearità è ciò che permette di prendere separatamente i due termini e portare fuori ogni coefficiente: 6∫x² dx − 4∫cos x dx.</>)}</>}/>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>∫x² dx = x³/3, so <strong>6∫x² dx = 6x³/3 = 2x³</strong> and a = <strong>2</strong>.</>,
-          <>∫cos x dx = sin x, so <strong>−4∫cos x dx = −4sin x</strong> and b = <strong>−4</strong>,
-            minus sign included.</>,
-          <>a − b = 2 − (−4) = <strong>6</strong>. The minus in the question belongs to b; subtracting
-            it a second time is the slip worth knowing about.</>,
+          <>{tr(<>∫x² dx = x³/3, so <strong>6∫x² dx = 6x³/3 = 2x³</strong> and a = <strong>2</strong>.</>, <>∫x² dx = x³/3, quindi <strong>6∫x² dx = 6x³/3 = 2x³</strong> e a = <strong>2</strong>.</>)}</>,
+          <>{tr(<>∫cos x dx = sin x, so <strong>−4∫cos x dx = −4sin x</strong> and b = <strong>−4</strong>,
+            minus sign included.</>, <>∫cos x dx = sin x, quindi <strong>−4∫cos x dx = −4sin x</strong> e b = <strong>−4</strong>, segno meno compreso.</>)}</>,
+          <>{tr(<>a − b = 2 − (−4) = <strong>6</strong>. The minus in the question belongs to b; subtracting
+            it a second time is the slip worth knowing about.</>, <>a − b = 2 − (−4) = <strong>6</strong>. Il meno nella domanda appartiene a b; sottrarlo una seconda volta è lo scivolone che vale la pena conoscere.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="The check is free">
+        <ExNote dark={dark} accent={pal.warm} label={tr("The check is free", "La verifica è gratis")}>{tr(<>
           Differentiate the answer and you should land back where you started:
           d/dx[2x³ − 4sin x] = 6x² − 4cos x ✓.
-        </ExNote>
+        </>, <>Deriva la risposta e dovresti tornare da dove eri partito: d/dx[2x³ − 4sin x] = 6x² − 4cos x ✓.</>)}</ExNote>
       </>}
-      takeaway={<>Linearity is what turns a table of five rules into a method: a sum comes apart term by term and a constant walks straight through the integral sign untouched. Nearly every integral you will meet is broken up by it first, and the only thing that needs watching is the sign each piece carries out with it.</>}
-      hint="Take the two terms one at a time, keeping each coefficient outside its integral. Then write down what multiplies x³ and what multiplies sin x, signs and all, before you subtract anything."
+      takeaway={<>{tr(<>Linearity is what turns a table of five rules into a method: a sum comes apart term by term and a constant walks straight through the integral sign untouched. Nearly every integral you will meet is broken up by it first, and the only thing that needs watching is the sign each piece carries out with it.</>, <>La linearità è ciò che trasforma una tabella di cinque regole in un metodo: una somma si smonta termine per termine e una costante attraversa il segno di integrale senza essere toccata. Quasi ogni integrale che incontrerai viene prima smontato così, e l'unica cosa da tenere d'occhio è il segno che ogni pezzo si porta fuori.</>)}</>}
+      hint={tr("Take the two terms one at a time, keeping each coefficient outside its integral. Then write down what multiplies x³ and what multiplies sin x, signs and all, before you subtract anything.", "Prendi i due termini uno alla volta, tenendo ogni coefficiente fuori dal suo integrale. Poi scrivi che cosa moltiplica x³ e che cosa moltiplica sin x, segni compresi, prima di sottrarre qualsiasi cosa.")}
       onAnswer={v=>{if(v){setAns(true);}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -3318,8 +3381,8 @@ function Int_S4({next,dark}){
           whole of the card two blocks up, where every polynomial and every
           sum of the five above becomes term-by-term work. */}
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="∫xⁿ=xⁿ⁺¹/(n+1)+C · ∫eˣ=eˣ+C · ∫sin=−cos+C · ∫cos=sin+C"/>
-      <Next dark={dark} onClick={next} label="Spot the chain rule in reverse →"/>
+      <LevelBadge dark={dark} label={tr("∫xⁿ=xⁿ⁺¹/(n+1)+C · ∫eˣ=eˣ+C · ∫sin=−cos+C · ∫cos=sin+C", "∫xⁿ=xⁿ⁺¹/(n+1)+C · ∫eˣ=eˣ+C · ∫sin=−cos+C · ∫cos=sin+C")}/>
+      <Next dark={dark} onClick={next} label={tr("Spot the chain rule in reverse →", "Riconosci la regola della catena al contrario →")}/>
     </motion.div>}
     </>)}
   </>
@@ -3334,21 +3397,21 @@ function Int_S5({next,dark}){
   // constant. The player finds both by clicking, and the mechanical steps
   // only appear as the payoff, once the pattern has been spotted by hand.
   const ROUNDS=[
-    { integral:"∫ x · cos(x²) dx", col:pal.warm,
+    { integral:tr("∫ x · cos(x²) dx", "∫ x · cos(x²) dx"), col:pal.warm,
       tokens:[{t:"x",role:"leftover"},{t:" · ",role:"plain"},{t:"cos",role:"decoy"},{t:"(",role:"plain"},{t:"x²",role:"inner"},{t:")",role:"plain"},{t:" dx",role:"plain"}],
-      u:"x²", du:"2x dx", relate:"x dx was already sitting in the integral, and that is exactly du/2.",
-      simplified:"1/2 ∫ cos(u) du", integrated:"1/2 sin(u) + C", final:"1/2 sin(x²) + C",
-      check:"d/dx[1/2 sin(x²)] = 1/2·cos(x²)·2x = x·cos(x²) ✓" },
+      u:"x²", du:"2x dx", relate:tr("x dx was already sitting in the integral, and that is exactly du/2.", "x dx stava già nell'integrale, ed è esattamente du/2."),
+      simplified:tr("1/2 ∫ cos(u) du", "1/2 ∫ cos(u) du"), integrated:"1/2 sin(u) + C", final:"1/2 sin(x²) + C",
+      check:tr("d/dx[1/2 sin(x²)] = 1/2·cos(x²)·2x = x·cos(x²) ✓", "d/dx[1/2 sin(x²)] = 1/2·cos(x²)·2x = x·cos(x²) ✓") },
     { integral:"∫ 2x · e^(x²) dx", col:pal.sage,
       tokens:[{t:"2x",role:"leftover"},{t:" · ",role:"plain"},{t:"e",role:"decoy"},{t:"^(",role:"plain"},{t:"x²",role:"inner"},{t:")",role:"plain"},{t:" dx",role:"plain"}],
-      u:"x²", du:"2x dx", relate:"2x dx was already sitting in the integral: exactly du, no leftover constant needed.",
+      u:"x²", du:"2x dx", relate:tr("2x dx was already sitting in the integral: exactly du, no leftover constant needed.", "2x dx stava già nell'integrale: esattamente du, nessuna costante avanzata."),
       simplified:"∫ eᵘ du", integrated:"eᵘ + C", final:"e^(x²) + C",
       check:"d/dx[e^(x²)] = e^(x²)·2x = 2x·e^(x²) ✓" },
-    { integral:"∫ 3x² · sin(x³) dx", col:"#7050d0",
+    { integral:tr("∫ 3x² · sin(x³) dx", "∫ 3x² · sin(x³) dx"), col:"#7050d0",
       tokens:[{t:"3x²",role:"leftover"},{t:" · ",role:"plain"},{t:"sin",role:"decoy"},{t:"(",role:"plain"},{t:"x³",role:"inner"},{t:")",role:"plain"},{t:" dx",role:"plain"}],
-      u:"x³", du:"3x² dx", relate:"3x² dx was already sitting in the integral: exactly du.",
-      simplified:"∫ sin(u) du", integrated:"−cos(u) + C", final:"−cos(x³) + C",
-      check:"d/dx[−cos(x³)] = sin(x³)·3x² ✓" },
+      u:"x³", du:"3x² dx", relate:tr("3x² dx was already sitting in the integral: exactly du.", "3x² dx stava già nell'integrale: esattamente du."),
+      simplified:tr("∫ sin(u) du", "∫ sin(u) du"), integrated:"−cos(u) + C", final:"−cos(x³) + C",
+      check:tr("d/dx[−cos(x³)] = sin(x³)·3x² ✓", "d/dx[−cos(x³)] = sin(x³)·3x² ✓") },
   ]
 
   const[round,setRound]=useState(0)
@@ -3391,8 +3454,8 @@ function Int_S5({next,dark}){
     } else {
       playSound("wrong")
       coachSay("wrong", step===0
-        ? "Not the inner one. Look for the thing sitting inside the brackets, the piece the outer function is applied to."
-        : "That is not what is left over. Once u is chosen, the leftover is whatever du has to swallow.")
+        ? tr("Not the inner one. Look for the thing sitting inside the brackets, the piece the outer function is applied to.", "Non quella interna. Cerca la cosa che sta dentro le parentesi, il pezzo a cui viene applicata la funzione esterna.")
+        : tr("That is not what is left over. Once u is chosen, the leftover is whatever du has to swallow.", "Non è quello che avanza. Una volta scelta u, quello che avanza è ciò che du deve inghiottire."))
       setWrongTok(i)
       later(()=>setWrongTok(t=>t===i?null:t),450)
     }
@@ -3407,33 +3470,33 @@ function Int_S5({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Substitution is not a trick somebody invented. It is the chain rule with the arrow turned round, and the leftover factor is the fingerprint." },
+        text:tr("Substitution is not a trick somebody invented. It is the chain rule with the arrow turned round, and the leftover factor is the fingerprint.", "La sostituzione non è un trucco inventato da qualcuno. È la regola della catena con la freccia girata, e il fattore che avanza è l'impronta digitale.") },
     ]}/>
     {/* ── Header ── */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">u-Substitution</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">{tr(<>u-Substitution</>, <>Sostituzione</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.4rem"}}>{tr(<>
           Spot the pattern before you touch the algebra.
-        </div>
+        </>, <>Riconosci lo schema prima di toccare l'algebra.</>)}</div>
         {/* THE THREAD: opens from what the last slide left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Reading the derivative rules backwards covers more than you would expect, and then it
           stops dead on the chain rule: differentiating a nest leaves a stray factor behind,
           and when you meet that factor on the way back you have to recognise it for what it
           is.
-        </div>
+        </>, <>Leggere al contrario le regole di derivazione copre più di quanto ti aspetteresti, e poi si ferma di colpo sulla regola della catena: derivare un annidamento lascia dietro un fattore in più, e quando incontri quel fattore tornando indietro devi riconoscerlo per quello che è.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          fontWeight:600,color:pal.ink,lineHeight:1.75}}>
+          fontWeight:600,color:pal.ink,lineHeight:1.75}}>{tr(<>
           Every substitution starts the same way: something is trapped inside another function,
           and its derivative is hiding nearby, multiplied in.
-        </div>
+        </>, <>Ogni sostituzione comincia allo stesso modo: qualcosa è intrappolato dentro un'altra funzione, e la sua derivata si nasconde lì vicino, moltiplicata dentro.</>)}</div>
       </div>
 
       {/* u-substitution is the chain rule read right to left, and saying so
@@ -3445,36 +3508,36 @@ function Int_S5({next,dark}){
       <div className="kaus-cardx" style={{borderRadius:12,padding:"1rem 1.1rem",marginBottom:"1rem",
         border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}12`:`${pal.warm}07`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>
+          color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>{tr(<>
           This is not a new technique. It is the{" "}
           <span style={{color:pal.warmT}}>chain rule, read right to left</span>.
-        </div>
+        </>, <>Non è una tecnica nuova. È la <span style={{color:pal.warmT}}>regola della catena, letta da destra a sinistra</span>.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
           <div style={{borderRadius:12,padding:"0.85rem 1rem",
             border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>
+              letterSpacing:"0.08em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.3rem"}}>{tr(<>
               Going forwards
-            </div>
+            </>, <>In avanti</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
               color:pal.ink,lineHeight:1.5}}>d/dx F(g(x)) = f(g(x))·g′(x)</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-              lineHeight:1.55,marginTop:"0.3rem"}}>
+              lineHeight:1.55,marginTop:"0.3rem"}}>{tr(<>
               Differentiating a composite always leaves that extra factor g′ behind.
-            </div>
+            </>, <>Derivare una composta lascia sempre dietro quel fattore in più g′.</>)}</div>
           </div>
           <div style={{borderRadius:12,padding:"0.85rem 1rem",
             border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.3rem"}}>
+              letterSpacing:"0.08em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.3rem"}}>{tr(<>
               Going backwards
-            </div>
+            </>, <>All'indietro</>)}</div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
               color:pal.ink,lineHeight:1.5}}>∫ f(g(x))·g′(x) dx = F(g(x)) + C</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-              lineHeight:1.55,marginTop:"0.3rem"}}>
+              lineHeight:1.55,marginTop:"0.3rem"}}>{tr(<>
               See that factor still lying there and you know what it fell off.
-            </div>
+            </>, <>Vedi quel fattore ancora lì e sai da che cosa è caduto.</>)}</div>
           </div>
         </div>
         {/* TWO BLOCKS CAME OUT OF HERE, AND THEY WERE THE THIRD AND FOURTH
@@ -3496,14 +3559,14 @@ function Int_S5({next,dark}){
       {/* The pieces sit BELOW this pill, like every other target in the
           chapter, so the arrow points down at them rather than back up the
           page at the card above. */}
-      <DoPill dark={dark} color={pal.warm} cue="▾">Tap the pieces</DoPill>
+      <DoPill dark={dark} color={pal.warm} cue="▾">{tr(<>Tap the pieces</>, <>Tocca i pezzi</>)}</DoPill>
       {/* What the tapping proves, not just what it does. */}
       <div style={{textAlign:"left",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.6,marginBottom:"0.8rem"}}>
+        color:pal.ink,lineHeight:1.6,marginBottom:"0.8rem"}}>{tr(<>
         Three <b style={{color:pal.warmT}}>integrands</b>, the part sitting between the ∫ and
         the dx, and they look nothing alike. Finding the same two pieces in all three proves
         the <b style={{color:pal.warmT}}>pattern is what matters</b>, not the functions wearing it.
-      </div>
+      </>, <>Tre <b style={{color:pal.warmT}}>integrandi</b>, la parte che sta tra il ∫ e il dx, e non si somigliano per niente. Trovare gli stessi due pezzi in tutti e tre dimostra che <b style={{color:pal.warmT}}>conta lo schema</b>, non le funzioni che lo indossano.</>)}</div>
     </motion.div>
 
     {/* ── Round dots ── */}
@@ -3520,7 +3583,7 @@ function Int_S5({next,dark}){
       ))}
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
         color:pal.ink2,marginLeft:"0.3rem"}}>
-        {done?"complete":`${round}/${ROUNDS.length}`}
+        {done?tr("complete", "completato"):`${round}/${ROUNDS.length}`}
       </span>
     </div>
 
@@ -3557,14 +3620,14 @@ function Int_S5({next,dark}){
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             color:TXT(cur.col, dark),fontWeight:700,textTransform:"uppercase",
             letterSpacing:"0.1em",background:dark?`${cur.col}30`:`${cur.col}18`,
-            padding:"0.2rem 0.6rem",borderRadius:6,display:"inline-block",marginBottom:"0.6rem"}}>
-            Pattern {round+1} of {ROUNDS.length}
+            padding:"0.2rem 0.6rem",borderRadius:6,display:"inline-block",marginBottom:"0.6rem"}}>{tr(<>
+            Pattern {round+1} of {ROUNDS.length}</>, <>Schema {round+1} di {ROUNDS.length}</>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             fontWeight:700,color:pal.ink,lineHeight:1.4}}>
             {step===0
-              ? "Which piece is trapped inside another function?"
-              : "Which piece is its derivative, up to a constant?"}
+              ? tr("Which piece is trapped inside another function?", "Quale pezzo è intrappolato dentro un'altra funzione?")
+              : tr("Which piece is its derivative, up to a constant?", "Quale pezzo è la sua derivata, a meno di una costante?")}
           </div>
         </div>
 
@@ -3649,21 +3712,21 @@ function Int_S5({next,dark}){
                     background:dark?`${cur.col}10`:`${cur.col}07`}}>
                     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.88rem)",fontWeight:800,
                       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(cur.col, dark),
-                      marginBottom:"0.3rem"}}>
+                      marginBottom:"0.3rem"}}>{tr(<>
                       If taking that apart looked illegal
-                    </div>
+                    </>, <>Se smontarlo così ti è sembrato illegale</>)}</div>
                     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-                      lineHeight:1.72}}>
+                      lineHeight:1.72}}>{tr(<>
                       It does to everybody. The derivative is{" "}
                       <b style={{fontFamily:"'DM Mono',monospace"}}>du/dx = 2x</b>, and the box
                       above has taken it apart into{" "}
                       <b style={{fontFamily:"'DM Mono',monospace"}}>du = 2x dx</b>, which is the
                       one move Derivatives said you may not make:{" "}
                       <b style={{color:TXT(cur.col, dark)}}>dx is not a number, so nothing has
-                      been multiplied through by it.</b>
+                      been multiplied through by it.</b></>, <>Sembra a tutti. La derivata è <b style={{fontFamily:"'DM Mono',monospace"}}>du/dx = 2x</b>, e il riquadro qui sopra l'ha smontata in <b style={{fontFamily:"'DM Mono',monospace"}}>du = 2x dx</b>, che è proprio l'unica mossa che Derivate diceva che non si può fare: <b style={{color:TXT(cur.col, dark)}}>dx non è un numero, quindi niente è stato moltiplicato per lui.</b></>)}
                     </div>
                     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-                      lineHeight:1.72,marginTop:"0.45rem"}}>
+                      lineHeight:1.72,marginTop:"0.45rem"}}>{tr(<>
                       What is holding the line up is a theorem, the substitution rule, and it is
                       proved from the chain rule with no splitting anywhere in it. The split is
                       shorthand for that theorem, and Leibniz shaped the notation so the
@@ -3671,15 +3734,16 @@ function Int_S5({next,dark}){
                       <b style={{color:TXT(cur.col, dark)}}>Which makes it an excellent habit
                       and a bad belief.</b> Use it every time. Do not conclude from it that dx
                       is a quantity, because the moment you do, it will cost you.
-                    </div>
+                    </>, <>Quello che tiene in piedi la riga è un teorema, la regola di sostituzione, e si dimostra dalla regola della catena senza nessuna divisione dentro. La divisione è una scorciatoia per quel teorema, e Leibniz ha dato alla notazione una forma tale che la scorciatoia arrivi comunque alla risposta del teorema. <b style={{color:TXT(cur.col, dark)}}>Il che la rende un'ottima abitudine e una pessima convinzione.</b> Usala ogni volta. Non concluderne che dx sia una quantità, perché nel momento in cui lo fai, ti costerà.</>)}</div>
                   </div>
                 )}
                 <div style={{background:dark?"rgba(0,0,0,0.2)":"rgba(0,0,0,0.03)",borderRadius:12,
                   padding:"0.65rem 0.9rem",marginBottom:"0.7rem",display:"flex",flexDirection:"column",gap:"0.3rem"}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>{cur.simplified}</span>
+                  {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>{cur.simplified}</span>
                   <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>= {cur.integrated}</span>
                   <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:TXT(cur.col, dark),fontWeight:800,
-                    borderLeft:`3px solid ${cur.col}`,paddingLeft:"0.5rem"}}>back-substitute → {cur.final}</span>
+                    borderLeft:`3px solid ${cur.col}`,paddingLeft:"0.5rem"}}>back-substitute → {cur.final}</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>{cur.simplified}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink}}>= {cur.integrated}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",color:TXT(cur.col, dark),fontWeight:800,
+                    borderLeft:`3px solid ${cur.col}`,paddingLeft:"0.5rem"}}>sostituisci indietro → {cur.final}</span></>)}
                 </div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2,
                   lineHeight:1.6,marginBottom:"0.9rem"}}>{cur.check}</div>
@@ -3688,7 +3752,7 @@ function Int_S5({next,dark}){
                   style={{background:whiteOn(cur.col),border:"none",borderRadius:12,
                     padding:"0.6rem 1.3rem",color:"#fff",fontSize:"1.03rem",
                     fontWeight:700,cursor:"pointer"}}>
-                  {round===ROUNDS.length-1?"See the signal →":"Next pattern →"}
+                  {round===ROUNDS.length-1?tr("See the signal →", "Guarda il segnale →"):tr("Next pattern →", "Schema successivo →")}
                 </motion.button>
               </div>
             </motion.div>
@@ -3708,15 +3772,15 @@ function Int_S5({next,dark}){
           display:"flex",alignItems:"center",gap:"0.8rem"}}>
           <span style={{fontSize:"1.4rem"}}>✓</span>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
-            color:"#fff",fontWeight:700}}>Three for three. The same two pieces every time, wearing different functions.</div>
+            color:"#fff",fontWeight:700}}>{tr(<>Three for three. The same two pieces every time, wearing different functions.</>, <>Tre su tre. Gli stessi due pezzi ogni volta, con funzioni diverse addosso.</>)}</div>
         </div>
         <div className="kaus-cardx" style={{padding:"0.9rem 1.1rem",
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.85}}>
-            <strong style={{color:pal.sageT}}>The signal:</strong> a composite f(g(x)) multiplied by something close to g′(x).
+            {tr(<><strong style={{color:pal.sageT}}>The signal:</strong> a composite f(g(x)) multiplied by something close to g′(x).
             Spot them together, then substitute. You found that pair three times by hand, before seeing a single mechanical step. And the match does not have to be exact: constants are free, so a stray 2 or a missing half comes out front and nothing breaks.
-          </div>
+          </>, <><strong style={{color:pal.sageT}}>Il segnale:</strong> una composta f(g(x)) moltiplicata per qualcosa di vicino a g′(x). Riconoscili insieme, poi sostituisci. Hai trovato quella coppia tre volte a mano, prima di vedere un solo passaggio meccanico. E la corrispondenza non deve essere esatta: le costanti sono gratis, quindi un 2 di troppo o una metà mancante vanno davanti e non si rompe niente.</>)}</div>
         </div>
       </motion.div>
     )}
@@ -3729,8 +3793,8 @@ function Int_S5({next,dark}){
             screen: the green signal card says it and the takeaway inside the
             answer says it sharper. */}
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="u=g(x) · du=g′(x)dx · ∫f(u)du · back-substitute"/>
-        <Next dark={dark} onClick={next} label="When substitution dies →"/>
+        <LevelBadge dark={dark} label={tr("u=g(x) · du=g′(x)dx · ∫f(u)du · back-substitute", "u=g(x) · du=g′(x)dx · ∫f(u)du · sostituisci indietro")}/>
+        <Next dark={dark} onClick={next} label={tr("When substitution dies →", "Quando la sostituzione muore →")}/>
       </motion.div>
     </>}
   </>
@@ -3753,22 +3817,22 @@ function Int_S6({next,dark}){
       label:"∫ x·eˣ dx",col:"#d04808",
       u:"x",du:"dx",dv:"eˣ dx",v:"eˣ",
       result:"xeˣ − eˣ + C = eˣ(x−1) + C",
-      steps:["uv = x·eˣ","∫v du = ∫eˣ dx = eˣ","Result: xeˣ − eˣ + C"],
-      lesson:"The one everybody meets first. x differentiates down to a constant, eˣ refuses to change at all, so the trade costs you nothing on either side.",
+      steps:["uv = x·eˣ","∫v du = ∫eˣ dx = eˣ",tr("Result: xeˣ − eˣ + C", "Risultato: xeˣ − eˣ + C")],
+      lesson:tr("The one everybody meets first. x differentiates down to a constant, eˣ refuses to change at all, so the trade costs you nothing on either side.", "Quella che tutti incontrano per prima. x derivata scende a una costante, eˣ si rifiuta di cambiare, quindi lo scambio non ti costa niente da nessuna delle due parti."),
     },
     {
       label:"∫ ln(x) dx",col:pal.sage,
       u:"ln(x)",du:"dx/x",dv:"dx",v:"x",
       result:"x·ln(x) − x + C",
-      steps:["uv = x·ln(x)","∫v du = ∫x·(1/x)dx = ∫1 dx = x","Result: x·ln(x) − x + C"],
-      lesson:"There is no product here at all, and that is the trick: take dv=dx and you have manufactured one. LIATE puts L first, ln(x) differentiates to 1/x, v is x, and the two cancel each other on the way out.",
+      steps:["uv = x·ln(x)","∫v du = ∫x·(1/x)dx = ∫1 dx = x",tr("Result: x·ln(x) − x + C", "Risultato: x·ln(x) − x + C")],
+      lesson:tr("There is no product here at all, and that is the trick: take dv=dx and you have manufactured one. LIATE puts L first, ln(x) differentiates to 1/x, v is x, and the two cancel each other on the way out.", "Qui non c'è proprio nessun prodotto, ed è questo il trucco: prendi dv=dx e ne hai fabbricato uno. LIATE mette L per prima, ln(x) derivato dà 1/x, v è x, e i due si annullano a vicenda uscendo."),
     },
     {
-      label:"∫ eˣ·sin(x) dx",col:"#7050d0",
-      u:"sin(x)",du:"cos(x)dx",dv:"eˣ dx",v:"eˣ",
-      result:"eˣ(sin x − cos x)/2 + C",
-      steps:["First IBP: eˣ·sin x − ∫eˣ·cos x dx","Second IBP on ∫eˣ·cos x dx: eˣ·cos x + ∫eˣ·sin x dx","Let I = ∫eˣ·sin x dx → 2I = eˣ(sin x − cos x) → I = eˣ(sin x−cos x)/2 + C"],
-      lesson:"The integral you started with comes back. That looks like failure and it isn’t: call it I, apply IBP twice, then collect the I from both sides like an ordinary equation.",
+      label:tr("∫ eˣ·sin(x) dx", "∫ eˣ·sin(x) dx"),col:"#7050d0",
+      u:"sin(x)",du:tr("cos(x)dx", "cos(x)dx"),dv:"eˣ dx",v:"eˣ",
+      result:tr("eˣ(sin x − cos x)/2 + C", "eˣ(sin x − cos x)/2 + C"),
+      steps:[tr("First IBP: eˣ·sin x − ∫eˣ·cos x dx", "Prima integrazione per parti: eˣ·sin x − ∫eˣ·cos x dx"),tr("Second IBP on ∫eˣ·cos x dx: eˣ·cos x + ∫eˣ·sin x dx", "Seconda integrazione per parti su ∫eˣ·cos x dx: eˣ·cos x + ∫eˣ·sin x dx"),tr("Let I = ∫eˣ·sin x dx → 2I = eˣ(sin x − cos x) → I = eˣ(sin x−cos x)/2 + C", "Sia I = ∫eˣ·sin x dx → 2I = eˣ(sin x − cos x) → I = eˣ(sin x−cos x)/2 + C")],
+      lesson:tr("The integral you started with comes back. That looks like failure and it isn’t: call it I, apply IBP twice, then collect the I from both sides like an ordinary equation.", "L'integrale da cui sei partito ritorna. Sembra un fallimento e non lo è: chiamalo I, integra per parti due volte, poi raccogli la I da entrambi i lati come in un'equazione normale."),
     },
   ]
 
@@ -3781,27 +3845,27 @@ function Int_S6({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"The factor that looks hardest is usually the one to hand over, not the one to keep. That instinct is backwards here." },
+        text:tr("The factor that looks hardest is usually the one to hand over, not the one to keep. That instinct is backwards here.", "Il fattore che sembra più difficile di solito è quello da cedere, non quello da tenere. Qui quell'istinto è al contrario.") },
     ]}/>
     {/* ── Header ── */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"} size="1.07rem" track="0.09em">Integration by Parts</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"} size="1.07rem" track="0.09em">{tr(<>Integration by Parts</>, <>Integrazione per parti</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.4rem"}}>{tr(<>
           The product rule, run backwards.
-        </div>
+        </>, <>La regola del prodotto, al contrario.</>)}</div>
         {/* THE THREAD: opens from what the last slide left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Substitution needs one factor to be the other one’s derivative. When the two halves of
           an integrand have nothing to do with each other (a power beside a sine, an x beside an
           exponential) it dies, and nothing you rewrite will save it.
-        </div>
+        </>, <>La sostituzione ha bisogno che un fattore sia la derivata dell'altro. Quando le due metà di un integrando non hanno niente a che fare tra loro (una potenza accanto a un seno, una x accanto a un esponenziale) muore, e nessuna riscrittura la salverà.</>)}</div>
         {/* "You choose which factor gets differentiated, and that choice is
             the whole technique" stood here, and six blocks later the slide
             says "you do not solve the integral, you trade it for a different
@@ -3820,13 +3884,13 @@ function Int_S6({next,dark}){
         border:"2px solid rgba(112,80,208,0.45)",
         background:dark?"rgba(112,80,208,0.11)":"rgba(112,80,208,0.11)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.55rem"}}>
+          letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.55rem"}}>{tr(<>
           Where it comes from, in three lines
-        </div>
+        </>, <>Da dove viene, in tre righe</>)}</div>
         {[
-          {l:"d/dx (uv) = u′v + uv′",s:"The product rule. Nothing new."},
-          {l:"uv = ∫u′v dx + ∫uv′ dx",s:"Integrate every term. The left side undoes its own derivative."},
-          {l:"∫u dv = uv − ∫v du",s:"Move one integral across the equals sign. There is nothing else in it."},
+          {l:"d/dx (uv) = u′v + uv′",s:tr("The product rule. Nothing new.", "La regola del prodotto. Niente di nuovo.")},
+          {l:"uv = ∫u′v dx + ∫uv′ dx",s:tr("Integrate every term. The left side undoes its own derivative.", "Integra ogni termine. Il lato sinistro disfa la propria derivata.")},
+          {l:"∫u dv = uv − ∫v du",s:tr("Move one integral across the equals sign. There is nothing else in it.", "Sposta un integrale dall'altra parte dell'uguale. Non c'è nient'altro.")},
         ].map(({l,s},i)=>(
           <div key={i} style={{display:"flex",gap:"0.7rem",alignItems:"baseline",
             marginBottom:i<2?"0.5rem":0}}>
@@ -3844,11 +3908,11 @@ function Int_S6({next,dark}){
             own note, two centimetres above: "move one integral across the
             equals sign, there is nothing else in it". What this line adds
             is what that buys the reader. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.65rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.65rem"}}>{tr(<>
           Which is why you never have to memorise it:{" "}
           <b style={{color:TXT("#7050d0", dark)}}>if you can write the product rule, you can
           rebuild this in ten seconds</b>.
-        </div>
+        </>, <>Ed è per questo che non devi mai impararla a memoria: <b style={{color:TXT("#7050d0", dark)}}>se sai scrivere la regola del prodotto, la ricostruisci in dieci secondi</b>.</>)}</div>
       </div>
 
       {/* Formula: big, centered, vivid */}
@@ -3865,16 +3929,16 @@ function Int_S6({next,dark}){
         {/* What it MEANS and when you reach for it, not a restatement of its
             symbols. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>{tr(<>
           You do not solve the integral. You <span style={{color:TXT("#7050d0", dark)}}>trade it</span> for a
           different one, and you pick the trade.
-        </div>
+        </>, <>Non risolvi l'integrale. Lo <span style={{color:TXT("#7050d0", dark)}}>scambi</span> con un altro, e lo scambio lo scegli tu.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,textAlign:"left"}}>
-          <b style={{color:TXT("#7050d0", dark)}}>Reach for it</b> when the integrand is two
+          {tr(<><b style={{color:TXT("#7050d0", dark)}}>Reach for it</b> when the integrand is two
           unrelated kinds of function multiplied, or a lone logarithm. The trade only pays if{" "}
           <b style={{color:TXT("#7050d0", dark)}}>∫v du</b> is simpler, so if it gets worse, swap
           u and dv.
-        </div>
+        </>, <><b style={{color:TXT("#7050d0", dark)}}>Usala</b> quando l'integrando è il prodotto di due tipi di funzione senza legami tra loro, o un logaritmo da solo. Lo scambio ripaga solo se <b style={{color:TXT("#7050d0", dark)}}>∫v du</b> è più semplice, quindi se peggiora, scambia u e dv.</>)}</div>
       </div>
 
       {/* LIATE + goal: two side-by-side chips */}
@@ -3883,10 +3947,10 @@ function Int_S6({next,dark}){
           into an order, which the chips say. */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.6rem",marginBottom:"1.1rem"}}>
         {[
-          {title:"What decides it",col:pal.sage,
-           body:"u is the factor that gets simpler when you differentiate it. dv is the one you can still integrate to find v."},
-          {title:"LIATE",col:"#d04808",
-           body:"That same judgement, pre-sorted: Logarithm, Inverse trig, Algebraic, Trig, Exponential. Whichever comes first is your u."},
+          {title:tr("What decides it", "Che cosa decide"),col:pal.sage,
+           body:tr("u is the factor that gets simpler when you differentiate it. dv is the one you can still integrate to find v.", "u è il fattore che diventa più semplice quando lo derivi. dv è quello che sai ancora integrare per trovare v.")},
+          {title:tr("LIATE", "LIATE"),col:"#d04808",
+           body:tr("That same judgement, pre-sorted: Logarithm, Inverse trig, Algebraic, Trig, Exponential. Whichever comes first is your u.", "Lo stesso giudizio, già ordinato: Logaritmo, Inversa trigonometrica, Algebrica, Trigonometrica, Esponenziale. Quello che viene prima è la tua u.")},
         ].map(({title,col,body})=>(
           <div key={title} style={{borderRadius:12,padding:"0.75rem 0.9rem",
             border:`2px solid ${col}44`,
@@ -3902,8 +3966,8 @@ function Int_S6({next,dark}){
 
     {/* ── Three examples ── */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,color:pal.ink,
-      marginBottom:"0.5rem"}}>Three examples, each with its own twist.</div>
-    <DoPill dark={dark} color={"#7050d0"} cue="▾" center={false}>Open one</DoPill>
+      marginBottom:"0.5rem"}}>{tr(<>Three examples, each with its own twist.</>, <>Tre esempi, ognuno con il suo colpo di scena.</>)}</div>
+    <DoPill dark={dark} color={"#7050d0"} cue="▾" center={false}>{tr(<>Open one</>, <>Aprine uno</>)}</DoPill>
 
     <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.9rem"}}>
       {examples.map(({label,col,u,du,dv,v,result,steps,lesson},i)=>(
@@ -4010,53 +4074,53 @@ function Int_S6({next,dark}){
         question asked for the pick. The question states u and dv outright, so
         there is nothing left for LIATE to settle and the card says what is
         actually being asked instead. */}
-    <MCQ dark={dark} topic="Writing the trade out"
+    <MCQ dark={dark} topic={tr("Writing the trade out", "Scrivere lo scambio per esteso")}
       accent={"#7050d0"}
       flavour="trap"
-      coachTip="Two minus signs are in play: the one the formula already has, and the one you pick up integrating sin to get v. Keep them apart."
+      coachTip={tr("Two minus signs are in play: the one the formula already has, and the one you pick up integrating sin to get v. Keep them apart.", "Ci sono due segni meno in gioco: quello che la formula ha già, e quello che raccogli integrando sin per ottenere v. Tienili separati.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-          color:TXT("#7050d0", dark),lineHeight:1.2,marginBottom:"0.45rem"}}>∫ x · sin(x) dx</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+          color:TXT("#7050d0", dark),lineHeight:1.2,marginBottom:"0.45rem"}}>{tr(<>∫ x · sin(x) dx</>, <>∫ x · sin(x) dx</>)}</div>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Take <b style={{color:TXT("#7050d0", dark)}}>u = x</b> and{" "}
           <b style={{color:TXT("#7050d0", dark)}}>dv = sin(x) dx</b>. Which line does{" "}
           <b style={{color:TXT("#7050d0", dark)}}>uv − ∫v du</b> hand you?
-        </div>
+        </>, <>Prendi <b style={{color:TXT("#7050d0", dark)}}>u = x</b> e <b style={{color:TXT("#7050d0", dark)}}>dv = sin(x) dx</b>. Quale riga ti dà <b style={{color:TXT("#7050d0", dark)}}>uv − ∫v du</b>?</>)}</div>
       </>}
       options={[
-        "−x·cos(x) + ∫ cos(x) dx",
-        "−x·cos(x) − ∫ cos(x) dx",
-        "x·cos(x) − ∫ cos(x) dx",
-        "x·sin(x) − ∫ cos(x) dx",
+        tr("−x·cos(x) + ∫ cos(x) dx", "−x·cos(x) + ∫ cos(x) dx"),
+        tr("−x·cos(x) − ∫ cos(x) dx", "−x·cos(x) − ∫ cos(x) dx"),
+        tr("x·cos(x) − ∫ cos(x) dx", "x·cos(x) − ∫ cos(x) dx"),
+        tr("x·sin(x) − ∫ cos(x) dx", "x·sin(x) − ∫ cos(x) dx"),
       ]}
       wrongNotes={[
         null,
-        "The uv term is right. What is left is two minus signs meeting: v is −cos(x), so −∫v du is −∫(−cos x) dx, which comes back as a plus.",
-        "v is −cos(x), not cos(x). Integrating a sine carries a minus, and that minus belongs to both places v turns up.",
-        "That is u·dv rather than u·v. dv has to be integrated first to get v, and the sine becomes a cosine with a minus in front.",
+        tr("The uv term is right. What is left is two minus signs meeting: v is −cos(x), so −∫v du is −∫(−cos x) dx, which comes back as a plus.", "Il termine uv è giusto. Quello che resta sono due segni meno che si incontrano: v è −cos(x), quindi −∫v du è −∫(−cos x) dx, che torna come un più."),
+        tr("v is −cos(x), not cos(x). Integrating a sine carries a minus, and that minus belongs to both places v turns up.", "v è −cos(x), non cos(x). Integrare un seno porta un meno, e quel meno appartiene a entrambi i posti in cui compare v."),
+        tr("That is u·dv rather than u·v. dv has to be integrated first to get v, and the sine becomes a cosine with a minus in front.", "Quello è u·dv invece di u·v. dv va prima integrato per ottenere v, e il seno diventa un coseno con un meno davanti."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={"#7050d0"} items={[
-          { term:"v = −cos(x)", read:"because ∫sin(x)dx = −cos(x). That minus is not optional, and it is the one everybody drops." },
-          { term:"uv = −x·cos(x)", read:"u times v, which is not the product you started with: v is the antiderivative of sin, not sin." },
-          { term:"−∫v du", read:"is −∫(−cos x)dx, and the two minus signs make a plus, so the integral left over is +∫cos(x)dx." },
+          { term:"v = −cos(x)", read:tr("because ∫sin(x)dx = −cos(x). That minus is not optional, and it is the one everybody drops.", "perché ∫sin(x)dx = −cos(x). Quel meno non è facoltativo, ed è quello che tutti perdono.") },
+          { term:tr("uv = −x·cos(x)", "uv = −x·cos(x)"), read:tr("u times v, which is not the product you started with: v is the antiderivative of sin, not sin.", "u per v, che non è il prodotto da cui sei partito: v è la primitiva di sin, non sin.") },
+          { term:"−∫v du", read:tr("is −∫(−cos x)dx, and the two minus signs make a plus, so the integral left over is +∫cos(x)dx.", "è −∫(−cos x)dx, e i due segni meno fanno un più, quindi l'integrale che resta è +∫cos(x)dx.") },
         ]}/>
-        <ExFormula dark={dark} accent={"#7050d0"} formula="−x·cos(x) + sin(x) + C"
-          caption={<>Finishing it is one more rule: ∫cos(x)dx = sin(x). Differentiate the result and
-            you land back on x·sin(x), which is the check that costs nothing.</>}/>
+        <ExFormula dark={dark} accent={"#7050d0"} formula={tr("−x·cos(x) + sin(x) + C", "−x·cos(x) + sin(x) + C")}
+          caption={<>{tr(<>Finishing it is one more rule: ∫cos(x)dx = sin(x). Differentiate the result and
+            you land back on x·sin(x), which is the check that costs nothing.</>, <>Finirlo è un'altra regola: ∫cos(x)dx = sin(x). Deriva il risultato e torni su x·sin(x), che è la verifica che non costa niente.</>)}</>}/>
       </>}
-      takeaway={<>LIATE picks u and then has nothing more to say. What follows is bookkeeping: integrate dv to get v with its own sign, subtract ∫v du rather than ∫u dv, and watch for a minus inside v meeting the minus already in the formula, because two of them make a plus.</>}
-      hint="Work out v on its own first: what has sin(x) as its derivative? Write it down with its sign, put it into uv − ∫v du, and leave both minus signs where they fall."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Write v down by itself before anything else. ∫sin(x)dx = −cos(x), so uv is −x·cos(x) and −∫v du is −∫(−cos x)dx, which comes back as a plus.")}}}
+      takeaway={<>{tr(<>LIATE picks u and then has nothing more to say. What follows is bookkeeping: integrate dv to get v with its own sign, subtract ∫v du rather than ∫u dv, and watch for a minus inside v meeting the minus already in the formula, because two of them make a plus.</>, <>LIATE sceglie u e poi non ha più niente da dire. Quello che segue è contabilità: integra dv per ottenere v con il suo segno, sottrai ∫v du e non ∫u dv, e attento a un meno dentro v che incontra il meno già presente nella formula, perché due di loro fanno un più.</>)}</>}
+      hint={tr("Work out v on its own first: what has sin(x) as its derivative? Write it down with its sign, put it into uv − ∫v du, and leave both minus signs where they fall.", "Calcola prima v da solo: che cosa ha sin(x) come derivata? Scrivilo con il suo segno, mettilo in uv − ∫v du, e lascia entrambi i segni meno dove cadono.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Write v down by itself before anything else. ∫sin(x)dx = −cos(x), so uv is −x·cos(x) and −∫v du is −∫(−cos x)dx, which comes back as a plus.", "Scrivi v da solo prima di ogni altra cosa. ∫sin(x)dx = −cos(x), quindi uv è −x·cos(x) e −∫v du è −∫(−cos x)dx, che torna come un più."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* No strip here printing the result the ExFormula has just printed
           and then the takeaway's sentence in weaker words: that would be a
           third copy of one idea inside two screens. */}
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="∫u dv = uv − ∫v du · LIATE for u · verify by differentiating"/>
-      <Next dark={dark} onClick={next} label="Two curves, one gap →"/>
+      <LevelBadge dark={dark} label={tr("∫u dv = uv − ∫v du · LIATE for u · verify by differentiating", "∫u dv = uv − ∫v du · LIATE per u · verifica derivando")}/>
+      <Next dark={dark} onClick={next} label={tr("Two curves, one gap →", "Due curve, un divario →")}/>
     </motion.div>}
   </>
 }
@@ -4104,14 +4168,14 @@ function Int_S7({next,dark}){
         // The headline under this says the same thing from the better end:
         // "Take the whole area, then give back the part you did not want."
         // Two statements of one fact, and the weaker one first.
-        text:"Two curves, and the answer is smaller than the area under either of them. Work out why before you read on." },
+        text:tr("Two curves, and the answer is smaller than the area under either of them. Work out why before you read on.", "Due curve, e la risposta è più piccola dell'area sotto ciascuna delle due. Capisci perché prima di leggere oltre.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sand} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">Area Between Curves</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage} size="1.07rem" track="0.09em">{tr(<>Area Between Curves</>, <>Area tra due curve</>)}</SlideEyebrow>
 
       {/* Hook */}
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
@@ -4120,27 +4184,27 @@ function Int_S7({next,dark}){
             minus one integral equals the gap" does not parse into any
             arithmetic. The sentence under it already states the idea. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Take the whole area, then give back the part you did not want.
-        </div>
+        </>, <>Prendi tutta l'area, poi restituisci la parte che non volevi.</>)}</div>
         {/* THE THREAD: opens from what the last slide left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           You already own the tool for this and it arrived on slide two: an area under the axis
           counts against. Everything on this slide is that one fact, used on purpose instead of
           survived.
-        </div>
+        </>, <>Lo strumento per questo ce l'hai già ed è arrivato nella slide due: un'area sotto l'asse conta contro. Tutto in questa slide è quel solo fatto, usato apposta invece che subito.</>)}</div>
         {/* "Push f below the axis" ordered an interaction that is not on
             this page. The plot is fixed at g = x over f = x² on [0, 1], where
             f never leaves the upper half, and the single control moves the
             strip sideways. The case is stated rather than handed to the
             reader as something to go and do. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           The area under g(x) reaches all the way down to the x-axis, so it carries the strip
           you want plus everything underneath it. While f sits above the axis too, that
           everything underneath is exactly the area under f, and it is the part you do not
@@ -4148,7 +4212,7 @@ function Int_S7({next,dark}){
           <strong style={{color:pal.sageT}}>∫g − ∫f = ∫(g−f)</strong>. Where f dips below the axis
           the picture changes while the formula does not, because subtracting a negative height
           puts that strip back in.
-        </div>
+        </>, <>L'area sotto g(x) arriva fino all'asse x, quindi porta con sé la striscia che vuoi più tutto quello che sta sotto. Finché anche f sta sopra l'asse, quel tutto ciò che sta sotto è esattamente l'area sotto f, ed è la parte che non vuoi. Sottrai: <strong style={{color:pal.sageT}}>∫g − ∫f = ∫(g−f)</strong>. Dove f scende sotto l'asse il disegno cambia mentre la formula no, perché sottrarre un'altezza negativa rimette dentro quella striscia.</>)}</div>
       </div>
 
       {/* Formula */}
@@ -4160,11 +4224,11 @@ function Int_S7({next,dark}){
           color:pal.sageT,marginBottom:"0.3rem",lineHeight:1.2,letterSpacing:"-0.02em"}}>
           A = ∫ₐᵇ [<span style={{color:pal.sageT}}>g(x)</span> − <span style={{color:pal.warmT}}>f(x)</span>] dx
         </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>{tr(<>
           where g(x) ≥ f(x) throughout [a, b]
-        </div>
+        </>, <>dove g(x) ≥ f(x) su tutto [a, b]</>)}</div>
       </div>
-      <DoPill dark={dark} color={pal.sand} cue="↔">Drag the strip</DoPill>
+      <DoPill dark={dark} color={pal.sand} cue="↔">{tr(<>Drag the strip</>, <>Trascina la striscia</>)}</DoPill>
     </motion.div>
 
     {/* Interactive SVG */}
@@ -4191,9 +4255,9 @@ function Int_S7({next,dark}){
             <span style={{whiteSpace:"nowrap"}}>[0, 1]</span>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-            color:"#fff",fontWeight:700}}>
+            color:"#fff",fontWeight:700}}>{tr(<>
             One vertical strip, measured as you drag it
-          </div>
+          </>, <>Una striscia verticale, misurata mentre la trascini</>)}</div>
         </div>
         <div style={{textAlign:"right"}}>
           {/* This readout IS the length of the sand strip drawn on the plot,
@@ -4201,7 +4265,7 @@ function Int_S7({next,dark}){
               slider already does. Printed in plain white, the only way to
               pair the number with the thing it measures is the label. */}
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:"rgba(255,255,255,0.7)"}}>gap at x={stripX.toFixed(2)}</div>
+            color:"rgba(255,255,255,0.7)"}}>{tr(<>gap at x=</>, <>divario in x=</>)}{stripX.toFixed(2)}</div>
           <motion.div key={gap.toFixed(3)} initial={{scale:1.18}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:18}}
             style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",
@@ -4225,7 +4289,7 @@ function Int_S7({next,dark}){
             where the curves meet and the gap is nothing, are named when the
             strip gets there, because that is what makes the limits 0 and 1
             something other than two numbers to copy down. */}
-        <svg role="img" aria-label={`Two curves rising together from the origin and meeting again at 1, 1: the straight line y equals x above and the parabola y equals x squared below it. The lens-shaped region they enclose is shaded, and a vertical strip stands across it at x equals ${say(stripX)}, reaching from the parabola up to the line, ${gap<0.02?"so short there that the two curves have all but closed on each other":`a height of ${say(gap,3)}`}. That height is the gap the integral adds up, widest near the middle and nothing at either end.`}
+        <svg role="img" aria-label={tr(`Two curves rising together from the origin and meeting again at 1, 1: the straight line y equals x above and the parabola y equals x squared below it. The lens-shaped region they enclose is shaded, and a vertical strip stands across it at x equals ${say(stripX)}, reaching from the parabola up to the line, ${gap<0.02?"so short there that the two curves have all but closed on each other":`a height of ${say(gap,3)}`}. That height is the gap the integral adds up, widest near the middle and nothing at either end.`, `Due curve che salgono insieme dall'origine e si incontrano di nuovo in 1, 1: la retta y uguale x sopra e la parabola y uguale x al quadrato sotto. La regione a forma di lente che racchiudono è ombreggiata, e una striscia verticale la attraversa in x uguale ${say(stripX)}, dalla parabola fino alla retta, ${gap<0.02?"così corta lì che le due curve si sono quasi richiuse una sull'altra":`alta ${say(gap,3)}`}. Quell'altezza è il divario che l'integrale somma, più largo vicino al centro e nullo a entrambi gli estremi.`)}
           viewBox={`0 0 ${W} ${H+16}`} width="100%" style={{display:"block"}}>
           {[0,0.5,1].map(y=>(
             <line key={y} x1={22} y1={sy(y)} x2={W-8} y2={sy(y)}
@@ -4286,7 +4350,7 @@ function Int_S7({next,dark}){
         background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.9)",
         borderTop:`1px solid ${dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)"}`}}>
         <PiSlider min={0.04} max={0.96} step={0.01} value={xVal} color={pal.sage} dark={dark}
-          ariaLabel="x, where the strip sits"
+          ariaLabel={tr("x, where the strip sits", "x, dove sta la striscia")}
           readout={`x = ${stripX.toFixed(2)}`}
           onChange={e=>setXVal(Number(e.target.value))}/>
         <motion.div key={Math.round(stripX*20)} initial={{opacity:0,y:3}} animate={{opacity:1,y:0}}
@@ -4296,20 +4360,20 @@ function Int_S7({next,dark}){
               second time after the slider readout and its height a second
               time after the header, both within a screen. The header owns the
               answer and the slider owns the x: what is left for this line is
-              the subtraction behind them, which neither shows. */}
+              the subtraction behind them, which neither shows. */}{tr(<>
           The strip’s height is the line minus the parabola,{" "}
           <strong style={{color:pal.sandT}}>{stripX.toFixed(2)} − {(stripX*stripX).toFixed(3)}</strong>,
           and that is the quantity the integral adds up.
-          {gap<0.05&&" Near the endpoints the gap vanishes: the curves meet at x=0 and x=1."}
-          {gap>=0.05&&Math.abs(stripX-0.5)>=0.05&&stripX<0.5&&" The gap is widening."}
-          {Math.abs(stripX-0.5)<0.05&&<strong style={{color:pal.sageT}}> Widest gap at x=0.5.</strong>}
-          {gap>=0.05&&Math.abs(stripX-0.5)>=0.05&&stripX>=0.5&&" Past the midpoint, the gap narrows back towards zero."}
+          </>, <>L'altezza della striscia è la retta meno la parabola, <strong style={{color:pal.sandT}}>{stripX.toFixed(2)} − {(stripX*stripX).toFixed(3)}</strong>, ed è la quantità che l'integrale somma.</>)}{gap<0.05&&tr(" Near the endpoints the gap vanishes: the curves meet at x=0 and x=1.", " Vicino agli estremi il divario sparisce: le curve si incontrano in x=0 e x=1.")}
+          {gap>=0.05&&Math.abs(stripX-0.5)>=0.05&&stripX<0.5&&tr(" The gap is widening.", " Il divario si sta allargando.")}
+          {Math.abs(stripX-0.5)<0.05&&<strong style={{color:pal.sageT}}>{tr(<> Widest gap at x=0.5.</>, <> Il divario più largo in x=0,5.</>)}</strong>}
+          {gap>=0.05&&Math.abs(stripX-0.5)>=0.05&&stripX>=0.5&&tr(" Past the midpoint, the gap narrows back towards zero.", " Oltre il punto medio, il divario si restringe di nuovo verso zero.")}
         </motion.div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Now the computation, written out", node:<>
+      {cue:tr("Now the computation, written out", "Ora il calcolo, scritto per esteso"), node:<>
     {/* Computation: clean, readable */}
     <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
       border:`2px solid ${pal.sage}44`,
@@ -4319,14 +4383,14 @@ function Int_S7({next,dark}){
         {/* The integral being computed, announcing the block that computes
             it, is set larger than the captions around it. */}
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
-          color:pal.sageT,fontWeight:800}}>Compute ∫₀¹ (x − x²) dx</div>
+          color:pal.sageT,fontWeight:800}}>{tr(<>Compute ∫₀¹ (x − x²) dx</>, <>Calcola ∫₀¹ (x − x²) dx</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"0.9rem 1.2rem",display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {[
-          {l:"Antiderivative:",r:"x²/2 − x³/3"},
-          {l:"At x = 1:","r":"1/2 − 1/3 = 1/6"},
-          {l:"At x = 0:","r":"0"},
-          {l:"Area =",r:"1/6 ≈ 0.167",hi:true},
+          {l:tr("Antiderivative:", "Primitiva:"),r:"x²/2 − x³/3"},
+          {l:tr("At x = 1:", "In x = 1:"),"r":"1/2 − 1/3 = 1/6"},
+          {l:tr("At x = 0:", "In x = 0:"),"r":"0"},
+          {l:tr("Area =", "Area ="),r:tr("1/6 ≈ 0.167", "1/6 ≈ 0,167"),hi:true},
         ].map(({l,r,hi})=>(
           <div key={l} style={{display:"flex",gap:"1rem",alignItems:"baseline",
             padding:hi?"0.5rem 0.7rem":"0",borderRadius:hi?9:0,
@@ -4345,7 +4409,7 @@ function Int_S7({next,dark}){
     </div>
 
       </>},
-      {cue:"Which curve goes on top, and why it is safe", node:<>
+      {cue:tr("Which curve goes on top, and why it is safe", "Quale curva va sopra, e perché è sicuro"), node:<>
     {/* The question below turns entirely on deciding which of two curves is
         on top, so the procedure for settling it, and the reason it is safe,
         is taught here before it is needed. Asserting the condition (g(x) ≥
@@ -4355,43 +4419,43 @@ function Int_S7({next,dark}){
     <div className="kaus-cardx" style={{borderRadius:12,padding:"1rem 1.15rem",marginBottom:"1rem",
       border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}12`:`${pal.sand}08`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>
+        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
         Before you integrate: which one is on top?
-      </div>
+      </>, <>Prima di integrare: quale sta sopra?</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>
+        color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>{tr(<>
         Test <span style={{color:pal.sandT}}>one single point</span> between the crossings, and it
         settles the whole interval.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+      </>, <>Prova <span style={{color:pal.sandT}}>un solo punto</span> tra gli incroci, e decide tutto l'intervallo.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
         Two continuous curves can only swap places where they meet. So between consecutive
         intersections, whoever is on top at one x is on top at{" "}
         <b style={{color:pal.sandT}}>every</b> x there. Pick the easiest point in the middle and
         test both. No sketching.
-      </div>
+      </>, <>Due curve continue possono scambiarsi di posto solo dove si incontrano. Quindi tra due intersezioni consecutive, quella che sta sopra in una x sta sopra in <b style={{color:pal.sandT}}>ogni</b> x lì. Scegli il punto più comodo in mezzo e prova entrambe. Niente disegni.</>)}</div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",gap:"0.55rem"}}>
         <div style={{borderRadius:12,padding:"0.7rem 0.85rem",
           border:`1.5px solid ${pal.sage}66`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-            color:pal.sageT,marginBottom:"0.2rem"}}>Solve g = f first</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>
+            color:pal.sageT,marginBottom:"0.2rem"}}>{tr(<>Solve g = f first</>, <>Risolvi prima g = f</>)}</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{tr(<>
             When the region is closed by the curves themselves, those roots are your limits a and b. Either way, they are the only places the order can flip.
-          </div>
+          </>, <>Quando la regione è chiusa dalle curve stesse, quelle radici sono i tuoi estremi a e b. In ogni caso, sono gli unici punti in cui l'ordine può cambiare.</>)}</div>
         </div>
         <div style={{borderRadius:12,padding:"0.7rem 0.85rem",
           border:`1.5px solid ${pal.warm}66`,background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-            color:pal.warmT,marginBottom:"0.2rem"}}>If they cross inside</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>
+            color:pal.warmT,marginBottom:"0.2rem"}}>{tr(<>If they cross inside</>, <>Se si incrociano dentro</>)}</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{tr(<>
             Split the integral at the crossing and do each stretch with its own top curve.
-          </div>
+          </>, <>Dividi l'integrale nell'incrocio e fai ogni tratto con la sua curva superiore.</>)}</div>
         </div>
       </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.6rem"}}>{tr(<>
         Get the order backwards and you will not get an error, <strong style={{color:pal.warmT}}>you will get the right number with
         a minus sign in front of it</strong>. That is the same signed-area bookkeeping from earlier,
         catching you again.
-      </div>
+      </>, <>Sbaglia l'ordine e non otterrai un errore, <strong style={{color:pal.warmT}}>otterrai il numero giusto con un segno meno davanti</strong>. È la stessa contabilità dell'area con segno di prima, che ti becca di nuovo.</>)}</div>
     </div>
       </>},
     ]} onDone={()=>setWalked(true)}/>
@@ -4413,10 +4477,10 @@ function Int_S7({next,dark}){
         assumption rather than a restatement of the method, and the tip does
         not say that cubing a number below one makes it smaller, which is the
         fact the question asks for. */}
-    <MCQ dark={dark} topic="Setting up top minus bottom"
+    <MCQ dark={dark} topic={tr("Setting up top minus bottom", "Impostare sopra meno sotto")}
       accent={pal.sage}
       flavour="listen"
-      coachTip="Pick a number between 0 and 1 and work out both heights at it. Whichever is larger goes first, and no option survives disagreeing with that."
+      coachTip={tr("Pick a number between 0 and 1 and work out both heights at it. Whichever is larger goes first, and no option survives disagreeing with that.", "Scegli un numero tra 0 e 1 e calcola entrambe le altezze lì. Quella più grande va per prima, e nessuna opzione sopravvive se non è d'accordo.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
           {["y = x","y = x³","on [0, 1]"].map(t=>(
@@ -4425,45 +4489,45 @@ function Int_S7({next,dark}){
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           Which <b style={{color:pal.sageT}}>setup</b> gives the area between them?
-        </div>
+        </>, <>Quale <b style={{color:pal.sageT}}>impostazione</b> dà l'area tra le due?</>)}</div>
       </>}
       options={[
-        "∫₀¹ (x − x³) dx, because x ≥ x³ on [0,1]",
-        "∫₀¹ (x³ − x) dx, integrating bottom minus top",
-        "∫₀¹ x dx + ∫₀¹ x³ dx, adding the area under each curve",
-        "∫₀^0.5 (x − x³) dx, then double it by symmetry",
+        tr("∫₀¹ (x − x³) dx, because x ≥ x³ on [0,1]", "∫₀¹ (x − x³) dx, perché x ≥ x³ su [0,1]"),
+        tr("∫₀¹ (x³ − x) dx, integrating bottom minus top", "∫₀¹ (x³ − x) dx, integrando sotto meno sopra"),
+        tr("∫₀¹ x dx + ∫₀¹ x³ dx, adding the area under each curve", "∫₀¹ x dx + ∫₀¹ x³ dx, sommando l'area sotto ciascuna curva"),
+        tr("∫₀^0.5 (x − x³) dx, then double it by symmetry", "∫₀^0,5 (x − x³) dx, poi raddoppiala per simmetria"),
       ]}
       wrongNotes={[
         null,
-        "The order is upside down, so this comes out negative. Test one point: at x = 0.5 the line is at 0.5 and the cubic at 0.125, so the line is the one on top.",
-        "Adding the two areas counts the strip under the lower curve twice and never measures the gap. The gap is a difference, taken strip by strip.",
-        "There is no symmetry to lean on here: the gap opens widest around x = 0.58 and closes at both ends, so the two halves of the interval are not mirror images.",
+        tr("The order is upside down, so this comes out negative. Test one point: at x = 0.5 the line is at 0.5 and the cubic at 0.125, so the line is the one on top.", "L'ordine è capovolto, quindi questa viene negativa. Prova un punto: in x = 0,5 la retta sta a 0,5 e la cubica a 0,125, quindi sopra c'è la retta."),
+        tr("Adding the two areas counts the strip under the lower curve twice and never measures the gap. The gap is a difference, taken strip by strip.", "Sommare le due aree conta due volte la striscia sotto la curva inferiore e non misura mai il divario. Il divario è una differenza, presa striscia per striscia."),
+        tr("There is no symmetry to lean on here: the gap opens widest around x = 0.58 and closes at both ends, so the two halves of the interval are not mirror images.", "Qui non c'è nessuna simmetria su cui appoggiarsi: il divario si apre al massimo intorno a x = 0,58 e si chiude a entrambi gli estremi, quindi le due metà dell'intervallo non sono speculari."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>They meet at x = 0 and x = 1, so those are the limits.</>,
-          <>Test the midpoint: at x = 0.5, x gives <strong>0.5</strong> while x³ gives <strong>0.125</strong>, so the line is on top throughout.</>,
-          <>Top minus bottom: <strong>∫₀¹(x − x³)dx = [x²/2 − x⁴/4]₀¹ = 1/2 − 1/4 = 1/4</strong>.</>,
+          <>{tr(<>They meet at x = 0 and x = 1, so those are the limits.</>, <>Si incontrano in x = 0 e x = 1, quindi quelli sono gli estremi.</>)}</>,
+          <>{tr(<>Test the midpoint: at x = 0.5, x gives <strong>0.5</strong> while x³ gives <strong>0.125</strong>, so the line is on top throughout.</>, <>Prova il punto medio: in x = 0,5, x dà <strong>0,5</strong> mentre x³ dà <strong>0,125</strong>, quindi la retta sta sopra per tutto il tratto.</>)}</>,
+          <>{tr(<>Top minus bottom: <strong>∫₀¹(x − x³)dx = [x²/2 − x⁴/4]₀¹ = 1/2 − 1/4 = 1/4</strong>.</>, <>Sopra meno sotto: <strong>∫₀¹(x − x³)dx = [x²/2 − x⁴/4]₀¹ = 1/2 − 1/4 = 1/4</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Why you cannot do half and double it">
+        <ExNote dark={dark} accent={pal.sage} label={tr("Why you cannot do half and double it", "Perché non puoi farne metà e raddoppiare")}>{tr(<>
           The gap x − x³ is not symmetric about the middle. It is widest at x = 1/√3, which sits
           nearer 1 than 0, so the first half is worth only <strong>0.219</strong> doubled.
-        </ExNote>
+        </>, <>Il divario x − x³ non è simmetrico rispetto al centro. È massimo in x = 1/√3, che sta più vicino a 1 che a 0, quindi la prima metà raddoppiata vale solo <strong>0,219</strong>.</>)}</ExNote>
       </>}
-      takeaway={<>Between two crossings the order never changes, so one test point decides the whole integral. That is the only reason <i>top minus bottom</i> is allowed to be a single formula.</>}
-      hint="Both curves meet at both ends, so the ends are no help whatever. Pick any x strictly between them and compare the two heights there. Then ask why that one point is allowed to speak for the whole interval."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("∫₀¹(x³ − x) dx comes out at −1/4. A region cannot have a negative area, so that option announces its own mistake before you check anything else.")}}}
+      takeaway={<>{tr(<>Between two crossings the order never changes, so one test point decides the whole integral. That is the only reason <i>top minus bottom</i> is allowed to be a single formula.</>, <>Tra due incroci l'ordine non cambia mai, quindi un solo punto di prova decide tutto l'integrale. È l'unica ragione per cui <i>sopra meno sotto</i> può essere una formula sola.</>)}</>}
+      hint={tr("Both curves meet at both ends, so the ends are no help whatever. Pick any x strictly between them and compare the two heights there. Then ask why that one point is allowed to speak for the whole interval.", "Entrambe le curve si incontrano a entrambi gli estremi, quindi gli estremi non aiutano per niente. Scegli una x qualsiasi strettamente in mezzo e confronta lì le due altezze. Poi chiediti perché quel solo punto può parlare per tutto l'intervallo.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("∫₀¹(x³ − x) dx comes out at −1/4. A region cannot have a negative area, so that option announces its own mistake before you check anything else.", "∫₀¹(x³ − x) dx viene −1/4. Una regione non può avere area negativa, quindi quell'opzione annuncia il proprio errore prima che tu controlli altro."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* No strip here saying to identify which curve is on top before
           integrating: that is the heading of the card directly above the
           question and the substance of its takeaway. */}
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="A = ∫ₐᵇ [top − bottom] dx · check which is on top first"/>
-      <Next dark={dark} onClick={next} label="Where this piles up in the world →"/>
+      <LevelBadge dark={dark} label={tr("A = ∫ₐᵇ [top − bottom] dx · check which is on top first", "A = ∫ₐᵇ [sopra − sotto] dx · controlla prima quale sta sopra")}/>
+      <Next dark={dark} onClick={next} label={tr("Where this piles up in the world →", "Dove si accumula tutto questo nel mondo →")}/>
     </motion.div>}
     </>)}
   </>
@@ -4484,65 +4548,65 @@ function Int_S8({next,dark,onGoToPractice}){
   const apps=[
     {
       icon:"🚀",col:"#d04808",
-      label:"Physics",
+      label:tr("Physics", "Fisica"),
       formula:"W = ∫ F(x) dx",
-      title:"Force, work and displacement",
+      title:tr("Force, work and displacement", "Forza, lavoro e spostamento"),
       body:(dark)=><ExBeats dark={dark} accent="#d04808" beats={[
-        {k:"Why multiplying is not enough", read:<>A constant force is nothing, just multiply. But
+        {k:tr("Why multiplying is not enough", "Perché moltiplicare non basta"), read:<>{tr(<>A constant force is nothing, just multiply. But
           real forces never hold still: springs get harder to stretch, gravity weakens with
-          distance, rocket thrust changes as the fuel burns off.</>},
-        {k:"So integrate instead", read:<>Integrating F(x) over distance gives total{" "}
+          distance, rocket thrust changes as the fuel burns off.</>, <>Una forza costante non è niente, basta moltiplicare. Ma le forze vere non stanno mai ferme: le molle diventano più dure da tendere, la gravità si indebolisce con la distanza, la spinta di un razzo cambia mentre brucia il carburante.</>)}</>},
+        {k:tr("So integrate instead", "Quindi integra"), read:<>{tr(<>Integrating F(x) over distance gives total{" "}
           <strong style={{color:TXT("#d04808", dark)}}>work</strong>. Integrating velocity gives
           displacement. Integrating acceleration gives velocity. Every equation of motion is an
-          integral somewhere.</>},
+          integral somewhere.</>, <>Integrare F(x) sulla distanza dà il <strong style={{color:TXT("#d04808", dark)}}>lavoro</strong> totale. Integrare la velocità dà lo spostamento. Integrare l'accelerazione dà la velocità. Ogni equazione del moto è un integrale da qualche parte.</>)}</>},
       ]}/>,
     },
     {
       icon:"🎲",col:"#2060c0",
-      label:"Probability",
+      label:tr("Probability", "Probabilità"),
       formula:"P(a≤X≤b) = ∫ₐᵇ f(x) dx",
-      title:"Continuous distributions",
+      title:tr("Continuous distributions", "Distribuzioni continue"),
       body:(dark)=><ExBeats dark={dark} accent="#2060c0" beats={[
-        {k:"The question that breaks counting", read:<>Flip a coin and you get two outcomes you
+        {k:tr("The question that breaks counting", "La domanda che rompe il contare"), read:<>{tr(<>Flip a coin and you get two outcomes you
           can count. Now ask the odds that somebody is exactly 1.7500000 metres tall. Zero.
-          Height is continuous, and that answer still bothers me.</>},
-        {k:"So probability becomes area", read:<>For continuous quantities, probability{" "}
+          Height is continuous, and that answer still bothers me.</>, <>Lancia una moneta e ottieni due esiti che puoi contare. Ora chiediti la probabilità che qualcuno sia alto esattamente 1,7500000 metri. Zero. L'altezza è continua, e quella risposta mi turba ancora.</>)}</>},
+        {k:tr("So probability becomes area", "Quindi la probabilità diventa area"), read:<>{tr(<>For continuous quantities, probability{" "}
           <strong style={{color:TXT("#2060c0", dark)}}>is</strong> area. The normal distribution,
           the exponential and the uniform are all defined by their density functions f(x), where
-          the integral over all x equals 1.</>},
+          the integral over all x equals 1.</>, <>Per le grandezze continue, la probabilità <strong style={{color:TXT("#2060c0", dark)}}>è</strong> un'area. La distribuzione normale, quella esponenziale e quella uniforme sono tutte definite dalle loro funzioni di densità f(x), il cui integrale su tutte le x vale 1.</>)}</>},
       ]}/>,
     },
     {
       icon:"💹",col:pal.sage,
-      label:"Economics",
+      label:tr("Economics", "Economia"),
       formula:<>CS = ∫₀<sup>Q*</sup> [D(q) − P*] dq</>,
-      title:"Consumer surplus and welfare",
+      title:tr("Consumer surplus and welfare", "Surplus del consumatore e benessere"),
       body:(dark)=><ExBeats dark={dark} accent={P(dark).sage} beats={[
-        {k:"The gap between two prices", read:<>The demand curve shows what people would pay. The
+        {k:tr("The gap between two prices", "Il divario tra due prezzi"), read:<>{tr(<>The demand curve shows what people would pay. The
           market price is what they actually pay. The difference is{" "}
-          <strong style={{color:P(dark).sageT}}>consumer surplus</strong>.</>},
-        {k:"And the gap is a shape", read:<>It is, genuinely, a patch of a graph. Every welfare
+          <strong style={{color:P(dark).sageT}}>consumer surplus</strong>.</>, <>La curva di domanda mostra quanto pagherebbe la gente. Il prezzo di mercato è quanto paga davvero. La differenza è il <strong style={{color:P(dark).sageT}}>surplus del consumatore</strong>.</>)}</>},
+        {k:tr("And the gap is a shape", "E il divario è una figura"), read:<>{tr(<>It is, genuinely, a patch of a graph. Every welfare
           calculation in economics is an integral: profit maximisation, deadweight loss and tax
-          incidence are all areas under curves.</>},
+          incidence are all areas under curves.</>, <>È, davvero, una porzione di grafico. Ogni calcolo del benessere in economia è un integrale: massimizzazione del profitto, perdita secca e incidenza delle tasse sono tutte aree sotto curve.</>)}</>},
       ]}/>,
     },
     {
       icon:"📐",col:"#7050d0",
-      label:"Geometry",
+      label:tr("Geometry", "Geometria"),
       formula:"L = ∫√(1 + [f′(x)]²) dx",
-      title:"Arc length, volumes, surfaces",
+      title:tr("Arc length, volumes, surfaces", "Lunghezza d'arco, volumi, superfici"),
       // The reason comes before the formula.
       body:(dark)=><ExBeats dark={dark} accent="#7050d0" beats={[
-        {k:"The question", read:<>How long is a bendy road? Not the distance between its ends,
-          the length you actually drive.</>},
-        {k:"Zoom in and it is Pythagoras", read:<>Far enough in, any stretch of curve is a
+        {k:tr("The question", "La domanda"), read:<>{tr(<>How long is a bendy road? Not the distance between its ends,
+          the length you actually drive.</>, <>Quanto è lunga una strada tutta curve? Non la distanza tra i suoi estremi, la lunghezza che percorri davvero.</>)}</>},
+        {k:tr("Zoom in and it is Pythagoras", "Ingrandisci ed è Pitagora"), read:<>{tr(<>Far enough in, any stretch of curve is a
           straight line, which means it is the hypotenuse of a triangle you already know how to
           measure. Add up every one of those tiny hypotenuses and you have{" "}
           <strong style={{color:TXT("#7050d0", dark)}}>∫√(1+f′²)dx</strong>, Pythagoras repeated
-          until the curve runs out.</>},
-        {k:"And the same move builds the rest", read:<>Volumes of revolution (π∫f²dx) and
+          until the curve runs out.</>, <>Abbastanza da vicino, qualunque tratto di curva è una retta, il che vuol dire che è l'ipotenusa di un triangolo che sai già misurare. Somma ognuna di quelle minuscole ipotenuse e hai <strong style={{color:TXT("#7050d0", dark)}}>∫√(1+f′²)dx</strong>, Pitagora ripetuto finché la curva non finisce.</>)}</>},
+        {k:tr("And the same move builds the rest", "E la stessa mossa costruisce il resto"), read:<>{tr(<>Volumes of revolution (π∫f²dx) and
           surface areas come out of it too. The integral <em>builds</em> geometry from
-          scratch.</>},
+          scratch.</>, <>Ne vengono fuori anche i volumi di rotazione (π∫f²dx) e le aree delle superfici. L'integrale <em>costruisce</em> la geometria da zero.</>)}</>},
       ]}/>,
     },
   ]
@@ -4556,26 +4620,26 @@ function Int_S8({next,dark,onGoToPractice}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Four subjects that do not talk to each other. You already know the thing they have in common." },
+        text:tr("Four subjects that do not talk to each other. You already know the thing they have in common.", "Quattro materie che non si parlano. Sai già che cosa hanno in comune.") },
     ]}/>
     {/* ── Header ── */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">Applications</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm} size="1.07rem" track="0.09em">{tr(<>Applications</>, <>Applicazioni</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.warm}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.5rem"}}>{tr(<>
           Anywhere something piles up continuously, this is the answer.
-        </div>
+        </>, <>Ovunque qualcosa si accumula in modo continuo, questa è la risposta.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           Four fields that share no vocabulary and one idea underneath all of them.
-        </div>
+        </>, <>Quattro campi che non condividono nessun vocabolario e un'idea sotto tutti.</>)}</div>
       </div>
       {/* A 2×2 STRIP OF THE SAME FOUR FIELDS USED TO SIT HERE, with the
           same icons and the same labels as the four cards directly below
           it, which are themselves the menu. It added nothing and pushed
           the content a screen down. */}
-      <DoPill dark={dark} color={pal.warm} cue="▾" center={false}>Open a field</DoPill>
+      <DoPill dark={dark} color={pal.warm} cue="▾" center={false}>{tr(<>Open a field</>, <>Apri un campo</>)}</DoPill>
     </motion.div>
 
     {/* ── Four application cards ── */}
@@ -4653,28 +4717,28 @@ function Int_S8({next,dark,onGoToPractice}){
         background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
         border:`1.5px solid ${pal.warm}55`,
         fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
-        color:pal.ink,lineHeight:1.85}}>
+        color:pal.ink,lineHeight:1.85}}>{tr(<>
       The integral isn’t a thing that lives inside a calculus class.
       It’s what{" "}
       <strong style={{color:pal.warmT}}>accumulation</strong> looks like written down, and accumulation is everywhere.
       Once you have seen it you cannot stop seeing it, and nobody tells you that until after the exam.
-    </motion.div>
+    </>, <>L'integrale non è una cosa che vive dentro un corso di analisi. È l'aspetto che ha l'<strong style={{color:pal.warmT}}>accumulo</strong> quando lo scrivi, e l'accumulo è ovunque. Una volta che l'hai visto non riesci più a non vederlo, e nessuno te lo dice fino a dopo l'esame.</>)}</motion.div>
 
     {/* Every distractor here is a real misconception rather than a
         near-miss number, so the explanation names each one: this is the
         module's closing question and it earns the space. */}
     {/* `last`: the closing question of the Learn track, and it deliberately
         closes the loop back to the opening slide. */}
-    <MCQ dark={dark} topic="Rate back to total"
+    <MCQ dark={dark} topic={tr("Rate back to total", "Dal tasso al totale")}
       accent={pal.warm}
       flavour="last"
-      coachTip="Velocity is different at every instant, so any method that quietly picks one number is wrong."
+      coachTip={tr("Velocity is different at every instant, so any method that quietly picks one number is wrong.", "La velocità è diversa in ogni istante, quindi qualunque metodo che scelga in silenzio un numero solo è sbagliato.")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.warmT,lineHeight:1.2,marginBottom:"0.45rem"}}>v(t) = 3t²</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What is the <b style={{color:pal.warmT}}>displacement</b> from t = 0 to t = 2?
-        </div>
+        </>, <>Qual è lo <b style={{color:pal.warmT}}>spostamento</b> da t = 0 a t = 2?</>)}</div>
       </>}
       /* The four options were not the same shape. Only the right one
          carried its working, "[t³]₀² = 8", and only the right one named its
@@ -4685,47 +4749,47 @@ function Int_S8({next,dark,onGoToPractice}){
       options={["[t³]₀² = 8","3 × 2² = 12","v(1) × 2 = 6","1/2 × 2 × 4 = 4"]}
       wrongNotes={[
         null,
-        "That is v at the final instant and nothing else. A speed only becomes a distance once it has been summed over the time it lasted.",
-        "That takes the speed at one moment and treats it as if it held for the whole two seconds. It never holds still: v runs from 0 up to 12.",
-        "That is the area of a triangle, the shape v would sweep out if it rose in a straight line. v = 3t² curves, and no straight-line shortcut measures a curve.",
+        tr("That is v at the final instant and nothing else. A speed only becomes a distance once it has been summed over the time it lasted.", "Quella è v nell'istante finale e nient'altro. Una velocità diventa una distanza solo quando viene sommata sul tempo in cui è durata."),
+        tr("That takes the speed at one moment and treats it as if it held for the whole two seconds. It never holds still: v runs from 0 up to 12.", "Quella prende la velocità in un momento e la tratta come se fosse durata per tutti i due secondi. Non sta mai ferma: v va da 0 fino a 12."),
+        tr("That is the area of a triangle, the shape v would sweep out if it rose in a straight line. v = 3t² curves, and no straight-line shortcut measures a curve.", "Quella è l'area di un triangolo, la figura che v disegnerebbe se salisse in linea retta. v = 3t² si curva, e nessuna scorciatoia rettilinea misura una curva."),
       ]}
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.warm} formula="∫₀² 3t² dt = [t³]₀² = 8"
-          caption={<>Velocity is a rate, so displacement is its integral.</>}/>
+          caption={<>{tr(<>Velocity is a rate, so displacement is its integral.</>, <>La velocità è un tasso, quindi lo spostamento è il suo integrale.</>)}</>}/>
         <ExFacts dark={dark} accent={pal.warm} items={[
-          { term:"3 × 2² = 12", read:"never left velocity, since 3·2² is v(2) itself, a speed, and a speed is not a distance." },
-          { term:"v(1) × 2 = 6", read:"averaged a curve, taking v at the halfway time as if it were the average of the trip." },
-          { term:"1/2 × 2 × 4 = 4", read:"read the velocity graph as a triangle running straight from v = 0 up to v = 4 at t = 2. The graph is a parabola and v(2) is 12, so that triangle has the wrong shape and the wrong height." },
+          { term:"3 × 2² = 12", read:tr("never left velocity, since 3·2² is v(2) itself, a speed, and a speed is not a distance.", "non ha mai lasciato la velocità, visto che 3·2² è v(2) stessa, una velocità, e una velocità non è una distanza.") },
+          { term:"v(1) × 2 = 6", read:tr("averaged a curve, taking v at the halfway time as if it were the average of the trip.", "ha fatto la media di una curva, prendendo v a metà tempo come se fosse la media del viaggio.") },
+          { term:"1/2 × 2 × 4 = 4", read:tr("read the velocity graph as a triangle running straight from v = 0 up to v = 4 at t = 2. The graph is a parabola and v(2) is 12, so that triangle has the wrong shape and the wrong height.", "ha letto il grafico della velocità come un triangolo che va dritto da v = 0 fino a v = 4 a t = 2. Il grafico è una parabola e v(2) vale 12, quindi quel triangolo ha la forma sbagliata e l'altezza sbagliata.") },
         ]}/>
-        <div style={{marginTop:"0.75rem"}}>
+        <div style={{marginTop:"0.75rem"}}>{tr(<>
           Only the integral follows a rate that keeps changing. The others either stop at a velocity
           or measure a straight-sided stand-in that this graph does not have.
-        </div>
+        </>, <>Solo l'integrale segue un tasso che continua a cambiare. Gli altri o si fermano a una velocità o misurano un sostituto con lati dritti che questo grafico non ha.</>)}</div>
       </>}
-      takeaway={<>Whenever a rate varies, reach for the antiderivative rather than any shortcut through averages or areas of simple shapes. Those shortcuts only ever work on straight lines.</>}
-      hint="Before you read a single option, work out what v is doing at t = 0 and what it is doing at t = 2. Then hold each method up and ask whether it measures the curve, or a straight-sided stand-in that is not on this graph."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("3 × 2² = 12 is v at the final instant, which is a speed. Displacement is a distance, and the two are not the same kind of quantity.")}}}
+      takeaway={<>{tr(<>Whenever a rate varies, reach for the antiderivative rather than any shortcut through averages or areas of simple shapes. Those shortcuts only ever work on straight lines.</>, <>Ogni volta che un tasso varia, usa la primitiva invece di una scorciatoia attraverso medie o aree di figure semplici. Quelle scorciatoie funzionano solo sulle rette.</>)}</>}
+      hint={tr("Before you read a single option, work out what v is doing at t = 0 and what it is doing at t = 2. Then hold each method up and ask whether it measures the curve, or a straight-sided stand-in that is not on this graph.", "Prima di leggere una sola opzione, calcola che cosa fa v a t = 0 e che cosa fa a t = 2. Poi metti alla prova ogni metodo e chiediti se misura la curva, o un sostituto con lati dritti che non sta su questo grafico.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("3 × 2² = 12 is v at the final instant, which is a speed. Displacement is a distance, and the two are not the same kind of quantity.", "3 × 2² = 12 è v nell'istante finale, che è una velocità. Lo spostamento è una distanza, e le due non sono lo stesso tipo di grandezza."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>{tr(<>
         8. A velocity that never held still, turned back into a distance.{" "}
         <strong style={{color:pal.warmT}}>That’s the move a GPS makes every second it follows you down a road</strong>,
         and it is the move every slide before this was building towards.
-      </div>
+      </>, <>8. Una velocità che non è mai stata ferma, ritrasformata in una distanza. <strong style={{color:pal.warmT}}>È la mossa che fa un GPS ogni secondo che ti segue lungo una strada</strong>, ed è la mossa verso cui stava costruendo ogni slide prima di questa.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="∫ accumulates: velocity→distance, force→work, density→probability"/>
+      <LevelBadge dark={dark} label={tr("∫ accumulates: velocity→distance, force→work, density→probability", "∫ accumula: velocità→distanza, forza→lavoro, densità→probabilità")}/>
       <motion.button onClick={()=>onGoToPractice?.()}
         whileHover={{y:-2,boxShadow:`0 8px 28px ${pal.warm}55`}}
         whileTap={{scale:0.97}}
         style={{display:"block",width:"100%",padding:"1rem",
           background:`linear-gradient(135deg,${pal.warmF},#e07020)`,
           border:"none",borderRadius:12,color:"#fff",fontSize:"1.2rem",fontWeight:700,
-          cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`,letterSpacing:"0.01em"}}>
+          cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}44`,letterSpacing:"0.01em"}}>{tr(<>
         Go to Practice →
-      </motion.button>
+      </>, <>Vai alla pratica →</>)}</motion.button>
     </motion.div>}
   </>
 }
@@ -4816,16 +4880,16 @@ export default function IntegralsModule({sent,mode,darkMode,onComplete,onGoToPra
   function goPrevOrExit(){stopSpeaking();piSilence();if(slide>0){setSlide(s=>Math.max(s-1,0));scrollPageToTop()}else{setView("landing")}}
     {/* The chapter landing carries one flourish beside its own big symbol: a curve, an arc, a row of dots, drawn at 0.6 opacity next to a heading that already names the subject. It illustrates the title rather than adding to it, and every one of the twenty-one chapters has the same one, so none of them is announced. */}
     if(view==="landing")return<motion.div initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} style={{maxWidth:720,margin:"0 auto",padding:"1rem"}}><div className="kaus-mast" style={{display:"flex",alignItems:"center",gap:"1rem",flexWrap:"wrap",marginBottom:"1.15rem",paddingTop:"0.3rem"}}><div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:500}}><span style={{color:pal.warmT}}>∫</span><span style={{color:pal.ink}}> f(</span><span style={{color:pal.sandT}}>x</span><span style={{color:pal.ink}}>) d</span><span style={{color:pal.sandT}}>x</span></div><svg aria-hidden="true" focusable="false" width="150" height="70" viewBox="0 0 150 70" style={{flexShrink:0,opacity:0.6}}><motion.path d="M 8 55 Q 75 -5 142 55" fill="none" stroke={pal.sage} strokeWidth={3} strokeLinecap="round" initial={{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:1}} transition={{duration:1.1,ease:"easeInOut",delay:0.25}}/><motion.g initial={{opacity:0}} animate={{opacity:0.5}} transition={{delay:0.9}}>{[0,1,2,3,4,5,6].map(i=>{const x=20+i*18.7,t=(x-8)/134,y=55-30*(1-Math.pow(2*t-1,2));return <rect key={i} x={x} y={y} width={10} height={55-y} fill={pal.warm}/>})}</motion.g></svg></div><ChapterTitle dark={darkMode} pal={pal}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           title={<>The mathematics of accumulation.</>}
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           blurb={<>How do you add up infinitely many things that are each infinitely small? Archimedes spent his life on it. Newton and Leibniz answered it. The integral is that answer, and <strong style={{color:pal.warmT}}>it turns out to be the exact reverse of the derivative</strong>.</>}/>{/* The four application labels that used to stand here, and why they are gone, are in chapterOut.jsx. The block itself is below the two doors, so a reader who already knows they want in is not made to read past it. */}<ChapterDoors n={22} dark={darkMode} pal={pal}
-        learnDesc={"Adding up infinitely many infinitely small pieces: Riemann sums, the fundamental theorem, antiderivatives, substitution, parts, and the area between two curves."}
-        practiceDesc={"The difficulty tracks how you are doing, question by question."}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           title={<>{tr(<>The mathematics of accumulation.</>, <>La matematica dell'accumulo.</>)}</>}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           blurb={<>{tr(<>How do you add up infinitely many things that are each infinitely small? Archimedes spent his life on it. Newton and Leibniz answered it. The integral is that answer, and <strong style={{color:pal.warmT}}>it turns out to be the exact reverse of the derivative</strong>.</>, <>Come si sommano infinite cose ciascuna infinitamente piccola? Archimede ci ha passato la vita. Newton e Leibniz hanno risposto. L'integrale è quella risposta, e <strong style={{color:pal.warmT}}>si rivela l'esatto contrario della derivata</strong>.</>)}</>}/>{/* The four application labels that used to stand here, and why they are gone, are in chapterOut.jsx. The block itself is below the two doors, so a reader who already knows they want in is not made to read past it. */}<ChapterDoors n={22} dark={darkMode} pal={pal}
+        learnDesc={tr("Adding up infinitely many infinitely small pieces: Riemann sums, the fundamental theorem, antiderivatives, substitution, parts, and the area between two curves.", "Sommare infiniti pezzi infinitamente piccoli: somme di Riemann, il teorema fondamentale, primitive, sostituzione, per parti, e l'area tra due curve.")}
+        practiceDesc={tr("The difficulty tracks how you are doing, question by question.", "La difficoltà segue come stai andando, domanda dopo domanda.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       </motion.div>
   
   return<div>
-    <div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}><span aria-hidden="true">←</span> Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+    <div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.08em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}>{tr(<><span aria-hidden="true">←</span> Previous</>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per
             far vedere a che punto siamo, non ha senso, lo si sa gia' con

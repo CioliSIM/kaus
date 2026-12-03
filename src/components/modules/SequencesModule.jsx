@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, useId, createContext, useContext } from "react"
 import Path from "../SlidePath"
 import { scrollPageToTop } from "../pageTop"
@@ -203,6 +204,21 @@ const CORRECT_LINES = [
   "Correct, and notice you never had to write the terms out to the end.",
   "Yes. One step of a sequence tells you more than ten of its values.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT = [
+  markItalian("Hai seguito come un termine costruisce il successivo, che è l'unica cosa che una successione è davvero."),
+  markItalian("Hai fatto a occhio quello che la formula automatizza, e l'occhio l'ha capito meglio."),
+  markItalian("Giusto. Hai dato un nome al tipo di crescita prima di toccare un numero, ed è tutta la decisione."),
+  markItalian("È la regola che fa il suo lavoro, e l'hai colta sul fatto."),
+  markItalian("Sì. Hai seguito la crescita termine per termine, che è il modo in cui è stato trovato ogni schema che qualcuno abbia mai trovato."),
+  markItalian("Lo schema ha retto, e hai visto dove andava prima che ci arrivasse."),
+  markItalian("Quell'istinto per come si muovono i termini è lo scopo di questo capitolo, e vale per qualunque cosa cresca."),
+  markItalian("Giusto. Ti sei chiesto che cosa fa dopo la successione invece di quanto vale adesso."),
+  markItalian("Sì, e una regola che regge su un termine di solito regge su tutti. Questa sì."),
+  markItalian("Esatto. La lista non è mai stata il punto. Il punto era la cosa che genera la lista."),
+  markItalian("Corretto, e nota che non hai mai dovuto scrivere i termini fino in fondo."),
+  markItalian("Sì. Un passo di una successione ti dice più di dieci suoi valori."),
+]
 // Drawn at every wrong pick in the module, so every line here has to be
 // true of every question in it. The first question a reader meets is on
 // slide 2, before series exist and before the harmonic series has been
@@ -228,6 +244,19 @@ const MCQ_WRONG_LINES = [
   "No. A rule for the next term and a rule for the nth term are different objects. Which one is being asked for.",
   "Close. Walk the subscripts rather than the values. An index is the usual gap here.",
 ]
+// The same, in Italian.
+const MCQ_WRONG_LINES_IT = [
+  markItalian("No. Scrivi a mano i primi tre termini. Quasi ogni errore in questo capitolo sopravvive solo nell'astratto."),
+  markItalian("Ci sei quasi. Torna a quello che c'è scritto sopra e rileggilo prima di scegliere di nuovo."),
+  markItalian("Non quella. Di' a parole che cos'è l'oggetto davanti a te prima di dire che cosa fa."),
+  markItalian("No. Qualcosa che è già sulla pagina esclude quella."),
+  markItalian("Non è questa. I termini vengono sommati o moltiplicati? Sulla carta si somigliano e si comportano in modo del tutto diverso."),
+  markItalian("No. La domanda vuole un termine o la somma di tutti?"),
+  markItalian("No. Controlla da quale termine parte il conteggio, perché partire di un termine sbagliato è lo scivolone più antico della materia."),
+  markItalian("Non quella. Provala sul primissimo termine, dove l'aritmetica è abbastanza piccola da vedersi."),
+  markItalian("No. Una regola per il termine successivo e una regola per il termine n-esimo sono oggetti diversi. Quale delle due si chiede?"),
+  markItalian("Ci sei quasi. Segui gli indici invece dei valori. Qui di solito lo scarto è un indice."),
+]
 
 // LIFTED OUT OF TWO CALL SITES, where they were written as array literals
 // inside the function body. `randomVariant` keys its anti-repeat bag on the
@@ -237,18 +266,18 @@ const MCQ_WRONG_LINES = [
 // not. Both pools hold functions because both lines carry live numbers, and a
 // template literal cannot sit in a module-scope constant and still know them.
 const GEO_CANCEL_LINES = [
-  v => `Everything from ${v.first} to ${v.cancelTo} cancelled. Only ${v.a1} and ${v.last} survived.`,
-  v => `${v.n-1} terms vanished on both sides. What’s left: ${v.a1} up top, ${v.last} down below.`,
-  v => `Look what’s still standing: just ${v.a1} and ${v.last}. Everything in between matched up and disappeared.`,
-  v => `Two survivors out of ${v.n} terms, ${v.a1} and ${v.last}. That is the geometric sum formula, before anybody wrote it as one.`,
-  v => `${v.n-1} pairs annihilated each other, and the two that could not find a partner are the two you keep.`,
+  v => tr(`Everything from ${v.first} to ${v.cancelTo} cancelled. Only ${v.a1} and ${v.last} survived.`, `Tutto da ${v.first} a ${v.cancelTo} si è cancellato. Sono sopravvissuti solo ${v.a1} e ${v.last}.`),
+  v => tr(`${v.n-1} terms vanished on both sides. What’s left: ${v.a1} up top, ${v.last} down below.`, `${v.n-1} termini sono spariti da entrambe le parti. Quello che resta: ${v.a1} sopra, ${v.last} sotto.`),
+  v => tr(`Look what’s still standing: just ${v.a1} and ${v.last}. Everything in between matched up and disappeared.`, `Guarda che cosa è ancora in piedi: solo ${v.a1} e ${v.last}. Tutto quello che c'era nel mezzo si è accoppiato ed è sparito.`),
+  v => tr(`Two survivors out of ${v.n} terms, ${v.a1} and ${v.last}. That is the geometric sum formula, before anybody wrote it as one.`, `Due sopravvissuti su ${v.n} termini, ${v.a1} e ${v.last}. È la formula della somma geometrica, prima che qualcuno la scrivesse come tale.`),
+  v => tr(`${v.n-1} pairs annihilated each other, and the two that could not find a partner are the two you keep.`, `${v.n-1} coppie si sono annientate a vicenda, e i due che non hanno trovato un compagno sono i due che tieni.`),
 ]
 const BUCKET_LINES = [
-  v => `${v.len} terms, and it still landed at ${v.total}: at least a half, again.`,
-  v => `That group of ${v.len} adds to ${v.total}. At least a half, like every bucket.`,
-  v => `Bucket closed at ${v.total}, like every one before it.`,
-  v => `${v.len} terms to scrape together ${v.total}, and the next bucket needs twice as many for the same half.`,
-  v => `Another ${v.total} banked. The buckets keep getting longer and the total keeps climbing by the same amount, which is the problem.`,
+  v => tr(`${v.len} terms, and it still landed at ${v.total}: at least a half, again.`, `${v.len} termini, ed è arrivata comunque a ${v.total}: almeno un mezzo, di nuovo.`),
+  v => tr(`That group of ${v.len} adds to ${v.total}. At least a half, like every bucket.`, `Quel gruppo di ${v.len} somma a ${v.total}. Almeno un mezzo, come ogni secchio.`),
+  v => tr(`Bucket closed at ${v.total}, like every one before it.`, `Secchio chiuso a ${v.total}, come tutti quelli prima.`),
+  v => tr(`${v.len} terms to scrape together ${v.total}, and the next bucket needs twice as many for the same half.`, `${v.len} termini per mettere insieme ${v.total}, e il secchio successivo ne vuole il doppio per lo stesso mezzo.`),
+  v => tr(`Another ${v.total} banked. The buckets keep getting longer and the total keeps climbing by the same amount, which is the problem.`, `Altri ${v.total} messi da parte. I secchi diventano sempre più lunghi e il totale continua a salire della stessa quantità, ed è questo il problema.`),
 ]
 
 // ── The challenge system ──────────────────────────────────────────────────────
@@ -270,6 +299,16 @@ const CHALLENGE_FLAVOURS = {
   listen:  { icon:"👂",  label:"Were you listening?",     rule:"dotted" },
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
+}
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT = {
+  work:    { icon:"🛠",  label:markItalian("Mettila al lavoro"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Attento alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
 }
 
 // -- Axes ---------------------------------------------------------------------
@@ -669,7 +708,7 @@ function StepChain({dark,col,label,verdict,steps=[],coda,bare=false}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -709,7 +748,7 @@ function HintButton({hint, dark, accent, onOpen}) {
           <motion.span animate={{rotate:[0,-14,12,-8,0]}}
             transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
             style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-          <span>Need a hint?</span>
+          {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
         </motion.button>
       ) : (
         <motion.div
@@ -732,9 +771,11 @@ function HintButton({hint, dark, accent, onOpen}) {
               <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 color:"#fff",fontWeight:800,textTransform:"uppercase",
-                letterSpacing:"0.11em"}}>Hint</span>
+                letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                color:"#fff",fontWeight:800,textTransform:"uppercase",
+                letterSpacing:"0.11em"}}>Suggerimento</span></>)}
             </div>
             {/* The hint payload is the reward for asking, so it is not set
                 small. The body is 1.25rem, string hints arrive one sentence
@@ -832,7 +873,7 @@ function HintButton({hint, dark, accent, onOpen}) {
 function ChallengeHead({ dark, accent, topic, flavour="work" }) {
   const pal = P(dark)
   const col = accent || pal.sand
-  const FLAV = CHALLENGE_FLAVOURS[flavour] || CHALLENGE_FLAVOURS.work
+  const FLAV = tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour] || tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return (
     <>
       <div style={{position:"relative",display:"flex",alignItems:"center",justifyContent:"space-between",
@@ -973,7 +1014,7 @@ function MCQ(props){
   return <MCQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,coachTip,
   wrongNotes,
   flavour,bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
@@ -1029,7 +1070,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-          {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
+          {sel===null?tr(`Pick one of ${options.length}`, `Scegline una su ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}
         </span>
         <span style={{flex:1,height:1,background:pal.bdr}}/>
       </div>
@@ -1056,8 +1097,8 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
               onClick={()=>{
                 if(ok)return
                 setSel(i)
-                if(i===newCorrect){playSound("discover");setReaction(randomVariant(CORRECT_LINES,correctMsgRef));onAnswer(true)}
-                else{playSound("wrong");setReaction(randomVariant(MCQ_WRONG_LINES,wrongMsgRef));onAnswer(false)}
+                if(i===newCorrect){playSound("discover");setReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef));onAnswer(true)}
+                else{playSound("wrong");setReaction(randomVariant(tr(MCQ_WRONG_LINES, MCQ_WRONG_LINES_IT),wrongMsgRef));onAnswer(false)}
               }}
               style={{padding:"0.95rem clamp(0.62rem, 2.9vw, 1.05rem)",borderRadius:16,border:`2px solid ${brd}`,textAlign:"left",
                 fontSize:"1.3rem",lineHeight:1.4,cursor:ok?"default":"pointer",background:bg,color:TXT(txt, dark),fontWeight:fw,
@@ -1083,7 +1124,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,
             boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
           <div style={{marginBottom:"0.7rem"}}>
-            <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That’s the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+            <Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("That’s the one.", "È quella."):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
           </div>
           {/* ONE NOTE PER WRONG ANSWER, NOT ONE SENTENCE FOR ALL OF THEM.
               Every wrong pick in this chapter used to be answered with
@@ -1106,7 +1147,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
                   note belonging to "The 8th" or to "The 9th" the rest of the
                   time. */}
               {(wrongNotes && sel!==null && wrongNotes[shuffled[sel]])
-                || "Give it another look. You can pick again."}
+                || tr("Give it another look. You can pick again.", "Guardala ancora. Puoi scegliere di nuovo.")}
             </div>
           )}
         </motion.div>
@@ -1149,9 +1190,9 @@ function ExplainPanel({dark, children, takeaway}) {
             display:"flex",alignItems:"center",gap:"0.6rem"}}>
             <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-              letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+              letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
               the one thing to keep
-            </div>
+            </>, <>l'unica cosa da tenere</>)}</div>
           </div>
           <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
             <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -1163,9 +1204,10 @@ function ExplainPanel({dark, children, takeaway}) {
       )}
       <div>
         <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-          <span style={{fontSize:"1.12rem"}}>📐</span>
+          {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           {children}
@@ -1179,7 +1221,7 @@ function ExplainPanel({dark, children, takeaway}) {
 // hero card plus a line on WHEN you reach for it, and a playground says what
 // it lets you change, what to watch and what it proves. Same shape, so one
 // component backs both.
-function KeyIdea({dark,col,kicker,children,reach,reachLabel="When you reach for it"}){
+function KeyIdea({dark,col,kicker,children,reach,reachLabel=tr("When you reach for it", "Quando ti serve")}){
   const pal=P(dark)
   const c=col||pal.sand
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
@@ -1226,7 +1268,7 @@ function NumQ(props){
   return <NumQInner {...props} onHintOpen={tally.onHint}
     onAnswer={(ok)=>{ tally.mark(ok); outer && outer(ok) }}/>
 }
-function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic="Put it to work",accent,coachTip,wrongValues,
+function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,onAnswer,topic=tr("Put it to work", "Mettila al lavoro"),accent,coachTip,wrongValues,
   flavour,bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
@@ -1244,7 +1286,7 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
   const wrongMsgRef=sharedWrongRef||localWrongRef
   // Same as MCQ: there is no generic fallback pool, and no gate holding a
   // second spoken line back, because there is no second spoken line.
-  function react(isRight){ setReaction(isRight?randomVariant(CORRECT_LINES,correctMsgRef):randomVariant(MCQ_WRONG_LINES,wrongMsgRef)) }
+  function react(isRight){ setReaction(isRight?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef):randomVariant(tr(MCQ_WRONG_LINES, MCQ_WRONG_LINES_IT),wrongMsgRef)) }
   // THE NUMBER THEY TYPED IS THE DIAGNOSIS. A typed answer carries more
   // information than a pick does: a reader who writes 21 added three terms
   // and a reader who writes 48 used the wrong last term, and the page knew
@@ -1286,18 +1328,18 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
       <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-          {res===null?"Type your answer":res?"Solved":"Try again"}
+          {res===null?tr("Type your answer", "Scrivi la tua risposta"):res?tr("Solved", "Risolta"):tr("Try again", "Riprova")}
         </span>
         <span style={{flex:1,height:1,background:pal.bdr}}/>
       </div>
       <div style={{position:"relative",display:"flex",gap:"0.6rem",flexWrap:"wrap"}}>
-        <input value={val} aria-label="Type your answer" onChange={e=>{setVal(e.target.value);setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}  placeholder="Type your answer"
+        <input value={val} aria-label={tr("Type your answer", "Scrivi la tua risposta")} onChange={e=>{setVal(e.target.value);setRes(null)}} onKeyDown={e=>e.key==="Enter"&&check()}  placeholder={tr("Type your answer", "Scrivi la tua risposta")}
           style={{flex:"1 1 230px",minWidth:0,padding:"0.8rem 1.1rem",borderRadius:12,
             border:`2px solid ${res===true?"#2D5A4E":res===false?"#A32D2D":pal.bdr}`,
             background:pal.card,color:pal.ink,fontSize:"1.12rem",fontFamily:"'DM Mono',monospace",outline:"none"}}/>
         <motion.button whileHover={{scale:1.04,boxShadow:`0 6px 18px ${col}33`}} whileTap={{scale:0.97}} onClick={check}
           style={{background:pal.warmF,border:"none",borderRadius:12,padding:"0.8rem 1.5rem",
-            color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>Check</motion.button>
+            color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>{tr(<>Check</>, <>Controlla</>)}</motion.button>
       </div>
       <AnimatePresence>
         {res!==null&&(
@@ -1307,11 +1349,11 @@ function NumQInner({given, onHintOpen, q,answer,explanation,takeaway,hint,dark,o
               border:`2px solid ${res?"#2D5A4E":"#A32D2D"}`,
               boxShadow:res?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
             <div style={{marginBottom:"0.7rem"}}>
-              <Coach mood={res?"correct":"wrong"} message={reaction||(res?"That’s the one.":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+              <Coach mood={res?"correct":"wrong"} message={reaction||(res?tr("That’s the one.", "È quella."):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
             </div>
             {res?<ExplainPanel dark={dark} takeaway={takeaway}>{explanation}</ExplainPanel>:(
               <div style={{fontSize:"1.2rem",lineHeight:1.75,color:pal.ink}}>
-                {note || "Give it another look. You can try again."}
+                {note || tr("Give it another look. You can try again.", "Guardala ancora. Puoi riprovare.")}
               </div>
             )}
           </motion.div>
@@ -1375,18 +1417,19 @@ function TermRace({dark, pal, TXT}) {
     <div style={{marginTop:"0.9rem",borderTop:`1px dashed ${pal.bdr}`,paddingTop:"0.9rem"}}>
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.5rem",
         marginBottom:"0.75rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>
           ask both of them for
-        </span>
+        </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+          letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>chiedi a entrambe il</span></>)}
         {[5, 50, 500].map(n => (
           <button key={n} type="button" onClick={() => go(n)}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               borderRadius:999,padding:"0.5rem 0.95rem",minHeight:44,cursor:"pointer",
               color: want===n ? "#fff" : pal.ink,
               background: want===n ? TXT(pal.warm, dark) : "transparent",
-              border:`1.5px solid ${want===n ? pal.warm : pal.bdr}`}}>
-            term {n}
+              border:`1.5px solid ${want===n ? pal.warm : pal.bdr}`}}>{tr(<>
+            term {n}</>, <>termine {n}</>)}
           </button>
         ))}
       </div>
@@ -1396,33 +1439,33 @@ function TermRace({dark, pal, TXT}) {
         <div style={{borderRadius:12,padding:"0.7rem 0.85rem",border:`2px solid ${pal.sage}`,
           background: dark ? `${pal.sage}14` : `${pal.sage}09`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(pal.sage, dark)}}>
+            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(pal.sage, dark)}}>{tr(<>
             Recursive
-          </div>
+          </>, <>Ricorsiva</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
             color:TXT(pal.sage, dark),margin:"0.2rem 0 0.15rem",minHeight:"1.5em"}}>
-            {want == null ? "waiting" : `a${walk} = ${term(walk)}`}
+            {want == null ? tr("waiting", "in attesa") : `a${walk} = ${term(walk)}`}
           </div>
           <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,minHeight:"3em"}}>
-            {want == null ? <>It can only start at the first step.</>
-              : done ? <>Arrived, after <b style={{color:TXT(pal.sage,dark)}}>{want - 1}</b> climbs.</>
-              : <>climbing: <b>{walk - 1}</b> steps so far</>}
+            {want == null ? <>{tr(<>It can only start at the first step.</>, <>Può partire solo dal primo gradino.</>)}</>
+              : done ? <>{tr(<>Arrived, after <b style={{color:TXT(pal.sage,dark)}}>{want - 1}</b> climbs.</>, <>Arrivata, dopo <b style={{color:TXT(pal.sage,dark)}}>{want - 1}</b> salite.</>)}</>
+              : <>{tr(<>climbing: <b>{walk - 1}</b> steps so far</>, <>sta salendo: <b>{walk - 1}</b> gradini finora</>)}</>}
           </div>
         </div>
 
         <div style={{borderRadius:12,padding:"0.7rem 0.85rem",border:`2px solid ${pal.warm}`,
           background: dark ? `${pal.warm}14` : `${pal.warm}09`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(pal.warm, dark)}}>
+            letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(pal.warm, dark)}}>{tr(<>
             Closed form
-          </div>
+          </>, <>Forma chiusa</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
             color:TXT(pal.warm, dark),margin:"0.2rem 0 0.15rem",minHeight:"1.5em"}}>
-            {want == null ? "waiting" : `a${want} = ${term(want)}`}
+            {want == null ? tr("waiting", "in attesa") : `a${want} = ${term(want)}`}
           </div>
           <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,minHeight:"3em"}}>
-            {want == null ? <>It can start anywhere.</>
-              : <>There in one substitution: 3 + 4 &times; {want - 1}.</>}
+            {want == null ? <>{tr(<>It can start anywhere.</>, <>Può partire da qualunque punto.</>)}</>
+              : <>{tr(<>There in one substitution: 3 + 4 &times; {want - 1}.</>, <>Lì con una sola sostituzione: 3 + 4 × {want - 1}.</>)}</>}
           </div>
         </div>
       </div>
@@ -1482,15 +1525,15 @@ function Seq_S0({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"A step cannot exist until the one under it does. Everything in this chapter is that one fact, asked about different things." },
+        text:tr("A step cannot exist until the one under it does. Everything in this chapter is that one fact, asked about different things.", "Un gradino non può esistere finché non esiste quello sotto. Tutto in questo capitolo è quel solo fatto, chiesto su cose diverse.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Start here</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Start here</>, <>Comincia da qui</>)}</SlideEyebrow>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.ink,lineHeight:1.25,marginBottom:"0.4rem"}}>
+        color:pal.ink,lineHeight:1.25,marginBottom:"0.4rem"}}>{tr(<>
         What even is a sequence?
-      </div>
+      </>, <>Ma che cos'è una successione?</>)}</div>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:700,
         color:pal.sandT,letterSpacing:"0.04em",marginBottom:"0.9rem"}}>
         a₁, a₂, a₃, … , aₙ, …
@@ -1505,7 +1548,7 @@ function Seq_S0({next, dark}) {
         padding:"0.7rem 0.8rem 0.6rem",marginBottom:"0.9rem",
         boxShadow:dark?"0 2px 16px rgba(0,0,0,0.3)":"0 2px 16px rgba(0,0,0,0.06)"}}>
       <svg viewBox="0 0 220 130" width="100%" role="img"
-        aria-label="A staircase of five treads rising left to right, labelled a1 to a5, with a dashed line continuing off the top right towards a-sub-n."
+        aria-label={tr("A staircase of five treads rising left to right, labelled a1 to a5, with a dashed line continuing off the top right towards a-sub-n.", "Una scala di cinque gradini che sale da sinistra a destra, con le etichette da a1 ad a5, e una linea tratteggiata che prosegue in alto a destra verso a con indice n.")}
         style={{display:"block",maxWidth:400,margin:"0 auto"}}>
         <path d={stairPath} fill={dark?"#221d17":"#f2ede4"} stroke={pal.bdr} strokeWidth="1.2"/>
 
@@ -1535,8 +1578,8 @@ function Seq_S0({next, dark}) {
       </svg>
       <div style={{textAlign:"center",fontSize:"1.12rem",color:pal.ink,lineHeight:1.5,
         marginTop:"0.35rem"}}>
-        <span style={{color:pal.sageT,fontWeight:800}}>↝</span>{" "}
-        every term is <b style={{color:pal.sageT}}>built from the one before it</b>
+        {tr(<><span style={{color:pal.sageT,fontWeight:800}}>↝</span>{" "}
+        every term is <b style={{color:pal.sageT}}>built from the one before it</b></>, <><span style={{color:pal.sageT,fontWeight:800}}>↝</span> ogni termine è <b style={{color:pal.sageT}}>costruito da quello prima</b></>)}
       </div>
     </motion.div>
 
@@ -1544,22 +1587,22 @@ function Seq_S0({next, dark}) {
         paragraphs that say what the thing IS and, more importantly, what
         makes it different from a pile of numbers. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
-      lineHeight:1.78,marginBottom:"0.8rem"}}>
+      lineHeight:1.78,marginBottom:"0.8rem"}}>{tr(<>
       Numbers in a row, in an order that means something.
-    </div>
+    </>, <>Numeri in fila, in un ordine che significa qualcosa.</>)}</div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"0.8rem"}}>
+      lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
       That second half is the whole of it. A shopping list is numbers in a row and shuffling it
       costs you nothing. A sequence cannot be shuffled, because each number is standing where it
       is <b style={{color:pal.sageT}}>for a reason</b>: it came out of the one before it. Move
       them around and you have not reordered a list, you have broken the thing that made it.
-    </div>
+    </>, <>Quella seconda metà è tutto. Una lista della spesa è fatta di numeri in fila e mescolarla non ti costa niente. Una successione non si può mescolare, perché ogni numero sta dove sta <b style={{color:pal.sageT}}>per un motivo</b>: è venuto fuori da quello prima. Spostali e non hai riordinato una lista, hai rotto la cosa che la faceva esistere.</>)}</div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-      lineHeight:1.85,marginBottom:"1.1rem"}}>
+      lineHeight:1.85,marginBottom:"1.1rem"}}>{tr(<>
       That is why the staircase above is the right picture and a row of dots is not. You cannot
       stand on the fourth step without the third being there, and the third is only there because
       the second was.
-    </div>
+    </>, <>Ecco perché la scala qui sopra è il disegno giusto e una fila di punti no. Non puoi stare sul quarto gradino se non c'è il terzo, e il terzo c'è solo perché c'era il secondo.</>)}</div>
 
     {/* THE REAL EXAMPLE, WALKED BY THE READER. Not a chip saying "each
         year's balance grows out of last year's": a specific account, a
@@ -1567,14 +1610,14 @@ function Seq_S0({next, dark}) {
     <div className="kaus-cardx" style={{borderRadius:16,padding:"1.05rem 1.1rem",marginBottom:"0.9rem",
       border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.5,marginBottom:"0.35rem"}}>
+        color:pal.ink,lineHeight:1.5,marginBottom:"0.35rem"}}>{tr(<>
         Here is one with your money in it.
-      </div>
+      </>, <>Eccone una con dentro i tuoi soldi.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.8,marginBottom:"0.8rem"}}>
+        lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
         A thousand euro in an account that pays 5% a year. Nobody touches it. Take the years one
         at a time and watch what the number does.
-      </div>
+      </>, <>Mille euro in un conto che rende il 5% all'anno. Nessuno li tocca. Prendi gli anni uno alla volta e guarda che cosa fa il numero.</>)}</div>
 
       <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.8rem"}}>
         {Array.from({length:years+1},(_,y)=>(
@@ -1585,7 +1628,7 @@ function Seq_S0({next, dark}) {
               border:`1px solid ${pal.bdr}`}}>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               letterSpacing:"0.06em",textTransform:"uppercase",color:pal.ink2,
-              minWidth:"5.2rem"}}>{y===0?"the start":`year ${y}`}</span>
+              minWidth:"5.2rem"}}>{y===0?tr("the start", "l'inizio"):`year ${y}`}</span>
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
               color:TXT(pal.sage, dark)}}>{money(bal(y))}</span>
             {y>0&&<span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
@@ -1602,20 +1645,20 @@ function Seq_S0({next, dark}) {
           style={{padding:"0.6rem 1.2rem",borderRadius:12,cursor:"pointer",
             border:"none",background:pal.sageF,color:"#fff",
             fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700}}>
-          {years===0?"Let a year go by →":"And another year →"}
+          {years===0?tr("Let a year go by →", "Fai passare un anno →"):tr("And another year →", "E un altro anno →")}
         </motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-            lineHeight:1.85}}>
+            lineHeight:1.85}}>{tr(<>
           Look at what you did five times. The same move, every time: take the number you have
           and add five per cent of it. The move never changed. The number changed every year,
           because the move was being applied to{" "}
           <b style={{color:TXT(pal.sage, dark)}}>whatever the last year left behind</b>.
-          <div style={{marginTop:"0.6rem"}}>
+          </>, <>Guarda che cosa hai fatto cinque volte. La stessa mossa, ogni volta: prendi il numero che hai e aggiungi il cinque per cento di esso. La mossa non è mai cambiata. Il numero è cambiato ogni anno, perché la mossa veniva applicata a <b style={{color:TXT(pal.sage, dark)}}>quello che aveva lasciato l'anno prima</b>.</>)}<div style={{marginTop:"0.6rem"}}>{tr(<>
             That is a sequence, and now the word costs you nothing: 1000, 1050, 1102.50, and so
             on, in that order, for the rest of the account’s life.
-          </div>
+          </>, <>Questa è una successione, e ora la parola non ti costa niente: 1000, 1050, 1102,50, e così via, in quest'ordine, per tutta la vita del conto.</>)}</div>
         </motion.div>
       )}
     </div>
@@ -1625,29 +1668,29 @@ function Seq_S0({next, dark}) {
           here because it widens the idea: the step is allowed to look
           further back than one. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.85,marginBottom:"0.9rem"}}>
+        lineHeight:1.85,marginBottom:"0.9rem"}}>{tr(<>
         It does not have to be money, and the step does not have to look at only one thing behind
         it. Fibonacci was writing about rabbits in 1202: count the pairs each month and you get{" "}
         <b style={{color:pal.sandT}}>1, 1, 2, 3, 5, 8, 13</b>, each number the two before it
         added together. Still a step, just a step with a longer memory. The same shape turns up
         in the spiral of a sunflower head, and nobody planted it there.
-      </div>
+      </>, <>Non devono per forza essere soldi, e il passo non deve per forza guardare una sola cosa dietro di sé. Fibonacci scriveva di conigli nel 1202: conta le coppie ogni mese e ottieni <b style={{color:pal.sandT}}>1, 1, 2, 3, 5, 8, 13</b>, ogni numero la somma dei due prima. È sempre un passo, solo un passo con una memoria più lunga. La stessa forma compare nella spirale di un girasole, e nessuno ce l'ha piantata.</>)}</div>
 
       {/* The sentence that pays for the whole chapter, and the only piece of
           vocabulary on the slide. */}
       <div className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",marginBottom:"1rem",
         borderLeft:`5px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}0a`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>
+          color:pal.ink,lineHeight:1.5,marginBottom:"0.4rem"}}>{tr(<>
           So why does anybody study these?
-        </div>
+        </>, <>Allora perché qualcuno le studia?</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          lineHeight:1.85}}>
+          lineHeight:1.85}}>{tr(<>
           Because almost everything that changes, changes one step at a time: an account, a
           population, a loan, a medicine leaving your blood, the frames of a film, the samples in
           a recording. If you know the step, you know the whole future of the thing without
           living through it. That is the trade this chapter is about, and it is a very good trade.
-        </div>
+        </>, <>Perché quasi tutto quello che cambia cambia un passo alla volta: un conto, una popolazione, un prestito, un farmaco che lascia il sangue, i fotogrammi di un film, i campioni di una registrazione. Se conosci il passo conosci tutto il futuro della cosa senza doverlo vivere. È lo scambio di cui parla questo capitolo, ed è un ottimo scambio.</>)}</div>
       </div>
 
       {/* THE QUESTION THAT MAKES THE NEXT SLIDE WORTH HAVING, and the one
@@ -1656,21 +1699,21 @@ function Seq_S0({next, dark}) {
           the two sides of this question, and a name before the question is
           a word to memorise. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.85,marginBottom:"0.8rem"}}>
+        lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
         Which leaves one thing bothering you, or it should. Knowing the step gets you the next
         number. Fine. But if the step is all you have, then to know the five hundredth number you
         have to walk all four hundred and ninety-nine before it. Is there a way to{" "}
         <b style={{color:pal.warmT}}>jump straight there</b>?
-      </div>
+      </>, <>Il che lascia una cosa che ti dà fastidio, o dovrebbe. Conoscere il passo ti dà il numero successivo. Bene. Ma se il passo è tutto quello che hai, per conoscere il cinquecentesimo numero devi percorrere tutti i quattrocentonovantanove prima. C'è un modo per <b style={{color:pal.warmT}}>saltarci direttamente</b>?</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.85,marginBottom:"0.9rem"}}>
+        lineHeight:1.85,marginBottom:"0.9rem"}}>{tr(<>
         Try it on the simplest staircase there is: start at 3 and add 4 each time. Ask for a term
         the long way and the short way, and watch the difference.
-      </div>
+      </>, <>Provalo sulla scala più semplice che ci sia: parti da 3 e aggiungi 4 ogni volta. Chiedi un termine nel modo lungo e nel modo breve, e guarda la differenza.</>)}</div>
 
       <TermRace dark={dark} pal={pal} TXT={TXT}/>
 
-      <Next dark={dark} onClick={next} label="Two rules that cover almost everything →"/>
+      <Next dark={dark} onClick={next} label={tr("Two rules that cover almost everything →", "Due regole che coprono quasi tutto →")}/>
     </motion.div>}
   </>
 }
@@ -1688,11 +1731,11 @@ function Seq_S1({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Two rules cover most of what you will meet, and the rest of the chapter is measured against them. Pick one and watch it build." },
+        text:tr("Two rules cover most of what you will meet, and the rest of the chapter is measured against them. Pick one and watch it build.", "Due regole coprono la maggior parte di quello che incontrerai, e il resto del capitolo si misura con loro. Scegline una e guardala costruirsi.") },
     ]}/>
     {/* Hero */}
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Sequences</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Sequences</>, <>Successioni</>)}</SlideEyebrow>
       {/* "Mathematics is full of patterns" could open any slide in any
           module, and it throws away the hand-over the slide before this one
           sets up: recursive rule against closed form, and the promise that
@@ -1709,9 +1752,9 @@ function Seq_S1({next, dark}) {
         color:pal.warmT,lineHeight:1.2,marginBottom:"0.2rem"}}>
         {/* A definition is not a headline. The slide's own question, one
             block below, is which patterns are worth describing, so that is
-            what the title asks. */}
+            what the title asks. */}{tr(<>
         A pattern that never stops is easy to invent.<br/>Two of them are worth a name.
-      </div>
+      </>, <>Uno schema che non finisce mai è facile da inventare.<br/>Due di loro meritano un nome.</>)}</div>
       {/* THE THREAD: one quiet line saying where the reader has just come from.
           Every chapter wears the same shape for it, so it reads as a hand-off
           rather than as the first sentence of the lesson. */}
@@ -1720,10 +1763,10 @@ function Seq_S1({next, dark}) {
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         You have the two ways to describe a sequence. The question now is which patterns are
         worth describing.
-      </div>
+      </>, <>Hai i due modi per descrivere una successione. La domanda adesso è quali schemi valga la pena descrivere.</>)}</div>
 
     </motion.div>
 
@@ -1752,11 +1795,11 @@ function Seq_S1({next, dark}) {
       <div style={{display:"flex",flexDirection:"column",gap:"0.95rem",marginBottom:"1rem"}}>
         {[
           {col:pal.warm, colT:pal.warmT, terms:["3","7","11","15"], op:"+4",
-           head:"the same amount, every step",
-           life:"a salary that rises €1,200 a year · a row of bricks four longer than the one under it · a bus every twelve minutes"},
+           head:tr("the same amount, every step", "la stessa quantità, a ogni passo"),
+           life:tr("a salary that rises €1,200 a year · a row of bricks four longer than the one under it · a bus every twelve minutes", "uno stipendio che sale di 1.200 € all'anno · una fila di mattoni quattro più lunga di quella sotto · un autobus ogni dodici minuti")},
           {col:pal.sage, colT:TXT(pal.sage, dark), terms:["2","6","18","54"], op:"×3",
-           head:"the same factor, every step",
-           life:"savings earning five per cent · a population that doubles · a sound losing the same fraction of itself each metre"},
+           head:tr("the same factor, every step", "lo stesso fattore, a ogni passo"),
+           life:tr("savings earning five per cent · a population that doubles · a sound losing the same fraction of itself each metre", "risparmi che rendono il cinque per cento · una popolazione che raddoppia · un suono che perde la stessa frazione di sé a ogni metro")},
         ].map(({col,colT,terms,op,head,life},i)=>(
           <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:0.25+i*0.12}}
@@ -1788,19 +1831,19 @@ function Seq_S1({next, dark}) {
           </motion.div>
         ))}
       </div>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.8rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.8rem"}}>{tr(<>
         Add the same thing, or multiply by the same thing. Between them those two cover most of
         what grows or shrinks in any regular way, and that is why they get a
         chapter while the other patterns do not.
-      </p>
-      <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:0}}>
+      </>, <>Somma la stessa cosa, o moltiplica per la stessa cosa. Insieme queste due coprono quasi tutto quello che cresce o cala in modo regolare, ed è per questo che hanno un capitolo e gli altri schemi no.</>)}</p>
+      <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:0}}>{tr(<>
         Not everything, mind. Fibonacci&rsquo;s rabbits obey neither: the differences run 0, 1,
         1, 2, 3 and the ratios drift towards the golden ratio without ever settling. When a
         sequence does neither, these two have nothing to say about it.
-      </p>
+      </>, <>Non tutto, attenzione. I conigli di Fibonacci non seguono nessuna delle due: le differenze fanno 0, 1, 1, 2, 3 e i rapporti si avvicinano alla sezione aurea senza mai fermarsi. Quando una successione non fa nessuna delle due cose, queste due non hanno niente da dire su di lei.</>)}</p>
     </motion.div>
 
-    <ActionPill dark={dark} col={pal.warm} icon="▸" axis="x">Pick a rule</ActionPill>
+    <ActionPill dark={dark} col={pal.warm} icon="▸" axis="x">{tr(<>Pick a rule</>, <>Scegli una regola</>)}</ActionPill>
 
     {/* Choose a sequence */}
     {/* "Arithmetic" is a single unbreakable 96px word at 1.2rem, and a
@@ -1809,9 +1852,9 @@ function Seq_S1({next, dark}) {
         auto-fit stacks the two there. */}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",gap:"0.7rem",marginBottom:"0.9rem"}}>
       {[
-        {key:"arith",label:"Arithmetic",rule:"+4 each step",ex:"3, 7, 11, 15 …",col:pal.warm,
+        {key:"arith",label:tr("Arithmetic", "Aritmetica"),rule:tr("+4 each step", "+4 a ogni passo"),ex:"3, 7, 11, 15 …",col:pal.warm,
          formula:"aₙ = a₁ + (n−1)·d"},
-        {key:"geom", label:"Geometric", rule:"×3 each step",ex:"2, 6, 18, 54 …",col:pal.sage,
+        {key:"geom", label:tr("Geometric", "Geometrica"), rule:tr("×3 each step", "×3 a ogni passo"),ex:"2, 6, 18, 54 …",col:pal.sage,
          formula:"aₙ = a₁ · rⁿ⁻¹"},
       ].map(({key,label,rule,ex,col,formula})=>(
         <motion.button key={key} whileHover={{scale:1.02,y:-2}} whileTap={{scale:0.97}}
@@ -1822,8 +1865,8 @@ function Seq_S1({next, dark}) {
             // thing from opposite ends: one family adds, the other
             // multiplies, and everything else about them follows from that.
             coachSay(key==="arith"?"idle":"exploring", key==="arith"
-              ? "Arithmetic. Every step adds the same amount, so the terms walk in a straight line and never speed up."
-              : "Geometric. Every step multiplies, so each term is a fixed fraction bigger than the last. Watch how fast that turns into a wall.")
+              ? tr("Arithmetic. Every step adds the same amount, so the terms walk in a straight line and never speed up.", "Aritmetica. Ogni passo aggiunge la stessa quantità, quindi i termini camminano in linea retta e non accelerano mai.")
+              : tr("Geometric. Every step multiplies, so each term is a fixed fraction bigger than the last. Watch how fast that turns into a wall.", "Geometrica. Ogni passo moltiplica, quindi ogni termine è più grande del precedente di una frazione fissa. Guarda quanto in fretta diventa un muro."))
           }}
           style={{padding:"1rem",borderRadius:12,cursor:"pointer",textAlign:"left",
             border:`2px solid ${picked===key?col:pal.bdr}`,
@@ -1877,7 +1920,7 @@ function Seq_S1({next, dark}) {
               border:`2px solid ${picked==="arith"?pal.warm:pal.sage}`,
               background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.025)",
               fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-              color:TXT(picked==="arith"?pal.warmT:pal.sageT, dark)}}>✓ all six</div>
+              color:TXT(picked==="arith"?pal.warmT:pal.sageT, dark)}}>{tr(<>✓ all six</>, <>✓ tutti e sei</>)}</div>
           ) : (
             <motion.button whileHover={{scale:1.05,borderColor:picked==="arith"?pal.warm:pal.sage,color:TXT(picked==="arith"?pal.warmT:pal.sageT, dark)}} whileTap={{scale:0.95}}
               onClick={()=>{
@@ -1887,8 +1930,8 @@ function Seq_S1({next, dark}) {
                 // part company, and nothing after it. A line on every press
                 // would stop being heard by the third term.
                 if(ns===4) coachSay(picked==="arith"?"thinking":"challenge", picked==="arith"
-                  ? "Four terms in and the gaps are identical. That constant difference is the only thing an arithmetic sequence remembers."
-                  : "Four terms in and it has already outgrown the row. Nothing was added here; the same multiplication just kept compounding.")
+                  ? tr("Four terms in and the gaps are identical. That constant difference is the only thing an arithmetic sequence remembers.", "Quattro termini e gli spazi sono identici. Quella differenza costante è l'unica cosa che una successione aritmetica ricorda.")
+                  : tr("Four terms in and it has already outgrown the row. Nothing was added here; the same multiplication just kept compounding.", "Quattro termini ed è già uscita dalla riga. Qui non si è aggiunto niente; la stessa moltiplicazione ha solo continuato ad accumularsi."))
               }}
               style={{padding:"0.5rem 1rem",borderRadius:12,
                 background:"transparent",cursor:"pointer",
@@ -1896,7 +1939,7 @@ function Seq_S1({next, dark}) {
                 // A button label says what it does, and the noun carries it:
                 // this button adds a term.
                 fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-                color:pal.ink2,transition:"border-color 0.2s, color 0.2s"}}>+ next term</motion.button>
+                color:pal.ink2,transition:"border-color 0.2s, color 0.2s"}}>{tr(<>+ next term</>, <>+ termine successivo</>)}</motion.button>
           )}
         </div>
         {/* "+4 each step" and "×3 each step" are words sitting over rows of
@@ -1913,8 +1956,8 @@ function Seq_S1({next, dark}) {
             <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               color:pal.ink2,lineHeight:1.5}}>
               {picked==="arith"
-                ? "Equal steps up. A straight ramp, nothing more."
-                : "Each bar makes the one before it look like nothing."}
+                ? tr("Equal steps up. A straight ramp, nothing more.", "Gradini uguali verso l'alto. Una rampa dritta, niente di più.")
+                : tr("Each bar makes the one before it look like nothing.", "Ogni barra fa sembrare niente quella prima.")}
             </div>
           </div>
         )}
@@ -1933,15 +1976,15 @@ function Seq_S1({next, dark}) {
               boxShadow:dark?`0 3px 16px ${picked==="arith"?pal.warm:pal.sage}33`
                 :`0 3px 14px ${picked==="arith"?pal.warm:pal.sage}22`,
               fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            {picked==="arith"?<>
+            {picked==="arith"?<>{tr(<>
               Each term = previous <strong style={{color:pal.warmT}}>+ 4</strong>.
               So term n = 3 + (n−1)·4.{" "}
               <strong style={{color:pal.warmT}}>aₙ = a₁ + (n−1)·d</strong>.
-            </>:<>
+            </>, <>Ogni termine = precedente <strong style={{color:pal.warmT}}>+ 4</strong>. Quindi il termine n = 3 + (n−1)·4. <strong style={{color:pal.warmT}}>aₙ = a₁ + (n−1)·d</strong>.</>)}</>:<>{tr(<>
               Each term = previous <strong style={{color:pal.sageT}}>× 3</strong>.
               So term n = 2 · 3ⁿ⁻¹.{" "}
               <strong style={{color:pal.sageT}}>aₙ = a₁ · rⁿ⁻¹</strong>.
-            </>}
+            </>, <>Ogni termine = precedente <strong style={{color:pal.sageT}}>× 3</strong>. Quindi il termine n = 2 · 3ⁿ⁻¹. <strong style={{color:pal.sageT}}>aₙ = a₁ · rⁿ⁻¹</strong>.</>)}</>}
           </motion.div>
         )}
       </motion.div>
@@ -1955,21 +1998,21 @@ function Seq_S1({next, dark}) {
         oddity the moment you notice you are counting GAPS between terms
         rather than terms. */}
     {picked&&(
-      <KeyIdea dark={dark} col={pal.sand} kicker="Two formulas, one idea"
-        reach={<>Any time you are handed a first term and a constant step. Identify whether the step is added or multiplied, and you already have the formula without recalling it.</>}>
+      <KeyIdea dark={dark} col={pal.sand} kicker={tr("Two formulas, one idea", "Due formule, un'idea")}
+        reach={<>{tr(<>Any time you are handed a first term and a constant step. Identify whether the step is added or multiplied, and you already have the formula without recalling it.</>, <>Ogni volta che ti danno un primo termine e un passo costante. Capisci se il passo si somma o si moltiplica, e hai già la formula senza doverla ricordare.</>)}</>}>{tr(<>
         Getting from <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>a₁</span> to{" "}
         <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>aₙ</span> means crossing{" "}
         <span style={{color:pal.sandT}}>n − 1 gaps</span>, so you apply the step{" "}
         <span style={{color:pal.sandT}}>n − 1 times</span>. Both families, no exception.
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",
+        </>, <>Andare da <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>a₁</span> ad <span style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>aₙ</span> vuol dire attraversare <span style={{color:pal.sandT}}>n − 1 spazi</span>, quindi applichi il passo <span style={{color:pal.sandT}}>n − 1 volte</span>. Entrambe le famiglie, senza eccezioni.</>)}<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))",
           gap:"0.5rem",marginTop:"0.85rem"}}>
           {[
-            {c:pal.warm, head:"Step is added", f:"aₙ = a₁ + (n−1)·d",
-              body:<>add d, n−1 times over. That d is the same for every gap, which is why it
-                goes by <b>the common difference</b>.</>},
-            {c:pal.sage, head:"Step is multiplied", f:"aₙ = a₁ · rⁿ⁻¹",
-              body:<>multiply by r, n−1 times over. That r is the same at every step too, and
-                the name for it is <b>the common ratio</b>.</>},
+            {c:pal.warm, head:tr("Step is added", "Il passo si somma"), f:"aₙ = a₁ + (n−1)·d",
+              body:<>{tr(<>add d, n−1 times over. That d is the same for every gap, which is why it
+                goes by <b>the common difference</b>.</>, <>somma d, n−1 volte. Quella d è la stessa per ogni spazio, ed è per questo che si chiama <b>la ragione</b>.</>)}</>},
+            {c:pal.sage, head:tr("Step is multiplied", "Il passo si moltiplica"), f:"aₙ = a₁ · rⁿ⁻¹",
+              body:<>{tr(<>multiply by r, n−1 times over. That r is the same at every step too, and
+                the name for it is <b>the common ratio</b>.</>, <>moltiplica per r, n−1 volte. Anche quella r è la stessa a ogni passo, e il suo nome è <b>la ragione</b>.</>)}</>},
           ].map(({c,head,f,body})=>(
             <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
               border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -1982,48 +2025,48 @@ function Seq_S1({next, dark}) {
           ))}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-          fontWeight:400,marginTop:"0.7rem"}}>
+          fontWeight:400,marginTop:"0.7rem"}}>{tr(<>
           That is also why the exponent is <b style={{color:pal.sandT}}>n−1</b> and not n, the
           mistake almost everyone makes once: a₁ is where you start, before any step has been
           taken at all.
-        </div>
+        </>, <>È anche per questo che l'esponente è <b style={{color:pal.sandT}}>n−1</b> e non n, l'errore che quasi tutti fanno una volta: a₁ è dove parti, prima che sia stato fatto anche un solo passo.</>)}</div>
       </KeyIdea>
     )}
 
     {/* The card says the exponent is n−1 and names the slip. Reading the
         formula forwards never exposes it; running it backwards does, which
         is why the ask is for a position rather than a term. */}
-    {picked && <MCQ dark={dark} topic="Which term is it" accent={pal.sand} flavour="trap"
-      coachTip="Count what the exponent counts. It is not the terms, it is the multiplications between them."
+    {picked && <MCQ dark={dark} topic={tr("Which term is it", "Che termine è")} accent={pal.sand} flavour="trap"
+      coachTip={tr("Count what the exponent counts. It is not the terms, it is the multiplications between them.", "Conta quello che conta l'esponente. Non sono i termini, sono le moltiplicazioni tra loro.")}
       q={<>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
           color:pal.sandT,lineHeight:1.35,marginBottom:"0.45rem"}}>2, 6, 18, 54, 162, 486, …</div>
         <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-          <b style={{color:pal.sandT}}>1458</b> is which term of this list?
-        </div>
+          {tr(<><b style={{color:pal.sandT}}>1458</b> is which term of this list?
+        </>, <><b style={{color:pal.sandT}}>1458</b> che termine è di questa lista?</>)}</div>
       </>}
-      options={["The 7th","The 6th","The 8th","The 9th"]}
+      options={[tr("The 7th", "Il 7°"),tr("The 6th", "Il 6°"),tr("The 8th", "L'8°"),tr("The 9th", "Il 9°")]}
       correct={0}
       wrongNotes={[
         null,
-        "6 is right about the multiplications and wrong about the terms. 3⁶ = 729 does take six multiplications to reach, and a₁ was already there before the first of them, so the term you land on is the seventh.",
-        "That is one past it. Check by walking the list: 2, 6, 18, 54, 162, 486, 1458. Count the entries, not the arrows between them.",
-        "Two past it. 3⁸ would be 6561, so 2·3⁸ is 13122. Divide 1458 by 2 first and ask which power of 3 gives 729.",
+        tr("6 is right about the multiplications and wrong about the terms. 3⁶ = 729 does take six multiplications to reach, and a₁ was already there before the first of them, so the term you land on is the seventh.", "6 è giusto per le moltiplicazioni e sbagliato per i termini. Per arrivare a 3⁶ = 729 servono davvero sei moltiplicazioni, e a₁ c'era già prima della prima di loro, quindi il termine su cui arrivi è il settimo."),
+        tr("That is one past it. Check by walking the list: 2, 6, 18, 54, 162, 486, 1458. Count the entries, not the arrows between them.", "Quello è uno dopo. Controlla percorrendo la lista: 2, 6, 18, 54, 162, 486, 1458. Conta gli elementi, non le frecce tra loro."),
+        tr("Two past it. 3⁸ would be 6561, so 2·3⁸ is 13122. Divide 1458 by 2 first and ask which power of 3 gives 729.", "Due dopo. 3⁸ farebbe 6561, quindi 2·3⁸ è 13122. Dividi prima 1458 per 2 e chiediti quale potenza di 3 dà 729."),
       ]}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>The form is <strong>aₙ = 2·3ⁿ⁻¹</strong>, so set <strong>2·3ⁿ⁻¹ = 1458</strong>.</>,
-          <>Divide: <strong>3ⁿ⁻¹ = 729</strong>, and 729 is <strong>3⁶</strong>.</>,
-          <>So <strong>n − 1 = 6</strong> and <strong>n = 7</strong>. Six multiplications, seven terms.</>,
+          <>{tr(<>The form is <strong>aₙ = 2·3ⁿ⁻¹</strong>, so set <strong>2·3ⁿ⁻¹ = 1458</strong>.</>, <>La forma è <strong>aₙ = 2·3ⁿ⁻¹</strong>, quindi poni <strong>2·3ⁿ⁻¹ = 1458</strong>.</>)}</>,
+          <>{tr(<>Divide: <strong>3ⁿ⁻¹ = 729</strong>, and 729 is <strong>3⁶</strong>.</>, <>Dividi: <strong>3ⁿ⁻¹ = 729</strong>, e 729 è <strong>3⁶</strong>.</>)}</>,
+          <>{tr(<>So <strong>n − 1 = 6</strong> and <strong>n = 7</strong>. Six multiplications, seven terms.</>, <>Quindi <strong>n − 1 = 6</strong> e <strong>n = 7</strong>. Sei moltiplicazioni, sette termini.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Where the 6 comes from">
+        <ExNote dark={dark} accent={pal.sand} label={tr("Where the 6 comes from", "Da dove viene il 6")}>{tr(<>
           6 is the honest answer to a different question: how many times you multiplied. a₁ is
           where you start, before any step has been taken, so the term number is always one more
           than the number of steps. That is why the exponent is n−1.
-        </ExNote>
+        </>, <>6 è la risposta onesta a un'altra domanda: quante volte hai moltiplicato. a₁ è dove parti, prima che sia stato fatto un solo passo, quindi il numero del termine è sempre uno in più del numero dei passi. È per questo che l'esponente è n−1.</>)}</ExNote>
       </>}
-      takeaway={<>Read the exponent as a count of steps, never of terms. Forwards the two are easy to confuse; backwards the confusion costs you exactly one place.</>}
-      hint="Write 1458 as 2 times something, then ask what power of 3 that something is. The number you get is not the answer, it is one short of it, and the formula says why."
+      takeaway={<>{tr(<>Read the exponent as a count of steps, never of terms. Forwards the two are easy to confuse; backwards the confusion costs you exactly one place.</>, <>Leggi l'esponente come un conteggio di passi, mai di termini. In avanti i due si confondono facilmente; all'indietro la confusione ti costa esattamente un posto.</>)}</>}
+      hint={tr("Write 1458 as 2 times something, then ask what power of 3 that something is. The number you get is not the answer, it is one short of it, and the formula says why.", "Scrivi 1458 come 2 per qualcosa, poi chiediti quale potenza di 3 è quel qualcosa. Il numero che ottieni non è la risposta, è uno in meno, e la formula dice perché.")}
       onAnswer={v=>{if(v){setAnsS1(true)}}}
     />}
 
@@ -2036,7 +2079,7 @@ function Seq_S1({next, dark}) {
     {ansS1 && <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label="aₙ = a₁+(n−1)d  ·  aₙ = a₁·rⁿ⁻¹"/>
-      <Next dark={dark} onClick={next} label="Now add them all up →"/>
+      <Next dark={dark} onClick={next} label={tr("Now add them all up →", "Ora sommali tutti →")}/>
     </motion.div>}
   </>
 }
@@ -2110,10 +2153,11 @@ function GeoShiftPuzzle({dark}) {
         boxShadow:dark?"0 4px 24px rgba(45,90,78,0.3)":"0 4px 20px rgba(45,90,78,0.12)"}}>
       <div style={{background:pal.sageF,padding:"0.7rem 1.1rem",
         display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"0.5rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
           color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           Why the geometric formula works
-        </span>
+        </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
+          color:"#fff",fontWeight:800,textTransform:"uppercase",letterSpacing:"0.07em"}}>Perché funziona la formula geometrica</span></>)}
         <div style={{display:"flex",alignItems:"center",gap:"0.35rem"}}>
           <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:"#fff",opacity:0.9}}>n=</span>
           {[3,4,5,6].map(v=>(
@@ -2137,9 +2181,9 @@ function GeoShiftPuzzle({dark}) {
         borderRight: `1.5px solid ${pal.sage}`, borderBottom: `1.5px solid ${pal.sage}`, borderLeft: `1.5px solid ${pal.sage}`,borderTop:"none"}}>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.8rem",minHeight:"2.4em"}}>
-          {phase===0 && <>This row is <strong style={{color:pal.sageT}}>S</strong>: {n} terms, each {r}× the one before.</>}
-          {phase===1 && <>The bottom row is <strong style={{color:pal.warmT}}>rS</strong>: the same terms, slid right by one slot.</>}
-          {phase===2 && <>Only the first term of S and the new last term of rS survived. That is <em>always</em> what’s left.</>}
+          {phase===0 && <>{tr(<>This row is <strong style={{color:pal.sageT}}>S</strong>: {n} terms, each {r}× the one before.</>, <>Questa riga è <strong style={{color:pal.sageT}}>S</strong>: {n} termini, ognuno {r}× quello prima.</>)}</>}
+          {phase===1 && <>{tr(<>The bottom row is <strong style={{color:pal.warmT}}>rS</strong>: the same terms, slid right by one slot.</>, <>La riga sotto è <strong style={{color:pal.warmT}}>rS</strong>: gli stessi termini, spostati a destra di un posto.</>)}</>}
+          {phase===2 && <>{tr(<>Only the first term of S and the new last term of rS survived. That is <em>always</em> what’s left.</>, <>Sono sopravvissuti solo il primo termine di S e il nuovo ultimo termine di rS. È <em>sempre</em> questo che resta.</>)}</>}
         </div>
 
         {/* the two rows */}
@@ -2183,17 +2227,17 @@ function GeoShiftPuzzle({dark}) {
             style={{padding:"0.6rem 1.2rem",borderRadius:9,border:"none",cursor:"pointer",
               // The two buttons that drive this proof are sized for the job
               // they do, not left as the smallest type on the slide.
-              background:pal.sageF,color:"#fff",fontWeight:700,fontSize:"1.12rem"}}>
+              background:pal.sageF,color:"#fff",fontWeight:700,fontSize:"1.12rem"}}>{tr(<>
             Shift rS into place ↓
-          </motion.button>
+          </>, <>Metti rS al suo posto ↓</>)}</motion.button>
         )}
         {phase===1 && (
           <motion.button whileHover={{scale:1.03,y:-1}} whileTap={{scale:0.97}}
             onClick={doCancel}
             style={{padding:"0.6rem 1.2rem",borderRadius:9,border:"none",cursor:"pointer",
-              background:pal.warmF,color:"#fff",fontWeight:700,fontSize:"1.12rem"}}>
+              background:pal.warmF,color:"#fff",fontWeight:700,fontSize:"1.12rem"}}>{tr(<>
             Subtract, and cancel the matching terms →
-          </motion.button>
+          </>, <>Sottrai, e cancella i termini uguali →</>)}</motion.button>
         )}
 
         {/* payoff: the algebra, named after the gesture, not before it */}
@@ -2216,15 +2260,15 @@ function GeoShiftPuzzle({dark}) {
             </motion.div>
             <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.9}}
               style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"0.6rem",marginTop:"0.3rem"}}>
-              <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
+              {tr(<><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
                 Shift a run by one slot and it lines up with itself. Any r except 1.
-              </span>
+              </span></>, <><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>Sposta una fila di un posto e si allinea con se stessa. Per ogni r tranne 1.</span></>)}
               <motion.button whileHover={{scale:1.05}} whileTap={{scale:0.95}} onClick={reset}
                 style={{flexShrink:0,padding:"0.4rem 0.9rem",borderRadius:6,cursor:"pointer",
                   background:"none",border:`1.5px solid ${pal.bdr}`,color:pal.ink2,
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>{tr(<>
                 ↺ redo
-              </motion.button>
+              </>, <>↺ rifai</>)}</motion.button>
             </motion.div>
           </motion.div>
         )}
@@ -2254,21 +2298,21 @@ function Seq_S2({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Nobody adds a hundred numbers one at a time. A nine-year-old worked out why. Watch." },
+        text:tr("Nobody adds a hundred numbers one at a time. A nine-year-old worked out why. Watch.", "Nessuno somma cento numeri uno alla volta. Un bambino di nove anni ha capito perché. Guarda.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sand} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Series</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Series</>, <>Serie</>)}</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         A sequence gives you terms. A series asks:
-      </div>
+      </>, <>Una successione ti dà dei termini. Una serie chiede:</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         what if you add them all up?
-      </div>
+      </>, <>e se li sommassi tutti?</>)}</div>
     </motion.div>
 
     {/* Gauss story, as a visual */}
@@ -2279,10 +2323,10 @@ function Seq_S2({next, dark}) {
         {/* "GAUSS, AGE 9. TEACHER ASSIGNS: SUM 1 TO 100." is a telegram.
             The story is the best thing on this slide and it was written in
             note form. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>{tr(<>
           A schoolmaster told the class to add 1 to 100, expecting an hour of quiet. A
           nine-year-old called Gauss handed in the answer almost at once.
-        </div>
+        </>, <>Un maestro disse alla classe di sommare i numeri da 1 a 100, aspettandosi un'ora di silenzio. Un bambino di nove anni di nome Gauss consegnò la risposta quasi subito.</>)}</div>
       </div>
       <div className="kaus-cardx" style={{background:dark?"rgba(200,96,42,0.1)":"rgba(200,96,42,0.11)",
         padding:"0.9rem 1.1rem",borderRight: `1.5px solid ${pal.warm}`, borderBottom: `1.5px solid ${pal.warm}`, borderLeft: `1.5px solid ${pal.warm}`,borderTop:"none",
@@ -2304,8 +2348,8 @@ function Seq_S2({next, dark}) {
             the "always" is earned. */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
           {[
-            {c:pal.warm, t:<>Pair the first and last term: they always sum to the same value (a₁+aₙ), and so does every pair you make working inwards. Write the run out twice, forwards under backwards, and you have that value n times over, so <strong style={{whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</strong>.</>},
-            {c:pal.sage, t:<>Pairing works because arithmetic terms move by a fixed <em>step</em>. Geometric terms move by a fixed <em>multiplier</em> instead, so pairing off the ends does not help. That family needs its own trick.</>},
+            {c:pal.warm, t:<>{tr(<>Pair the first and last term: they always sum to the same value (a₁+aₙ), and so does every pair you make working inwards. Write the run out twice, forwards under backwards, and you have that value n times over, so <strong style={{whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</strong>.</>, <>Accoppia il primo e l'ultimo termine: sommano sempre allo stesso valore (a₁+aₙ), e così ogni coppia che formi andando verso il centro. Scrivi la fila due volte, in avanti sotto all'indietro, e hai quel valore n volte, quindi <strong style={{whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</strong>.</>)}</>},
+            {c:pal.sage, t:<>{tr(<>Pairing works because arithmetic terms move by a fixed <em>step</em>. Geometric terms move by a fixed <em>multiplier</em> instead, so pairing off the ends does not help. That family needs its own trick.</>, <>L'accoppiamento funziona perché i termini aritmetici si muovono di un <em>passo</em> fisso. I termini geometrici invece si muovono di un <em>moltiplicatore</em> fisso, quindi accoppiare gli estremi non aiuta. Quella famiglia ha bisogno di un trucco tutto suo.</>)}</>},
           ].map(({c,t},i)=>(
             <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,borderLeft:`4px solid ${c}`,
               background:dark?`${c}12`:`${c}08`,fontFamily:"'Fraunces',serif",
@@ -2316,7 +2360,7 @@ function Seq_S2({next, dark}) {
     </motion.div>
 
       </>},
-      {cue:"Do the shift-and-cancel yourself", node:<>
+      {cue:tr("Do the shift-and-cancel yourself", "Fai tu lo spostamento e la cancellazione"), node:<>
     {/* What the shift-and-cancel puzzle below is for. */}
 
     {/* Geometric sum: do the shift-and-cancel trick yourself, and the
@@ -2324,7 +2368,7 @@ function Seq_S2({next, dark}) {
     <GeoShiftPuzzle dark={dark}/>
 
       </>},
-      {cue:"The trick behind both sums", node:<>
+      {cue:tr("The trick behind both sums", "Il trucco dietro entrambe le somme"), node:<>
     {/* Two sum formulas with two unrelated stories, a boy pairing numbers
         and a row of blocks sliding sideways, read as two tricks. They are
         the same trick: add a transformed copy of S to S, chosen so the
@@ -2334,18 +2378,18 @@ function Seq_S2({next, dark}) {
         what they share. */}
     {/* The beat's cue above already prints this heading, so the card wears
         a label of its own rather than the same words twice. */}
-    <KeyIdea dark={dark} col={pal.sand} kicker="one move, two families"
-      reach={<>Any long sum where consecutive terms are related by a fixed rule. Ask what second copy of the sum would make the middle cancel, and the closed form falls out.</>}>
+    <KeyIdea dark={dark} col={pal.sand} kicker={tr("one move, two families", "una mossa, due famiglie")}
+      reach={<>{tr(<>Any long sum where consecutive terms are related by a fixed rule. Ask what second copy of the sum would make the middle cancel, and the closed form falls out.</>, <>Qualunque somma lunga in cui termini consecutivi sono legati da una regola fissa. Chiediti quale seconda copia della somma farebbe cancellare il centro, e la forma chiusa viene fuori da sola.</>)}</>}>{tr(<>
       Nobody adds a long sum term by term. You pair it with{" "}
       <span style={{color:pal.sandT}}>a transformed copy of itself</span>, chosen so the whole
       middle collapses and only the two ends are left standing.
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",
+      </>, <>Nessuno somma una somma lunga termine per termine. La si accoppia con <span style={{color:pal.sandT}}>una copia trasformata di se stessa</span>, scelta in modo che tutto il centro crolli e restino in piedi solo i due estremi.</>)}<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",
         gap:"0.5rem",marginTop:"0.85rem"}}>
         {[
-          {c:pal.warm, head:"Gauss, arithmetic", op:"S + S reversed",
-            body:<>Every column becomes a₁ + aₙ, the same value n times over. Hence <b style={{color:pal.warmT,whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</b>.</>},
-          {c:pal.sage, head:"Shift, geometric", op:"S − rS",
-            body:<>Multiply the whole sum by r and subtract: every middle term sits in both copies, so S − rS = a₁ − a₁rⁿ. Divide by 1−r. Hence <b style={{color:pal.sageT}}>Sₙ = a₁(1−rⁿ)/(1−r)</b>.</>},
+          {c:pal.warm, head:tr("Gauss, arithmetic", "Gauss, aritmetica"), op:"S + S reversed",
+            body:<>{tr(<>Every column becomes a₁ + aₙ, the same value n times over. Hence <b style={{color:pal.warmT,whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</b>.</>, <>Ogni colonna diventa a₁ + aₙ, lo stesso valore n volte. Quindi <b style={{color:pal.warmT,whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</b>.</>)}</>},
+          {c:pal.sage, head:tr("Shift, geometric", "Spostamento, geometrica"), op:"S − rS",
+            body:<>{tr(<>Multiply the whole sum by r and subtract: every middle term sits in both copies, so S − rS = a₁ − a₁rⁿ. Divide by 1−r. Hence <b style={{color:pal.sageT}}>Sₙ = a₁(1−rⁿ)/(1−r)</b>.</>, <>Moltiplica tutta la somma per r e sottrai: ogni termine centrale sta in entrambe le copie, quindi S − rS = a₁ − a₁rⁿ. Dividi per 1−r. Quindi <b style={{color:pal.sageT}}>Sₙ = a₁(1−rⁿ)/(1−r)</b>.</>)}</>},
         ].map(({c,head,op,body})=>(
           <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -2358,15 +2402,15 @@ function Seq_S2({next, dark}) {
         ))}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.7rem"}}>
+        fontWeight:400,marginTop:"0.7rem"}}>{tr(<>
         The copy is reversed for a sequence built by adding, and shifted for one built by
         multiplying, because that is what makes the middle match up in each case. The geometric
         one needs <b style={{color:pal.sageT}}>r ≠ 1</b>, since dividing by 1−r is the last step.
-      </div>
+      </>, <>La copia è rovesciata per una successione costruita sommando, e spostata per una costruita moltiplicando, perché è questo che fa combaciare il centro in ciascun caso. Quella geometrica vuole <b style={{color:pal.sageT}}>r ≠ 1</b>, visto che dividere per 1−r è l'ultimo passo.</>)}</div>
     </KeyIdea>
 
       </>},
-      {cue:"Drive it and watch the total", node:<>
+      {cue:tr("Drive it and watch the total", "Guidala e guarda il totale"), node:<>
     {/* Toggle + slider */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       whileHover={{boxShadow:dark?`0 8px 28px ${type==="arith"?pal.warm:pal.sage}33`:`0 8px 24px ${type==="arith"?pal.warm:pal.sage}22`}}
@@ -2387,8 +2431,8 @@ function Seq_S2({next, dark}) {
             // Switching the series is the one action on this slide that
             // changes what the sum DOES, so it is the one that earns a line.
             coachSay(k==="arith"?"idle":"exploring", k==="arith"
-              ? "This one grows, but politely. Pair the first term with the last and every pair comes out the same, which is how a nine-year-old beat the whole class."
-              : "This one doubles. Doubling sums have a trick of their own: each term is bigger than everything before it put together, by exactly one.")
+              ? tr("This one grows, but politely. Pair the first term with the last and every pair comes out the same, which is how a nine-year-old beat the whole class.", "Questa cresce, ma con educazione. Accoppia il primo termine con l'ultimo e ogni coppia viene uguale, ed è così che un bambino di nove anni ha battuto tutta la classe.")
+              : tr("This one doubles. Doubling sums have a trick of their own: each term is bigger than everything before it put together, by exactly one.", "Questa raddoppia. Le somme che raddoppiano hanno un trucco tutto loro: ogni termine è più grande di tutti quelli prima messi insieme, esattamente di uno."))
           }}
             whileHover={{scale:1.03}} whileTap={{scale:0.96}}
             style={{flex:1,padding:"0.6rem",borderRadius:9,cursor:"pointer",
@@ -2454,7 +2498,7 @@ function Seq_S2({next, dark}) {
           background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.03)",
           border:`1px solid ${pal.bdr}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:pal.sandT,fontWeight:700,marginBottom:"0.2rem"}}>Formula check</div>
+            color:pal.sandT,fontWeight:700,marginBottom:"0.2rem"}}>{tr(<>Formula check</>, <>Verifica della formula</>)}</div>
           {/* The card beside this one shows the sum at 2.3rem, and this is
               the formula that has to agree with it. */}
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
@@ -2479,36 +2523,36 @@ function Seq_S2({next, dark}) {
     {/* `trap` is earned rather than decorative: the slide hands over Sₙ =
         n(a₁+aₙ)/2 and this question withholds aₙ, so the formula looks usable a
         step before it is. */}
-    <NumQ dark={dark} topic="Summing an arithmetic run" accent={pal.warm}
+    <NumQ dark={dark} topic={tr("Summing an arithmetic run", "Sommare una fila aritmetica")} accent={pal.warm}
       flavour="trap"
       wrongValues={{
-        21: "21 is 2 + 7 + 12, which is three terms. The question asks for four, and the fourth is 17.",
-        48: "48 comes from n(a₁+aₙ)/2 with aₙ taken as 22. 22 is the FIFTH term: a₁ + 4d. The fourth is a₁ + 3d = 17, and the formula wants the last term you are actually adding.",
-        22: "22 is the fifth term of the sequence, not a sum of anything. a₁ + 4d lands past the four terms you were asked about.",
-        17: "17 is the fourth term on its own. You found the right end of the run; the question wants everything from 2 up to it added together.",
-        55: "55 is 2 + 7 + 12 + 17 + 17, the last term counted twice. Add the four once each: 2, 7, 12, 17.",
-        60: "60 is the first five terms, 2 + 7 + 12 + 17 + 22. Stop at the fourth.",
+        21: tr("21 is 2 + 7 + 12, which is three terms. The question asks for four, and the fourth is 17.", "21 è 2 + 7 + 12, cioè tre termini. La domanda ne chiede quattro, e il quarto è 17."),
+        48: tr("48 comes from n(a₁+aₙ)/2 with aₙ taken as 22. 22 is the FIFTH term: a₁ + 4d. The fourth is a₁ + 3d = 17, and the formula wants the last term you are actually adding.", "48 viene da n(a₁+aₙ)/2 prendendo aₙ come 22. 22 è il QUINTO termine: a₁ + 4d. Il quarto è a₁ + 3d = 17, e la formula vuole l'ultimo termine che stai davvero sommando."),
+        22: tr("22 is the fifth term of the sequence, not a sum of anything. a₁ + 4d lands past the four terms you were asked about.", "22 è il quinto termine della successione, non la somma di qualcosa. a₁ + 4d arriva oltre i quattro termini che ti sono stati chiesti."),
+        17: tr("17 is the fourth term on its own. You found the right end of the run; the question wants everything from 2 up to it added together.", "17 è il quarto termine da solo. Hai trovato l'estremo giusto della fila; la domanda vuole tutto da 2 fino a lui sommato insieme."),
+        55: tr("55 is 2 + 7 + 12 + 17 + 17, the last term counted twice. Add the four once each: 2, 7, 12, 17.", "55 è 2 + 7 + 12 + 17 + 17, l'ultimo termine contato due volte. Somma i quattro una volta ciascuno: 2, 7, 12, 17."),
+        60: tr("60 is the first five terms, 2 + 7 + 12 + 17 + 22. Stop at the fourth.", "60 sono i primi cinque termini, 2 + 7 + 12 + 17 + 22. Fermati al quarto."),
       }}
       // One sentence. "with one of the ends missing" is the trap this
       // question is built on, announced before the question is read.
-      coachTip="n is doing two jobs at once here, and they are off by one. Work out which job the formula wants."
-      q={<>An arithmetic sequence with{" "}
+      coachTip={tr("n is doing two jobs at once here, and they are off by one. Work out which job the formula wants.", "Qui n fa due lavori insieme, e differiscono di uno. Capisci quale lavoro vuole la formula.")}
+      q={<>{tr(<>An arithmetic sequence with{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT}}>a₁ = 2</span>{" "}and{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT}}>d = 5</span>.{" "}
-        What is the <b style={{color:pal.warmT}}>sum of its first four terms</b>?</>}
+        What is the <b style={{color:pal.warmT}}>sum of its first four terms</b>?</>, <>Una successione aritmetica con <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT}}>a₁ = 2</span> e <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT}}>d = 5</span>. Quanto fa la <b style={{color:pal.warmT}}>somma dei suoi primi quattro termini</b>?</>)}</>}
       hint={[
-        <>The missing end is one closed form away: build a₄ out of a₁ and d before you touch the sum.</>,
-        <>Then the pairing formula <strong style={{whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</strong> takes both ends and n = 4.</>,
+        <>{tr(<>The missing end is one closed form away: build a₄ out of a₁ and d before you touch the sum.</>, <>L'estremo mancante è a una forma chiusa di distanza: costruisci a₄ con a₁ e d prima di toccare la somma.</>)}</>,
+        <>{tr(<>Then the pairing formula <strong style={{whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</strong> takes both ends and n = 4.</>, <>Poi la formula dell'accoppiamento <strong style={{whiteSpace:"nowrap"}}>Sₙ = n(a₁+aₙ)/2</strong> prende entrambi gli estremi e n = 4.</>)}</>,
       ]}
       answer="38"
       explanation={<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>Three gaps of 5 from 2 gives the last term, <strong>a₄ = 17</strong>. The run is 2, 7, 12, 17.</>,
-          <>Pair the ends: 2 + 17 = 19, and there are four terms, so <strong>S₄ = 4·19/2 = 38</strong>.</>,
-          <>Adding the four straight through also gives 38, which is the check. With four hundred terms only one of the two routes is still available.</>,
+          <>{tr(<>Three gaps of 5 from 2 gives the last term, <strong>a₄ = 17</strong>. The run is 2, 7, 12, 17.</>, <>Tre spazi da 5 a partire da 2 danno l'ultimo termine, <strong>a₄ = 17</strong>. La fila è 2, 7, 12, 17.</>)}</>,
+          <>{tr(<>Pair the ends: 2 + 17 = 19, and there are four terms, so <strong>S₄ = 4·19/2 = 38</strong>.</>, <>Accoppia gli estremi: 2 + 17 = 19, e ci sono quattro termini, quindi <strong>S₄ = 4·19/2 = 38</strong>.</>)}</>,
+          <>{tr(<>Adding the four straight through also gives 38, which is the check. With four hundred terms only one of the two routes is still available.</>, <>Sommare i quattro uno dopo l'altro dà anch'esso 38, che è la verifica. Con quattrocento termini è ancora percorribile solo una delle due strade.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>Gauss’s formula needs the last term, so find aₙ from the closed form first, then pair the ends.</>}
+      takeaway={<>{tr(<>Gauss’s formula needs the last term, so find aₙ from the closed form first, then pair the ends.</>, <>La formula di Gauss vuole l'ultimo termine, quindi trova prima aₙ con la forma chiusa, poi accoppia gli estremi.</>)}</>}
       onAnswer={v=>{if(v){setAns(true);}}}
     />
 
@@ -2521,7 +2565,7 @@ function Seq_S2({next, dark}) {
             to stop and check that they agree. */}
         <SlideVerdict dark={dark}/>
         <LevelBadge dark={dark} label="Sₙ = n(a₁+aₙ)/2  ·  Sₙ = a₁(1−rⁿ)/(1−r)"/>
-        <Next dark={dark} onClick={next} label="Does a running total settle? →"/>
+        <Next dark={dark} onClick={next} label={tr("Does a running total settle? →", "Un totale progressivo si assesta? →")}/>
       </motion.div>
     )}
     </>)}
@@ -2566,10 +2610,11 @@ function SeqRow({dark, kind, col, n}) {
   const escaped = kind==="diverg" ? vals.filter(v=>v>6.4).length : 0
   const shown = vals.filter(v=>kind!=="diverg" || v<=6.4)
   const said = kind==="conv"
-    ? `A single line with ${n} dots on it, each one closer to a dashed line at the right than the one before and none of them reaching it. The gaps between them shrink by a factor of ten each time, so after a few terms the dots are piled against the dashed line as one dark smudge. The dashed line is where the run is heading.`
+    ? tr(`A single line with ${n} dots on it, each one closer to a dashed line at the right than the one before and none of them reaching it. The gaps between them shrink by a factor of ten each time, so after a few terms the dots are piled against the dashed line as one dark smudge. The dashed line is where the run is heading.`, `Una sola retta con ${n} punti, ognuno più vicino del precedente a una linea tratteggiata a destra e nessuno che la raggiunge. Gli spazi tra loro si riducono di un fattore dieci ogni volta, quindi dopo pochi termini i punti sono ammucchiati contro la linea tratteggiata come un'unica macchia scura. La linea tratteggiata è dove è diretta la fila.`)
     : kind==="osc"
-    ? `A single line with two spots on it, one left of centre and one right of centre, and ${n} dots sharing just those two places: the run lands on one, then the other, then the first again. Nothing is drawn between them and there is no dashed line anywhere, because the run is not heading for a place.`
-    : `A single line with ${Math.min(n,6)} dots marching evenly to the right${escaped?`, and ${escaped} arrow${escaped>1?"s":""} leaving the right-hand edge for the terms that have already walked off the picture`:""}. The dots are evenly spaced rather than crowding, and there is no dashed line, because there is nothing for this run to crowd against.`
+    ? tr(`A single line with two spots on it, one left of centre and one right of centre, and ${n} dots sharing just those two places: the run lands on one, then the other, then the first again. Nothing is drawn between them and there is no dashed line anywhere, because the run is not heading for a place.`, `Una sola retta con due posti, uno a sinistra del centro e uno a destra, e ${n} punti che si dividono solo quei due posti: la fila cade su uno, poi sull'altro, poi di nuovo sul primo. Tra loro non è disegnato niente e non c'è nessuna linea tratteggiata, perché la fila non è diretta da nessuna parte.`)
+    : tr(`A single line with ${Math.min(n,6)} dots marching evenly to the right${escaped?`, and ${escaped} arrow${escaped>1?"s":""} leaving the right-hand edge for the terms that have already walked off the picture`:""}. The dots are evenly spaced rather than crowding, and there is no dashed line, because there is nothing for this run to crowd against.`,
+      `Una sola retta con ${Math.min(n,6)} punti che marciano regolari verso destra${escaped?`, e ${escaped===1?"una freccia che esce":`${escaped} frecce che escono`} dal bordo destro per i termini che sono già usciti dal disegno`:""}. I punti sono equidistanti invece di ammucchiarsi, e non c'è nessuna linea tratteggiata, perché non c'è niente contro cui questa fila possa ammucchiarsi.`)
   return <div style={{marginTop:"0.5rem",marginBottom:"0.2rem"}}>
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={said}
       style={{width:"100%",display:"block"}}>
@@ -2580,7 +2625,7 @@ function SeqRow({dark, kind, col, n}) {
         <line x1={X(1)} y1={y-22} x2={X(1)} y2={y+16} stroke={t} strokeWidth={2.2}
           strokeDasharray="5 3" opacity={1}/>
         <text x={X(1)} y={y-25} fontSize={figPx(11.8,k,11.8)} fontWeight={800} textAnchor="end"
-          fontFamily="'DM Mono',monospace" fill={t} {...figHalo(bg)}>heading here</text>
+          fontFamily="'DM Mono',monospace" fill={t} {...figHalo(bg)}>{tr(<>heading here</>, <>diretta qui</>)}</text>
       </>}
       {/* the terms: the newest one filled, the ones behind it fading back */}
       {shown.map((v,i)=>{
@@ -2596,8 +2641,8 @@ function SeqRow({dark, kind, col, n}) {
         <polygon points={`${x1},${y} ${x1-9},${y-5} ${x1-9},${y+5}`} fill={t}/>
         <text x={x1-4} y={y-16} fontSize={figPx(11.8,k,11.8)} fontWeight={800} textAnchor="end"
           fontFamily="'DM Mono',monospace" fill={t} {...figHalo(bg)}>
-          {escaped} already past the edge
-        </text>
+          {tr(<>{escaped} already past the edge
+        </>, <>{escaped} già oltre il bordo</>)}</text>
       </g>}
       {/* the two places an oscillating run is allowed to be */}
       {kind==="osc"&&<>
@@ -2608,7 +2653,7 @@ function SeqRow({dark, kind, col, n}) {
         <path d={`M ${X(-1)} ${y-13} Q ${X(0)} ${y-30} ${X(1)} ${y-13}`} fill="none"
           stroke={t} strokeWidth={1.6} opacity={0.5} strokeDasharray="3 3"/>
         <text x={X(0)} y={y-25} fontSize={figPx(11.8,k,11.8)} fontWeight={800} textAnchor="middle"
-          fontFamily="'DM Mono',monospace" fill={t} {...figHalo(bg)}>two places, for ever</text>
+          fontFamily="'DM Mono',monospace" fill={t} {...figHalo(bg)}>{tr(<>two places, for ever</>, <>due posti, per sempre</>)}</text>
       </>}
     </svg>
   </div>
@@ -2653,14 +2698,14 @@ function Seq_S3({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Some settle. Some run off. Some flip back and forth for ever and never decide." },
+        text:tr("Some settle. Some run off. Some flip back and forth for ever and never decide.", "Alcune si assestano. Alcune scappano via. Alcune oscillano avanti e indietro per sempre e non si decidono mai.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sage} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Limits of sequences</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Limits of sequences</>, <>Limiti di successioni</>)}</SlideEyebrow>
       {/* The slide before this one is about summing a run, this one is about
           where a run ends up, and the join is what the next slide lives on:
           a running total is itself a sequence. Saying it here makes S3 a
@@ -2670,13 +2715,13 @@ function Seq_S3({next, dark}) {
           nobody has to do to get here: Gauss's pairing on S2 is finished
           text under a button. The claim is about running totals in general,
           so it is stated that way. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         Stop a sum after n terms and that running total is itself a term in a new sequence.
-      </div>
+      </>, <>Ferma una somma dopo n termini e quel totale progressivo è a sua volta un termine di una nuova successione.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         Does it settle, or run forever?
-      </div>
+      </>, <>Si assesta, o corre per sempre?</>)}</div>
     </motion.div>
 
     {/* THE TAXONOMY USED TO ARRIVE AS TWO COLOURED DEFINITION CARDS:
@@ -2693,24 +2738,24 @@ function Seq_S3({next, dark}) {
         the answer to a question rather than as vocabulary. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
       style={{marginBottom:"1rem"}}>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>{tr(<>
         Before any names: look at what a run of numbers can actually do when it never stops.
         Three of them, and <b style={{color:pal.sandT,fontWeight:800}}>the difference between them decides everything in this chapter</b>.
-      </p>
+      </>, <>Prima di qualunque nome: guarda che cosa può fare davvero una fila di numeri quando non si ferma mai. Tre file, e <b style={{color:pal.sandT,fontWeight:800}}>la differenza tra loro decide tutto in questo capitolo</b>.</>)}</p>
       <div style={{display:"flex",flexDirection:"column",gap:"0.75rem",marginBottom:"0.95rem"}}>
         {[
           {col:pal.sage, kind:"conv", nums:"0.9,  0.99,  0.999,  0.9999,  …",
-           say:<>Never stops changing. And you know exactly where it is going, and could bet
+           say:<>{tr(<>Never stops changing. And you know exactly where it is going, and could bet
              money on it: <b style={{color:pal.sageT}}>1</b>. The numbers never arrive, but the
-             destination is not in doubt for a second.</>},
+             destination is not in doubt for a second.</>, <>Non smette mai di cambiare. Eppure sai esattamente dove va, e potresti scommetterci dei soldi: <b style={{color:pal.sageT}}>1</b>. I numeri non arrivano mai, ma la destinazione non è in dubbio nemmeno per un secondo.</>)}</>},
           {col:pal.warm, kind:"diverg", nums:"1,  2,  3,  4,  5,  …",
-           say:<>Also never stops changing, and this time there is nothing to bet on. Name any
+           say:<>{tr(<>Also never stops changing, and this time there is nothing to bet on. Name any
              number you like and this run walks past it and keeps going. There is no
-             destination to miss.</>},
+             destination to miss.</>, <>Anche questa non smette mai di cambiare, e stavolta non c'è niente su cui scommettere. Nomina un numero qualsiasi e questa fila lo supera e va avanti. Non c'è nessuna destinazione da mancare.</>)}</>},
           {col:pal.sand, kind:"osc", nums:"1,  −1,  1,  −1,  1,  …",
-           say:<>And this one neither settles nor escapes. It simply{" "}
+           say:<>{tr(<>And this one neither settles nor escapes. It simply{" "}
              <b style={{color:pal.sandT}}>refuses to decide</b>, for ever. Ask where it is
-             heading and the question has no answer, though nothing about it is getting large.</>},
+             heading and the question has no answer, though nothing about it is getting large.</>, <>E questa né si assesta né scappa. Semplicemente <b style={{color:pal.sandT}}>si rifiuta di decidere</b>, per sempre. Chiediti dove è diretta e la domanda non ha risposta, anche se niente in lei sta diventando grande.</>)}</>},
         ].map(({col,kind,nums,say},i)=>(
           <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:0.3+i*0.12}}
@@ -2729,30 +2774,30 @@ function Seq_S3({next, dark}) {
           border:`1.5px solid ${pal.bdr}`,background:dark?"rgba(0,0,0,0.18)":"#fffdf8"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2,
-            marginBottom:"0.45rem"}}>
+            marginBottom:"0.45rem"}}>{tr(<>
             Let all three run on
-          </div>
+          </>, <>Lasciale correre tutte e tre</>)}</div>
           <PiSlider dark={dark} value={terms} onChange={setTerms} min={1} max={9} step={1}
-            color={pal.sage} ariaLabel="how many terms of each run are drawn"
-            valueText={`${terms} ${terms===1?"term":"terms"}`}/>
+            color={pal.sage} ariaLabel={tr("how many terms of each run are drawn", "quanti termini di ogni fila sono disegnati")}
+            valueText={tr(`${terms} ${terms===1?"term":"terms"}`, `${terms} ${terms===1?"termine":"termini"}`)}/>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.6,marginTop:"0.45rem"}}>
             {terms<3
-              ? <>Two terms in, all three look like the same kind of thing. Keep going.</>
+              ? <>{tr(<>Two terms in, all three look like the same kind of thing. Keep going.</>, <>Due termini, e tutte e tre sembrano lo stesso tipo di cosa. Vai avanti.</>)}</>
               : terms<6
-              ? <>The first is already crowding its dashed line. The second has not slowed down
-                  once, and the third has been to both of its places twice.</>
-              : <>Only the top row is getting anywhere. The middle one has run off the picture,
-                  and the bottom one has used up its whole life on two spots.</>}
+              ? <>{tr(<>The first is already crowding its dashed line. The second has not slowed down
+                  once, and the third has been to both of its places twice.</>, <>La prima si sta già ammucchiando contro la sua linea tratteggiata. La seconda non ha rallentato nemmeno una volta, e la terza è stata in entrambi i suoi posti due volte.</>)}</>
+              : <>{tr(<>Only the top row is getting anywhere. The middle one has run off the picture,
+                  and the bottom one has used up its whole life on two spots.</>, <>Solo la fila in alto sta arrivando da qualche parte. Quella in mezzo è scappata fuori dal disegno, e quella in basso ha speso tutta la sua vita su due posti.</>)}</>}
           </div>
         </div>
       </div>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>{tr(<>
         So <i>goes on for ever</i> is not one behaviour. <b style={{color:pal.sandT,fontWeight:800}}>Only the first of the three lets you write a single number at the end of the run and call it the answer</b>, and that is the
         only thing anybody actually wants from an infinite process. That is why the split
         exists, and why it is cut exactly there.
-      </p>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>
+      </>, <>Quindi <i>va avanti per sempre</i> non è un comportamento solo. <b style={{color:pal.sandT,fontWeight:800}}>Solo la prima delle tre ti permette di scrivere un numero alla fine della fila e chiamarlo la risposta</b>, ed è l'unica cosa che qualcuno voglia davvero da un processo infinito. Ecco perché esiste la divisione, e perché è tagliata esattamente lì.</>)}</p>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:0}}>{tr(<>
         The first case is called <b style={{color:pal.sageT}}>convergent</b>, and the number it
         settles on is written <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,
         fontWeight:700}}>lim aₙ = L</span>. Everything else is called{" "}
@@ -2760,7 +2805,8 @@ function Seq_S3({next, dark}) {
         resemble each other, they plainly do not, but because neither of them hands you a
         number, and from the point of view of the question being asked that is all that
         matters about them.
-      </p>
+      </>, <>Il primo caso si chiama <b style={{color:pal.sageT}}>convergente</b>, e il numero su cui si assesta si scrive <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sageT,
+        fontWeight:700}}>lim aₙ = L</span>. Tutto il resto si chiama <b style={{color:TXT("#A32D2D", dark)}}>divergente</b>, non perché gli altri due si somiglino, chiaramente non si somigliano, ma perché nessuno dei due ti dà un numero, e dal punto di vista della domanda che si sta facendo è tutto quello che conta di loro.</>)}</p>
       {/* AND THE QUESTION THE TOP ROW HAS JUST PUT IN THE READER'S HEAD.
           0.9, 0.99, 0.999 is the chapter's own opening example, and this
           slide has just said in so many words that the numbers never arrive.
@@ -2771,30 +2817,30 @@ function Seq_S3({next, dark}) {
           a term of the list and the number the list converges to are two
           different objects. Answering it here costs a paragraph and makes the
           distinction sharper rather than softer. _TEACHING_STANDARD rule 13. */}
-      <p style={{fontSize:"1.3rem",lineHeight:1.72,color:pal.ink,margin:"0.9rem 0 0"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.72,color:pal.ink,margin:"0.9rem 0 0"}}>{tr(<>
         You have probably had an argument about this one. Somebody told you once that{" "}
         <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>0.999… = 1</b>, exactly,
         and the top row above has just said in plain words that the numbers never arrive. Both
         are true, and they are not even talking about the same thing.
-      </p>
+      </>, <>Probabilmente su questa hai già discusso. Qualcuno una volta ti ha detto che <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>0,999… = 1</b>, esattamente, e la fila in alto qui sopra ha appena detto chiaro e tondo che i numeri non arrivano mai. Sono vere entrambe, e non parlano nemmeno della stessa cosa.</>)}</p>
       {/* Sixteen lines in one block. The claim and the resolution are two
           different beats and they are now two paragraphs. */}
       <p style={{fontSize:"1.3rem",lineHeight:1.72,color:pal.ink,margin:"0.6rem 0 0"}}>
-        <b style={{color:pal.sageT,fontWeight:800}}>No term of that list is 1</b>: there are
+        {tr(<><b style={{color:pal.sageT,fontWeight:800}}>No term of that list is 1</b>: there are
         nines all the way down, and every single one of them falls short. But 0.999… is not a
         term of the list. It is the <i>limit</i> of it, the one number the list converges to,
         and that number is 1 and nothing else.
-      </p>
+      </>, <><b style={{color:pal.sageT,fontWeight:800}}>Nessun termine di quella lista è 1</b>: ci sono nove fino in fondo, e ognuno di loro resta corto. Ma 0,999… non è un termine della lista. È il suo <i>limite</i>, l'unico numero a cui la lista converge, e quel numero è 1 e nient'altro.</>)}</p>
       <p style={{fontSize:"1.3rem",lineHeight:1.72,color:pal.ink,margin:"0.6rem 0 0"}}>
         {/* The restatement that stood here, "two objects wearing one costume:
             an endless list of numbers that each fall short, and the single
             number they are closing on", is the paragraph above said twice.
             The antithesis under it is the sharp version, so it leads. */}
-        <b style={{fontWeight:800}}>Never arrives</b> is about the list.{" "}
+        {tr(<><b style={{fontWeight:800}}>Never arrives</b> is about the list.{" "}
         <b style={{fontWeight:800}}>Equals 1</b> is about the limit. Keeping those two apart is
         the one habit this chapter is really teaching, and almost everything that sounds
         paradoxical about infinity turns out to be somebody mixing them up.
-      </p>
+      </>, <><b style={{fontWeight:800}}>Non arriva mai</b> riguarda la lista. <b style={{fontWeight:800}}>È uguale a 1</b> riguarda il limite. Tenere separate queste due cose è l'unica abitudine che questo capitolo insegna davvero, e quasi tutto quello che sembra paradossale sull'infinito si rivela qualcuno che le confonde.</>)}</p>
     </motion.div>
 
       </>},
@@ -2806,7 +2852,7 @@ function Seq_S3({next, dark}) {
     // every other beat in this chapter carries two to five. Carrying four
     // screens of finished material into it costs the reader the clean page
     // and buys them nothing to re-read.
-    fresh:true, cue:"What convergence really claims", node:<>
+    fresh:true, cue:tr("What convergence really claims", "Che cosa afferma davvero la convergenza"), node:<>
     {/* "Converges" asserted by two coloured cards and demonstrated by a
         shrinking readout is persuasive, and is not an argument. Convergence
         is a statement about an inequality being satisfiable, and once the
@@ -2818,26 +2864,26 @@ function Seq_S3({next, dark}) {
     {/* THE CARD'S KICKER WAS THE SAME STRING AS THE BEAT'S CUE, so the
         reader saw "What convergence really claims" printed twice, once as
         the way on and once as the card's own eyebrow directly under it. */}
-    <KeyIdea dark={dark} col={pal.sage} kicker="the gap, not the terms"
-      reach={<>Whenever <i>it gets closer and closer</i> is not good enough: proving a limit, or showing that a plausible-looking one is wrong. The gap is the only thing you ever have to examine.</>}>
+    <KeyIdea dark={dark} col={pal.sage} kicker={tr("the gap, not the terms", "lo scarto, non i termini")}
+      reach={<>{tr(<>Whenever <i>it gets closer and closer</i> is not good enough: proving a limit, or showing that a plausible-looking one is wrong. The gap is the only thing you ever have to examine.</>, <>Ogni volta che <i>si avvicina sempre di più</i> non basta: dimostrare un limite, o mostrare che uno che sembra plausibile è sbagliato. Lo scarto è l'unica cosa che devi mai esaminare.</>)}</>}>{tr(<>
       Not <i>the terms get small</i>. The real claim is about a{" "}
       <span style={{color:pal.sageT}}>gap you can beat on demand</span>.
-      <div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,marginTop:"0.6rem",
+      </>, <>Non <i>i termini diventano piccoli</i>. L'affermazione vera riguarda uno <span style={{color:pal.sageT}}>scarto che puoi battere a richiesta</span>.</>)}<div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,marginTop:"0.6rem",
         background:dark?`${pal.sage}16`:`${pal.sage}0b`,border:`1.5px solid ${pal.sage}66`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.5}}>
+          color:pal.ink,lineHeight:1.5}}>{tr(<>
           name any margin ε &gt; 0 &nbsp;→&nbsp; <span style={{color:pal.sageT}}>|aₙ − L| &lt; ε</span> from some n onward
-        </div>
+        </>, <>nomina un margine qualsiasi ε {">"} 0  →  <span style={{color:pal.sageT}}>|aₙ − L| {"<"} ε</span> da un certo n in poi</>)}</div>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.75rem",marginBottom:"0.8rem"}}>
+        fontWeight:400,marginTop:"0.75rem",marginBottom:"0.8rem"}}>{tr(<>
         And for a sequence with a closed form you do not have to take that on trust: rewrite the
         term so the gap is visible, then solve the inequality for n.
-      </div>
+      </>, <>E per una successione con una forma chiusa non devi fidarti sulla parola: riscrivi il termine in modo che lo scarto si veda, poi risolvi la disequazione in n.</>)}</div>
       {[
-        {n:"1", c:pal.warm, t:<>Take <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>aₙ = (2n+1)/n</b>. Split the fraction: it is <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>2 + 1/n</b>.</>},
-        {n:"2", c:pal.sand, t:<>So the gap to 2 is not approximately anything. It is exactly <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>|aₙ − 2| = 1/n</b>.</>},
-        {n:"3", c:pal.sage, t:<>Want the gap under 0.001? Solve 1/n &lt; 0.001, so take <b style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>n &gt; 1000</b>. Under any ε at all? Take <b style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>n &gt; 1/ε</b>.</>},
+        {n:"1", c:pal.warm, t:<>{tr(<>Take <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>aₙ = (2n+1)/n</b>. Split the fraction: it is <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>2 + 1/n</b>.</>, <>Prendi <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>aₙ = (2n+1)/n</b>. Spezza la frazione: è <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>2 + 1/n</b>.</>)}</>},
+        {n:"2", c:pal.sand, t:<>{tr(<>So the gap to 2 is not approximately anything. It is exactly <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>|aₙ − 2| = 1/n</b>.</>, <>Quindi lo scarto da 2 non è approssimativamente niente. È esattamente <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>|aₙ − 2| = 1/n</b>.</>)}</>},
+        {n:"3", c:pal.sage, t:<>{tr(<>Want the gap under 0.001? Solve 1/n &lt; 0.001, so take <b style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>n &gt; 1000</b>. Under any ε at all? Take <b style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>n &gt; 1/ε</b>.</>, <>Vuoi lo scarto sotto 0,001? Risolvi 1/n {"<"} 0,001, quindi prendi <b style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>n {">"} 1000</b>. Sotto un ε qualsiasi? Prendi <b style={{color:pal.sageT,fontFamily:"'DM Mono',monospace"}}>n {">"} 1/ε</b>.</>)}</>},
       ].map(({n,c,t},i)=>(
         <div key={n} style={{display:"flex",gap:"0.75rem",alignItems:"flex-start",
           marginTop:i?"0.5rem":0}}>
@@ -2854,17 +2900,17 @@ function Seq_S3({next, dark}) {
           what kills the limit. Same length, and an argument rather than a
           slogan that happens to sound like one. */}
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.8rem"}}>
+        fontWeight:400,marginTop:"0.8rem"}}>{tr(<>
         There is no margin left that you could name and I could not answer, so the limit is 2,
         and it is <b style={{color:pal.sageT}}>proved</b> rather than observed. A divergent
         sequence fails exactly here: name any candidate L for 1, −1, 1, −1 and one of those two
         values is at least <b style={{color:pal.sandT}}>1</b> away from it, and that value keeps
         coming back for ever.
-      </div>
+      </>, <>Non resta nessun margine che tu possa nominare e a cui io non sappia rispondere, quindi il limite è 2, ed è <b style={{color:pal.sageT}}>dimostrato</b> invece che osservato. Una successione divergente cade proprio qui: nomina un qualsiasi L candidato per 1, −1, 1, −1 e uno di quei due valori dista almeno <b style={{color:pal.sandT}}>1</b> da lui, e quel valore continua a tornare per sempre.</>)}</div>
     </KeyIdea>
 
       </>},
-      {cue:"Drive the gap under a margin yourself", node:<>
+      {cue:tr("Drive the gap under a margin yourself", "Porta tu lo scarto sotto un margine"), node:<>
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       whileHover={{boxShadow:dark?`0 8px 28px ${pal.sage}33`:`0 8px 24px ${pal.sage}22`}}
       style={{background:dark?"#1a1510":"#faf7f2",
@@ -2882,12 +2928,12 @@ function Seq_S3({next, dark}) {
           style={{borderRadius:12,padding:"0.9rem 1rem",marginBottom:"0.9rem",
             border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.45rem"}}>
+            letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.45rem"}}>{tr(<>
             Call it first
-          </div>
+          </>, <>Dillo prima</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-            lineHeight:1.55,marginBottom:"0.8rem"}}>
-            One of these three ends up at a single number. <b style={{color:pal.sageT}}>Say which, before you look.</b>
+            lineHeight:1.55,marginBottom:"0.8rem"}}>{tr(<>
+            One of these three ends up at a single number. <b style={{color:pal.sageT}}>Say which, before you look.</b></>, <>Una di queste tre finisce su un solo numero. <b style={{color:pal.sageT}}>Di' quale, prima di guardare.</b></>)}
           </div>
           <div style={{display:"grid",gap:"0.5rem",
             gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))"}}>
@@ -2915,17 +2961,18 @@ function Seq_S3({next, dark}) {
               :(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
             fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
           {called==="conv"
-            ? <>Right, and for a sharp reason: it is the only one of the three whose distance from a fixed number can be made <b style={{color:pal.sageT}}>as small as you like</b>. Push the terms up and watch the other two refuse.</>
-            : <>Not that one. Push the terms up and compare the three readouts: only one of them is being squeezed towards <b style={{color:pal.sageT}}>nothing</b>, and being squeezed towards nothing is what having a destination looks like from close up.</>}
+            ? <>{tr(<>Right, and for a sharp reason: it is the only one of the three whose distance from a fixed number can be made <b style={{color:pal.sageT}}>as small as you like</b>. Push the terms up and watch the other two refuse.</>, <>Giusto, e per un motivo preciso: è l'unica delle tre la cui distanza da un numero fisso si può rendere <b style={{color:pal.sageT}}>piccola quanto vuoi</b>. Aumenta i termini e guarda le altre due rifiutarsi.</>)}</>
+            : <>{tr(<>Not that one. Push the terms up and compare the three readouts: only one of them is being squeezed towards <b style={{color:pal.sageT}}>nothing</b>, and being squeezed towards nothing is what having a destination looks like from close up.</>, <>Non quella. Aumenta i termini e confronta le tre letture: solo una viene schiacciata verso il <b style={{color:pal.sageT}}>niente</b>, ed essere schiacciati verso il niente è l'aspetto che ha, da vicino, avere una destinazione.</>)}</>}
         </motion.div>
       )}
-      <ActionPill dark={dark} col={pal.sage} icon="→" axis="x">Add more terms</ActionPill>
+      <ActionPill dark={dark} col={pal.sage} icon="→" axis="x">{tr(<>Add more terms</>, <>Aggiungi termini</>)}</ActionPill>
       <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.9rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink,
-          display:"flex",alignItems:"center",gap:"0.3rem"}}><span aria-hidden="true">🎚️</span>terms =</span>
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink,
+          display:"flex",alignItems:"center",gap:"0.3rem"}}><span aria-hidden="true">🎚️</span>terms =</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink,
+          display:"flex",alignItems:"center",gap:"0.3rem"}}><span aria-hidden="true">🎚️</span>termini =</span></>)}
         <div style={{flex:1}}>
           <PiSlider dark={dark} value={N} onChange={setN} min={3} max={12} step={1}
-            color={pal.sage} trackColor={pal.bdr} ariaLabel="terms"/>
+            color={pal.sage} trackColor={pal.bdr} ariaLabel={tr("terms", "termini")}/>
         </div>
         <motion.span key={N} initial={{scale:1.3}} animate={{scale:1}} transition={{type:"spring",stiffness:400,damping:15}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
@@ -2942,12 +2989,12 @@ function Seq_S3({next, dark}) {
             flipper. Add terms and the three numbers move in three different
             ways. */}
         {[
-          {key:"conv",  label:"1/2, 1/4, 1/8, …",col:pal.sage,  verdict:"converges → 0",   arrow:"↘ 0",
-           statLab:"|aₙ − 0|", stat:seqs.conv[N-1].toFixed(5), sub:"and still falling"},
-          {key:"diverg",label:"1, 2, 3, 4, …",   col:"#A32D2D", verdict:"diverges → ∞",    arrow:"↗ ∞",
-           statLab:"newest term", stat:String(seqs.diverg[N-1]), sub:"nothing above it, ever"},
-          {key:"osc",   label:"1, −1, 1, −1, …", col:pal.sand,  verdict:"diverges (oscill.)",arrow:"↕",
-           statLab:"gap between the two values", stat:"2", sub:"never narrows"},
+          {key:"conv",  label:"1/2, 1/4, 1/8, …",col:pal.sage,  verdict:tr("converges → 0", "converge → 0"),   arrow:"↘ 0",
+           statLab:"|aₙ − 0|", stat:seqs.conv[N-1].toFixed(5), sub:tr("and still falling", "e scende ancora")},
+          {key:"diverg",label:"1, 2, 3, 4, …",   col:"#A32D2D", verdict:tr("diverges → ∞", "diverge → ∞"),    arrow:"↗ ∞",
+           statLab:tr("newest term", "termine più recente"), stat:String(seqs.diverg[N-1]), sub:tr("nothing above it, ever", "niente sopra di lui, mai")},
+          {key:"osc",   label:"1, −1, 1, −1, …", col:pal.sand,  verdict:tr("diverges (oscill.)", "diverge (oscill.)"),arrow:"↕",
+           statLab:tr("gap between the two values", "scarto tra i due valori"), stat:"2", sub:tr("never narrows", "non si restringe mai")},
         ].map(({key,label,col,verdict,arrow,statLab,stat,sub})=>(
           <div key={key} style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${col}44`}}>
             <div style={{background:dark?`${col}18`:`${col}0a`,
@@ -3008,46 +3055,47 @@ function Seq_S3({next, dark}) {
         The ask is not the card's conclusion read back: the card derives
         |aₙ − 2| = 1/n, and the question is what that gap costs for a
         margin the card never mentions. */}
-    <MCQ dark={dark} topic="Driving the gap under a margin" accent={pal.sage}
+    <MCQ dark={dark} topic={tr("Driving the gap under a margin", "Portare lo scarto sotto un margine")} accent={pal.sage}
       flavour="prove"
-      coachTip="This is not a question about the limit. It is a question about the gap, and the gap is already written out above."
-      q={<>The card above left you with{" "}
+      coachTip={tr("This is not a question about the limit. It is a question about the gap, and the gap is already written out above.", "Questa non è una domanda sul limite. È una domanda sullo scarto, e lo scarto è già scritto qui sopra.")}
+      q={<>{tr(<>The card above left you with{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>|aₙ − 2| = 1/n</span>.{" "}
-        <b style={{color:pal.sageT}}>From which n onwards is every term within 0.002 of the limit?</b></>}
+        <b style={{color:pal.sageT}}>From which n onwards is every term within 0.002 of the limit?</b></>, <>La scheda qui sopra ti ha lasciato con <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,color:pal.warmT,
+          display:"inline-block",padding:"0 0.15em"}}>|aₙ − 2| = 1/n</span>. <b style={{color:pal.sageT}}>Da quale n in poi ogni termine dista meno di 0,002 dal limite?</b></>)}</>}
       hint={[
-        <>Write the demand down as an inequality in n: you want 1/n to be smaller than 0.002.</>,
-        <>Turn it over. 1/n &lt; 0.002 is the same demand as n &gt; 1/0.002, and then take the first whole number past it.</>,
+        <>{tr(<>Write the demand down as an inequality in n: you want 1/n to be smaller than 0.002.</>, <>Scrivi la richiesta come una disequazione in n: vuoi che 1/n sia più piccolo di 0,002.</>)}</>,
+        <>{tr(<>Turn it over. 1/n &lt; 0.002 is the same demand as n &gt; 1/0.002, and then take the first whole number past it.</>, <>Girala. 1/n {"<"} 0,002 è la stessa richiesta di n {">"} 1/0,002, e poi prendi il primo numero intero oltre.</>)}</>,
       ]}
       options={["501","500","2000","200"]}
       correct={0}
       wrongNotes={[
         null,
-        "At n = 500 the gap is exactly 1/500 = 0.002, and the demand was to get UNDER 0.002. Equal is not under, so 500 is the last n that fails rather than the first that works.",
-        "That is 1/0.0005. Read the margin again: it is 0.002, not 0.0005, so the division you want is 1 ÷ 0.002.",
-        "200 would make the gap 1/200 = 0.005, which is larger than the margin, not smaller. A bigger n makes the gap smaller, so if 200 misses you need to go up, not down.",
+        tr("At n = 500 the gap is exactly 1/500 = 0.002, and the demand was to get UNDER 0.002. Equal is not under, so 500 is the last n that fails rather than the first that works.", "In n = 500 lo scarto è esattamente 1/500 = 0,002, e la richiesta era di stare SOTTO 0,002. Uguale non è sotto, quindi 500 è l'ultimo n che fallisce e non il primo che funziona."),
+        tr("That is 1/0.0005. Read the margin again: it is 0.002, not 0.0005, so the division you want is 1 ÷ 0.002.", "Quello è 1/0,0005. Rileggi il margine: è 0,002, non 0,0005, quindi la divisione che vuoi è 1 ÷ 0,002."),
+        tr("200 would make the gap 1/200 = 0.005, which is larger than the margin, not smaller. A bigger n makes the gap smaller, so if 200 misses you need to go up, not down.", "200 renderebbe lo scarto 1/200 = 0,005, che è più grande del margine, non più piccolo. Un n più grande rende lo scarto più piccolo, quindi se 200 non basta devi salire, non scendere."),
       ]}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>The demand is 1/n &lt; 0.002, which turns over into n &gt; <strong>500</strong>.</>,
-          <>n = 500 gives a gap of exactly 0.002, which is not strictly inside the margin, so the first n that works is <strong>501</strong>.</>,
+          <>{tr(<>The demand is 1/n &lt; 0.002, which turns over into n &gt; <strong>500</strong>.</>, <>La richiesta è 1/n {"<"} 0,002, che girata diventa n {">"} <strong>500</strong>.</>)}</>,
+          <>{tr(<>n = 500 gives a gap of exactly 0.002, which is not strictly inside the margin, so the first n that works is <strong>501</strong>.</>, <>n = 500 dà uno scarto di esattamente 0,002, che non sta strettamente dentro il margine, quindi il primo n che funziona è <strong>501</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Which is what convergence means">
+        <ExNote dark={dark} accent={pal.sage} label={tr("Which is what convergence means", "Ed è questo che vuol dire convergenza")}>{tr(<>
           Name any margin ε at all and the same two lines hand back an n: every term past
           <strong> 1/ε</strong> is inside it. That is a guarantee, not an impression of one, and it
           is the whole content of the word <i>converges</i>.
-        </ExNote>
+        </>, <>Nomina un margine ε qualsiasi e le stesse due righe ti restituiscono un n: ogni termine oltre<strong> 1/ε</strong> ci sta dentro. È una garanzia, non l'impressione di una garanzia, ed è tutto il contenuto della parola <i>converge</i>.</>)}</ExNote>
       </>}
-      takeaway={<>Rewrite a sequence as <i>limit plus gap</i> and convergence stops being a feeling: the gap formula answers any margin anyone names.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(1)}else{pi.bumpWrong("Do not think about the limit at all. Write 1/n < 0.002, turn it over to get n on its own, and then watch the boundary case: the n that makes the gap exactly 0.002 is not inside the margin.")}}}
+      takeaway={<>{tr(<>Rewrite a sequence as <i>limit plus gap</i> and convergence stops being a feeling: the gap formula answers any margin anyone names.</>, <>Riscrivi una successione come <i>limite più scarto</i> e la convergenza smette di essere una sensazione: la formula dello scarto risponde a qualunque margine qualcuno nomini.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(1)}else{pi.bumpWrong(tr("Do not think about the limit at all. Write 1/n < 0.002, turn it over to get n on its own, and then watch the boundary case: the n that makes the gap exactly 0.002 is not inside the margin.", "Non pensare affatto al limite. Scrivi 1/n < 0,002, girala per avere n da solo, e poi guarda il caso di confine: l'n che rende lo scarto esattamente 0,002 non sta dentro il margine."))}}}
     />
 
     {/* No duplicate "Key idea" strip here; see the note on S1. */}
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="lim aₙ = L : what the sequence approaches, not arrives"/>
-        <Next dark={dark} onClick={next} label="An endless sum with a finite answer →"/>
+        <LevelBadge dark={dark} label={tr("lim aₙ = L : what the sequence approaches, not arrives", "lim aₙ = L : quello a cui la successione si avvicina, non a cui arriva")}/>
+        <Next dark={dark} onClick={next} label={tr("An endless sum with a finite answer →", "Una somma infinita con una risposta finita →")}/>
       </motion.div>
     )}
     </>)}
@@ -3094,22 +3142,23 @@ function HarmonicBucketPuzzle({dark}) {
       style={{borderRadius:12,overflow:"hidden",marginBottom:"0.9rem",
         boxShadow:dark?"0 4px 24px rgba(163,45,45,0.25)":"0 4px 20px rgba(163,45,45,0.1)"}}>
       <div style={{background:"#A32D2D",padding:"0.7rem 1.1rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:"#fff",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>
           Why the harmonic series diverges
-        </span>
+        </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+          color:"#fff",fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em"}}>Perché la serie armonica diverge</span></>)}
       </div>
       <div className="kaus-cardx" style={{background:dark?"#170e0e":"#fdf6f5",padding:"1rem 1.1rem",
         borderRight: "1.5px solid #A32D2D", borderBottom: "1.5px solid #A32D2D", borderLeft: "1.5px solid #A32D2D",borderTop:"none"}}>
 
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.8rem",minHeight:"2.6em"}}>
           {done
-            ? "Every bucket landed at or above 1/2, and they keep doubling for ever. Sixteen terms next, then thirty-two."
+            ? tr("Every bucket landed at or above 1/2, and they keep doubling for ever. Sixteen terms next, then thirty-two.", "Ogni secchio è arrivato a 1/2 o più, e continuano a raddoppiare per sempre. Prossimo: sedici termini, poi trentadue.")
             : bIdx===0
-              ? <>1 is already banked. The next bucket holds one term, <strong>1/2</strong>, and each bucket after it doubles in size.</>
-              : <>Bucket {bIdx+1}: <strong>{bucket.length}</strong> term{bucket.length>1?"s":""} this time.</>}
+              ? <>{tr(<>1 is already banked. The next bucket holds one term, <strong>1/2</strong>, and each bucket after it doubles in size.</>, <>1 è già messo da parte. Il secchio successivo contiene un termine, <strong>1/2</strong>, e ogni secchio dopo raddoppia di grandezza.</>)}</>
+              : tr(<>Bucket {bIdx+1}: <strong>{bucket.length}</strong> term{bucket.length>1?"s":""} this time.</>, <>Secchio {bIdx+1}: <strong>{bucket.length}</strong> {bucket.length>1?"termini":"termine"} questa volta.</>)}
         </div>
-        {!done && <ActionPill dark={dark} col="#A32D2D" icon="+" axis="y">Fill the bucket</ActionPill>}
+        {!done && <ActionPill dark={dark} col="#A32D2D" icon="+" axis="y">{tr(<>Fill the bucket</>, <>Riempi il secchio</>)}</ActionPill>}
 
         {/* closed buckets plus the current one, each with a live bar
             against the 1/2 line */}
@@ -3134,9 +3183,9 @@ function HarmonicBucketPuzzle({dark}) {
           ))}
           {!done && (
             <div style={{display:"flex",alignItems:"center",gap:"0.6rem"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2,minWidth:108,flexShrink:0}}>
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2,minWidth:108,flexShrink:0}}>
                 bucket {bIdx+1} ({tapped}/{bucket.length})
-              </span>
+              </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,color:pal.ink2,minWidth:108,flexShrink:0}}>secchio {bIdx+1} ({tapped}/{bucket.length})</span></>)}
               <div style={{flex:1,height:14,borderRadius:6,position:"relative",overflow:"hidden",
                 background:dark?"rgba(255,255,255,0.06)":"rgba(0,0,0,0.05)"}}>
                 <div style={{position:"absolute",left:"50%",top:0,bottom:0,width:2,background:pal.ink2,opacity:0.5}}/>
@@ -3172,31 +3221,31 @@ function HarmonicBucketPuzzle({dark}) {
             style={{padding:"0.6rem 1.2rem",borderRadius:9,border:"none",cursor:"pointer",
               // The control this proof is built on is sized for the job it
               // does, not left as the smallest type on the slide.
-              background:"#A32D2D",color:"#fff",fontWeight:700,fontSize:"1.12rem"}}>
+              background:"#A32D2D",color:"#fff",fontWeight:700,fontSize:"1.12rem"}}>{tr(<>
             + add next term
-          </motion.button>
+          </>, <>+ aggiungi il termine successivo</>)}</motion.button>
         ) : (
           <motion.div initial={{opacity:0}} animate={{opacity:1}}
             style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
               Every bucket landed <strong style={{color:"#A32D2D"}}>at or above 1/2</strong>, however many terms it took.
               The buckets never stop doubling, so there is no ceiling on how many at-least-a-half chunks stack up.
-            </div>
+            </>, <>Ogni secchio è arrivato <strong style={{color:"#A32D2D"}}>a 1/2 o più</strong>, per quanti termini ci siano voluti. I secchi non smettono mai di raddoppiare, quindi non c'è un tetto a quanti pezzi da almeno un mezzo si possono impilare.</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:TXT("#A32D2D", dark),fontWeight:800,
-              lineHeight:1.4,letterSpacing:"-0.01em"}}>
+              lineHeight:1.4,letterSpacing:"-0.01em"}}>{tr(<>
               Infinitely many halves, added forever. The harmonic series diverges.
-            </div>
+            </>, <>Infiniti mezzi, sommati per sempre. La serie armonica diverge.</>)}</div>
             <motion.button whileHover={{scale:1.03}} whileTap={{scale:0.96}} onClick={reset}
               style={{alignSelf:"flex-start",padding:"0.5rem 1rem",borderRadius:9,cursor:"pointer",
                 background:"none",border:`1.5px solid ${pal.bdr}`,color:pal.ink2,
-                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
+                fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>{tr(<>
               ↺ build it again
-            </motion.button>
+            </>, <>↺ ricostruiscila</>)}</motion.button>
           </motion.div>
         )}
 
         <div style={{marginTop:"0.9rem",display:"flex",alignItems:"baseline",justifyContent:"flex-end",gap:"0.55rem"}}>
-          <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>running total so far</span>
+          {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>running total so far</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>totale progressivo finora</span></>)}
           <motion.span key={grandTotal.toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
@@ -3234,27 +3283,27 @@ function Seq_S4({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Terms shrinking to zero buys you nothing. The harmonic series is where I found that out the hard way." },
+        text:tr("Terms shrinking to zero buys you nothing. The harmonic series is where I found that out the hard way.", "Termini che si riducono a zero non ti comprano niente. La serie armonica è dove l'ho imparato a mie spese.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sand} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Infinite series</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Infinite series</>, <>Serie infinite</>)}</SlideEyebrow>
       {/* This slide and the next three decide whether series converge, so
           what that means has to be said. It is not a new idea: the previous
           slide established that the running totals are a sequence, so an
           infinite sum converging IS that sequence settling. One line, in the
           place the reader looks first, and it sets up the same surprise a
           plain hook would rather than landing flat as a definition. */}
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         So an infinite sum is a running total with no last term. Which ought to mean it never lands anywhere:
-      </div>
+      </>, <>Quindi una somma infinita è un totale progressivo senza un ultimo termine. Il che dovrebbe voler dire che non arriva mai da nessuna parte:</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         An infinite sum with a finite answer.
-      </div>
+      </>, <>Una somma infinita con una risposta finita.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
@@ -3273,9 +3322,9 @@ function Seq_S4({next, dark}) {
         padding:"0.9rem 1.1rem",borderRight: `1.5px solid ${pal.sage}`, borderBottom: `1.5px solid ${pal.sage}`, borderLeft: `1.5px solid ${pal.sage}`,borderTop:"none",
         fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>{tr(<>
           Infinitely many terms, a finite answer, exactly. The terms only have to shrink fast enough.
-        </div>
+        </>, <>Infiniti termini, una risposta finita, esatta. I termini devono solo ridursi abbastanza in fretta.</>)}</div>
         {/* THE ANSWER USED TO BE PRINTED HERE, before the argument that
             produces it: "∑ 1/nᵖ converges ⟺ p > 1" at hero size, with
             three bullets underneath saying the harmonic series diverges,
@@ -3299,12 +3348,12 @@ function Seq_S4({next, dark}) {
               they sit side by side and can be compared at a glance, which is
               the only reason they are both here. */}
           <div className="kaus-prose">
-            <b style={{color:pal.sageT}}>∑</b> is the Greek S and it means add them all up:{" "}
+            {tr(<><b style={{color:pal.sageT}}>∑</b> is the Greek S and it means add them all up:{" "}
             ∑ 1/nᵖ is 1/1ᵖ + 1/2ᵖ + 1/3ᵖ + …, one term for every whole number n, for ever.
-          </div>
-          <div className="kaus-prose" style={{marginTop:"0.45rem"}}>
+          </>, <><b style={{color:pal.sageT}}>∑</b> è la S greca e vuol dire sommali tutti: ∑ 1/nᵖ è 1/1ᵖ + 1/2ᵖ + 1/3ᵖ + …, un termine per ogni numero intero n, per sempre.</>)}</div>
+          <div className="kaus-prose" style={{marginTop:"0.45rem"}}>{tr(<>
             The <b style={{color:pal.sageT}}>p</b> is a power you pick once and keep fixed.
-          </div>
+          </>, <>La <b style={{color:pal.sageT}}>p</b> è una potenza che scegli una volta e tieni fissa.</>)}</div>
           <div style={{display:"grid",gap:"0.4rem",marginTop:"0.45rem",
             gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%),1fr))"}}>
             {[{p:"p = 1",v:"1 + 1/2 + 1/3 + …"},{p:"p = 2",v:"1 + 1/4 + 1/9 + …"}].map(({p,v})=>(
@@ -3317,27 +3366,28 @@ function Seq_S4({next, dark}) {
               </div>
             ))}
           </div>
-          <div className="kaus-prose" style={{marginTop:"0.45rem"}}>
+          <div className="kaus-prose" style={{marginTop:"0.45rem"}}>{tr(<>
             The bigger p is, the faster the terms fall away.
-          </div>
+          </>, <>Più p è grande, più in fretta i termini si riducono.</>)}</div>
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
           Which puts all the weight on two words nobody has defined:{" "}
           <b style={{color:pal.sageT}}>fast enough</b>. Almost everyone guesses that shrinking to
           zero is enough on its own.
-        </div>
+        </>, <>Il che mette tutto il peso su tre parole che nessuno ha definito: <b style={{color:pal.sageT}}>abbastanza in fretta</b>. Quasi tutti pensano che ridursi a zero basti da solo.</>)}</div>
         {/* THE COUNTEREXAMPLE WAS A PARAGRAPH, and it is far more violent
             as three numbers. How many terms of 1 + 1/2 + 1/3 + … you have
             to add before the total passes 2, then 10, then 20: the terms go
             to zero and the sum still walks past every number there is, just
             slower and slower. Nothing in prose makes that as uncomfortable
             as the figures do. */}
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.65rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.65rem"}}>{tr(<>
           Take <span style={{fontFamily:"'DM Mono',monospace",color:TXT("#A32D2D", dark),
           fontWeight:700}}>1 + 1/2 + 1/3 + 1/4 + …</span>, the p = 1 case. Its terms go to zero
           as plainly as anything ever has. And it costs more to push its running total along
           than anybody expects.
-        </div>
+        </>, <>Prendi <span style={{fontFamily:"'DM Mono',monospace",color:TXT("#A32D2D", dark),
+          fontWeight:700}}>1 + 1/2 + 1/3 + 1/4 + …</span>, il caso p = 1. I suoi termini vanno a zero in modo più chiaro di qualunque altra cosa. Eppure spingere avanti il suo totale progressivo costa più di quanto chiunque si aspetti.</>)}</div>
         {/* CALL IT BEFORE YOU READ IT. The three numbers below are the
             whole argument of the slide and two of them are genuinely
             shocking, which is exactly the kind of number this project never
@@ -3347,13 +3397,13 @@ function Seq_S4({next, dark}) {
         {cost===null&&(
           <div style={{marginBottom:"0.8rem"}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>
+              color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>{tr(<>
               Before you look: how many terms does it take to push that total past{" "}
               <b style={{color:TXT("#A32D2D", dark)}}>10</b>?
-            </div>
+            </>, <>Prima di guardare: quanti termini servono per spingere quel totale oltre <b style={{color:TXT("#A32D2D", dark)}}>10</b>?</>)}</div>
             <div style={{display:"grid",gap:"0.45rem",
               gridTemplateColumns:"repeat(auto-fit,minmax(min(140px,100%),1fr))"}}>
-              {["about 100","about 1,000","over 12,000"].map((lab,i)=>(
+              {[tr("about 100", "circa 100"),tr("about 1,000", "circa 1.000"),tr("over 12,000", "oltre 12.000")].map((lab,i)=>(
                 <button key={lab} onClick={()=>{setCost(i);playSound(i===2?"correct":"wrong")}}
                   style={{minHeight:46,borderRadius:12,cursor:"pointer",
                     fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
@@ -3368,17 +3418,17 @@ function Seq_S4({next, dark}) {
         {cost!==null&&(
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginBottom:"0.6rem"}}>
             {cost===2
-              ? <>You had it, and it is still worth seeing written down.</>
-              : <>Not close, and nobody is ever close. Look at what it actually takes.</>}
+              ? <>{tr(<>You had it, and it is still worth seeing written down.</>, <>Ce l'avevi, e vale comunque la pena vederlo scritto.</>)}</>
+              : <>{tr(<>Not close, and nobody is ever close. Look at what it actually takes.</>, <>Neanche vicino, e nessuno ci va mai vicino. Guarda che cosa serve davvero.</>)}</>}
           </div>
         )}
         <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.7rem"}}>
           {(cost===null
-            ? [{goal:"to get past 2",  need:"4 terms"}]
+            ? [{goal:tr("to get past 2", "per superare 2"),  need:tr("4 terms", "4 termini")}]
             : [
-            {goal:"to get past 2",  need:"4 terms"},
-            {goal:"to get past 10", need:"12,367 terms"},
-            {goal:"to get past 20", need:"about 272 million terms"},
+            {goal:tr("to get past 2", "per superare 2"),  need:tr("4 terms", "4 termini")},
+            {goal:tr("to get past 10", "per superare 10"), need:tr("12,367 terms", "12.367 termini")},
+            {goal:tr("to get past 20", "per superare 20"), need:tr("about 272 million terms", "circa 272 milioni di termini")},
           ]).map(({goal,need},i)=>(
             <div key={i} style={{display:"flex",gap:"0.7rem",alignItems:"baseline",
               flexWrap:"wrap",borderLeft:`4px solid ${"#A32D2D"}`,paddingLeft:"0.8rem"}}>
@@ -3389,27 +3439,27 @@ function Seq_S4({next, dark}) {
             </div>
           ))}
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
           It never stops. It only ever slows down, and it walks past every number there is on
           its way. <b style={{color:TXT("#A32D2D", dark)}}>Shrinking to zero bought it
-          nothing.</b>
+          nothing.</b></>, <>Non si ferma mai. Rallenta soltanto, e lungo la strada supera ogni numero che esista. <b style={{color:TXT("#A32D2D", dark)}}>Ridursi a zero non le ha comprato niente.</b></>)}
         </div>
-        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+        <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           So the terms dying is not the test. <i>How fast they die</i> is the test, and somewhere
           above p = 1 there is a line the sum stops crossing. Go and find where it falls.
-        </div>
+        </>, <>Quindi i termini che muoiono non sono il test. <i>Quanto in fretta muoiono</i> è il test, e da qualche parte sopra p = 1 c'è una linea che la somma smette di attraversare. Vai a trovare dove cade.</>)}</div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Build the buckets yourself, one tap at a time", node:<>
+      {cue:tr("Build the buckets yourself, one tap at a time", "Costruisci da solo i secchi, un tocco alla volta"), node:<>
     {/* What the bucket taps are for. */}
 
     {/* Build the "always ≥ 1/2" buckets yourself, one tap at a time */}
     <HarmonicBucketPuzzle dark={dark}/>
 
       </>},
-      {cue:"Why the threshold sits exactly at 1", node:<>
+      {cue:tr("Why the threshold sits exactly at 1", "Perché la soglia sta esattamente a 1"), node:<>
     {/* A threshold p > 1 stated as a fact with a slider to confirm it is
         assert-and-illustrate. The buckets the reader has just built by hand
         do far more than show that the harmonic series diverges: the SAME
@@ -3427,21 +3477,21 @@ function Seq_S4({next, dark}) {
         below follow from what is written above them. */}
     {/* The beat's cue above already prints this heading, so the card wears
         a label of its own rather than the same words twice. */}
-    <KeyIdea dark={dark} col={pal.sand} kicker="reuse your own buckets"
-      reach={<>Any series whose terms are a power of n. Read p off the exponent and you have the verdict, with no test to run.</>}>
+    <KeyIdea dark={dark} col={pal.sand} kicker={tr("reuse your own buckets", "riusa i tuoi stessi secchi")}
+      reach={<>{tr(<>Any series whose terms are a power of n. Read p off the exponent and you have the verdict, with no test to run.</>, <>Qualunque serie i cui termini sono una potenza di n. Leggi p dall'esponente e hai il verdetto, senza nessun test da fare.</>)}</>}>{tr(<>
       Reuse your own buckets. Bucket k holds{" "}
       <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>2ᵏ</span> terms, none bigger
       than <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>1/(2ᵏ)ᵖ</span> and none
       smaller than <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>1/(2ᵏ⁺¹)ᵖ</span>,
       so the bucket totals are <span style={{color:pal.sandT}}>trapped between two geometric runs</span>,
       both with ratio <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>2¹⁻ᵖ</span>.
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",
+      </>, <>Riusa i tuoi stessi secchi. Il secchio k contiene <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>2ᵏ</span> termini, nessuno più grande di <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>1/(2ᵏ)ᵖ</span> e nessuno più piccolo di <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>1/(2ᵏ⁺¹)ᵖ</span>, quindi i totali dei secchi sono <span style={{color:pal.sandT}}>intrappolati tra due file geometriche</span>, entrambe di ragione <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.sandT}}>2¹⁻ᵖ</span>.</>)}<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",
         gap:"0.5rem",marginTop:"0.85rem"}}>
         {[
           {c:"#A32D2D", head:"p ≤ 1", ratio:"2¹⁻ᵖ ≥ 1",
-            body:<>The buckets never shrink, so stacking them forever has no ceiling. Diverges.</>},
+            body:<>{tr(<>The buckets never shrink, so stacking them forever has no ceiling. Diverges.</>, <>I secchi non si riducono mai, quindi impilarli per sempre non ha un tetto. Diverge.</>)}</>},
           {c:pal.sage, head:"p > 1", ratio:"2¹⁻ᵖ < 1",
-            body:<>The buckets shrink geometrically, and a geometric run with ratio under 1 has a finite total. Converges.</>},
+            body:<>{tr(<>The buckets shrink geometrically, and a geometric run with ratio under 1 has a finite total. Converges.</>, <>I secchi si riducono in modo geometrico, e una fila geometrica con ragione minore di 1 ha un totale finito. Converge.</>)}</>},
         ].map(({c,head,ratio,body})=>(
           <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -3455,27 +3505,27 @@ function Seq_S4({next, dark}) {
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
         fontWeight:400,marginTop:"0.7rem"}}>
-        <strong style={{color:pal.sageT}}>p = 1 is precisely where 2¹⁻ᵖ turns into 1 and the buckets stop shrinking</strong>, which is the
+        {tr(<><strong style={{color:pal.sageT}}>p = 1 is precisely where 2¹⁻ᵖ turns into 1 and the buckets stop shrinking</strong>, which is the
         floor of 1/2 that all four of your buckets cleared: 0.50, then 0.58, 0.63, 0.66, every one
         of them at least a half and not one of them shrinking. Everything hangs on the geometric series you
         already know, which is why it keeps turning up as the benchmark.
-      </div>
+      </>, <><strong style={{color:pal.sageT}}>p = 1 è proprio dove 2¹⁻ᵖ diventa 1 e i secchi smettono di ridursi</strong>, cioè il pavimento di 1/2 che hanno superato tutti e quattro i tuoi secchi: 0,50, poi 0,58, 0,63, 0,66, ognuno almeno un mezzo e nessuno che si riduce. Tutto dipende dalla serie geometrica che conosci già, ed è per questo che continua a comparire come termine di paragone.</>)}</div>
       {/* The result, at last, and as a conclusion rather than as a thing to
           learn: every word of it has just been argued for. */}
       <div className="kaus-nowrap-wide"
         style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,6.1vw,2rem)",
         fontWeight:800,letterSpacing:"-0.02em",lineHeight:1.3,color:pal.ink,
-        marginTop:"0.9rem",paddingTop:"0.9rem",borderTop:`1.5px solid ${pal.sand}55`}}>
-        ∑ 1/nᵖ converges <span style={{color:pal.sageT}}>⟺ p &gt; 1</span>
+        marginTop:"0.9rem",paddingTop:"0.9rem",borderTop:`1.5px solid ${pal.sand}55`}}>{tr(<>
+        ∑ 1/nᵖ converges <span style={{color:pal.sageT}}>⟺ p &gt; 1</span></>, <>∑ 1/nᵖ converge <span style={{color:pal.sageT}}>⟺ p {">"} 1</span></>)}
       </div>
       <div style={{textAlign:"center",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,
-        fontWeight:400,marginTop:"0.4rem"}}>
+        fontWeight:400,marginTop:"0.4rem"}}>{tr(<>
         Not a rule to remember. A line drawn exactly where the buckets stop shrinking.
-      </div>
+      </>, <>Non una regola da ricordare. Una linea tracciata esattamente dove i secchi smettono di ridursi.</>)}</div>
     </KeyIdea>
 
       </>},
-      {cue:"Slide p and watch the total decide", node:<>
+      {cue:tr("Slide p and watch the total decide", "Fai scorrere p e guarda il totale decidere"), node:<>
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       whileHover={{boxShadow:dark?`0 8px 28px ${p>1?pal.sage:"#A32D2D"}33`:`0 8px 24px ${p>1?pal.sage:"#A32D2D"}22`}}
       style={{background:dark?"#1a1510":"#faf7f2",
@@ -3484,7 +3534,7 @@ function Seq_S4({next, dark}) {
         boxShadow:dark?"0 3px 14px rgba(0,0,0,0.3)":"0 3px 12px rgba(0,0,0,0.06)",
         transition:"border-color 0.4s, box-shadow 0.4s"}}>
       {/* The point of crossing p = 1. */}
-      <ActionPill dark={dark} col={p>1?pal.sage:"#A32D2D"} icon="↔" axis="x">Slide p across 1</ActionPill>
+      <ActionPill dark={dark} col={p>1?pal.sage:"#A32D2D"} icon="↔" axis="x">{tr(<>Slide p across 1</>, <>Fai scorrere p oltre 1</>)}</ActionPill>
       {/* These two slider labels are full readouts, not captions: at
           1.02rem monospace "🎚️ terms = 50" is about 127px and a hard
           half-column on a phone is 119px, so the number being dragged runs
@@ -3506,10 +3556,10 @@ function Seq_S4({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:pal.warmT,fontWeight:700,marginBottom:"0.2rem",
             display:"flex",alignItems:"center",gap:"0.3rem"}}>
-            <span aria-hidden="true">🎚️</span>terms = {terms}
+            {tr(<><span aria-hidden="true">🎚️</span>terms = {terms}</>, <><span aria-hidden="true">🎚️</span>termini = {terms}</>)}
           </div>
           <PiSlider dark={dark} value={terms} onChange={setTerms} min={4} max={50} step={1}
-            color={pal.warm} trackColor={pal.bdr} ariaLabel="terms"/>
+            color={pal.warm} trackColor={pal.bdr} ariaLabel={tr("terms", "termini")}/>
         </div>
       </div>
 
@@ -3517,8 +3567,8 @@ function Seq_S4({next, dark}) {
           fact rather than a phrase. Same bar language as the harmonic-bucket
           puzzle above, so the two playgrounds read as one visual system. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2,
-        fontWeight:700,marginBottom:"0.35rem",letterSpacing:"0.04em"}}>
-        term sizes: 1/n^{p.toFixed(1)}, n = 1…8
+        fontWeight:700,marginBottom:"0.35rem",letterSpacing:"0.04em"}}>{tr(<>
+        term sizes: 1/n^</>, <>grandezza dei termini: 1/n^</>)}{p.toFixed(1)}, n = 1…8
       </div>
       <TermBars dark={dark} values={Array.from({length:8},(_,i)=>1/Math.pow(i+1,p))}
         color={p>1?pal.sage:"#A32D2D"} cap={1}/>
@@ -3538,10 +3588,10 @@ function Seq_S4({next, dark}) {
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             color:TXT(p>1?pal.sageT:"#A32D2D", dark),fontWeight:800,marginBottom:"0.25rem",
             letterSpacing:"-0.015em"}}>
-            ∑ 1/n^{p.toFixed(1)} {p>1?"converges":"diverges"}
+            ∑ 1/n^{p.toFixed(1)} {p>1?tr("converges", "converge"):tr("diverges", "diverge")}
           </div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>
-            partial sum ({terms} terms) ≈{" "}
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>{tr(<>
+            partial sum ({terms} terms) ≈{" "}</>, <>somma parziale ({terms} termini) ≈{" "}</>)}
             <motion.span key={partialSum.toFixed(4)} initial={{scale:1.2}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
               style={{display:"inline-block",fontSize:"1.4rem",fontWeight:800,
@@ -3556,9 +3606,9 @@ function Seq_S4({next, dark}) {
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
         color:TXT(p>1?pal.sageT:"#A32D2D", dark),lineHeight:1.6,textAlign:"center"}}>
-        {p===1?"p = 1: the harmonic series. Each partial sum grows without bound."
-         :p<1?"p < 1: the terms shrink too slowly, so the sum diverges."
-         :`p = ${p.toFixed(1)} > 1: the terms shrink fast enough, so the sum converges.`}
+        {p===1?tr("p = 1: the harmonic series. Each partial sum grows without bound.", "p = 1: la serie armonica. Ogni somma parziale cresce senza limiti.")
+         :p<1?tr("p < 1: the terms shrink too slowly, so the sum diverges.", "p < 1: i termini si riducono troppo lentamente, quindi la somma diverge.")
+         :tr(`p = ${p.toFixed(1)} > 1: the terms shrink fast enough, so the sum converges.`, `p = ${p.toFixed(1)} > 1: i termini si riducono abbastanza in fretta, quindi la somma converge.`)}
       </div>
     </motion.div>
       </>},
@@ -3579,37 +3629,38 @@ function Seq_S4({next, dark}) {
     {/* `quick` because after the buckets there is genuinely one glance of
         work left, and the flavour should say so rather than dress a
         one-liner up as an ordeal. */}
-    <MCQ dark={dark} topic="Reading p off the exponent" accent={pal.sage}
+    <MCQ dark={dark} topic={tr("Reading p off the exponent", "Leggere p dall'esponente")} accent={pal.sage}
       flavour="quick"
       // One sentence. A second one handing over the move would be the
       // hint's first beat said twice.
-      coachTip="Terms going to zero proves nothing on its own, and the harmonic series is there to remind you."
-      q={<>One comparison decides it.{" "}
+      coachTip={tr("Terms going to zero proves nothing on its own, and the harmonic series is there to remind you.", "Termini che vanno a zero non dimostrano niente da soli, e la serie armonica è lì a ricordartelo.")}
+      q={<>{tr(<>One comparison decides it.{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>∑ 1/n³</span>{" "}
-        <b style={{color:pal.sageT}}>converges or not</b>, and on what grounds?</>}
+        <b style={{color:pal.sageT}}>converges or not</b>, and on what grounds?</>, <>Un confronto lo decide. <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:800,color:pal.warmT,
+          display:"inline-block",padding:"0 0.15em"}}>∑ 1/n³</span> <b style={{color:pal.sageT}}>converge o no</b>, e per quale motivo?</>)}</>}
       hint={[
-        <>A p-series is <strong>∑ 1/nᵖ</strong>, and the exponent alone decides it. Nothing above the question needs recomputing.</>,
-        <>The harmonic series is the borderline case, the one that sits exactly on the fence. Ask which side of it this one falls on.</>,
+        <>{tr(<>A p-series is <strong>∑ 1/nᵖ</strong>, and the exponent alone decides it. Nothing above the question needs recomputing.</>, <>Una serie p è <strong>∑ 1/nᵖ</strong>, e la decide solo l'esponente. Niente sopra la domanda va ricalcolato.</>)}</>,
+        <>{tr(<>The harmonic series is the borderline case, the one that sits exactly on the fence. Ask which side of it this one falls on.</>, <>La serie armonica è il caso di confine, quella che sta esattamente sul bordo. Chiediti da che parte cade questa.</>)}</>,
       ]}
-      options={["Yes, p=3>1","No, it is the harmonic series","Cannot tell: the terms go to zero, which proves nothing","Only if you stop after finitely many terms"]}
+      options={[tr("Yes, p=3>1", "Sì, p=3>1"),tr("No, it is the harmonic series", "No, è la serie armonica"),tr("Cannot tell: the terms go to zero, which proves nothing", "Non si può dire: i termini vanno a zero, il che non dimostra niente"),tr("Only if you stop after finitely many terms", "Solo se ti fermi dopo un numero finito di termini")]}
       correct={0}
       wrongNotes={[
         null,
-        "The harmonic series is ∑ 1/n, which is p = 1. This one has the exponent 3 on the n, and that one character is the difference between a sum that settles and a sum that does not.",
-        "Half right, and it is the better half: terms going to zero really does prove nothing by itself. But something else does settle this one. Look at the exponent and compare it with 1.",
-        "A finite sum of finitely many numbers always has an answer, so that is true of every series ever written and says nothing about this one. The question is what the infinite sum does.",
+        tr("The harmonic series is ∑ 1/n, which is p = 1. This one has the exponent 3 on the n, and that one character is the difference between a sum that settles and a sum that does not.", "La serie armonica è ∑ 1/n, cioè p = 1. Questa ha l'esponente 3 sulla n, e quel solo carattere è la differenza tra una somma che si assesta e una che no."),
+        tr("Half right, and it is the better half: terms going to zero really does prove nothing by itself. But something else does settle this one. Look at the exponent and compare it with 1.", "Mezza giusta, ed è la metà migliore: termini che vanno a zero davvero non dimostrano niente da soli. Ma c'è qualcos'altro che decide questa. Guarda l'esponente e confrontalo con 1."),
+        tr("A finite sum of finitely many numbers always has an answer, so that is true of every series ever written and says nothing about this one. The question is what the infinite sum does.", "Una somma finita di un numero finito di termini ha sempre una risposta, quindi è vero per ogni serie mai scritta e non dice niente di questa. La domanda è che cosa fa la somma infinita."),
       ]}
       explanation={<>
         <ExFormula dark={dark} accent={pal.sage} formula="2¹⁻ᵖ = 2¹⁻³ = 1/4"
-          caption={<>The factor each bucket’s own bound shrinks by, compared with the bucket before it.</>}/>
+          caption={<>{tr(<>The factor each bucket’s own bound shrinks by, compared with the bucket before it.</>, <>Il fattore di cui si riduce il limite superiore di ogni secchio, confrontato con quello del secchio prima.</>)}</>}/>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Read p straight off the exponent: <strong>p = 3</strong>, and 3 is past the threshold of 1.</>,
-          <>A ratio of 1/4 is a geometric run well under 1, so the bucket totals add to something finite and the series <strong>converges</strong>. The harmonic series is the p = 1 case, the one where this ratio hits 1 and the totals stop shrinking.</>,
+          <>{tr(<>Read p straight off the exponent: <strong>p = 3</strong>, and 3 is past the threshold of 1.</>, <>Leggi p direttamente dall'esponente: <strong>p = 3</strong>, e 3 è oltre la soglia di 1.</>)}</>,
+          <>{tr(<>A ratio of 1/4 is a geometric run well under 1, so the bucket totals add to something finite and the series <strong>converges</strong>. The harmonic series is the p = 1 case, the one where this ratio hits 1 and the totals stop shrinking.</>, <>Una ragione di 1/4 è una fila geometrica ben sotto 1, quindi i totali dei secchi sommano a qualcosa di finito e la serie <strong>converge</strong>. La serie armonica è il caso p = 1, quello in cui questa ragione arriva a 1 e i totali smettono di ridursi.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>For 1/nᵖ the exponent alone settles it. Everything else in this slide is the reason the threshold sits at 1.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Terms going to zero is the harmonic series’ situation too, and that one diverges. On this slide the exponent is the only thing that settles it.")}}}
+      takeaway={<>{tr(<>For 1/nᵖ the exponent alone settles it. Everything else in this slide is the reason the threshold sits at 1.</>, <>Per 1/nᵖ basta l'esponente a deciderlo. Tutto il resto di questa slide è il motivo per cui la soglia sta a 1.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Terms going to zero is the harmonic series’ situation too, and that one diverges. On this slide the exponent is the only thing that settles it.", "Termini che vanno a zero sono anche la situazione della serie armonica, e quella diverge. In questa slide l'esponente è l'unica cosa che lo decide."))}}}
     />
 
     {/* No duplicate "Key idea" strip here; see the note on S1. The strip
@@ -3619,8 +3670,8 @@ function Seq_S4({next, dark}) {
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="∑ 1/nᵖ converges ⟺ p > 1"/>
-        <Next dark={dark} onClick={next} label="What your calculator actually does →"/>
+        <LevelBadge dark={dark} label={tr("∑ 1/nᵖ converges ⟺ p > 1", "∑ 1/nᵖ converge ⟺ p > 1")}/>
+        <Next dark={dark} onClick={next} label={tr("What your calculator actually does →", "Che cosa fa davvero la tua calcolatrice →")}/>
       </motion.div>
     )}
     </>)}
@@ -3651,7 +3702,7 @@ function TaylorShrink({dark}){
   const x0=40, x1=W-70, max=rows[0].err
   return<div style={{marginBottom:"0.6rem"}}>
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={`At x = 1 the true value is 2.718. The shortfall after one term is 1.718, after two 0.718, after three 0.218, after four 0.052 and after five 0.010: each term takes more than half of what the one before it left.`}
+      aria-label={tr(`At x = 1 the true value is 2.718. The shortfall after one term is 1.718, after two 0.718, after three 0.218, after four 0.052 and after five 0.010: each term takes more than half of what the one before it left.`, `In x = 1 il valore vero è 2,718. La mancanza dopo un termine è 1,718, dopo due 0,718, dopo tre 0,218, dopo quattro 0,052 e dopo cinque 0,010: ogni termine si prende più di metà di quello che ha lasciato il precedente.`)}
       style={{width:"100%",display:"block"}}>
       {rows.map((r,i)=>{
         const y=24+i*RH
@@ -3672,9 +3723,9 @@ function TaylorShrink({dark}){
           only thing on this figure that reached outside its own svg, by 3px
           at phone width, which a card with overflow hidden would clip. */}
       <text x={6} y={14} fontSize={figPx(11.5,k,11.5)} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>terms</text>
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>terms</>, <>termini</>)}</text>
       <text x={x0} y={H-4} fontSize={figPx(12,k,12)} fontWeight={700}
-        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>how far short of 2.718</text>
+        fontFamily="'DM Mono',monospace" fill={lab} {...figHalo(bg)}>{tr(<>how far short of 2.718</>, <>quanto manca a 2,718</>)}</text>
     </svg>
   </div>
 }
@@ -3707,21 +3758,21 @@ function Seq_S5({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Your calculator has never once computed eˣ. It adds polynomial terms until the error drops off the display." },
+        text:tr("Your calculator has never once computed eˣ. It adds polynomial terms until the error drops off the display.", "La tua calcolatrice non ha mai calcolato eˣ nemmeno una volta. Somma termini di un polinomio finché l'errore non sparisce dal display.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sand} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Taylor series</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Taylor series</>, <>Serie di Taylor</>)}</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         Your calculator doesn’t know eˣ. It knows sequences.
-      </div>
+      </>, <>La tua calcolatrice non conosce eˣ. Conosce le successioni.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         Nearly every function you use is an infinite polynomial.
-      </div>
+      </>, <>Quasi ogni funzione che usi è un polinomio infinito.</>)}</div>
       {/* THE THREAD. Simone: "sembra che ogni slide di un modulo sia
           sconnessa dall'altra ... magari una slide di prima può essere
           utile per spiegare meglio un argomento successivo." This chapter
@@ -3733,21 +3784,21 @@ function Seq_S5({next, dark}) {
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         You have just added infinitely many numbers and landed on exactly 2. Hold on to that,
         because somebody is about to do something outrageous with it: if an endless sum can
         come to a number, then an endless sum of <i>powers of x</i> can come to a whole function, and <b style={{color:pal.sandT,fontWeight:800}}>the one in your pocket is doing it right now, a few hundred times a second</b>.
-      </div>
+      </>, <>Hai appena sommato infiniti numeri e sei arrivato esattamente a 2. Tienilo stretto, perché qualcuno sta per farci qualcosa di oltraggioso: se una somma senza fine può dare un numero, allora una somma senza fine di <i>potenze di x</i> può dare un'intera funzione, e <b style={{color:pal.sandT,fontWeight:800}}>quella che hai in tasca lo sta facendo proprio adesso, qualche centinaio di volte al secondo</b>.</>)}</div>
       {/* POLYNOMIALS ALSO HAS A TAYLOR SLIDE, with the same opening move
           and very nearly the same line about a phone that does not know
           what sine is. Said once, the difference between the two is worth
           having: there the sum stopped after a few terms and stayed an
           approximation, and here it does not stop. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontStyle:"italic",
-        fontWeight:400,color:pal.ink,lineHeight:1.65,marginBottom:"0.85rem"}}>
+        fontWeight:400,color:pal.ink,lineHeight:1.65,marginBottom:"0.85rem"}}>{tr(<>
         Polynomials built one of these by hand, pinning down a fake for sine one coefficient at
         a time. That one stopped after a few terms, so it stayed a fake, good near zero and
-        drifting further out. <b style={{color:pal.sandT,fontWeight:800}}>Refuse to stop and the drift has nowhere left to hide.</b>
+        drifting further out. <b style={{color:pal.sandT,fontWeight:800}}>Refuse to stop and the drift has nowhere left to hide.</b></>, <>Nei Polinomi ne hai costruita una a mano, fissando un falso seno un coefficiente alla volta. Quella si fermava dopo pochi termini, quindi restava un falso, buono vicino a zero e sempre più lontano più in là. <b style={{color:pal.sandT,fontWeight:800}}>Rifiuta di fermarti e lo scarto non ha più dove nascondersi.</b></>)}
       </div>
     </motion.div>
 
@@ -3758,9 +3809,9 @@ function Seq_S5({next, dark}) {
         borderBottom:`2px solid ${pal.sand}33`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:pal.sandT,fontWeight:700,letterSpacing:"0.07em",
-          marginBottom:"0.4rem"}}>
+          marginBottom:"0.4rem"}}>{tr(<>
           Taylor series for eˣ
-        </div>
+        </>, <>Serie di Taylor di eˣ</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,6.1vw,2.15rem)",letterSpacing:"-0.02em",
           color:pal.ink,fontWeight:800,lineHeight:1.35}}>
           eˣ = <span style={{color:pal.warmT}}>1</span>{" "}+{" "}
@@ -3773,11 +3824,11 @@ function Seq_S5({next, dark}) {
             (CHAPTER_ORDER in skillChapters.js, discipline by discipline), so
             on first reading they look like punctuation inside a formula.
             One line settles it. */}
-        <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.7,marginTop:"0.45rem"}}>
+        <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.7,marginTop:"0.45rem"}}>{tr(<>
           The mark after a number means multiply it down to 1: 2! is 2·1 = 2, and 3! is
           3·2·1 = 6. Nothing else about it is needed here, only that the bottoms grow
           very fast.
-        </div>
+        </>, <>Il segno dopo un numero vuol dire moltiplicalo scendendo fino a 1: 2! è 2·1 = 2, e 3! è 3·2·1 = 6. Qui non serve sapere nient'altro, solo che i denominatori crescono molto in fretta.</>)}</div>
         {/* AND THE OTHER UNFAMILIAR CHARACTER IS e. Logarithms &amp; Exp, where
             it is built properly out of the one base that grows at its own
             size, sits two chapters further on in the reading order, so on
@@ -3786,20 +3837,20 @@ function Seq_S5({next, dark}) {
             and said nothing about it. This slide needs exactly two facts
             about e and no more: it is a fixed number, and eˣ is a real
             function the calculator can evaluate. */}
-        <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.7,marginTop:"0.45rem"}}>
+        <div style={{fontSize:"1.12rem",color:pal.ink,lineHeight:1.7,marginTop:"0.45rem"}}>{tr(<>
           And e, if you have not met it: a fixed number, 2.718…, the way π is a fixed number.
           So eˣ is that one number raised to the power x, a perfectly ordinary function with a
           button of its own. Why mathematics settled on that number rather than 2 or 10 is a
           chapter in itself, and nothing here waits on it.
-        </div>
+        </>, <>E e, se non l'hai ancora incontrato: un numero fisso, 2,718…, come π è un numero fisso. Quindi eˣ è quel numero elevato alla potenza x, una funzione del tutto normale con un tasto tutto suo. Perché la matematica abbia scelto quel numero invece di 2 o di 10 è un capitolo a sé, e qui niente aspetta quella risposta.</>)}</div>
       </div>
       <div style={{background:dark?"rgba(168,137,62,0.11)":"rgba(168,137,62,0.11)",
         padding:"0.8rem 1.1rem",borderRight: `1.5px solid ${pal.sand}`, borderBottom: `1.5px solid ${pal.sand}`, borderLeft: `1.5px solid ${pal.sand}`,borderTop:"none",
         fontSize:"1.2rem",color:pal.ink,lineHeight:1.85}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.6,marginBottom:"0.6rem"}}>{tr(<>
           Every term cleans up the mess the one before it left.
-        </div>
+        </>, <>Ogni termine sistema il disordine lasciato da quello prima.</>)}</div>
         {/* The errors at one, two and three terms are 1.718, 0.718 and
             0.218, so "within 1.7 / within 0.7 / within 0.2" is false every
             time, by a hair each, which is the worst kind of wrong on a slide
@@ -3812,14 +3863,14 @@ function Seq_S5({next, dark}) {
             // and its payoff, so the reader met the exception before they had
             // finished believing the rule. Three beats, three lines.
             {c:pal.sand, t:<>
-              <div><strong>This is the idea behind how calculators work.</strong> Type eˣ,
+              <div>{tr(<><strong>This is the idea behind how calculators work.</strong> Type eˣ,
                 sin(x) or cos(x) and the chip never touches the function: it evaluates a
-                short polynomial.</div>
-              <div style={{marginTop:"0.4rem"}}>In practice the chip uses one tuned for even
+                short polynomial.</>, <><strong>È questa l'idea dietro il funzionamento delle calcolatrici.</strong> Scrivi eˣ, sin(x) o cos(x) e il chip non tocca mai la funzione: calcola un breve polinomio.</>)}</div>
+              <div style={{marginTop:"0.4rem"}}>{tr(<>In practice the chip uses one tuned for even
                 error across the whole range, not the Taylor one, which is sharpest at a
-                single point.</div>
-              <div style={{marginTop:"0.4rem"}}>But the move is the same: replace the function
-                by finitely many multiplications and adds.</div></>},
+                single point.</>, <>In pratica il chip ne usa uno regolato per avere un errore uniforme su tutto l'intervallo, non quello di Taylor, che è più preciso in un solo punto.</>)}</div>
+              <div style={{marginTop:"0.4rem"}}>{tr(<>But the move is the same: replace the function
+                by finitely many multiplications and adds.</>, <>Ma la mossa è la stessa: sostituire la funzione con un numero finito di moltiplicazioni e somme.</>)}</div></>},
           ].map(({c,t},i)=>(
             <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,borderLeft:`4px solid ${c}`,
               background:dark?`${c}12`:`${c}08`,fontFamily:"'Fraunces',serif",
@@ -3830,7 +3881,7 @@ function Seq_S5({next, dark}) {
     </motion.div>
 
       </>},
-      {cue:"Where the coefficients come from", node:<>
+      {cue:tr("Where the coefficients come from", "Da dove vengono i coefficienti"), node:<>
     {/* The eˣ series printed as a given never says where 1/n! comes from,
         nor how you would build the series for any other function, which is
         the formula the whole topic is named after. The coefficient rule is
@@ -3839,19 +3890,19 @@ function Seq_S5({next, dark}) {
         machine. */}
     {/* The beat's cue above already prints this heading, so the card wears
         a label of its own rather than the same words twice. */}
-    <KeyIdea dark={dark} col={pal.sand} kicker="what fixes every one of them"
-      reach={<>Whenever a function is hard and a polynomial would do: solving equations numerically, estimating a physical model near an operating point, or writing the code inside a calculator.</>}>
+    <KeyIdea dark={dark} col={pal.sand} kicker={tr("what fixes every one of them", "che cosa li fissa tutti")}
+      reach={<>{tr(<>Whenever a function is hard and a polynomial would do: solving equations numerically, estimating a physical model near an operating point, or writing the code inside a calculator.</>, <>Ogni volta che una funzione è difficile e basterebbe un polinomio: risolvere equazioni numericamente, stimare un modello fisico vicino a un punto di lavoro, o scrivere il codice dentro una calcolatrice.</>)}</>}>
       {/* "VALUE, SLOPE, CURVATURE, AND EVERY DERIVATIVE AFTER THAT" is
           chapter 21 written into chapter 6. Simone's test is whether the
           reader, looking back, has the means to understand this fully, and
           nobody here has met a derivative. The demand is described in words
           that need nothing, and where the rule comes from is named as a
-          debt rather than pretended away. */}
+          debt rather than pretended away. */}{tr(<>
       One demand fixes every coefficient at once: make the polynomial agree with f at 0 as
       closely as a polynomial can be made to agree with anything,{" "}
       <span style={{color:pal.sandT}}>one feature at a time, for ever</span>. The tool that says
       what those features are gets a chapter of its own later on. What it produces is this.
-      <div style={{textAlign:"center",padding:"0.95rem 0.7rem",borderRadius:12,marginTop:"0.65rem",
+      </>, <>Una sola richiesta fissa tutti i coefficienti insieme: fai coincidere il polinomio con f in 0 il più possibile, quanto un polinomio può coincidere con qualunque cosa, <span style={{color:pal.sandT}}>una caratteristica alla volta, per sempre</span>. Lo strumento che dice quali sono quelle caratteristiche avrà più avanti un capitolo tutto suo. Quello che produce è questo.</>)}<div style={{textAlign:"center",padding:"0.95rem 0.7rem",borderRadius:12,marginTop:"0.65rem",
         background:dark?`${pal.sand}16`:`${pal.sand}0b`,border:`1.5px solid ${pal.sand}66`}}>
         {/* The series is the card, so it holds one line: at 1.7rem it needed
             393px in 245 and broke after the sigma. */}
@@ -3862,24 +3913,24 @@ function Seq_S5({next, dark}) {
         </div>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.75rem"}}>
+        fontWeight:400,marginTop:"0.75rem"}}>{tr(<>
         The <b style={{color:pal.warmT}}>n!</b> is not decoration, and it is the part you can
         check from here: it is the factorial of the power it sits under, 2! under x² and 3! under
         x³. It is also what makes the terms collapse fast enough that an infinite sum of them
         comes to a number you can write down.
-      </div>
+      </>, <>L'<b style={{color:pal.warmT}}>n!</b> non è decorazione, ed è la parte che puoi controllare da qui: è il fattoriale della potenza sotto cui sta, 2! sotto x² e 3! sotto x³. È anche quello che fa crollare i termini abbastanza in fretta da far dare a una loro somma infinita un numero che puoi scrivere.</>)}</div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.6rem"}}>
+        fontWeight:400,marginTop:"0.6rem"}}>{tr(<>
         For <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>eˣ</b> that rule hands
         back the simplest answer it ever gives: every coefficient comes out as{" "}
         <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>1/n!</b> exactly. That is the
         series above, and it is why the terms die so fast, because a factorial outruns xⁿ for
         every x there is.
-      </div>
+      </>, <>Per <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>eˣ</b> quella regola restituisce la risposta più semplice che dia mai: ogni coefficiente viene esattamente <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>1/n!</b>. È la serie qui sopra, ed è il motivo per cui i termini muoiono così in fretta, perché un fattoriale supera xⁿ per ogni x che esista.</>)}</div>
     </KeyIdea>
 
       </>},
-      {cue:"Why nearly, and not every function", node:<>
+      {cue:tr("Why nearly, and not every function", "Perché quasi, e non ogni funzione"), node:<>
     {/* The "nearly" in the hero line is load-bearing, and the function that
         breaks it is the best single fact on this slide. Smooth is not the
         same as analytic, and the gap between them is worth a card. */}
@@ -3887,9 +3938,9 @@ function Seq_S5({next, dark}) {
       className="kaus-cardx" style={{borderRadius:12,padding:"1rem 1.15rem",marginBottom:"0.9rem",
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.07em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>
+        letterSpacing:"0.07em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.4rem"}}>{tr(<>
         Why nearly, and not every
-      </div>
+      </>, <>Perché quasi, e non ogni</>)}</div>
       {/* THE COUNTEREXAMPLE e^(−1/x²) AND THE WORD ANALYTIC CAME OUT OF
           HERE. The card argued that being infinitely differentiable does
           not buy you the series, which is true, beautiful, and unreadable in
@@ -3900,26 +3951,26 @@ function Seq_S5({next, dark}) {
           "nearly" in the hero line still needs an answer, and the honest
           short answer is the one left below. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
-        color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
+        color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>{tr(<>
         A few functions sit there and refuse.
-      </div>
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>
+      </>, <>Alcune funzioni stanno lì e si rifiutano.</>)}</div>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.78}}>{tr(<>
         Not every function equals its own series. There are ones that hand back a series which
         converges beautifully and converges to <b style={{color:pal.sageT}}>the wrong
         function</b>, and telling those apart is a question for much later. Everything you will
         meet here, and everything inside your calculator, is on the safe side of it.
-      </div>
+      </>, <>Non ogni funzione è uguale alla propria serie. Ce ne sono che restituiscono una serie che converge benissimo e converge alla <b style={{color:pal.sageT}}>funzione sbagliata</b>, e distinguerle è una domanda per molto più avanti. Tutto quello che incontrerai qui, e tutto quello che c'è nella tua calcolatrice, sta dalla parte sicura.</>)}</div>
     </motion.div>
 
       </>},
-      {cue:"Add terms yourself and watch it close in", node:<>
+      {cue:tr("Add terms yourself and watch it close in", "Aggiungi tu i termini e guardala avvicinarsi"), node:<>
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       whileHover={{boxShadow:dark?`0 8px 28px ${pal.warm}33`:`0 8px 24px ${pal.warm}22`}}
       style={{background:dark?"#1a1510":"#faf7f2",
         border:`2px solid ${pal.warm}44`,borderRadius:16,padding:"1.1rem",marginBottom:"0.9rem",
         boxShadow:dark?"0 3px 14px rgba(0,0,0,0.3)":"0 3px 12px rgba(0,0,0,0.06)"}}>
       {/* What the two sliders settle. */}
-      <ActionPill dark={dark} col={pal.warm} icon="+" axis="y">Add terms</ActionPill>
+      <ActionPill dark={dark} col={pal.warm} icon="+" axis="y">{tr(<>Add terms</>, <>Aggiungi termini</>)}</ActionPill>
       {/* These two slider labels are full readouts, not captions: at
           1.02rem monospace "🎚️ terms = 50" is about 127px and a hard
           half-column on a phone is 119px, so the number being dragged runs
@@ -3932,10 +3983,10 @@ function Seq_S5({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:pal.warmT,fontWeight:700,marginBottom:"0.2rem",
             display:"flex",alignItems:"center",gap:"0.3rem"}}>
-            <span aria-hidden="true">🎚️</span>terms = {terms}
+            {tr(<><span aria-hidden="true">🎚️</span>terms = {terms}</>, <><span aria-hidden="true">🎚️</span>termini = {terms}</>)}
           </div>
           <PiSlider dark={dark} value={terms} onChange={setTerms} min={1} max={8} step={1}
-            color={pal.warm} trackColor={pal.bdr} ariaLabel="terms"/>
+            color={pal.warm} trackColor={pal.bdr} ariaLabel={tr("terms", "termini")}/>
         </div>
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
@@ -3982,7 +4033,7 @@ function Seq_S5({next, dark}) {
           background:dark?`${pal.warm}18`:`${pal.warm}0a`,
           border:`2px solid ${pal.warm}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:pal.warmT,fontWeight:700,marginBottom:"0.2rem"}}>Taylor ({terms} {terms===1?"term":"terms"})</div>
+            color:pal.warmT,fontWeight:700,marginBottom:"0.2rem"}}>Taylor ({terms} {terms===1?tr("term", "termine"):tr("terms", "termini")})</div>
           <motion.div key={partial.toFixed(4)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
@@ -3992,7 +4043,7 @@ function Seq_S5({next, dark}) {
           background:dark?`${pal.sage}18`:`${pal.sage}0a`,
           border:`2px solid ${pal.sage}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:pal.sageT,fontWeight:700,marginBottom:"0.2rem"}}>Exact e^{x.toFixed(1)}</div>
+            color:pal.sageT,fontWeight:700,marginBottom:"0.2rem"}}>{tr(<>Exact e^</>, <>e^ esatto</>)}{x.toFixed(1)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
             color:pal.sageT,fontWeight:800}}>{exact.toFixed(4)}</div>
         </div>
@@ -4002,7 +4053,7 @@ function Seq_S5({next, dark}) {
           visibly dying rather than as two numbers quietly agreeing. */}
       <div style={{textAlign:"center",marginTop:"0.8rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2,
-          fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase"}}>error</div>
+          fontWeight:700,letterSpacing:"0.06em",textTransform:"uppercase"}}>{tr(<>error</>, <>errore</>)}</div>
         <motion.div key={Math.abs(exact-partial).toFixed(5)} initial={{scale:1.25}} animate={{scale:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,
@@ -4030,47 +4081,48 @@ function Seq_S5({next, dark}) {
         move. A tip pointing at the denominator of the third term, as the
         hint already does, says it twice, and between them they give the
         question away. */}
-    <MCQ dark={dark} topic="Truncating the series" accent={pal.warm}
+    <MCQ dark={dark} topic={tr("Truncating the series", "Troncare la serie")} accent={pal.warm}
       flavour="trap"
       // One sentence. A second one would be the question, reworded.
-      coachTip="Settle which three terms you are adding, because the third is the first that is not just x."
-      q={<>Cut it off early.{" "}
+      coachTip={tr("Settle which three terms you are adding, because the third is the first that is not just x.", "Decidi quali tre termini stai sommando, perché il terzo è il primo che non è solo x.")}
+      q={<>{tr(<>Cut it off early.{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT,
           display:"inline-block",padding:"0 0.15em"}}>eˣ = 1 + x + x²/2! + …</span>{" "}
-        <b style={{color:pal.warmT}}>What do the first three terms give at x = 1?</b></>}
+        <b style={{color:pal.warmT}}>What do the first three terms give at x = 1?</b></>, <>Tagliala presto. <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT,
+          display:"inline-block",padding:"0 0.15em"}}>eˣ = 1 + x + x²/2! + …</span> <b style={{color:pal.warmT}}>Che cosa danno i primi tre termini in x = 1?</b></>)}</>}
       hint={[
-        <>Write the three terms out in symbols first, <strong>1 + x + x²/2!</strong>, and do not substitute anything yet.</>,
-        <>Now put x = 1 in. The one thing that can go wrong is the denominator of the third term, so work out what <strong>2!</strong> is deliberately instead of by eye.</>,
+        <>{tr(<>Write the three terms out in symbols first, <strong>1 + x + x²/2!</strong>, and do not substitute anything yet.</>, <>Scrivi prima i tre termini in simboli, <strong>1 + x + x²/2!</strong>, e non sostituire ancora niente.</>)}</>,
+        <>{tr(<>Now put x = 1 in. The one thing that can go wrong is the denominator of the third term, so work out what <strong>2!</strong> is deliberately instead of by eye.</>, <>Ora metti x = 1. L'unica cosa che può andare storta è il denominatore del terzo termine, quindi calcola <strong>2!</strong> apposta invece che a occhio.</>)}</>,
       ]}
       options={["1+1+0.5 = 2.5","1+1+1 = 3","1+0.5+0.25 = 1.75","1+1+0.25 = 2.25"]}
       correct={0}
       wrongNotes={[
         null,
-        "That reads 2! as 1. The third term is x²/2!, and 2! is 2·1 = 2, so at x = 1 it is 1/2 rather than 1. This is the one mistake the question exists to catch.",
-        "Those are the terms of a different series, 1 + 1/2 + 1/4. The second term of eˣ is x itself, which at x = 1 is 1, not a half.",
-        "That is x²/4, which would need 2! to be 4. 2! is 2, so the third term is a half.",
+        tr("That reads 2! as 1. The third term is x²/2!, and 2! is 2·1 = 2, so at x = 1 it is 1/2 rather than 1. This is the one mistake the question exists to catch.", "Quello legge 2! come 1. Il terzo termine è x²/2!, e 2! è 2·1 = 2, quindi in x = 1 vale 1/2 e non 1. È l'unico errore che questa domanda esiste per cogliere."),
+        tr("Those are the terms of a different series, 1 + 1/2 + 1/4. The second term of eˣ is x itself, which at x = 1 is 1, not a half.", "Quelli sono i termini di un'altra serie, 1 + 1/2 + 1/4. Il secondo termine di eˣ è x stesso, che in x = 1 vale 1, non un mezzo."),
+        tr("That is x²/4, which would need 2! to be 4. 2! is 2, so the third term is a half.", "Quello è x²/4, che vorrebbe 2! uguale a 4. 2! è 2, quindi il terzo termine è un mezzo."),
       ]}
       explanation={<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>At x = 1 the three terms are 1, 1 and 1²/2!, and that third one is <strong>0.5</strong>.</>,
-          <>Their total is <strong>2.5</strong>, against a true value of e ≈ 2.718. Three terms leave you about 0.22 short.</>,
+          <>{tr(<>At x = 1 the three terms are 1, 1 and 1²/2!, and that third one is <strong>0.5</strong>.</>, <>In x = 1 i tre termini sono 1, 1 e 1²/2!, e quel terzo vale <strong>0,5</strong>.</>)}</>,
+          <>{tr(<>Their total is <strong>2.5</strong>, against a true value of e ≈ 2.718. Three terms leave you about 0.22 short.</>, <>Il loro totale è <strong>2,5</strong>, contro un valore vero di e ≈ 2,718. Tre termini ti lasciano circa 0,22 sotto.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label="Where the error goes next">
+        <ExNote dark={dark} accent={pal.warm} label={tr("Where the error goes next", "Dove va l'errore dopo")}>{tr(<>
           The fourth term is 1/3! ≈ <strong>0.167</strong>, which swallows most of what is left. Each
           extra term is a smaller correction than the one before it, which is why truncating is
           safe at all.
-        </ExNote>
+        </>, <>Il quarto termine è 1/3! ≈ <strong>0,167</strong>, che si mangia quasi tutto quello che resta. Ogni termine in più è una correzione più piccola di quella prima, ed è per questo che troncare è sicuro.</>)}</ExNote>
       </>}
-      takeaway={<>A truncated Taylor series is an approximation with a known error, not a guess, and known without knowing the answer: every term after 1/3! is at most a quarter of the one before, so the whole tail is under (1/3!)·1/(1−1/4) ≈ 0.22. That is the difference between an estimate and a bound.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Work out the third term on its own before adding anything. It is x squared over 2 factorial, so write out what 2 factorial actually is rather than reading the 2 off the exponent.")}}}
+      takeaway={<>{tr(<>A truncated Taylor series is an approximation with a known error, not a guess, and known without knowing the answer: every term after 1/3! is at most a quarter of the one before, so the whole tail is under (1/3!)·1/(1−1/4) ≈ 0.22. That is the difference between an estimate and a bound.</>, <>Una serie di Taylor troncata è un'approssimazione con un errore noto, non un'ipotesi, e noto senza conoscere la risposta: ogni termine dopo 1/3! è al più un quarto di quello prima, quindi tutta la coda sta sotto (1/3!)·1/(1−1/4) ≈ 0,22. È la differenza tra una stima e una maggiorazione.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Work out the third term on its own before adding anything. It is x squared over 2 factorial, so write out what 2 factorial actually is rather than reading the 2 off the exponent.", "Calcola il terzo termine da solo prima di sommare qualunque cosa. È x al quadrato su 2 fattoriale, quindi scrivi quanto fa davvero 2 fattoriale invece di leggere il 2 dall'esponente."))}}}
     />
 
     {/* No duplicate "Key idea" strip here; see the note on S1. */}
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="eˣ = Σ xⁿ/n! : analytic functions as infinite polynomials"/>
-        <Next dark={dark} onClick={next} label="A faster test than filling buckets →"/>
+        <LevelBadge dark={dark} label={tr("eˣ = Σ xⁿ/n! : analytic functions as infinite polynomials", "eˣ = Σ xⁿ/n! : le funzioni analitiche come polinomi infiniti")}/>
+        <Next dark={dark} onClick={next} label={tr("A faster test than filling buckets →", "Un test più veloce che riempire secchi →")}/>
       </motion.div>
     )}
     </>)}
@@ -4098,9 +4150,9 @@ function RatioLimitExplorer({dark}) {
         borderBottom:`2px solid ${pal.warm}33`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
           color:pal.warmT,fontWeight:800,textTransform:"uppercase",letterSpacing:"0.12em",
-          marginBottom:"0.2rem"}}>
+          marginBottom:"0.2rem"}}>{tr(<>
           Ratio test in motion
-        </div>
+        </>, <>Il criterio del rapporto in movimento</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
           color:pal.ink,letterSpacing:"-0.015em",lineHeight:1.25}}>
           aₙ = <span style={{color:pal.warmT}}>n/2ⁿ</span>
@@ -4110,10 +4162,10 @@ function RatioLimitExplorer({dark}) {
         borderRight: `1.5px solid ${pal.warm}44`, borderBottom: `1.5px solid ${pal.warm}44`, borderLeft: `1.5px solid ${pal.warm}44`,borderTop:"none"}}>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-          fontWeight:700,lineHeight:1.6,marginBottom:"0.6rem",textAlign:"center"}}>
+          fontWeight:700,lineHeight:1.6,marginBottom:"0.6rem",textAlign:"center"}}>{tr(<>
           Where does the ratio of consecutive terms end up?
-        </div>
-        <ActionPill dark={dark} col={pal.warm} icon="→" axis="x">Push n up</ActionPill>
+        </>, <>Dove finisce il rapporto tra termini consecutivi?</>)}</div>
+        <ActionPill dark={dark} col={pal.warm} icon="→" axis="x">{tr(<>Push n up</>, <>Aumenta n</>)}</ActionPill>
 
         <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.9rem"}}>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.warmT,
@@ -4164,15 +4216,15 @@ function RatioLimitExplorer({dark}) {
                 label saying so is the same colour as the mark and large
                 enough for the two to identify each other, rather than
                 0.95rem type below every figure it explains. */}
-            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>↑ limit = 1/2</span>
+            {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>↑ limit = 1/2</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.sageT,fontWeight:800}}>↑ limite = 1/2</span></>)}
           </div>
         </div>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
           color:TXT(n<15?pal.ink2:pal.sageT, dark),textAlign:"center",lineHeight:1.6}}>
-          {n<5?"Still dropping."
-           :n<15?"Closing in on 1/2 now."
-           :"Barely moving. It has settled on L = 1/2 < 1, so the series converges."}
+          {n<5?tr("Still dropping.", "Sta ancora scendendo.")
+           :n<15?tr("Closing in on 1/2 now.", "Ora si sta avvicinando a 1/2.")
+           :tr("Barely moving. It has settled on L = 1/2 < 1, so the series converges.", "Si muove appena. Si è assestato su L = 1/2 < 1, quindi la serie converge.")}
         </div>
       </div>
     </motion.div>
@@ -4189,21 +4241,21 @@ function Seq_S6({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"When nothing else fits, compare a term with the one after it. That ratio tells you almost everything." },
+        text:tr("When nothing else fits, compare a term with the one after it. That ratio tells you almost everything.", "Quando non va bene nient'altro, confronta un termine con quello dopo. Quel rapporto ti dice quasi tutto.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sand} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>The ratio test</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>The ratio test</>, <>Il criterio del rapporto</>)}</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         Filling buckets by hand does not scale. You want a faster test.
-      </div>
+      </>, <>Riempire secchi a mano non è praticabile in grande. Ti serve un test più veloce.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         Do consecutive terms shrink by a fixed ratio?
-      </div>
+      </>, <>I termini consecutivi si riducono di un rapporto fisso?</>)}</div>
       {/* THE CHAIN SKIPPED A SLIDE. The hero above reaches back over Taylor
           to the buckets two pages earlier, so the chapter forked instead of
           running in a line: buckets → Taylor, buckets → this test. What
@@ -4212,11 +4264,11 @@ function Seq_S6({next, dark}) {
           sentence. The radius on the next slide is the same question with
           an answer. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
-        fontWeight:500,color:pal.ink,lineHeight:1.6,marginBottom:"0.95rem"}}>
+        fontWeight:500,color:pal.ink,lineHeight:1.6,marginBottom:"0.95rem"}}>{tr(<>
         And the series you were just handed has an x in it, so it is not one sum, it is a
         different one for every x you choose. The shortfall table checked a single one of them.
         Nobody fills a bucket for every number there is.
-      </div>
+      </>, <>E la serie che ti è appena stata data ha dentro una x, quindi non è una somma sola, è una diversa per ogni x che scegli. La tabella delle mancanze ne ha controllata solo una. Nessuno riempie un secchio per ogni numero che esista.</>)}</div>
     </motion.div>
 
     {/* THE THREE VERDICT CARDS USED TO ARRIVE HERE, in beat one: L < 1
@@ -4240,9 +4292,9 @@ function Seq_S6({next, dark}) {
           this beat; the thing they describe, a run where each term is the
           same multiple of the one before — is a strip, and the strip says
           it faster than any sentence can. */}
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.75rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.75rem"}}>{tr(<>
         Start from the one infinite sum this chapter can already close in a line: the geometric one, where <b style={{color:pal.sandT,fontWeight:800}}>every term is the same multiple of the one before</b>.
-      </p>
+      </>, <>Parti dall'unica somma infinita che questo capitolo sa già chiudere in una riga: quella geometrica, dove <b style={{color:pal.sandT,fontWeight:800}}>ogni termine è lo stesso multiplo di quello prima</b>.</>)}</p>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:"0.15rem",
         marginBottom:"0.8rem",paddingLeft:"0.2rem"}}>
         {["1","r","r²","r³"].map((t,j)=>(
@@ -4261,32 +4313,32 @@ function Seq_S6({next, dark}) {
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink2}}>…</span>
       </div>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.75rem"}}>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.75rem"}}>{tr(<>
         With r under 1 the whole endless thing comes to a number. So when an unfamiliar series
         turns up, the move is not to invent a method for it. It is to ask whether it{" "}
         <strong>ends up behaving like that</strong>, and with what ratio.
-      </p>
-      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>
+      </>, <>Con r sotto 1 tutta quella cosa senza fine dà un numero. Quindi quando compare una serie sconosciuta, la mossa non è inventare un metodo per lei. È chiedersi se <strong>finisce per comportarsi così</strong>, e con quale ragione.</>)}</p>
+      <p style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,margin:"0 0 0.9rem"}}>{tr(<>
         Your series will not be obedient at the start, and it does not have to be: the first few
         terms are finitely many numbers and cannot change whether the thing settles. So <b style={{color:pal.sandT,fontWeight:800}}>take one term, divide by the one before it, throw the sign away, and watch that ratio far out</b>.
-      </p>
+      </>, <>La tua serie all'inizio non sarà obbediente, e non deve esserlo: i primi termini sono un numero finito di numeri e non possono cambiare se la cosa si assesta. Quindi <b style={{color:pal.sandT,fontWeight:800}}>prendi un termine, dividilo per quello prima, butta via il segno, e guarda quel rapporto lontano</b>.</>)}</p>
       <div style={{borderRadius:12,padding:"0.9rem 1rem",
         background:dark?`${pal.sand}10`:`${pal.sand}0a`,
         border:`1.5px solid ${pal.sand}66`,textAlign:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",
-          fontWeight:800,color:TXT(pal.sand, dark)}}>
+          fontWeight:800,color:TXT(pal.sand, dark)}}>{tr(<>
           L = lim |aₙ₊₁ / aₙ|  as n → ∞
-        </div>
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.5rem",textAlign:"left"}}>
+        </>, <>L = lim |aₙ₊₁ / aₙ| per n → ∞</>)}</div>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.5rem",textAlign:"left"}}>{tr(<>
           Where that ratio settles is called <strong style={{color:TXT(pal.sand, dark)}}>L</strong>.
           It is not really a fact about your series: it is the ratio of the geometric series
           yours is copying, and that is why one number can decide so much.
-        </div>
+        </>, <>Il valore su cui si assesta quel rapporto si chiama <strong style={{color:TXT(pal.sand, dark)}}>L</strong>. Non è davvero un fatto sulla tua serie: è la ragione della serie geometrica che la tua sta copiando, ed è per questo che un numero solo può decidere così tanto.</>)}</div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Now slide n yourself and watch the ratio settle", node:<>
+      {cue:tr("Now slide n yourself and watch the ratio settle", "Ora fai scorrere tu n e guarda il rapporto assestarsi"), node:<>
     {/* This panel carries the slide's whole reason for existing, the
         definition of L, so it takes the sand it already uses for the formula
         and reads as the headline it is. A hairline border on a nearly
@@ -4299,55 +4351,55 @@ function Seq_S6({next, dark}) {
         boxShadow:dark?`0 4px 20px ${pal.sand}2e`:`0 4px 16px ${pal.sand}22`,
         fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
       <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2rem",
-        fontWeight:800,color:pal.sandT,letterSpacing:"-0.02em",lineHeight:1.3,marginBottom:"0.7rem"}}>
+        fontWeight:800,color:pal.sandT,letterSpacing:"-0.02em",lineHeight:1.3,marginBottom:"0.7rem"}}>{tr(<>
         L = lim |aₙ₊₁ / aₙ|
-      </div>
+      </>, <>L = lim |aₙ₊₁ / aₙ|</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7,textAlign:"left",
-        marginBottom:"0.6rem"}}>
+        marginBottom:"0.6rem"}}>{tr(<>
         provided the terms are non-zero and that limit exists. When the ratios never settle, the
         test has not returned L = 1. It has not run at all.
-      </div>
+      </>, <>purché i termini non siano nulli e quel limite esista. Quando i rapporti non si assestano mai, il test non ha restituito L = 1. Non è proprio partito.</>)}</div>
       {/* The one idea that makes all three cases obvious leads: L is not a
           fact about your series at all, it is the ratio of the geometric
           series yours ends up copying. The cases follow from it in a line
           each, instead of arriving as three rules to be met first. Every
           claim here is one the case-by-case version made too. */}
-      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.6rem"}}>
+      <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.6rem"}}>{tr(<>
         L is barely about your series. It is the ratio of the{" "}
         <b style={{color:pal.sandT}}>geometric series yours ends up copying</b>, and once you
         know which one that is, you already know the answer.
-      </div>
+      </>, <>L riguarda appena la tua serie. È la ragione della <b style={{color:pal.sandT}}>serie geometrica che la tua finisce per copiare</b>, e una volta che sai quale è, sai già la risposta.</>)}</div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-        <StepChain dark={dark} col={pal.sage} label="L < 1" verdict="It converges"
+        <StepChain dark={dark} col={pal.sage} label="L < 1" verdict={tr("It converges", "Converge")}
           steps={[
-            <>Pick any r strictly between L and 1.</>,
-            <>From some point on the ratios have dropped below r, so each term is at most r
+            <>{tr(<>Pick any r strictly between L and 1.</>, <>Scegli un r qualsiasi strettamente tra L e 1.</>)}</>,
+            <>{tr(<>From some point on the ratios have dropped below r, so each term is at most r
               times the one before, and a geometric series with ratio r sits over the top
-              of yours.</>,
-            <>And that one has the closed form you built by shifting blocks,
+              of yours.</>, <>Da un certo punto in poi i rapporti sono scesi sotto r, quindi ogni termine è al più r volte quello prima, e una serie geometrica di ragione r sta sopra la tua.</>)}</>,
+            <>{tr(<>And that one has the closed form you built by shifting blocks,
               a₁(1−rⁿ)/(1−r): with r &lt; 1 the rⁿ dies and the total stops at
-              a₁/(1−r).</>,
-            <>A running total of positive terms that never passes a ceiling has to settle under
-              one, so the sum of the sizes |aₙ| has nowhere else to go.</>,
-            <>And once the sizes add up, the terms themselves do too, whatever signs they
+              a₁/(1−r).</>, <>E quella ha la forma chiusa che hai costruito spostando i blocchi, a₁(1−rⁿ)/(1−r): con r {"<"} 1 l'rⁿ muore e il totale si ferma ad a₁/(1−r).</>)}</>,
+            <>{tr(<>A running total of positive terms that never passes a ceiling has to settle under
+              one, so the sum of the sizes |aₙ| has nowhere else to go.</>, <>Un totale progressivo di termini positivi che non supera mai un tetto deve assestarsi sotto di esso, quindi la somma delle grandezze |aₙ| non ha nessun altro posto dove andare.</>)}</>,
+            <>{tr(<>And once the sizes add up, the terms themselves do too, whatever signs they
               carry: the positive ones and the negative ones each add up on their own, and the
-              answer is the difference between two finite numbers.</>,
+              answer is the difference between two finite numbers.</>, <>E una volta che le grandezze si sommano, si sommano anche i termini stessi, qualunque segno abbiano: i positivi e i negativi si sommano ciascuno per conto proprio, e la risposta è la differenza tra due numeri finiti.</>)}</>,
           ]}/>
-        <StepChain dark={dark} col="#A32D2D" label="L > 1" verdict="It diverges"
+        <StepChain dark={dark} col="#A32D2D" label="L > 1" verdict={tr("It diverges", "Diverge")}
           steps={[
-            <>From some point on each term is bigger than the one before, so the terms cannot be
-              heading to zero.</>,
-            <>And a sum whose terms do not die can never settle, because every further term
-              shifts the running total by at least a fixed amount.</>,
-            <>That is worth keeping on its own: if the terms do not go to 0, the series
-              diverges. The harmonic series is the reminder that the converse is false.</>,
+            <>{tr(<>From some point on each term is bigger than the one before, so the terms cannot be
+              heading to zero.</>, <>Da un certo punto in poi ogni termine è più grande di quello prima, quindi i termini non possono andare a zero.</>)}</>,
+            <>{tr(<>And a sum whose terms do not die can never settle, because every further term
+              shifts the running total by at least a fixed amount.</>, <>E una somma i cui termini non muoiono non può mai assestarsi, perché ogni termine in più sposta il totale progressivo di almeno una quantità fissa.</>)}</>,
+            <>{tr(<>That is worth keeping on its own: if the terms do not go to 0, the series
+              diverges. The harmonic series is the reminder that the converse is false.</>, <>Vale la pena tenerlo da solo: se i termini non vanno a 0, la serie diverge. La serie armonica ricorda che il contrario è falso.</>)}</>,
           ]}/>
         <div style={{padding:"0.55rem 0.85rem",borderRadius:12,borderLeft:`4px solid ${pal.sand}`,
           background:dark?`${pal.sand}12`:`${pal.sand}08`,fontFamily:"'Fraunces',serif",
-          fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+          fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Which is why geometric series are the benchmark for everything else. Both verdicts
           above were really verdicts about one of them.
-        </div>
+        </>, <>Ecco perché le serie geometriche sono il termine di paragone per tutto il resto. Entrambi i verdetti qui sopra erano in realtà verdetti su una di loro.</>)}</div>
       </div>
     </motion.div>
 
@@ -4358,7 +4410,7 @@ function Seq_S6({next, dark}) {
     <RatioLimitExplorer dark={dark}/>
 
       </>},
-      {cue:"Why L = 1 can never be salvaged", node:<>
+      {cue:tr("Why L = 1 can never be salvaged", "Perché L = 1 non si può mai salvare"), node:<>
     {/* "L = 1, inconclusive" sitting in a card as a word is not a reason: a
         student reads it as the test being modest rather than as a hard fact
         about the test. It is a hard fact, and this module already contains
@@ -4369,18 +4421,18 @@ function Seq_S6({next, dark}) {
         and at L = 1 there is no geometric series left to compare with. */}
     {/* The beat's cue above already prints this heading, so the card wears
         a label of its own rather than the same words twice. */}
-    <KeyIdea dark={dark} col={pal.sand} kicker="the one verdict it cannot give"
-      reach={<>Use the ratio test on factorials and exponentials, where consecutive terms simplify beautifully. Reach for the p-series rule instead when the terms are powers of n, because that is exactly where the ratio test goes silent.</>}>
+    <KeyIdea dark={dark} col={pal.sand} kicker={tr("the one verdict it cannot give", "l'unico verdetto che non può dare")}
+      reach={<>{tr(<>Use the ratio test on factorials and exponentials, where consecutive terms simplify beautifully. Reach for the p-series rule instead when the terms are powers of n, because that is exactly where the ratio test goes silent.</>, <>Usa il criterio del rapporto su fattoriali ed esponenziali, dove i termini consecutivi si semplificano benissimo. Usa invece la regola delle serie p quando i termini sono potenze di n, perché è esattamente lì che il criterio del rapporto tace.</>)}</>}>{tr(<>
       At L = 1 the test is not being cautious. It is{" "}
       <span style={{color:pal.sandT}}>provably unable to decide</span>, and here are the two
       series that prove it.
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",
+      </>, <>Con L = 1 il test non sta facendo il prudente. È <span style={{color:pal.sandT}}>dimostrabilmente incapace di decidere</span>, ed ecco le due serie che lo dimostrano.</>)}<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",
         gap:"0.5rem",marginTop:"0.85rem"}}>
         {[
-          {c:"#A32D2D", head:"∑ 1/n", ratio:"n/(n+1) → 1", verdict:"diverges",
-            body:<>the harmonic series, the one whose buckets you filled</>},
-          {c:pal.sage, head:"∑ 1/n²", ratio:"n²/(n+1)² → 1", verdict:"converges",
-            body:<>a p-series with p = 2, comfortably past the threshold</>},
+          {c:"#A32D2D", head:"∑ 1/n", ratio:"n/(n+1) → 1", verdict:tr("diverges", "diverge"),
+            body:<>{tr(<>the harmonic series, the one whose buckets you filled</>, <>la serie armonica, quella di cui hai riempito i secchi</>)}</>},
+          {c:pal.sage, head:"∑ 1/n²", ratio:"n²/(n+1)² → 1", verdict:tr("converges", "converge"),
+            body:<>{tr(<>a p-series with p = 2, comfortably past the threshold</>, <>una serie p con p = 2, comodamente oltre la soglia</>)}</>},
         ].map(({c,head,ratio,verdict,body})=>(
           <div key={head} style={{borderRadius:12,padding:"0.72rem 0.85rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -4396,12 +4448,12 @@ function Seq_S6({next, dark}) {
         ))}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.7rem"}}>
+        fontWeight:400,marginTop:"0.7rem"}}>{tr(<>
         Same L, opposite answers, so no rule reading only L could separate them. The test
         compares your series against a geometric one with ratio L, and at{" "}
         <b style={{color:pal.sandT}}>L = 1</b> that comparison is 1 + 1 + 1 + …, which settles
         nothing.
-      </div>
+      </>, <>Stesso L, risposte opposte, quindi nessuna regola che legga solo L potrebbe separarle. Il test confronta la tua serie con una geometrica di ragione L, e con <b style={{color:pal.sandT}}>L = 1</b> quel confronto è 1 + 1 + 1 + …, che non decide niente.</>)}</div>
     </KeyIdea>
       </>},
     ]} onDone={()=>setWalked(true)}/>
@@ -4419,44 +4471,44 @@ function Seq_S6({next, dark}) {
         shown them disagreeing. What that costs the test is the consequence,
         and it is what the reader is asked for rather than another run of
         the arithmetic. */}
-    <MCQ dark={dark} topic="What you reach for next" accent={pal.sand} flavour="prove"
-      coachTip="The ratio test is one tool among several, and an earlier slide settled a whole family of series in a single glance."
+    <MCQ dark={dark} topic={tr("What you reach for next", "Che cosa prendi dopo")} accent={pal.sand} flavour="prove"
+      coachTip={tr("The ratio test is one tool among several, and an earlier slide settled a whole family of series in a single glance.", "Il criterio del rapporto è uno strumento tra tanti, e una slide precedente ha deciso un'intera famiglia di serie con un'occhiata.")}
       q={<>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,
           color:pal.sandT,lineHeight:1.35,marginBottom:"0.45rem"}}>∑ 1/n¹·⁵ &nbsp;·&nbsp; |aₙ₊₁ / aₙ| → 1</div>
-        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
+        <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           The ratio test has just returned nothing on this one.{" "}
-          <b style={{color:pal.sandT}}>Does it converge, and what settles it?</b>
+          <b style={{color:pal.sandT}}>Does it converge, and what settles it?</b></>, <>Il criterio del rapporto su questa non ha appena restituito niente. <b style={{color:pal.sandT}}>Converge, e che cosa lo decide?</b></>)}
         </div>
       </>}
       options={[
-        "It converges, and the p-series rule settles it: p = 1.5 is past 1",
-        "It diverges, because L = 1 means the terms are not shrinking fast enough",
-        "Nothing can settle it. L = 1 is the end of the line",
-        "It converges, because L = 1 means the terms have stopped growing",
+        tr("It converges, and the p-series rule settles it: p = 1.5 is past 1", "Converge, e lo decide la regola delle serie p: p = 1,5 è oltre 1"),
+        tr("It diverges, because L = 1 means the terms are not shrinking fast enough", "Diverge, perché L = 1 vuol dire che i termini non si riducono abbastanza in fretta"),
+        tr("Nothing can settle it. L = 1 is the end of the line", "Niente può deciderlo. L = 1 è il capolinea"),
+        tr("It converges, because L = 1 means the terms have stopped growing", "Converge, perché L = 1 vuol dire che i termini hanno smesso di crescere"),
       ]}
       correct={0}
       wrongNotes={[
         null,
-        "L = 1 does not mean that, and it cannot: ∑ 1/n gives L = 1 and diverges, ∑ 1/n² gives L = 1 and converges. The same L for both is exactly why the test is silent here and why something else has to decide.",
-        "The test is at the end of its line, not the question. A test going quiet says nothing has been learned yet, not that nothing can be. The exponent on this one is 1.5, and there is a rule in this chapter about exactly that.",
-        "Terms that stop growing is a long way from terms that shrink fast enough. ∑ 1/n has terms that shrink all the way to zero and still adds up to infinity.",
+        tr("L = 1 does not mean that, and it cannot: ∑ 1/n gives L = 1 and diverges, ∑ 1/n² gives L = 1 and converges. The same L for both is exactly why the test is silent here and why something else has to decide.", "L = 1 non vuol dire quello, e non può: ∑ 1/n dà L = 1 e diverge, ∑ 1/n² dà L = 1 e converge. Lo stesso L per entrambe è esattamente il motivo per cui il test qui tace e qualcos'altro deve decidere."),
+        tr("The test is at the end of its line, not the question. A test going quiet says nothing has been learned yet, not that nothing can be. The exponent on this one is 1.5, and there is a rule in this chapter about exactly that.", "È il test a essere al capolinea, non la domanda. Un test che tace dice che non si è ancora imparato niente, non che non si possa. L'esponente di questa è 1,5, e in questo capitolo c'è una regola proprio su questo."),
+        tr("Terms that stop growing is a long way from terms that shrink fast enough. ∑ 1/n has terms that shrink all the way to zero and still adds up to infinity.", "Termini che smettono di crescere sono molto lontani da termini che si riducono abbastanza in fretta. ∑ 1/n ha termini che si riducono fino a zero e somma comunque all'infinito."),
       ]}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>The ratio is (n/(n+1))<sup>1.5</sup>, which climbs to <strong>1</strong>, so the ratio test returns no verdict. That is a fact about the test.</>,
-          <>It is <strong>∑ 1/nᵖ</strong> with p = 1.5, and the p-series rule from two slides back decides every one of those off the exponent alone: 1.5 is past 1, so it converges.</>,
-          <>Nothing about the series changed between those two lines. A test going quiet never says the question is unanswerable, only that this test cannot hear it.</>,
+          <>{tr(<>The ratio is (n/(n+1))<sup>1.5</sup>, which climbs to <strong>1</strong>, so the ratio test returns no verdict. That is a fact about the test.</>, <>Il rapporto è (n/(n+1))<sup>1.5</sup>, che sale fino a <strong>1</strong>, quindi il criterio del rapporto non dà verdetto. Questo è un fatto sul test.</>)}</>,
+          <>{tr(<>It is <strong>∑ 1/nᵖ</strong> with p = 1.5, and the p-series rule from two slides back decides every one of those off the exponent alone: 1.5 is past 1, so it converges.</>, <>È <strong>∑ 1/nᵖ</strong> con p = 1,5, e la regola delle serie p di due slide fa le decide tutte dal solo esponente: 1,5 è oltre 1, quindi converge.</>)}</>,
+          <>{tr(<>Nothing about the series changed between those two lines. A test going quiet never says the question is unanswerable, only that this test cannot hear it.</>, <>Tra quelle due righe la serie non è cambiata per niente. Un test che tace non dice mai che la domanda non ha risposta, solo che questo test non riesce a sentirla.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>A test that returns no verdict has still told you something: whatever decides this series is finer than the ratio of consecutive terms, so the next tool has to look at something else.</>}
-      hint="L = 1 is a fact about the ratio test, not about the series. Write the series in the shape ∑ 1/nᵖ and ask which earlier rule reads it straight off."
+      takeaway={<>{tr(<>A test that returns no verdict has still told you something: whatever decides this series is finer than the ratio of consecutive terms, so the next tool has to look at something else.</>, <>Un test che non dà verdetto ti ha comunque detto qualcosa: qualunque cosa decida questa serie è più fine del rapporto tra termini consecutivi, quindi lo strumento successivo deve guardare qualcos'altro.</>)}</>}
+      hint={tr("L = 1 is a fact about the ratio test, not about the series. Write the series in the shape ∑ 1/nᵖ and ask which earlier rule reads it straight off.", "L = 1 è un fatto sul criterio del rapporto, non sulla serie. Scrivi la serie nella forma ∑ 1/nᵖ e chiediti quale regola precedente la legge direttamente.")}
       onAnswer={v=>{if(v){setAnsS6(true)}}}
     />
     {ansS6 && <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="Ratio test: L=lim|aₙ₊₁/aₙ|, L<1→converge, L>1→diverge"/>
-      <Next dark={dark} onClick={next} label="A function in disguise →"/>
+      <LevelBadge dark={dark} label={tr("Ratio test: L=lim|aₙ₊₁/aₙ|, L<1→converge, L>1→diverge", "Criterio del rapporto: L=lim|aₙ₊₁/aₙ|, L<1→converge, L>1→diverge")}/>
+      <Next dark={dark} onClick={next} label={tr("A function in disguise →", "Una funzione travestita →")}/>
     </motion.div>}
     </>)}
   </>
@@ -4493,21 +4545,21 @@ function Seq_S7({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Add up the right terms and you do not approximate a function. You get it, exactly, inside its radius." },
+        text:tr("Add up the right terms and you do not approximate a function. You get it, exactly, inside its radius.", "Somma i termini giusti e non approssimi una funzione. La ottieni, esattamente, dentro il suo raggio.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.warm} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.warm}>Power series</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <SlideEyebrow dark={dark} color={pal.warm}>{tr(<>Power series</>, <>Serie di potenze</>)}</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         A sequence of terms can define a function.
-      </div>
+      </>, <>Una successione di termini può definire una funzione.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         A power series is a function in disguise.
-      </div>
+      </>, <>Una serie di potenze è una funzione travestita.</>)}</div>
       {/* THE THREAD. Simone: "sembra che ogni slide di un modulo sia
           sconnessa dall'altra ... magari una slide di prima può essere
           utile per spiegare meglio un argomento successivo." This chapter
@@ -4524,13 +4576,13 @@ function Seq_S7({next, dark}) {
             is a series with an x left in it, two slides back, and this
             page opened as though the idea were new. It is not new, it is
             general, and the question it brings with it is the one the
-            ratio test on the slide between them was built to answer. */}
+            ratio test on the slide between them was built to answer. */}{tr(<>
         You have already used one of these: eˣ = 1 + x + x²/2! + … is a series with the x left
         in it, and every x you choose comes back with a total of its own.{" "}
         <b style={{color:pal.sandT,fontWeight:800}}>That is exactly what a function is.</b> The
         question that comes with it is the one the last slide learned to answer: for which x
         does the sum actually arrive?
-      </div>
+      </>, <>Ne hai già usata una: eˣ = 1 + x + x²/2! + … è una serie con dentro la x, e ogni x che scegli torna con un totale tutto suo. <b style={{color:pal.sandT,fontWeight:800}}>È esattamente quello che è una funzione.</b> La domanda che viene con lei è quella a cui l'ultima slide ha imparato a rispondere: per quali x la somma arriva davvero?</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
@@ -4556,7 +4608,7 @@ function Seq_S7({next, dark}) {
             // line in this chapter refutes: 1/n² is not geometric and its
             // sum settles all the same. Geometric decay is sufficient, not
             // uniquely sufficient, and that is all this card needs.
-            {c:pal.warm,  t:<>Inside <strong>|x| &lt; 1</strong>: each term is |x| times the one before, so the terms shrink geometrically, and geometric shrinking is always fast enough on its own. The series converges and equals the function exactly.</>},
+            {c:pal.warm,  t:<>{tr(<>Inside <strong>|x| &lt; 1</strong>: each term is |x| times the one before, so the terms shrink geometrically, and geometric shrinking is always fast enough on its own. The series converges and equals the function exactly.</>, <>Dentro <strong>|x| {"<"} 1</strong>: ogni termine è |x| volte quello prima, quindi i termini si riducono in modo geometrico, e una riduzione geometrica è sempre abbastanza veloce da sola. La serie converge ed è esattamente uguale alla funzione.</>)}</>},
             // STRICTLY OUTSIDE, SO THE BOUNDARY IS LEFT TO THE CARD THAT
             // OWNS IT. Written |x| ≥ 1 this card settled |x| = 1 as
             // divergent, and the card under it says |x| = 1 is the one place
@@ -4565,15 +4617,15 @@ function Seq_S7({next, dark}) {
             // the circle: at |x| = 1 the terms do not shrink either, but
             // that is a fact about THIS series, which the radius card states
             // where it belongs.
-            {c:"#A32D2D", t:<>Outside it (<strong>|x| &gt; 1</strong>): the terms do not shrink, and the sum diverges.</>},
+            {c:"#A32D2D", t:<>{tr(<>Outside it (<strong>|x| &gt; 1</strong>): the terms do not shrink, and the sum diverges.</>, <>Fuori (<strong>|x| {">"} 1</strong>): i termini non si riducono, e la somma diverge.</>)}</>},
             // ONE RAIL CARRIED FOUR SENTENCES, which made the whole slide
             // read as a block of prose with a stripe down the side. The
             // radius and the edge are two different things to know, so they
             // are two rails, and the reach line about other series
             // converging on part of their boundary has gone: nothing in
             // this chapter ever meets one.
-            {c:pal.sand,  t:<>That 1 is the <strong>radius of convergence</strong>. Every power series has one, and inside it the series is not an approximation of the function, it is the function.</>},
-            {c:pal.sand,  t:<>The edge itself, <strong>|x| = 1</strong>, is the one place the test refuses to answer, so you check it by hand. Here both ends fail: 1+1+1+… runs away, and 1−1+1−… never settles on anything.</>},
+            {c:pal.sand,  t:<>{tr(<>That 1 is the <strong>radius of convergence</strong>. Every power series has one, and inside it the series is not an approximation of the function, it is the function.</>, <>Quell'1 è il <strong>raggio di convergenza</strong>. Ogni serie di potenze ne ha uno, e dentro di esso la serie non è un'approssimazione della funzione, è la funzione.</>)}</>},
+            {c:pal.sand,  t:<>{tr(<>The edge itself, <strong>|x| = 1</strong>, is the one place the test refuses to answer, so you check it by hand. Here both ends fail: 1+1+1+… runs away, and 1−1+1−… never settles on anything.</>, <>Il bordo stesso, <strong>|x| = 1</strong>, è l'unico posto in cui il test si rifiuta di rispondere, quindi lo controlli a mano. Qui falliscono entrambi gli estremi: 1+1+1+… scappa via, e 1−1+1−… non si assesta mai su niente.</>)}</>},
           ].map(({c,t},i)=>(
             <div key={i} style={{padding:"0.55rem 0.85rem",borderRadius:12,borderLeft:`4px solid ${c}`,
               background:dark?`${c}12`:`${c}08`,fontFamily:"'Fraunces',serif",
@@ -4584,7 +4636,7 @@ function Seq_S7({next, dark}) {
     </motion.div>
 
       </>},
-      {cue:"Watch the blocks shift and the tail die", node:<>
+      {cue:tr("Watch the blocks shift and the tail die", "Guarda i blocchi spostarsi e la coda morire"), node:<>
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       whileHover={{boxShadow:dark?`0 8px 28px ${Math.abs(x)<1?pal.warm:"#A32D2D"}33`:`0 8px 24px ${Math.abs(x)<1?pal.warm:"#A32D2D"}22`}}
       style={{background:dark?"#1a1510":"#faf7f2",
@@ -4593,7 +4645,7 @@ function Seq_S7({next, dark}) {
         boxShadow:dark?"0 3px 14px rgba(0,0,0,0.3)":"0 3px 12px rgba(0,0,0,0.06)",
         transition:"border-color 0.4s, box-shadow 0.4s"}}>
       {/* What crossing the radius settles. */}
-      <ActionPill dark={dark} col={Math.abs(x)<1?pal.warm:"#A32D2D"} icon="→" axis="x">Push x past 1</ActionPill>
+      <ActionPill dark={dark} col={Math.abs(x)<1?pal.warm:"#A32D2D"} icon="→" axis="x">{tr(<>Push x past 1</>, <>Spingi x oltre 1</>)}</ActionPill>
       {/* These two slider labels are full readouts, not captions: at
           1.02rem monospace "🎚️ terms = 50" is about 127px and a hard
           half-column on a phone is 119px, so the number being dragged runs
@@ -4615,10 +4667,10 @@ function Seq_S7({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:pal.sageT,fontWeight:700,marginBottom:"0.2rem",
             display:"flex",alignItems:"center",gap:"0.3rem"}}>
-            <span aria-hidden="true">🎚️</span>terms = {terms}
+            {tr(<><span aria-hidden="true">🎚️</span>terms = {terms}</>, <><span aria-hidden="true">🎚️</span>termini = {terms}</>)}
           </div>
           <PiSlider dark={dark} value={terms} onChange={setTerms} min={1} max={12} step={1}
-            color={pal.sage} trackColor={pal.bdr} ariaLabel="terms"/>
+            color={pal.sage} trackColor={pal.bdr} ariaLabel={tr("terms", "termini")}/>
         </div>
       </div>
 
@@ -4626,8 +4678,8 @@ function Seq_S7({next, dark}) {
           growing away from it outside. This is the whole convergence story
           made visible, not just the summary number below. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2,
-        fontWeight:700,marginBottom:"0.35rem",letterSpacing:"0.04em"}}>
-        each term xⁿ, n = 0…{Math.min(terms,10)-1}
+        fontWeight:700,marginBottom:"0.35rem",letterSpacing:"0.04em"}}>{tr(<>
+        each term xⁿ, n = 0…{Math.min(terms,10)-1}</>, <>ogni termine xⁿ, n = 0…{Math.min(terms,10)-1}</>)}
       </div>
       <TermBars dark={dark}
         values={Array.from({length:Math.min(terms,10)},(_,i)=>Math.pow(x,i))} labelFn={i=>i}
@@ -4642,7 +4694,7 @@ function Seq_S7({next, dark}) {
         <div style={{padding:"0.8rem 1rem",borderRadius:12,
           background:dark?`${pal.warm}18`:`${pal.warm}0a`,border:`2px solid ${pal.warm}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:pal.warmT,fontWeight:700,marginBottom:"0.2rem"}}>∑ xⁿ ({terms} {terms===1?"term":"terms"})</div>
+            color:pal.warmT,fontWeight:700,marginBottom:"0.2rem"}}>∑ xⁿ ({terms} {terms===1?tr("term", "termine"):tr("terms", "termini")})</div>
           <motion.div key={String(partial)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
@@ -4654,19 +4706,19 @@ function Seq_S7({next, dark}) {
           background:exact!==null?dark?`${pal.sage}18`:`${pal.sage}0a`:dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)",
           border:`2px solid ${exact!==null?pal.sage:"#A32D2D"}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-            color:TXT(exact!==null?pal.sageT:"#A32D2D", dark),fontWeight:700,marginBottom:"0.2rem"}}>
+            color:TXT(exact!==null?pal.sageT:"#A32D2D", dark),fontWeight:700,marginBottom:"0.2rem"}}>{tr(<>
             1/(1−x) exact
-          </div>
+          </>, <>1/(1−x) esatto</>)}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
             color:TXT(exact!==null?pal.sageT:"#A32D2D", dark),fontWeight:800}}>
-            {exact!==null?exact.toFixed(4):"undefined"}
+            {exact!==null?exact.toFixed(4):tr("undefined", "non definito")}
           </div>
         </div>
       </div>
     </motion.div>
 
       </>},
-      {cue:"Where the radius comes from", node:<>
+      {cue:tr("Where the radius comes from", "Da dove viene il raggio"), node:<>
     {/* A radius of convergence presented as a property a power series simply
         HAS, with |x| < 1 handed over for this one series, gives no way to
         find it for any other. It is not a new idea: it is the ratio test
@@ -4679,11 +4731,11 @@ function Seq_S7({next, dark}) {
         |r| < 1 in exactly the same way. */}
     {/* The beat's cue above already prints this heading, so the card wears
         a label of its own rather than the same words twice. */}
-    <KeyIdea dark={dark} col={pal.sage} kicker="inside the circle, and on it"
-      reach={<>Any power series at all. Form the ratio of consecutive terms with x still in it, force L &lt; 1, and solve for x. That inequality is the radius.</>}>
+    <KeyIdea dark={dark} col={pal.sage} kicker={tr("inside the circle, and on it", "dentro il cerchio, e sopra")}
+      reach={<>{tr(<>Any power series at all. Form the ratio of consecutive terms with x still in it, force L &lt; 1, and solve for x. That inequality is the radius.</>, <>Qualunque serie di potenze. Forma il rapporto tra termini consecutivi lasciandoci dentro x, imponi L {"<"} 1, e risolvi in x. Quella disequazione è il raggio.</>)}</>}>{tr(<>
       The radius is not a new idea. It is{" "}
       <span style={{color:pal.sageT}}>last slide’s ratio test, with x still in the ratio</span>.
-      <div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,marginTop:"0.65rem",
+      </>, <>Il raggio non è un'idea nuova. È <span style={{color:pal.sageT}}>il criterio del rapporto dell'ultima slide, con x ancora nel rapporto</span>.</>)}<div style={{textAlign:"center",padding:"0.9rem 0.7rem",borderRadius:12,marginTop:"0.65rem",
         background:dark?`${pal.sage}16`:`${pal.sage}0b`,border:`1.5px solid ${pal.sage}66`}}>
         <div className="kaus-nowrap-wide"
           style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.2rem,6vw,1.5rem)",
@@ -4696,19 +4748,19 @@ function Seq_S7({next, dark}) {
         </div>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.75rem"}}>
+        fontWeight:400,marginTop:"0.75rem"}}>{tr(<>
         The boundary was never chosen, it fell out of the test, and another series puts it
         somewhere else. The ratio for{" "}
         <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>∑ xⁿ/n!</b> is |x|/(n+1),
         heading to 0 for <i>every</i> x, so eˣ has no boundary at all.
-      </div>
+      </>, <>Il bordo non è mai stato scelto, è venuto fuori dal test, e un'altra serie lo mette altrove. Il rapporto per <b style={{color:pal.warmT,fontFamily:"'DM Mono',monospace"}}>∑ xⁿ/n!</b> è |x|/(n+1), che va a 0 per <i>ogni</i> x, quindi eˣ non ha nessun bordo.</>)}</div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.6rem"}}>
+        fontWeight:400,marginTop:"0.6rem"}}>{tr(<>
         And <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>1/(1−x)</b> is not a new
         formula either: it is the geometric sum a₁(1−rⁿ)/(1−r) you derived by shifting blocks,
         with a₁ = 1 and rⁿ dying away as n grows. The condition |r| &lt; 1 that the sum needed
         then is the radius now.
-      </div>
+      </>, <>E <b style={{color:pal.sandT,fontFamily:"'DM Mono',monospace"}}>1/(1−x)</b> non è nemmeno lei una formula nuova: è la somma geometrica a₁(1−rⁿ)/(1−r) che hai ricavato spostando i blocchi, con a₁ = 1 e rⁿ che muore al crescere di n. La condizione |r| {"<"} 1 che serviva allora alla somma è il raggio adesso.</>)}</div>
     </KeyIdea>
       </>},
     ]} onDone={()=>setWalked(true)}/>
@@ -4725,46 +4777,46 @@ function Seq_S7({next, dark}) {
     {/* `prove` because the slide has just claimed 1/(1−x) is the
         block-shifting sum with rⁿ dying away, and this is the learner
         cashing that claim in on the one series the module opened with. */}
-    <MCQ dark={dark} topic="Using the closed form" accent={pal.warm}
+    <MCQ dark={dark} topic={tr("Using the closed form", "Usare la forma chiusa")} accent={pal.warm}
       flavour="prove"
       // One sentence. A third clause pointing at the question already
       // sitting under it adds nothing.
-      coachTip="Before you substitute anything, check the x you read off against the radius."
-      q={<>You have{" "}
+      coachTip={tr("Before you substitute anything, check the x you read off against the radius.", "Prima di sostituire qualunque cosa, controlla la x che hai letto rispetto al raggio.")}
+      q={<>{tr(<>You have{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT}}>∑ xⁿ = 1/(1−x)</span>.{" "}
-        What does <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.sageT}}>1 + <Frac num="1" den="2" size="0.78em"/> + <Frac num="1" den="4" size="0.78em"/> + <Frac num="1" den="8" size="0.78em"/> + …</span>{" "}
-        <b style={{color:pal.warmT}}>add up to</b>?</>}
+        What does </>, <>Hai <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.warmT}}>∑ xⁿ = 1/(1−x)</span>. Quanto fa </>)}<span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.85rem",fontWeight:800,color:pal.sageT}}>1 + <Frac num="1" den="2" size="0.78em"/> + <Frac num="1" den="4" size="0.78em"/> + <Frac num="1" den="8" size="0.78em"/> + …</span>{tr(<>{" "}
+        <b style={{color:pal.warmT}}>add up to</b>?</>, <>{" "}<b style={{color:pal.warmT}}>in totale</b>?</>)}</>}
       hint={[
-        <>Line 1, 1/2, 1/4, 1/8 up against <strong>∑ xⁿ</strong> term by term and read off what x has to be. The sum starts at n = 0, so the leading 1 is the x⁰ term rather than something sitting outside the series.</>,
-        <>Check that x against |x| &lt; 1 first, then substitute it into <strong>1/(1−x)</strong>.</>,
+        <>{tr(<>Line 1, 1/2, 1/4, 1/8 up against <strong>∑ xⁿ</strong> term by term and read off what x has to be. The sum starts at n = 0, so the leading 1 is the x⁰ term rather than something sitting outside the series.</>, <>Allinea 1, 1/2, 1/4, 1/8 con <strong>∑ xⁿ</strong> termine per termine e leggi quanto deve valere x. La somma parte da n = 0, quindi l'1 iniziale è il termine x⁰, non qualcosa che sta fuori dalla serie.</>)}</>,
+        <>{tr(<>Check that x against |x| &lt; 1 first, then substitute it into <strong>1/(1−x)</strong>.</>, <>Controlla prima quella x rispetto a |x| {"<"} 1, poi sostituiscila in <strong>1/(1−x)</strong>.</>)}</>,
       ]}
       options={["2","1","1/2","∞"]}
       correct={0}
       wrongNotes={[
         null,
-        "1 is the first term, not the sum. The formula 1/(1−x) at x = ½ gives 1/½, and dividing by a half doubles rather than halves.",
-        "That is x itself. Put x = ½ into 1/(1−x), not into x: the denominator becomes 1 − ½ = ½, and 1 divided by ½ is 2.",
-        "The sum only runs away when |x| ≥ 1. Here x = ½, comfortably inside the radius, so the tail dies and the total is finite.",
+        tr("1 is the first term, not the sum. The formula 1/(1−x) at x = ½ gives 1/½, and dividing by a half doubles rather than halves.", "1 è il primo termine, non la somma. La formula 1/(1−x) in x = ½ dà 1/½, e dividere per un mezzo raddoppia, non dimezza."),
+        tr("That is x itself. Put x = ½ into 1/(1−x), not into x: the denominator becomes 1 − ½ = ½, and 1 divided by ½ is 2.", "Quella è x stessa. Metti x = ½ in 1/(1−x), non in x: il denominatore diventa 1 − ½ = ½, e 1 diviso ½ fa 2."),
+        tr("The sum only runs away when |x| ≥ 1. Here x = ½, comfortably inside the radius, so the tail dies and the total is finite.", "La somma scappa via solo quando |x| ≥ 1. Qui x = ½, comodamente dentro il raggio, quindi la coda muore e il totale è finito."),
       ]}
       explanation={<>
         <ExFormula dark={dark} accent={pal.warm} formula="1/(1 − 1/2) = 1/(1/2) = 2"
-          caption={<>x = 1/2 sits safely inside |x| &lt; 1, so the closed form applies and one substitution finishes it.</>}/>
-        <ExNote dark={dark} accent={pal.warm} label="Why this is the point">
+          caption={<>{tr(<>x = 1/2 sits safely inside |x| &lt; 1, so the closed form applies and one substitution finishes it.</>, <>x = 1/2 sta tranquillamente dentro |x| {"<"} 1, quindi la forma chiusa vale e una sostituzione chiude il conto.</>)}</>}/>
+        <ExNote dark={dark} accent={pal.warm} label={tr("Why this is the point", "Perché è questo il punto")}>{tr(<>
           Drop the leading 1 and what is left, 1/2 + 1/4 + 1/8 + …, adds to exactly 1. That is Zeno’s
           dichotomy: the halves of the remaining distance add up to the whole journey, infinitely
           many steps with a <strong>finite</strong> total, reached exactly and not approximately.
-        </ExNote>
+        </>, <>Togli l'1 iniziale e quello che resta, 1/2 + 1/4 + 1/8 + …, somma esattamente a 1. È la dicotomia di Zenone: le metà della distanza rimanente sommano all'intero viaggio, infiniti passi con un totale <strong>finito</strong>, raggiunto esattamente e non approssimativamente.</>)}</ExNote>
       </>}
-      takeaway={<>Check x against the radius before using a closed form. Outside it the formula still returns a number. It stops being the sum of the series.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("1/2 is x, handed back before the formula was used. And 1 cannot be it either, since the first term is already 1 and the adding carries on after that.")}}}
+      takeaway={<>{tr(<>Check x against the radius before using a closed form. Outside it the formula still returns a number. It stops being the sum of the series.</>, <>Controlla x rispetto al raggio prima di usare una forma chiusa. Fuori dal raggio la formula restituisce ancora un numero. Solo che smette di essere la somma della serie.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("1/2 is x, handed back before the formula was used. And 1 cannot be it either, since the first term is already 1 and the adding carries on after that.", "1/2 è x, restituita prima di usare la formula. E non può essere nemmeno 1, visto che il primo termine è già 1 e la somma continua dopo."))}}}
     />
 
     {/* No duplicate "Key idea" strip here; see the note on S1. */}
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="∑ xⁿ = 1/(1−x) for |x|<1 : a power series defines a function"/>
-        <Next dark={dark} onClick={next} label="And now, waves →"/>
+        <LevelBadge dark={dark} label={tr("∑ xⁿ = 1/(1−x) for |x|<1 : a power series defines a function", "∑ xⁿ = 1/(1−x) per |x|<1 : una serie di potenze definisce una funzione")}/>
+        <Next dark={dark} onClick={next} label={tr("And now, waves →", "E ora, le onde →")}/>
       </motion.div>
     )}
     </>)}
@@ -4803,21 +4855,21 @@ function Seq_S8({next, dark, onGoToPractice}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:"Every jagged signal you have ever heard is built out of perfectly smooth sine waves. Nothing about that is obvious." },
+        text:tr("Every jagged signal you have ever heard is built out of perfectly smooth sine waves. Nothing about that is obvious.", "Ogni segnale frastagliato che tu abbia mai sentito è costruito con onde sinusoidali perfettamente lisce. Niente di questo è ovvio.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={pal.sage} beats={[
       {node:<>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Fourier series</SlideEyebrow>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Fourier series</>, <>Serie di Fourier</>)}</SlideEyebrow>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,color:pal.ink,marginBottom:"0.4rem"}}>{tr(<>
         1807. Joseph Fourier made a claim so radical, mathematicians laughed.
-      </div>
+      </>, <>1807. Joseph Fourier fece un'affermazione così radicale che i matematici risero.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,letterSpacing:"-0.015em",
-        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>
+        color:pal.warmT,lineHeight:1.2,marginBottom:"0.95rem"}}>{tr(<>
         Any signal is a sum of sine waves.
-      </div>
+      </>, <>Ogni segnale è una somma di onde sinusoidali.</>)}</div>
       {/* THE THREAD. Simone: "sembra che ogni slide di un modulo sia
           sconnessa dall'altra ... magari una slide di prima può essere
           utile per spiegare meglio un argomento successivo." This chapter
@@ -4829,12 +4881,12 @@ function Seq_S8({next, dark, onGoToPractice}) {
         marginTop:"0.75rem",marginBottom:"1rem",
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
-        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+        background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         A power series builds a function out of powers of x. Fourier asked the same question
         with different bricks: build it out of <b style={{color:pal.warmT}}>waves</b>, and he
         claimed you could then hit anything at all, corners included. People laughed at him in
         print.
-      </div>
+      </>, <>Una serie di potenze costruisce una funzione con potenze di x. Fourier si fece la stessa domanda con mattoni diversi: costruiscila con <b style={{color:pal.warmT}}>onde</b>, e sosteneva che così si potesse raggiungere qualunque cosa, angoli compresi. Lo presero in giro per iscritto.</>)}</div>
     </motion.div>
 
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2,duration:0.4}}
@@ -4857,12 +4909,12 @@ function Seq_S8({next, dark, onGoToPractice}) {
             this same slide, at the dashed target, where the reader can see
             it happening. One claim at the top, in words that need nothing. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>
+          color:pal.ink,lineHeight:1.6,marginBottom:"0.55rem"}}>{tr(<>
           He was right, and this is the statement he was right about: take any repeating signal,
           however jagged, and it is the sum of{" "}
           <strong style={{color:pal.warmT,fontWeight:800}}>its own sines and cosines</strong>.
           Not an imitation of it. The signal itself.
-        </div>
+        </>, <>Aveva ragione, ed ecco l'affermazione su cui aveva ragione: prendi un qualsiasi segnale che si ripete, per quanto frastagliato, ed è la somma dei <strong style={{color:pal.warmT,fontWeight:800}}>suoi seni e coseni</strong>. Non un'imitazione. Il segnale stesso.</>)}</div>
         {/* THE SLIDE SAYS "SINE WAVE" FOURTEEN TIMES AND NEVER SAYS WHAT ONE
             IS. Sequences is the seventh door on the home page and
             Trigonometry the twelfth, so in reading order nobody here has met
@@ -4875,12 +4927,12 @@ function Seq_S8({next, dark, onGoToPractice}) {
           padding:"0.7rem 0.9rem",borderRadius:12,
           border:`1.5px dashed ${pal.sand}`,
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
-          <b style={{color:pal.sandT}}>And if you have not met a sine wave yet:</b> walk a point
+          {tr(<><b style={{color:pal.sandT}}>And if you have not met a sine wave yet:</b> walk a point
           round a circle, track its height, and that rising and falling is one. It is the
           smoothest curve there is and it repeats for ever, which is exactly what makes the
           claim sound impossible: a square wave is nothing but corners. Trigonometry builds
           them properly; here you only need to watch them pile up.
-        </div>
+        </>, <><b style={{color:pal.sandT}}>E se non hai ancora incontrato un'onda sinusoidale:</b> fai girare un punto attorno a una circonferenza, segui la sua altezza, e quel salire e scendere è un'onda. È la curva più liscia che ci sia e si ripete per sempre, ed è esattamente questo che fa sembrare impossibile l'affermazione: un'onda quadra non è altro che angoli. La Trigonometria le costruisce come si deve; qui ti basta guardarle accumularsi.</>)}</div>
         {/* The series is the claim of the slide, and at a flat 2rem it broke
             inside its own bracket. It breaks after the sigma now, which is
             where the sum begins. */}
@@ -4891,13 +4943,13 @@ function Seq_S8({next, dark, onGoToPractice}) {
           <div className="kaus-nowrap-wide">[aₙcos(nx) + bₙsin(nx)]</div>
         </div>
         <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.65,
-          marginTop:"-0.3rem",marginBottom:"0.7rem"}}>
+          marginTop:"-0.3rem",marginBottom:"0.7rem"}}>{tr(<>
           Each <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>aₙ</b> and{" "}
           <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>bₙ</b> is how much of
           that one wave is in the signal, and{" "}
           <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>a₀</b> is the level
           the whole thing sits on.
-        </div>
+        </>, <>Ogni <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>aₙ</b> e <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>bₙ</b> è quanta parte di quell'onda c'è nel segnale, e <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT}}>a₀</b> è il livello su cui sta tutto.</>)}</div>
         {/* THREE CARDS TELLING THE READER WHAT THE NEXT PANEL WILL SHOW
             THEM. "Each new harmonic sharpens the approximation a little
             further" and "something is still left sitting at each corner"
@@ -4909,8 +4961,8 @@ function Seq_S8({next, dark, onGoToPractice}) {
             is the one thing that makes a reader press. */}
         <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
           {[
-            {c:pal.sand, t:<>Smooth curves, added up for ever, and a corner comes out. Those two
-              facts are about to collide.</>},
+            {c:pal.sand, t:<>{tr(<>Smooth curves, added up for ever, and a corner comes out. Those two
+              facts are about to collide.</>, <>Curve lisce, sommate per sempre, e viene fuori un angolo. Questi due fatti stanno per scontrarsi.</>)}</>},
           ].map(({c,t},i)=>(
             <div key={i} style={{padding:"0.55rem 0.85rem",borderRadius:12,borderLeft:`4px solid ${c}`,
               background:dark?`${c}12`:`${c}08`,fontFamily:"'Fraunces',serif",
@@ -4921,24 +4973,25 @@ function Seq_S8({next, dark, onGoToPractice}) {
     </motion.div>
 
       </>},
-      {cue:"Stack the waves yourself and watch the corner arrive", node:<>
+      {cue:tr("Stack the waves yourself and watch the corner arrive", "Impila tu le onde e guarda arrivare l'angolo"), node:<>
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}
       whileHover={{boxShadow:dark?`0 8px 28px ${pal.warm}33`:`0 8px 24px ${pal.warm}22`}}
       style={{background:dark?"#1a1510":"#faf7f2",
         border:`2px solid ${pal.warm}44`,borderRadius:16,padding:"1.1rem",marginBottom:"0.9rem",
         boxShadow:dark?"0 3px 14px rgba(0,0,0,0.3)":"0 3px 12px rgba(0,0,0,0.06)"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-        color:pal.ink,marginBottom:"0.55rem",textAlign:"center",lineHeight:1.5}}>
+        color:pal.ink,marginBottom:"0.55rem",textAlign:"center",lineHeight:1.5}}>{tr(<>
         How many sine waves does one square corner take?
-      </div>
+      </>, <>Quante onde sinusoidali ci vogliono per un angolo quadrato?</>)}</div>
       {/* What stacking harmonics settles. */}
-      <ActionPill dark={dark} col={pal.warm} icon="+" axis="y">Stack harmonics</ActionPill>
+      <ActionPill dark={dark} col={pal.warm} icon="+" axis="y">{tr(<>Stack harmonics</>, <>Impila le armoniche</>)}</ActionPill>
       <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.9rem"}}>
-        <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.warmT,
-          display:"flex",alignItems:"center",gap:"0.3rem"}}><span aria-hidden="true">🎵</span>terms =</span>
+        {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.warmT,
+          display:"flex",alignItems:"center",gap:"0.3rem"}}><span aria-hidden="true">🎵</span>terms =</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.warmT,
+          display:"flex",alignItems:"center",gap:"0.3rem"}}><span aria-hidden="true">🎵</span>termini =</span></>)}
         <div style={{flex:1}}>
           <PiSlider dark={dark} value={terms} onChange={setTerms} min={1} max={15} step={1}
-            color={pal.warm} trackColor={pal.bdr} ariaLabel="terms"/>
+            color={pal.warm} trackColor={pal.bdr} ariaLabel={tr("terms", "termini")}/>
         </div>
         <motion.span key={terms} initial={{scale:1.3}} animate={{scale:1}} transition={{type:"spring",stiffness:400,damping:15}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
@@ -4950,11 +5003,14 @@ function Seq_S8({next, dark, onGoToPractice}) {
           one lone sine, then a lumpy thing, then something with corners.
           The description names the shape at this term count, because the
           shape arriving out of nothing but sines is the lesson. */}
-      <svg ref={figRef} role="img" aria-label={`A wave drawn from ${terms} sine ${terms===1?"term, on its own":"terms added together"}. ${
+      <svg ref={figRef} role="img" aria-label={tr(`A wave drawn from ${terms} sine ${terms===1?"term, on its own":"terms added together"}. ${
           terms === 1 ? "With one term it is a plain sine curve, round at the top and nowhere near square."
           : terms < 5 ? "The top is beginning to flatten and the sides to steepen, but the corners are still rounded."
           : terms < 15 ? "It is recognisably a square wave now, with flat tops and steep sides, and a small overshoot at each corner."
-          : "The flats are level and the sides nearly vertical, with a stubborn little spike at every corner that never goes away."}`}
+          : "The flats are level and the sides nearly vertical, with a stubborn little spike at every corner that never goes away."}`, `Un'onda costruita con ${terms} ${terms===1?"termine seno, da solo":"termini seno sommati insieme"}. ${terms === 1 ? "Con un termine è una semplice curva sinusoidale, rotonda in cima e per niente quadrata."
+          : terms < 5 ? "La cima comincia ad appiattirsi e i lati a diventare ripidi, ma gli angoli sono ancora arrotondati."
+          : terms < 15 ? "Ora si riconosce un'onda quadra, con cime piatte e lati ripidi, e un piccolo sforamento a ogni angolo."
+          : "I tratti piatti sono in piano e i lati quasi verticali, con un piccolo picco testardo a ogni angolo che non se ne va mai."}`)}
         viewBox={`0 0 ${W} ${H}`} width="100%"
         style={{display:"block",maxWidth:320,margin:"0 auto",borderRadius:6,
           background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
@@ -4973,7 +5029,7 @@ function Seq_S8({next, dark, onGoToPractice}) {
             −1 over a stretch where the square wave is already back at +1. */}
         <path d={`M20,${H/2-35} L${W/2},${H/2-35} L${W/2},${H/2+35} L${(20+79*3.3).toFixed(1)},${H/2+35}`}
           fill="none" stroke={pal.sage} strokeWidth={1.5} strokeDasharray="5,3" opacity={0.6}/>
-        <text x={W-46} y={H/2-42} fontSize={figPx(12.2, figK, 14)} fontFamily="DM Mono" fontWeight="bold" fill={TXT(pal.sage, dark)} opacity={0.9}>target</text>
+        <text x={W-46} y={H/2-42} fontSize={figPx(12.2, figK, 14)} fontFamily="DM Mono" fontWeight="bold" fill={TXT(pal.sage, dark)} opacity={0.9}>{tr(<>target</>, <>obiettivo</>)}</text>
         {/* The numbers go on last: an SVG has no z-index, so drawn
             where the axes are they end up under the curve. */}
         <Axes ox={20} oy={H/2} W={W} H={H} sx={79*3.3/(2*Math.PI)} sy={35} dark={dark} part="labels"/>
@@ -4981,10 +5037,10 @@ function Seq_S8({next, dark, onGoToPractice}) {
 
       <div style={{textAlign:"center",marginTop:"0.6rem",fontFamily:"'Fraunces',serif",
         fontSize:"1.2rem",fontWeight:700,color:TXT(terms>7?pal.sageT:pal.ink2, dark),lineHeight:1.6}}>
-        {terms===1?"One sine: a smooth wave."
-         :terms<=3?"Corners starting to show up."
-         :terms<=7?"Sharper, and the Gibbs ripple is now visible at the corners."
-         :"High frequency, closing in on the square wave."}
+        {terms===1?tr("One sine: a smooth wave.", "Un seno: un'onda liscia.")
+         :terms<=3?tr("Corners starting to show up.", "Cominciano a vedersi gli angoli.")
+         :terms<=7?tr("Sharper, and the Gibbs ripple is now visible at the corners.", "Più netta, e ora agli angoli si vede l'increspatura di Gibbs.")
+         :tr("High frequency, closing in on the square wave.", "Alta frequenza, si avvicina all'onda quadra.")}
       </div>
     </motion.div>
 
@@ -5008,33 +5064,33 @@ function Seq_S8({next, dark, onGoToPractice}) {
           which is the only thing a list of names cannot do. */}
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,
         fontWeight:700,textTransform:"uppercase",letterSpacing:"0.07em",
-        marginBottom:"0.55rem"}}>
+        marginBottom:"0.55rem"}}>{tr(<>
         What this is doing in your pocket
-      </div>
+      </>, <>Che cosa ci fa questo nella tua tasca</>)}</div>
       {/* THE ENCODER IS A PIPELINE AND IT WAS WRITTEN AS TWO PARAGRAPHS,
           eighteen and twelve rendered lines on a phone. Four things happen to
           the sound, in an order, and the order is what makes the file small,
           so it is set as four things in an order. */}
       <p className="kaus-prose" style={{fontSize:"1.3rem",lineHeight:1.68,color:pal.ink,
-        margin:"0 0 0.7rem"}}>
+        margin:"0 0 0.7rem"}}>{tr(<>
         Take an MP3.
-      </p>
-      <StepChain dark={dark} col={pal.warm} label="What the encoder does" verdict="A tenth of the size"
+      </>, <>Prendi un MP3.</>)}</p>
+      <StepChain dark={dark} col={pal.warm} label={tr("What the encoder does", "Che cosa fa il codificatore")} verdict={tr("A tenth of the size", "Un decimo della grandezza")}
         steps={[
-          <>A single second of CD-quality sound is 44,100 numbers, which is why an uncompressed
-            album is enormous.</>,
-          <>An encoder does not store those numbers. It chops the sound into slices a few
+          <>{tr(<>A single second of CD-quality sound is 44,100 numbers, which is why an uncompressed
+            album is enormous.</>, <>Un solo secondo di suono di qualità CD è fatto di 44.100 numeri, ed è per questo che un album non compresso è enorme.</>)}</>,
+          <>{tr(<>An encoder does not store those numbers. It chops the sound into slices a few
             hundredths of a second long and runs exactly the move on this slide: it works out
-            which sine waves each slice is built from.</>,
-          <>Once the sound is a list of waves, you can start deleting. The waves too quiet for a
+            which sine waves each slice is built from.</>, <>Un codificatore non conserva quei numeri. Taglia il suono in fette lunghe qualche centesimo di secondo e fa esattamente la mossa di questa slide: ricava di quali onde sinusoidali è fatta ogni fetta.</>)}</>,
+          <>{tr(<>Once the sound is a list of waves, you can start deleting. The waves too quiet for a
             human ear go first; so do the ones sitting right next to a much louder wave, because
-            your ear will not hear them either.</>,
-          <>What is left is stored, about a tenth of what came in, and the player adds the
-            surviving waves back together.</>,
+            your ear will not hear them either.</>, <>Una volta che il suono è una lista di onde, puoi cominciare a cancellare. Se ne vanno per prime le onde troppo deboli per un orecchio umano; e così quelle che stanno proprio accanto a un'onda molto più forte, perché il tuo orecchio non sentirà nemmeno quelle.</>)}</>,
+          <>{tr(<>What is left is stored, about a tenth of what came in, and the player adds the
+            surviving waves back together.</>, <>Quello che resta viene conservato, circa un decimo di quello che era entrato, e il lettore risomma le onde sopravvissute.</>)}</>,
         ]}
-        coda={{k:"So what you are listening to", read:<>A Fourier series with its boring terms
+        coda={{k:tr("So what you are listening to", "Quindi quello che stai ascoltando"), read:<>{tr(<>A Fourier series with its boring terms
           thrown away. JPEG does the same to a photograph, and an MRI scanner reads its
-          measurements in waves and reconstructs the picture from them.</>}}/>
+          measurements in waves and reconstructs the picture from them.</>, <>Una serie di Fourier con i termini noiosi buttati via. Il JPEG fa lo stesso a una fotografia, e uno scanner per risonanza magnetica legge le sue misure in onde e ricostruisce l'immagine da loro.</>)}</>}}/>
 
       </>},
       {// A CLEAN PAGE STARTS HERE. Above is stacking harmonics by hand and
@@ -5042,7 +5098,7 @@ function Seq_S8({next, dark, onGoToPractice}) {
     // why the product of two different waves averages to zero and how that
     // turns into a formula for the amplitudes. It needs the picture above
     // for nothing: it argues from an integral the reader has not seen yet.
-    fresh:true, cue:"How you find the coefficients", node:<>
+    fresh:true, cue:tr("How you find the coefficients", "Come si trovano i coefficienti"), node:<>
     {/* f(x) = a₀ + ∑[aₙcos + bₙsin] with a harmonic stacker under it never
         says where a single coefficient comes from, and without that Fourier
         reads as a slogan. The mechanism is one idea, and a beautiful one:
@@ -5053,14 +5109,14 @@ function Seq_S8({next, dark, onGoToPractice}) {
         sines" as a claim and as a method. */}
     {/* The beat's cue above already prints this heading, so the card wears
         a label of its own rather than the same words twice. */}
-    <KeyIdea dark={dark} col={pal.sage} kicker="multiply by the wave you are hunting"
-      reach={<>Any time a signal has to be taken apart: the compression formats above all run this, and an equaliser’s sliders are literally the aₙ and bₙ being edited before the sum is put back together.</>}>
+    <KeyIdea dark={dark} col={pal.sage} kicker={tr("multiply by the wave you are hunting", "moltiplica per l'onda che stai cercando")}
+      reach={<>{tr(<>Any time a signal has to be taken apart: the compression formats above all run this, and an equaliser’s sliders are literally the aₙ and bₙ being edited before the sum is put back together.</>, <>Ogni volta che un segnale va smontato: i formati di compressione qui sopra fanno tutti questo, e i cursori di un equalizzatore sono letteralmente gli aₙ e bₙ modificati prima di rimettere insieme la somma.</>)}</>}>{tr(<>
       The <span style={{color:pal.sageT}}>product</span> of two waves of different frequencies
       averages to exactly zero over a full period, while a wave times itself does not. So to
       measure how much of one particular wave is in f, multiply f by that wave and integrate:
       every other frequency contributes nothing, and what survives is π times that wave’s own
       amount, which is where the 1/π comes from.
-      {/* THREE INTEGRAL FORMULAS AND A FOOTNOTE ABOUT WHY a₀ CARRIES 1/2π
+      </>, <>Il <span style={{color:pal.sageT}}>prodotto</span> di due onde di frequenze diverse ha media esattamente zero su un periodo intero, mentre un'onda per se stessa no. Quindi per misurare quanta parte di una certa onda c'è in f, moltiplica f per quell'onda e integra: ogni altra frequenza non contribuisce niente, e quello che sopravvive è π volte la quantità di quell'onda, ed è da lì che viene l'1/π.</>)}{/* THREE INTEGRAL FORMULAS AND A FOOTNOTE ABOUT WHY a₀ CARRIES 1/2π
           STOOD HERE, in chapter 6, where nobody has met an integral: that is
           chapter 22. Written out, all three say the same sentence with a
           different wave in it, and the footnote settles a constant for a
@@ -5072,24 +5128,24 @@ function Seq_S8({next, dark, onGoToPractice}) {
         background:dark?`${pal.sage}16`:`${pal.sage}0b`,border:`1.5px solid ${pal.sage}66`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.6}}>
-          <span style={{color:pal.warmT}}>aₙ</span> = (1/π) ∫ f(x)·cos(nx) dx
-        </div>
+          {tr(<><span style={{color:pal.warmT}}>aₙ</span> = (1/π) ∫ f(x)·cos(nx) dx
+        </>, <><span style={{color:pal.warmT}}>aₙ</span> = (1/π) ∫ f(x)·cos(nx) dx</>)}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2,
-          marginTop:"0.35rem",lineHeight:1.6}}>and the same line with sin for bₙ. The ∫ is a
+          marginTop:"0.35rem",lineHeight:1.6}}>{tr(<>and the same line with sin for bₙ. The ∫ is a
           running total over one whole turn of the wave, and it gets a chapter of its own
-          later on.</div>
+          later on.</>, <>e la stessa riga con sin per bₙ. L'∫ è un totale progressivo su un giro intero dell'onda, e più avanti avrà un capitolo tutto suo.</>)}</div>
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.75rem"}}>
+        fontWeight:400,marginTop:"0.75rem"}}>{tr(<>
         Which is why each coefficient can be found <b style={{color:pal.sageT}}>on its own</b>,
         without knowing any of the others.
-      </div>
+      </>, <>Ed è per questo che ogni coefficiente si può trovare <b style={{color:pal.sageT}}>da solo</b>, senza conoscere nessuno degli altri.</>)}</div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,
-        fontWeight:400,marginTop:"0.6rem"}}>
+        fontWeight:400,marginTop:"0.6rem"}}>{tr(<>
         That independence is what makes this practical. <strong style={{color:pal.sageT}}>A thousand coefficients are a
         thousand separate measurements, not one enormous simultaneous system</strong>, and it is what
         makes the transform fast enough to run inside your phone on every second of audio.
-      </div>
+      </>, <>È quell'indipendenza a renderlo pratico. <strong style={{color:pal.sageT}}>Mille coefficienti sono mille misure separate, non un unico sistema enorme da risolvere tutto insieme</strong>, ed è questo che rende la trasformata abbastanza veloce da girare dentro il tuo telefono su ogni secondo di audio.</>)}</div>
     </KeyIdea>
       </>},
     ]} onDone={()=>setWalked(true)}/>
@@ -5108,36 +5164,36 @@ function Seq_S8({next, dark, onGoToPractice}) {
         Practice. */}
     {/* "you pushed it to fifteen" is false for anyone who left the slider where
         it started, and reads as the slide talking past them. */}
-    <MCQ dark={dark} topic="Smooth pieces, sharp whole" accent={pal.sand}
+    <MCQ dark={dark} topic={tr("Smooth pieces, sharp whole", "Pezzi lisci, insieme netto")} accent={pal.sand}
       flavour="last"
       // One sentence. A second one about the curriculum rather than about
       // the mathematics adds nothing.
-      coachTip="It gets narrower and never gets shorter. That is a difference of kind, not of patience."
-      q={<>Even at fifteen harmonics the corner is still not sharp.{" "}
-        <b style={{color:pal.sandT}}>Why does a perfect square wave need infinitely many terms?</b></>}
+      coachTip={tr("It gets narrower and never gets shorter. That is a difference of kind, not of patience.", "Diventa più stretto e non diventa mai più basso. È una differenza di natura, non di pazienza.")}
+      q={<>{tr(<>Even at fifteen harmonics the corner is still not sharp.{" "}
+        <b style={{color:pal.sandT}}>Why does a perfect square wave need infinitely many terms?</b></>, <>Anche con quindici armoniche l'angolo non è ancora netto. <b style={{color:pal.sandT}}>Perché un'onda quadra perfetta ha bisogno di infiniti termini?</b></>)}</>}
       hint={[
-        <>Look at the dashed target: it has a place where the value changes with no horizontal distance at all. Name what a sine wave never has that this does.</>,
-        <>Then ask whether adding finitely many things that all share a property could ever produce something without it.</>,
+        <>{tr(<>Look at the dashed target: it has a place where the value changes with no horizontal distance at all. Name what a sine wave never has that this does.</>, <>Guarda l'obiettivo tratteggiato: ha un punto in cui il valore cambia senza nessuna distanza orizzontale. Di' che cosa ha questo che un'onda sinusoidale non ha mai.</>)}</>,
+        <>{tr(<>Then ask whether adding finitely many things that all share a property could ever produce something without it.</>, <>Poi chiediti se sommare un numero finito di cose che condividono tutte una proprietà potrebbe mai produrre qualcosa che non ce l'ha.</>)}</>,
       ]}
       options={[
-        "A discontinuity needs infinitely many frequencies",
-        "The overshoot shrinks with every term, so enough terms do get arbitrarily close everywhere",
-        "Each harmonic straightens one corner, so a square wave needs one harmonic per corner",
-        "A square wave is not periodic, so the series cannot settle on it",
+        tr("A discontinuity needs infinitely many frequencies", "Una discontinuità ha bisogno di infinite frequenze"),
+        tr("The overshoot shrinks with every term, so enough terms do get arbitrarily close everywhere", "Lo sforamento si riduce a ogni termine, quindi abbastanza termini si avvicinano davvero quanto vuoi ovunque"),
+        tr("Each harmonic straightens one corner, so a square wave needs one harmonic per corner", "Ogni armonica raddrizza un angolo, quindi un'onda quadra vuole un'armonica per angolo"),
+        tr("A square wave is not periodic, so the series cannot settle on it", "Un'onda quadra non è periodica, quindi la serie non può assestarsi su di lei"),
       ]}
       correct={0}
       wrongNotes={[
         null,
-        "It does shrink in width, and that is the part everyone sees. The height is what does not: the overshoot stays at about 9% of the jump however many terms you add, which is why no finite number of them is enough.",
-        "There is no corner budget. Adding a harmonic sharpens the whole wave at once rather than fixing one corner, and the corners never finish arriving.",
-        "A square wave is periodic, which is precisely why it has a Fourier series at all. What it is not is continuous, and that is the property the question turns on.",
+        tr("It does shrink in width, and that is the part everyone sees. The height is what does not: the overshoot stays at about 9% of the jump however many terms you add, which is why no finite number of them is enough.", "Si restringe davvero in larghezza, ed è la parte che vedono tutti. È l'altezza che non si riduce: lo sforamento resta a circa il 9% del salto per quanti termini aggiungi, ed è per questo che nessun numero finito di termini basta."),
+        tr("There is no corner budget. Adding a harmonic sharpens the whole wave at once rather than fixing one corner, and the corners never finish arriving.", "Non c'è un budget di angoli. Aggiungere un'armonica affila tutta l'onda insieme invece di sistemare un angolo, e gli angoli non finiscono mai di arrivare."),
+        tr("A square wave is periodic, which is precisely why it has a Fourier series at all. What it is not is continuous, and that is the property the question turns on.", "Un'onda quadra è periodica, ed è proprio per questo che ha una serie di Fourier. Quello che non è, è continua, ed è la proprietà su cui gira la domanda."),
       ]}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Every term you added was a sine wave, and a finite pile of smooth curves is itself <strong>smooth</strong>.</>,
-          <>A genuine jump is not smooth, so no finite pile can ever contain one. Building it needs <strong>arbitrarily high frequencies</strong>, which is another way of saying infinitely many terms.</>,
+          <>{tr(<>Every term you added was a sine wave, and a finite pile of smooth curves is itself <strong>smooth</strong>.</>, <>Ogni termine che hai aggiunto era un'onda sinusoidale, e una pila finita di curve lisce è a sua volta <strong>liscia</strong>.</>)}</>,
+          <>{tr(<>A genuine jump is not smooth, so no finite pile can ever contain one. Building it needs <strong>arbitrarily high frequencies</strong>, which is another way of saying infinitely many terms.</>, <>Un vero salto non è liscio, quindi nessuna pila finita può mai contenerne uno. Costruirlo richiede <strong>frequenze alte a piacere</strong>, che è un altro modo di dire infiniti termini.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="That wobble has a name">
+        <ExNote dark={dark} accent={pal.sand} label={tr("That wobble has a name", "Quel tremolio ha un nome")}>{tr(<>
           The overshoot still sitting at the corners at fifteen harmonics is the <strong>Gibbs phenomenon</strong>.
           It keeps narrowing as you add terms, but its height never goes to zero. It settles on about
           <strong> 9% of the jump</strong>, and stays there for ever: a hundred terms, a million terms, the
@@ -5145,24 +5201,24 @@ function Seq_S8({next, dark, onGoToPractice}) {
           never at that one point. It is why a band-limited copy of a square wave always rings a
           little at its edges, which is what an oscilloscope shows when a digital signal passes
           through a filter.
-        </ExNote>
+        </>, <>Lo sforamento che sta ancora agli angoli con quindici armoniche è il <strong>fenomeno di Gibbs</strong>. Continua a restringersi man mano che aggiungi termini, ma la sua altezza non va mai a zero. Si assesta su circa il<strong> 9% del salto</strong>, e resta lì per sempre: cento termini, un milione di termini, lo stesso 9%, schiacciato in una scheggia sempre più sottile. L'approssimazione migliora ovunque e mai in quell'unico punto. È il motivo per cui una copia a banda limitata di un'onda quadra suona sempre un po' ai bordi, che è quello che mostra un oscilloscopio quando un segnale digitale passa per un filtro.</>)}</ExNote>
       </>}
-      takeaway={<>The sharper the feature, the higher the frequencies needed to build it. That single trade is what every compression format is tuning.</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Push the harmonics slider up and watch the flat stretches arrive one term at a time. Whatever is still missing after that is missing only at the corner, and the corner is not the whole wave.")}}}
+      takeaway={<>{tr(<>The sharper the feature, the higher the frequencies needed to build it. That single trade is what every compression format is tuning.</>, <>Più un dettaglio è netto, più alte sono le frequenze che servono per costruirlo. Quel solo scambio è quello che ogni formato di compressione sta regolando.</>)}</>}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Push the harmonics slider up and watch the flat stretches arrive one term at a time. Whatever is still missing after that is missing only at the corner, and the corner is not the whole wave.", "Alza lo slider delle armoniche e guarda i tratti piatti arrivare un termine alla volta. Quello che manca ancora dopo manca solo all'angolo, e l'angolo non è tutta l'onda."))}}}
     />
 
     {/* No duplicate "Key idea" strip here; see the note on S1. */}
     {ok&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="Fourier: every periodic function = sum of sine waves"/>
+        <LevelBadge dark={dark} label={tr("Fourier: every periodic function = sum of sine waves", "Fourier: ogni funzione periodica = somma di onde sinusoidali")}/>
         <motion.button onClick={()=>onGoToPractice?.()}
           whileHover={{y:-2}} whileTap={{scale:0.97}}
           style={{display:"block",width:"100%",padding:"0.95rem",background:pal.warmF,border:"none",
             borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer",
-            boxShadow:`0 6px 24px ${pal.warm}44`}}>
+            boxShadow:`0 6px 24px ${pal.warm}44`}}>{tr(<>
           Go to Practice →
-        </motion.button>
+        </>, <>Vai alla pratica →</>)}</motion.button>
       </motion.div>
     )}
     </>)}
@@ -5304,11 +5360,11 @@ export default function SequencesModule({sent,mode,darkMode,onComplete,onGoToPra
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>Infinite sums,<br/>finite answers.</>}
-        blurb={<>Stop writing the list and write the rule behind it, and{" "}
+        title={<>{tr(<>Infinite sums,<br/>finite answers.</>, <>Somme infinite,<br/>risposte finite.</>)}</>}
+        blurb={<>{tr(<>Stop writing the list and write the rule behind it, and{" "}
         <strong style={{color:pal.warmT}}>you can ask for the thousandth term without ever reaching
         it</strong>. That one move is where calculus, signal processing and every smooth
-        approximation of a curve come from, and it starts with a pattern a child could spot.</>}/>
+        approximation of a curve come from, and it starts with a pattern a child could spot.</>, <>Smetti di scrivere la lista e scrivi la regola dietro di essa, e <strong style={{color:pal.warmT}}>puoi chiedere il millesimo termine senza mai arrivarci</strong>. Da quella sola mossa vengono il calcolo, l'elaborazione dei segnali e ogni approssimazione liscia di una curva, e comincia con uno schema che un bambino saprebbe notare.</>)}</>}/>
 
       {/* Four hard columns across a 328px phone give each chip about 62px of
           text at 0.8rem, so "Fibonacci in nature" comes apart over three
@@ -5320,8 +5376,8 @@ export default function SequencesModule({sent,mode,darkMode,onComplete,onGoToPra
           1.2rem of padding, which on a phone leaves a ~117px measure.
           auto-fit stacks them there. */}
 <ChapterDoors n={6} dark={darkMode} pal={pal}
-        learnDesc={"From a pattern you can spot to the rule behind it: arithmetic and geometric, series, convergence, Taylor and Fourier."}
-        practiceDesc={"A streak raises the points per answer, and it raises the difficulty with them."}
+        learnDesc={tr("From a pattern you can spot to the rule behind it: arithmetic and geometric, series, convergence, Taylor and Fourier.", "Da uno schema che sai notare alla regola che c'è dietro: aritmetiche e geometriche, serie, convergenza, Taylor e Fourier.")}
+        practiceDesc={tr("A streak raises the points per answer, and it raises the difficulty with them.", "Una serie di risposte giuste alza i punti per risposta, e con loro alza la difficoltà.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -5337,7 +5393,7 @@ export default function SequencesModule({sent,mode,darkMode,onComplete,onGoToPra
       setView("landing")
     }
   }
-  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.1em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}>← Previous</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
+  return<div><div style={{display:"flex",alignItems:"center",gap:"1rem",maxWidth:720,margin:"0 auto",marginBottom:"1rem"}}><motion.button whileHover={{scale:1.03,x:-2}} whileTap={{scale:0.96}} onClick={goPrevOrExit} style={{background:`${pal.warm}14`,border:`1.5px solid ${pal.warm}50`,borderRadius:12,padding:"0.5rem 1rem",color:pal.ink,fontSize:"0.93rem",fontWeight:600,fontFamily:"'DM Mono',monospace",letterSpacing:"0.1em",textTransform:"uppercase",cursor:"pointer",minHeight:40,display:"flex",alignItems:"center",gap:"0.4rem",boxShadow:`0 2px 8px ${pal.warm}14`}}>{tr(<>← Previous</>, <>← Precedente</>)}</motion.button>{/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per
             far vedere a che punto siamo, non ha senso, lo si sa gia' con

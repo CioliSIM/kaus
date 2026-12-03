@@ -221,7 +221,58 @@ function closeOf(src, i) {
   }
   return src.length
 }
+// THE CHAPTERS ARE TRANSLATED WHOLE NOW, AND A REGEX CANNOT READ THEM.
+// A slide's Italian is a JSX fragment as often as a string, tr(<>…</>, <>…</>),
+// and an Italian sentence is full of apostrophes ("l'unica") sitting in JSX
+// text, where a quote-counting scanner takes them for the start of a string
+// and reads the rest of the file inside out. So the source is parsed, every
+// tr(...) or L(...) with an Italian argument is replaced by its English
+// argument exactly as written, and only then do the patterns below run on
+// it. The old string-only collapse stays behind as the fallback for a file
+// the parser refuses.
+import { parse as babelParse } from "@babel/parser"
+function englishByParse(src) {
+  const ast = babelParse(src, { sourceType: "module", plugins: ["jsx"], errorRecovery: false })
+  const calls = []
+  const walk = n => {
+    if (!n || typeof n.type !== "string") return
+    if (n.type === "CallExpression" && n.callee.type === "Identifier" &&
+        (n.callee.name === "tr" || n.callee.name === "L") && n.arguments.length >= 2)
+      calls.push(n)
+    for (const k in n) {
+      if (k === "loc" || k === "leadingComments" || k === "trailingComments" || k === "innerComments") continue
+      const v = n[k]
+      if (Array.isArray(v)) v.forEach(walk)
+      else if (v && typeof v.type === "string") walk(v)
+    }
+  }
+  walk(ast.program)
+  // An Italian table (a const whose name ends in _IT) is dropped here too,
+  // by the parser's own bounds: its JSX text is full of apostrophes, and the
+  // bracket scanner below would read "l'ora" as the start of a string.
+  const tables = []
+  for (const st of ast.program.body) {
+    const d = st.type === "ExportNamedDeclaration" ? st.declaration : st
+    if (d && d.type === "VariableDeclaration" &&
+        d.declarations.some(x => x.id.type === "Identifier" && /_IT$/.test(x.id.name)))
+      tables.push({ start: st.start, end: st.end, drop: true })
+  }
+  const parts = [...calls, ...tables].sort((a, b) => a.start - b.start)
+  const english = (from, to) => {
+    let out = "", at = from
+    for (const c of parts) {
+      if (c.start < at || c.end > to) continue
+      if (c.drop) { out += src.slice(at, c.start); at = c.end; continue }
+      const a = c.arguments[0]
+      out += src.slice(at, c.start) + english(a.start, a.end)
+      at = c.end
+    }
+    return out + src.slice(at, to)
+  }
+  return english(0, src.length)
+}
 function englishOnly(src) {
+  try { src = englishByParse(src) } catch { /* fall back to the string-only collapse below */ }
   // drop the Italian tables
   for (;;) {
     const m = /\bconst\s+\w+_IT\s*=\s*([\[{])/.exec(src)

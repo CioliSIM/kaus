@@ -1,3 +1,4 @@
+import {L as tr, markItalian } from "../lang"
 import { useState, useEffect, useRef, createContext, useContext } from "react"
 import { scrollPageToTop } from "../pageTop"
 import { motion, AnimatePresence } from "framer-motion"
@@ -121,6 +122,21 @@ const CORRECT_LINES = [
   "Correct. The drawing was a suggestion and the argument was the proof, and you used the argument.",
   "Yes. A Greek geometer would have accepted that answer without a word of explanation.",
 ]
+// The same, in Italian.
+const CORRECT_LINES_IT = [
+  markItalian("Sì. Ed Euclide ci è arrivato senza un briciolo di algebra."),
+  markItalian("È quella, e ci sei arrivato ragionando invece che misurando."),
+  markItalian("Giusto. Hai nominato la regola che lo autorizza, che è proprio il gioco qui."),
+  markItalian("Preso. Quel solo passaggio regge circa nove altre dimostrazioni."),
+  markItalian("Sì, e vale per ogni figura di quel tipo. Ognuna."),
+  markItalian("È così. Questo è il pezzo che ho dovuto ridisegnare quattro volte prima che mi entrasse in testa."),
+  markItalian("Giusto. Vederlo non sarebbe mai bastato, e tu non ti sei fermato lì."),
+  markItalian("Sì. Quello è sopravvissuto a tutto quello che gli è stato lanciato contro da allora."),
+  markItalian("Eccolo. Niente lì richiedeva un righello."),
+  markItalian("È così. Due righe di ragionamento e nessuna misura da nessuna parte."),
+  markItalian("Corretto. Il disegno era un suggerimento e l'argomento era la dimostrazione, e tu hai usato l'argomento."),
+  markItalian("Sì. Un geometra greco avrebbe accettato quella risposta senza una parola di spiegazione."),
+]
 // Encouraging, never-scolding wrong-answer lines: a wrong pick is a
 // normal step, not a failure.
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
@@ -143,6 +159,19 @@ const EUCL_WRONG_LINES = [
   "Not that. The drawing is a suggestion, never evidence. What in the statement makes it true.",
   "Close. Which angles are equal because a rule says so, and which only look equal in this particular picture.",
 ]
+// The same, in Italian.
+const EUCL_WRONG_LINES_IT = [
+  markItalian("No. Di' quale regola hai usato prima di dire quale risposta vuoi. In questo capitolo la regola è la risposta."),
+  markItalian("Non quella. Controlla che la regola su cui ti sei appoggiato vada nel verso che ti serve, perché il teorema giusto letto al contrario è un altro teorema."),
+  markItalian("No. Quale pezzo di quello che ti è stato dato sta davvero facendo il lavoro? Di solito uno solo, e il resto è scenografia."),
+  markItalian("Non è questa. Separa quello che ti è stato detto da quello che sembra soltanto probabile. Ventitré secoli di questa materia poggiano su quella distinzione."),
+  markItalian("Non questa. Convincente non è un argomento. La ragione deve venire da una regola che sai nominare ad alta voce."),
+  markItalian("No. È qui che andare veloci frega la gente, e ha fregato geometri migliori di tutti e due noi."),
+  markItalian("No. Nomina la regola che autorizza ogni passaggio. Il passaggio per cui non sai nominarne una è quello che si è rotto."),
+  markItalian("No. Confronta quello che ti è stato dato con quello che ti è stato chiesto. Metà degli errori qui sono risposte a una domanda che nessuno ha fatto."),
+  markItalian("Non quella. Il disegno è un suggerimento, mai una prova. Che cosa, nell'enunciato, lo rende vero?"),
+  markItalian("Quasi. Quali angoli sono uguali perché lo dice una regola, e quali sembrano uguali solo in questo particolare disegno?"),
+]
 
 // Every question in this module opens with the same challenge banner, so
 // the flavour is what keeps two in a row from looking identical: it
@@ -160,6 +189,16 @@ const CHALLENGE_FLAVOURS = {
   prove:   { icon:"🧾",  label:"Prove it",                rule:"double" },
   last:    { icon:"🏁",  label:"Last one on this",        rule:"solid"  },
 }
+// The same, in Italian.
+const CHALLENGE_FLAVOURS_IT = {
+  work:    { icon:"🛠",  label:markItalian("Mettilo all'opera"),          rule:"solid"  },
+  quick:   { icon:"⚡",  label:markItalian("Una veloce"),               rule:"dotted" },
+  trap:    { icon:"🪤",  label:markItalian("Occhio alla trappola"),           rule:"dashed" },
+  predict: { icon:"🔮",  label:markItalian("Dillo prima di guardare"), rule:"solid"  },
+  listen:  { icon:"👂",  label:markItalian("Stavi ascoltando?"),     rule:"dotted" },
+  prove:   { icon:"🧾",  label:markItalian("Dimostralo"),                rule:"double" },
+  last:    { icon:"🏁",  label:markItalian("L'ultima su questo"),        rule:"solid"  },
+}
 
 // The banner every question in this module opens with: an icon, the words,
 // the per-question topic as a filled pill, and a rule under them. All four
@@ -167,7 +206,7 @@ const CHALLENGE_FLAVOURS = {
 // is, and `flavour` defaults to "work" so a call site that passes none
 // still renders.
 function ChallengeBanner({col,topic,dark,flavour="work"}){
-  const FLAV=CHALLENGE_FLAVOURS[flavour]||CHALLENGE_FLAVOURS.work
+  const FLAV=tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT)[flavour]||tr(CHALLENGE_FLAVOURS, CHALLENGE_FLAVOURS_IT).work
   return <>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
       flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.7rem"}}>
@@ -225,9 +264,10 @@ function ExplainPanel({dark,children}){
   return <div className="mcq-explain">
     <style>{`.mcq-explain strong { font-family:'DM Mono',monospace; font-weight:800; color:color-mix(in srgb, currentColor 26%, var(--emph, #2d5a4e)); }`}</style>
     <div style={{display:"flex",alignItems:"center",gap:"0.4rem",marginBottom:"0.55rem"}}>
-      <span style={{fontSize:"1.12rem"}}>📐</span>
+      {tr(<><span style={{fontSize:"1.12rem"}}>📐</span>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span>
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>How it follows</span></>, <><span style={{fontSize:"1.12rem"}}>📐</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
+        letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sageT}}>Come ne segue</span></>)}
     </div>
     <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{children}</div>
   </div>
@@ -261,9 +301,9 @@ function Takeaway({ dark, children, col }) {
         display:"flex",alignItems:"center",gap:"0.6rem"}}>
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
-          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
+          letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>{tr(<>
           the one thing to keep
-        </div>
+        </>, <>l'unica cosa da tenere</>)}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
         <div className="kaus-point" style={{fontFamily:"'Fraunces',serif",
@@ -512,7 +552,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-function ExNote({dark,children,accent,label="Watch out"}){
+function ExNote({dark,children,accent,label=tr("Watch out", "Attenzione")}){
   const pal=P(dark)
   const col=accent||pal.warm
   return <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.22}}
@@ -548,7 +588,7 @@ function HintButton({hint,dark,accent, onOpen}){
         <motion.span animate={{rotate:[0,-14,12,-8,0]}}
           transition={{duration:1.6,repeat:Infinity,repeatDelay:1.6}}
           style={{fontSize:"1.3rem",display:"inline-block"}}>💡</motion.span>
-        <span>Need a hint?</span>
+        {tr(<><span>Need a hint?</span></>, <><span>Ti serve un suggerimento?</span></>)}
       </motion.button>
     :
       <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -567,8 +607,9 @@ function HintButton({hint,dark,accent, onOpen}){
             <motion.span initial={{scale:0,rotate:-30}} animate={{scale:1,rotate:0}}
               transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
               style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
-              textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+            {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
+              textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",fontWeight:800,
+              textTransform:"uppercase",letterSpacing:"0.11em"}}>Suggerimento</span></>)}
           </div>
           {/* The hint payload gets as much attention as the button that
               opens it: the text sits at 1.23rem, it arrives one sentence at
@@ -768,14 +809,14 @@ function WrongNote({ dark, children }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr(<>where it went</>, <>dove è andato</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
 }
 
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic="Check the idea",accent,coachTip,
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,dark,onAnswer,topic=tr("Check the idea", "Controlla l'idea"),accent,coachTip,
   flavour,bridge,
   correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef,wrongNote,wrongNotes}){
   const pal=P(dark)
@@ -833,7 +874,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
     <div style={{position:"relative",display:"flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.55rem"}}>
       <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>
-        {sel===null?`Pick one of ${options.length}`:ok?"Solved":"Try another"}
+        {sel===null?tr(`Pick one of ${options.length}`, `Scegli una delle ${options.length}`):ok?tr("Solved", "Risolta"):tr("Try another", "Provane un'altra")}
       </span>
       <span style={{flex:1,height:1,background:pal.bdr}}/>
     </div>
@@ -860,7 +901,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
             : {delay:0.06+i*0.07,type:"spring",stiffness:290,damping:22}}
           whileHover={!ok?{y:-3,scale:1.02,boxShadow:`0 10px 24px ${hue}3d`}:{}}
           whileTap={!ok?{scale:0.975}:{}}
-          onClick={()=>{if(ok)return;setSel(i);if(i===newCorrect){playSound("correct");setReaction(randomVariant(CORRECT_LINES,correctMsgRef));onAnswer(true)}else{playSound("wrong");setReaction(randomVariant(EUCL_WRONG_LINES,wrongMsgRef));onAnswer(false)}}}
+          onClick={()=>{if(ok)return;setSel(i);if(i===newCorrect){playSound("correct");setReaction(randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),correctMsgRef));onAnswer(true)}else{playSound("wrong");setReaction(randomVariant(tr(EUCL_WRONG_LINES, EUCL_WRONG_LINES_IT),wrongMsgRef));onAnswer(false)}}}
           style={{background:bg,border:`2px solid ${brd}`,borderRadius:16,padding:"0.95rem 1.05rem",
             textAlign:"left",color:TXT(txt, dark),fontSize:"1.3rem",fontWeight:fw,cursor:ok?"default":"pointer",
             display:"flex",alignItems:"center",gap:"0.8rem",width:"100%",fontFamily:"inherit",
@@ -881,7 +922,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
         background:ok?(dark?"rgba(45,90,78,0.15)":"rgba(45,90,78,0.11)"):(dark?"rgba(163,45,45,0.15)":"rgba(163,45,45,0.11)"),
         border:`2px solid ${ok?"#2D5A4E":"#A32D2D"}`,display:"flex",flexDirection:"column",gap:"0.7rem",
         boxShadow:ok?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
-      <div><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?"That is the one":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/></div>
+      <div><Coach mood={ok?"correct":"wrong"} message={reaction||(ok?tr("That is the one", "È quella"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/></div>
       {/* `sel` is the position ON SCREEN after the deal, so it has to be mapped
           back through the order before it can index a source-ordered list. */}
       {!ok && <WrongNote dark={dark}>
@@ -961,7 +1002,7 @@ function Eucl_S1({next,dark}){
   // hand now, three presses, and the line underneath names what the three
   // presses were only once they have been made. Act, then the name.
   const[built,setBuilt]=useState(0)
-  const BUILD_STEP=["draw a line from A to B","swing an arc from each end","join C to both ends"]
+  const BUILD_STEP=[tr("draw a line from A to B", "traccia una retta da A a B"),tr("swing an arc from each end", "fai girare un arco da ogni estremo"),tr("join C to both ends", "unisci C a entrambi gli estremi")]
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
   useEffect(()=>{return piPresence("exploring",8000)},[])
 
@@ -975,13 +1016,13 @@ function Eucl_S1({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Five assumptions. Everything else in this chapter is borrowed against them." },
+        text:tr("Five assumptions. Everything else in this chapter is borrowed against them.", "Cinque assunzioni. Tutto il resto di questo capitolo è preso in prestito contro di loro.") },
     ]}/>
     {/* ── Hook, compass & straightedge blueprint ─── */}
     <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{duration:0.5}}>
       <div style={{marginBottom:"1rem"}}>
         <motion.div initial={{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{delay:0.1}}>
-          <SlideEyebrow dark={dark} color={pal.warm} upper>300 BC · Alexandria · Euclid</SlideEyebrow>
+          <SlideEyebrow dark={dark} color={pal.warm} upper>{tr(<>300 BC · Alexandria · Euclid</>, <>300 a.C. · Alessandria · Euclide</>)}</SlideEyebrow>
         </motion.div>
         {/* THREE SENTENCES USED TO SIT INSIDE ONE HEADING, which at phone
             width wrapped into four lines and broke mid-sentence twice. The
@@ -990,14 +1031,14 @@ function Eucl_S1({next,dark}){
             qualifies a title. */}
         <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} transition={{delay:0.25}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.52rem,6.2vw,1.88rem)",fontWeight:800,
-            color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em"}}>
-          You have to rebuild geometry. <span style={{color:pal.warmT}}>All of it.</span>
+            color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em"}}>{tr(<>
+          You have to rebuild geometry. <span style={{color:pal.warmT}}>All of it.</span></>, <>Devi ricostruire la geometria. <span style={{color:pal.warmT}}>Tutta.</span></>)}
         </motion.div>
         <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{delay:0.35}}
           style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-            color:pal.warmT,letterSpacing:"0.04em",marginTop:"0.45rem"}}>
+            color:pal.warmT,letterSpacing:"0.04em",marginTop:"0.45rem"}}>{tr(<>
           Starting from absolute zero.
-        </motion.div>
+        </>, <>Partendo dallo zero assoluto.</>)}</motion.div>
       </div>
 
       {/* Blueprint sheet, an aged construction drawing. The hero is a
@@ -1021,9 +1062,9 @@ function Eucl_S1({next,dark}){
           borderBottom:`2px solid ${pal.warm}`,borderRight:`2px solid ${pal.warm}`,opacity:0.6}}/>
 
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,fontWeight:700,
-          textTransform:"uppercase",letterSpacing:"0.12em",textAlign:"center",marginBottom:"0.4rem",opacity:0.8}}>
+          textTransform:"uppercase",letterSpacing:"0.12em",textAlign:"center",marginBottom:"0.4rem",opacity:0.8}}>{tr(<>
           Construction No. 1 · a triangle from nothing
-        </div>
+        </>, <>Costruzione n. 1 · un triangolo dal nulla</>)}</div>
 
         {/* The card above calls this Construction No. 1, a triangle from
             nothing, and the caption under it draws the moral. The drawing
@@ -1031,7 +1072,7 @@ function Eucl_S1({next,dark}){
             one place they cross. A reader who gets only the title and the
             moral never learns that the apex was FOUND rather than placed,
             which is the whole of why Euclid needed a compass at all. */}
-        <svg role="img" aria-label="A straightedge segment drawn between two marked points A and B. Two dashed compass arcs swing up from A and from B and cross at a single place above the segment, and that crossing is marked C. Two more straight lines then join C back down to A and to B, closing a triangle. Nothing was measured anywhere."
+        <svg role="img" aria-label={tr("A straightedge segment drawn between two marked points A and B. Two dashed compass arcs swing up from A and from B and cross at a single place above the segment, and that crossing is marked C. Two more straight lines then join C back down to A and to B, closing a triangle. Nothing was measured anywhere.", "Un segmento tracciato con la riga tra due punti segnati A e B. Due archi di compasso tratteggiati salgono da A e da B e si incrociano in un unico punto sopra il segmento, e quell'incrocio è segnato C. Altre due rette uniscono poi C ad A e a B, chiudendo un triangolo. Non è stato misurato niente da nessuna parte.")}
           viewBox="0 0 240 150" width="100%" style={{display:"block",maxWidth:320,margin:"0 auto"}}>
           {/* the straightedge segment */}
           {built>=1 && (
@@ -1095,19 +1136,19 @@ function Eucl_S1({next,dark}){
           {/* "and nothing else is allowed" and "and nothing else" were the same
               four words twice inside twenty-four. One of them goes, and the
               sentence says which two instruments instead. */}
-          {built===0 && <>Two dots on a sheet. Build a triangle on them with a straightedge
-            and a compass, and nothing else.</>}
-          {built===1 && <>One straight line between two points. That is the first thing you
-            were allowed to do, and it is about to matter that nobody measured it.</>}
-          {built===2 && <>Two swings of the same compass opening, and they cross in one
+          {built===0 && <>{tr(<>Two dots on a sheet. Build a triangle on them with a straightedge
+            and a compass, and nothing else.</>, <>Due punti su un foglio. Costruisci un triangolo su di essi con una riga e un compasso, e nient'altro.</>)}</>}
+          {built===1 && <>{tr(<>One straight line between two points. That is the first thing you
+            were allowed to do, and it is about to matter that nobody measured it.</>, <>Una retta tra due punti. È la prima cosa che ti era permesso fare, e tra poco conterà che nessuno l'abbia misurata.</>)}</>}
+          {built===2 && <>{tr(<>Two swings of the same compass opening, and they cross in one
             place. <b style={{color:TXT(pal.warm, dark)}}>Nobody chose that corner.</b> It
-            was already there.</>}
+            was already there.</>, <>Due giri con la stessa apertura del compasso, e si incrociano in un punto solo. <b style={{color:TXT(pal.warm, dark)}}>Nessuno ha scelto quel vertice.</b> Era già lì.</>)}</>}
           {/* THIS LINE SAID THE SECOND ONE AGAIN. Step two already gave the
               reader "Nobody chose that corner. It was already there", and
               step three answered with "a corner appears that nobody placed".
               The third press closes the triangle, so that is what it says. */}
-          {built>=3 && <>A closed triangle, out of two dots and two instruments.{" "}
-            <b style={{color:TXT(pal.warm, dark)}}>Nothing was measured.</b></>}
+          {built>=3 && <>{tr(<>A closed triangle, out of two dots and two instruments.{" "}
+            <b style={{color:TXT(pal.warm, dark)}}>Nothing was measured.</b></>, <>Un triangolo chiuso, da due punti e due strumenti. <b style={{color:TXT(pal.warm, dark)}}>Non è stato misurato niente.</b></>)}</>}
         </div>
 
         {/* The naming comes after the doing, which is the house rule of
@@ -1116,10 +1157,10 @@ function Eucl_S1({next,dark}){
         {built>=3 && (
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
             style={{textAlign:"center",fontSize:"1.12rem",color:pal.ink2,marginTop:"0.5rem",
-              padding:"0 0.4rem",lineHeight:1.6}}>
+              padding:"0 0.4rem",lineHeight:1.6}}>{tr(<>
             You just used three permissions without being told their names. Euclid wrote
             down five, and you have met the first three already.
-          </motion.div>
+          </>, <>Hai appena usato tre permessi senza che ti dicessero come si chiamano. Euclide ne ha scritti cinque, e i primi tre li hai già incontrati.</>)}</motion.div>
         )}
       </motion.div>
 
@@ -1128,15 +1169,15 @@ function Eucl_S1({next,dark}){
       <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:1}}
         style={{marginBottom:"1rem"}}>
         {/* One lead line, then the four criteria as their own rows. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem"}}>{tr(<>
           A triangle that <em>looks</em> right proves nothing. Euclid wanted <b style={{color:pal.sandT,fontWeight:800}}>starting rules nobody could argue with</b>, and he made every one of them pass four tests.
-        </div>
+        </>, <>Un triangolo che <em>sembra</em> giusto non dimostra niente. Euclide voleva <b style={{color:pal.sandT,fontWeight:800}}>regole di partenza che nessuno potesse contestare</b>, e le fece passare tutte da quattro prove.</>)}</div>
         <div style={{borderTop:`1px dashed ${pal.bdr}`}}>
           {[
-            {n:"01",col:pal.warm,label:"Undeniable",desc:"Say no to it and you sound absurd."},
-            {n:"02",col:pal.sage,label:"Necessary",desc:"Take it away and a theorem you need dies with it."},
-            {n:"03",col:"#7050d0",label:"Independent",desc:"If the other four can prove it, it was never an axiom."},
-            {n:"04",col:"#c03050",label:"Minimal",desc:"As few as he could manage. He undershot: his very first proof quietly assumes two circles meet, and nobody wrote down what he was using unsaid for another 2200 years."},
+            {n:"01",col:pal.warm,label:tr("Undeniable", "Innegabile"),desc:tr("Say no to it and you sound absurd.", "Se dici di no, sembri assurdo.")},
+            {n:"02",col:pal.sage,label:tr("Necessary", "Necessario"),desc:tr("Take it away and a theorem you need dies with it.", "Toglilo e un teorema che ti serve muore con lui.")},
+            {n:"03",col:"#7050d0",label:tr("Independent", "Indipendente"),desc:tr("If the other four can prove it, it was never an axiom.", "Se gli altri quattro riescono a dimostrarlo, non è mai stato un assioma.")},
+            {n:"04",col:"#c03050",label:tr("Minimal", "Minimo"),desc:tr("As few as he could manage. He undershot: his very first proof quietly assumes two circles meet, and nobody wrote down what he was using unsaid for another 2200 years.", "Il meno possibile. Ne ha messi troppo pochi: la sua primissima dimostrazione dà per scontato, in silenzio, che due circonferenze si incontrino, e nessuno ha scritto che cosa stava usando senza dirlo per altri 2200 anni.")},
           ].map((t,i)=>(
             <motion.div key={t.n} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}} transition={{delay:1.15+i*0.1}}
               style={{display:"flex",alignItems:"baseline",gap:"0.8rem",padding:"0.55rem 0.1rem",
@@ -1160,9 +1201,9 @@ function Eucl_S1({next,dark}){
           alignItems:"center",justifyContent:"center",textAlign:"center",padding:"0.55rem",
           background:dark?`${pal.warm}12`:`${pal.warm}08`}}>
         <div style={{fontSize:"1.3rem",marginBottom:"0.2rem"}}>📐</div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,color:pal.warmT,lineHeight:1.25}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,color:pal.warmT,lineHeight:1.25}}>{tr(<>
           Euclid’s Answer
-        </div>
+        </>, <>La risposta di Euclide</>)}</div>
         {/* One run of text wrapped wherever it ran out of room, which put the
             arrow at the head of its own line, pointing at nothing, and left
             the last word against the ring. The two sides of the arrow are now
@@ -1171,8 +1212,8 @@ function Eucl_S1({next,dark}){
             the border. */}
         <div style={{maxWidth:136,fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.78rem)",color:TXT(pal.warm, dark),fontWeight:800,
           textTransform:"uppercase",letterSpacing:0,marginTop:"0.28rem",lineHeight:1.35}}>
-          <div style={{whiteSpace:"nowrap"}}>5 postulates →</div>
-          <div>hundreds of theorems</div>
+          <div style={{whiteSpace:"nowrap"}}>{tr(<>5 postulates →</>, <>5 postulati →</>)}</div>
+          <div>{tr(<>hundreds of theorems</>, <>centinaia di teoremi</>)}</div>
         </div>
       </motion.div>
 
@@ -1185,7 +1226,7 @@ function Eucl_S1({next,dark}){
     {/* The five postulates the construction was standing on come next, on a
         slide of their own. This one ends where the construction ends. */}
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.5}}>
-      <Next dark={dark} onClick={next} label="The five it was standing on →"/>
+      <Next dark={dark} onClick={next} label={tr("The five it was standing on →", "I cinque su cui poggiava →")}/>
     </motion.div>
   </>
 }
@@ -1220,16 +1261,16 @@ function Eucl_S1B({next,dark}){
     // each one is the postulate acted out, and the caption inside it is part
     // of the drawing, which under role="img" would otherwise disappear. So
     // each label carries what is drawn and the words drawn on it.
-    (col)=><svg ref={pRefs[0]} role="img" aria-label="Two dots, A and B, joined by a single straight segment, captioned: exactly one straight line."
+    (col)=><svg ref={pRefs[0]} role="img" aria-label={tr("Two dots, A and B, joined by a single straight segment, captioned: exactly one straight line.", "Due punti, A e B, uniti da un unico segmento, con la didascalia: esattamente una retta.")}
       viewBox="0 0 260 100" width="100%" style={{display:"block"}}>
       <line x1={50} y1={50} x2={210} y2={50} stroke={col} strokeWidth={3} strokeLinecap="round"/>
       <circle cx={50} cy={50} r={8} fill={col}/>
       <circle cx={210} cy={50} r={8} fill={col}/>
       <text x={50} y={80} fontSize={figPx(11.8, pK[0], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" fontWeight={700}>A</text>
       <text x={210} y={80} fontSize={figPx(11.8, pK[0], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" fontWeight={700}>B</text>
-      <text x={130} y={26} fontSize={figPx(11.8, pK[0], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" opacity={0.9} fontWeight="bold">exactly one straight line</text>
+      <text x={130} y={26} fontSize={figPx(11.8, pK[0], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" opacity={0.9} fontWeight="bold">{tr(<>exactly one straight line</>, <>esattamente una retta</>)}</text>
     </svg>,
-    (col)=><svg ref={pRefs[1]} role="img" aria-label="A short solid segment between two dots, with a faint dashed line carrying straight on past both ends to an arrowhead on each side, captioned: extends forever in both directions."
+    (col)=><svg ref={pRefs[1]} role="img" aria-label={tr("A short solid segment between two dots, with a faint dashed line carrying straight on past both ends to an arrowhead on each side, captioned: extends forever in both directions.", "Un breve segmento pieno tra due punti, con una linea tratteggiata tenue che prosegue dritta oltre entrambi gli estremi fino a una freccia da ogni lato, con la didascalia: si prolunga all'infinito in entrambe le direzioni.")}
       viewBox="0 0 260 90" width="100%" style={{display:"block"}}>
       <line x1={10} y1={45} x2={250} y2={45} stroke={col} strokeWidth={2.5} strokeDasharray="8,5" opacity={0.35}/>
       <line x1={70} y1={45} x2={190} y2={45} stroke={col} strokeWidth={4} strokeLinecap="round"/>
@@ -1244,9 +1285,9 @@ function Eucl_S1B({next,dark}){
           caption is the fix that costs nothing, since the frame cannot grow
           without taking the type under the size a label may not go under,
           and the sentence it was abbreviating is in the label above. */}
-      <text x={130} y={20} fontSize={figPx(11.8, pK[1], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" opacity={0.9} fontWeight="bold">forever in both directions</text>
+      <text x={130} y={20} fontSize={figPx(11.8, pK[1], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" opacity={0.9} fontWeight="bold">{tr(<>forever in both directions</>, <>all'infinito in entrambe le direzioni</>)}</text>
     </svg>,
-    (col)=><svg ref={pRefs[2]} role="img" aria-label="A circle drawn solid round a marked centre, with a dashed radius labelled r, and two fainter dashed circles round the same centre, one smaller and one larger, captioned: any centre, any radius."
+    (col)=><svg ref={pRefs[2]} role="img" aria-label={tr("A circle drawn solid round a marked centre, with a dashed radius labelled r, and two fainter dashed circles round the same centre, one smaller and one larger, captioned: any centre, any radius.", "Una circonferenza piena attorno a un centro segnato, con un raggio tratteggiato etichettato r, e due circonferenze tratteggiate più tenui attorno allo stesso centro, una più piccola e una più grande, con la didascalia: qualunque centro, qualunque raggio.")}
       viewBox="0 0 260 160" width="100%" style={{display:"block"}}>
       <circle cx={130} cy={85} r={48} fill="none" stroke={col} strokeWidth={3}/>
       {/* Everything in this group sits 20px lower in a 160-tall frame: at
@@ -1258,10 +1299,10 @@ function Eucl_S1B({next,dark}){
       <text x={151} y={67} fontSize={17} fontFamily="DM Mono" fill={col} fontWeight="bold">r</text>
       <circle cx={130} cy={85} r={25} fill="none" stroke={col} strokeWidth={1.5} strokeDasharray="3,4" opacity={0.3}/>
       <circle cx={130} cy={85} r={68} fill="none" stroke={col} strokeWidth={1.5} strokeDasharray="3,4" opacity={0.18}/>
-      <text x={130} y={16} fontSize={figPx(11.8, pK[2], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" opacity={0.9} fontWeight="bold">any centre · any radius</text>
+      <text x={130} y={16} fontSize={figPx(11.8, pK[2], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" opacity={0.9} fontWeight="bold">{tr(<>any centre · any radius</>, <>qualunque centro · qualunque raggio</>)}</text>
     </svg>,
     (col)=><>
-      <svg ref={pRefs[3]} role="img" aria-label="Two right angles side by side with an equals sign between them. The left one stands square to the page, the right one is the same corner tilted over, and each carries a small square in its corner and the label 90 degrees."
+      <svg ref={pRefs[3]} role="img" aria-label={tr("Two right angles side by side with an equals sign between them. The left one stands square to the page, the right one is the same corner tilted over, and each carries a small square in its corner and the label 90 degrees.", "Due angoli retti affiancati con un segno di uguale in mezzo. Quello a sinistra è dritto rispetto alla pagina, quello a destra è lo stesso angolo inclinato, e ognuno porta un quadratino nell'angolo e l'etichetta 90 gradi.")}
         viewBox="0 0 260 100" width="100%" style={{display:"block"}}>
         <line x1={30} y1={78} x2={95} y2={78} stroke={col} strokeWidth={3} strokeLinecap="round"/>
         <line x1={30} y1={78} x2={30} y2={22} stroke={col} strokeWidth={3} strokeLinecap="round"/>
@@ -1274,19 +1315,19 @@ function Eucl_S1B({next,dark}){
         <text x={207} y={96} fontSize={figPx(11.8, pK[3], 14)} fontFamily="DM Mono" fill={col} textAnchor="middle" fontWeight={700}>90°</text>
       </svg>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-        color:TXT(col, dark),textAlign:"center",marginTop:"0.4rem",opacity:0.9,letterSpacing:"0.03em"}}>
+        color:TXT(col, dark),textAlign:"center",marginTop:"0.4rem",opacity:0.9,letterSpacing:"0.03em"}}>{tr(<>
         any location · any orientation · always exactly 90°
-      </div>
+      </>, <>qualunque posizione · qualunque orientamento · sempre esattamente 90°</>)}</div>
     </>,
     (col)=><>
-      <svg ref={pRefs[4]} role="img" aria-label="A line marked l across the bottom, a point P above it, and a second line marked l prime running through P parallel to the first, so the two never meet. Two faint dashed lines also pass through P at a slant, and both of them cut across l."
+      <svg ref={pRefs[4]} role="img" aria-label={tr("A line marked l across the bottom, a point P above it, and a second line marked l prime running through P parallel to the first, so the two never meet. Two faint dashed lines also pass through P at a slant, and both of them cut across l.", "Una retta segnata l in basso, un punto P sopra di essa, e una seconda retta segnata l primo che passa per P parallela alla prima, così le due non si incontrano mai. Anche due rette tratteggiate tenui passano per P in obliquo, ed entrambe tagliano l.")}
         viewBox="0 0 250 100" width="100%" style={{display:"block"}}>
         <line x1={10} y1={80} x2={220} y2={80} stroke={col} strokeWidth={3} strokeLinecap="round"/>
         <circle cx={115} cy={28} r={8} fill={col}/>
         <text x={128} y={26} fontSize={15} fontFamily="DM Mono" fill={col} fontWeight={700}>P</text>
         <line x1={10} y1={28} x2={220} y2={28} stroke={col} strokeWidth={3} strokeLinecap="round"/>
-        <text x={10} y={18} fontSize={figPx(11.8, pK[4], 13)} fontFamily="DM Mono" fill={col} fontWeight={700}>ℓ′  (parallel)</text>
-        <text x={10} y={96} fontSize={figPx(11.8, pK[4], 13)} fontFamily="DM Mono" fill={col} fontWeight={700}>ℓ  (given line)</text>
+        <text x={10} y={18} fontSize={figPx(11.8, pK[4], 13)} fontFamily="DM Mono" fill={col} fontWeight={700}>{tr(<>ℓ′  (parallel)</>, <>ℓ′ (parallela)</>)}</text>
+        <text x={10} y={96} fontSize={figPx(11.8, pK[4], 13)} fontFamily="DM Mono" fill={col} fontWeight={700}>{tr(<>ℓ  (given line)</>, <>ℓ (retta data)</>)}</text>
         {/* These two dashed lines are captioned as other lines through P
             that all eventually cross ℓ, so both pass exactly through P at
             (115,28) and visibly cut ℓ (y=80) at x≈210 and x≈162, well inside
@@ -1297,9 +1338,9 @@ function Eucl_S1B({next,dark}){
         <line x1={95} y1={6} x2={176} y2={95} stroke={col} strokeWidth={1.5} strokeDasharray="6,4" opacity={0.22}/>
       </svg>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-        color:TXT(col, dark),textAlign:"center",marginTop:"0.4rem",opacity:0.9,letterSpacing:"0.03em"}}>
+        color:TXT(col, dark),textAlign:"center",marginTop:"0.4rem",opacity:0.9,letterSpacing:"0.03em"}}>{tr(<>
         dashed lines are other lines through P: they all eventually cross ℓ
-      </div>
+      </>, <>le tratteggiate sono altre rette per P: prima o poi tagliano tutte ℓ</>)}</div>
     </>,
   ]
 
@@ -1313,42 +1354,42 @@ function Eucl_S1B({next,dark}){
   // heading size and the history follows underneath as its own beat.
   const axioms=[
     {col:pal.warm, n:"I", roman:"I",
-     short:"Connect any two points",
-     full:"Any two points can be connected by exactly one straight line segment.",
-     why:(col)=><>Pen down, pen across. The <b style={{color:TXT(col, dark),fontWeight:800}}>most primitive act in
+     short:tr("Connect any two points", "Unisci due punti qualsiasi"),
+     full:tr("Any two points can be connected by exactly one straight line segment.", "Due punti qualsiasi si possono unire con esattamente un segmento di retta."),
+     why:(col)=><>{tr(<>Pen down, pen across. The <b style={{color:TXT(col, dark),fontWeight:800}}>most primitive act in
        geometry</b>, and Euclid does not prove you can do it, he declares it. Two dots, and{" "}
        <b style={{color:TXT(col, dark),fontWeight:800}}>exactly one</b> straight path between them: not two, not
        infinitely many.{" "}
-       <span style={{color:pal.ink2}}>That is why a construction gives everybody the same answer.</span></>},
+       <span style={{color:pal.ink2}}>That is why a construction gives everybody the same answer.</span></>, <>Penna giù, penna attraverso. L'<b style={{color:TXT(col, dark),fontWeight:800}}>atto più primitivo della geometria</b>, ed Euclide non dimostra che lo puoi fare, lo dichiara. Due punti, ed <b style={{color:TXT(col, dark),fontWeight:800}}>esattamente un</b> percorso dritto tra loro: non due, non infiniti. <span style={{color:pal.ink2}}>Ecco perché una costruzione dà a tutti la stessa risposta.</span></>)}</>},
     {col:pal.sage, n:"II", roman:"II",
-     short:"Extend any line indefinitely",
-     full:"Any line segment can be extended in either direction without limit.",
-     why:(col)=><>A segment stops. <b style={{color:TXT(col, dark),fontWeight:800}}>A line does not</b>, and Euclid needs
+     short:tr("Extend any line indefinitely", "Prolunga qualsiasi retta senza limite"),
+     full:tr("Any line segment can be extended in either direction without limit.", "Ogni segmento si può prolungare in entrambe le direzioni senza limite."),
+     why:(col)=><>{tr(<>A segment stops. <b style={{color:TXT(col, dark),fontWeight:800}}>A line does not</b>, and Euclid needs
        the truly infinite version to ask whether two lines eventually meet or run parallel forever. Parallel means
        they<b style={{color:TXT(col, dark),fontWeight:800}}> never</b> meet however far they run, so the word needs
        this postulate before it means anything at all.{" "}
        <span style={{color:pal.ink2}}>It is also the one a sphere breaks: run a line far enough there and it arrives
-       back where it started.</span></>},
+       back where it started.</span></>, <>Un segmento si ferma. <b style={{color:TXT(col, dark),fontWeight:800}}>Una retta no</b>, ed Euclide ha bisogno della versione davvero infinita per chiedersi se due rette prima o poi si incontrano o corrono parallele per sempre. Parallele vuol dire che<b style={{color:TXT(col, dark),fontWeight:800}}> non</b> si incontrano mai per quanto lontano vadano, quindi la parola ha bisogno di questo postulato prima di voler dire qualcosa. <span style={{color:pal.ink2}}>È anche quello che una sfera rompe: lì, se segui una retta abbastanza a lungo, torni da dove eri partito.</span></>)}</>},
     {col:"#7050d0", n:"III", roman:"III",
-     short:"Draw any circle",
-     full:"A circle can be drawn with any chosen centre and any chosen radius.",
-     why:(col)=><>This one is just <b style={{color:TXT(col, dark),fontWeight:800}}>the compass</b>. Pin a point, open it
+     short:tr("Draw any circle", "Traccia qualsiasi circonferenza"),
+     full:tr("A circle can be drawn with any chosen centre and any chosen radius.", "Si può tracciare una circonferenza con qualunque centro e qualunque raggio scelti."),
+     why:(col)=><>{tr(<>This one is just <b style={{color:TXT(col, dark),fontWeight:800}}>the compass</b>. Pin a point, open it
        as wide as you like, spin, and it always works, for any centre and any size. Cutting a segment in half,
        finding a midpoint, dropping a perpendicular: every one of them is{" "}
        <b style={{color:TXT(col, dark),fontWeight:800}}>two arcs and the point where they cross</b>.{" "}
        <span style={{color:pal.ink2}}>A straightedge on its own can only join points you already have, so circles
-       are the only way to make a new one.</span></>},
+       are the only way to make a new one.</span></>, <>Questo è semplicemente <b style={{color:TXT(col, dark),fontWeight:800}}>il compasso</b>. Punta un punto, aprilo quanto vuoi, gira, e funziona sempre, per qualunque centro e qualunque dimensione. Dividere un segmento a metà, trovare un punto medio, abbassare una perpendicolare: ognuna di queste cose è <b style={{color:TXT(col, dark),fontWeight:800}}>due archi e il punto in cui si incrociano</b>. <span style={{color:pal.ink2}}>Una riga da sola può solo unire punti che hai già, quindi le circonferenze sono l'unico modo per crearne uno nuovo.</span></>)}</>},
     {col:"#c04000", n:"IV", roman:"IV",
-     short:"All right angles are equal",
-     full:"Every right angle is congruent to every other: 90°, everywhere, always.",
-     why:(col)=><>Without this, geometry goes <b style={{color:TXT(col, dark),fontWeight:800}}>local and unstable</b>:
+     short:tr("All right angles are equal", "Tutti gli angoli retti sono uguali"),
+     full:tr("Every right angle is congruent to every other: 90°, everywhere, always.", "Ogni angolo retto è congruente a ogni altro: 90°, ovunque, sempre."),
+     why:(col)=><>{tr(<>Without this, geometry goes <b style={{color:TXT(col, dark),fontWeight:800}}>local and unstable</b>:
        a right angle carved in Athens might come out different from one drawn in Alexandria, and measurement
        would stop being universal.{" "}
        <span style={{color:pal.ink2}}>Euclid also writes the fifth postulate in terms of two right angles, so
-       without this one the fifth has nothing to measure with.</span></>},
+       without this one the fifth has nothing to measure with.</span></>, <>Senza questo, la geometria diventa <b style={{color:TXT(col, dark),fontWeight:800}}>locale e instabile</b>: un angolo retto inciso ad Atene potrebbe venire diverso da uno disegnato ad Alessandria, e misurare smetterebbe di essere universale. <span style={{color:pal.ink2}}>Euclide scrive anche il quinto postulato in termini di due angoli retti, quindi senza questo il quinto non avrebbe niente con cui misurare.</span></>)}</>},
     {col:"#c03050", n:"V", roman:"V",
-     short:"Exactly one parallel through any point",
-     full:"Given a line and a point not on it, there is exactly one line through that point parallel to the given line.",
+     short:tr("Exactly one parallel through any point", "Esattamente una parallela per ogni punto"),
+     full:tr("Given a line and a point not on it, there is exactly one line through that point parallel to the given line.", "Data una retta e un punto non su di essa, esiste esattamente una retta per quel punto parallela alla retta data."),
      // The card text deliberately avoids saying the fifth postulate was
      // proved impossible in 1830. What happened around then is that
      // consistent geometries in which V is false were built; the formal
@@ -1356,16 +1397,16 @@ function Eucl_S1B({next,dark}){
      // models. The attempt died because somebody produced the
      // counterexample, not because somebody found a contradiction.
      why:(col)=><>
-       <div style={{fontSize:"1.3rem",fontWeight:700,lineHeight:1.45,color:pal.ink,marginBottom:"0.5rem"}}>
+       <div style={{fontSize:"1.3rem",fontWeight:700,lineHeight:1.45,color:pal.ink,marginBottom:"0.5rem"}}>{tr(<>
          This one is the odd one out. It reads like a{" "}
          <b style={{color:TXT(col, dark),fontWeight:800}}>theorem</b>, not like a starting assumption.
-       </div>
-       <div style={{fontSize:"1.3rem",lineHeight:1.8,color:pal.ink}}>
+       </>, <>Questo è quello strano. Si legge come un <b style={{color:TXT(col, dark),fontWeight:800}}>teorema</b>, non come un'assunzione di partenza.</>)}</div>
+       <div style={{fontSize:"1.3rem",lineHeight:1.8,color:pal.ink}}>{tr(<>
          Longer and fussier than the other four, and Euclid himself seems to have hesitated over it.
          For <b style={{color:TXT(col, dark),fontWeight:800,whiteSpace:"nowrap"}}>2000 years</b> people tried to squeeze it out of the
          first four.{" "}
          <span style={{color:pal.ink2}}>Around 1830 Bolyai and Lobachevsky ended the hunt by going the other
-         way: they built consistent geometries in which it is false.</span>
+         way: they built consistent geometries in which it is false.</span></>, <>Più lungo e più pignolo degli altri quattro, e Euclide stesso sembra aver esitato. Per <b style={{color:TXT(col, dark),fontWeight:800,whiteSpace:"nowrap"}}>2000 anni</b> si è cercato di ricavarlo dai primi quattro. <span style={{color:pal.ink2}}>Intorno al 1830 Bolyai e Lobačevskij chiusero la caccia andando nella direzione opposta: costruirono geometrie coerenti in cui è falso.</span></>)}
        </div>
      </>,
      // POSTULATE V'S "WHAT IT ACTUALLY MEANS" BLOCK IS GONE, and it was the
@@ -1384,7 +1425,7 @@ function Eucl_S1B({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Everything in this chapter is built out of these few permissions, and every one of them you can check with a pen."},
+       text:tr("Everything in this chapter is built out of these few permissions, and every one of them you can check with a pen.", "Tutto in questo capitolo è costruito con questi pochi permessi, e ognuno lo puoi verificare con una penna.")},
     ]}/>
     <CoachTakeover {...pi.takeoverProps}/>
     {/* PI SAID THIS ON THE SLIDE BEFORE. The beat came over with the block
@@ -1396,10 +1437,10 @@ function Eucl_S1B({next,dark}){
       {/* Nothing below is a control, so this paragraph carries no stage
           direction: the five cards are simply there to be read. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-        color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>
+        color:pal.ink,lineHeight:1.8,marginBottom:"0.8rem"}}>{tr(<>
         Nobody handed these down. They are{" "}
         <strong style={{color:pal.warmT}}>design decisions</strong>, and every one has a reason.
-      </div>
+      </>, <>Nessuno li ha calati dall'alto. Sono <strong style={{color:pal.warmT}}>scelte di progetto</strong>, e ognuna ha una ragione.</>)}</div>
 
       {/* ── All five postulate cards, stacked ── */}
       {/* The cue pill and the I to V tab strip that used to stand here are
@@ -1428,8 +1469,8 @@ function Eucl_S1B({next,dark}){
               <div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   color:TXT(col, dark),fontWeight:800,textTransform:"uppercase",
-                  letterSpacing:"0.1em",marginBottom:"0.12rem",opacity:0.9}}>
-                  Postulate {n}
+                  letterSpacing:"0.1em",marginBottom:"0.12rem",opacity:0.9}}>{tr(<>
+                  Postulate {n}</>, <>Postulato {n}</>)}
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
                   color:pal.ink,fontWeight:800,lineHeight:1.2,letterSpacing:"-0.01em"}}>{short}</div>
@@ -1457,14 +1498,16 @@ function Eucl_S1B({next,dark}){
                 "why it's there" and nothing else, so the postulate's own
                 number goes into the name. The visible text is untouched. */}
             <button type="button" onClick={()=>toggleWhy(i)} aria-expanded={openWhy.has(i)}
-              aria-label={`Why postulate ${n} is there`}
+              aria-label={tr(`Why postulate ${n} is there`, `Perché c'è il postulato ${n}`)}
               style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",
                 gap:"0.7rem",padding:"0.8rem 1.15rem",minHeight:48,cursor:"pointer",
                 background:"none",border:"none",borderBottom:`1px solid ${col}18`,
                 textAlign:"left"}}>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+              {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 color:TXT(col, dark),fontWeight:800,textTransform:"uppercase",
-                letterSpacing:"0.1em"}}>Why it’s there</span>
+                letterSpacing:"0.1em"}}>Why it’s there</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
+                color:TXT(col, dark),fontWeight:800,textTransform:"uppercase",
+                letterSpacing:"0.1em"}}>Perché c'è</span></>)}
               <motion.span aria-hidden="true" animate={{rotate:openWhy.has(i)?180:0}}
                 style={{color:TXT(col, dark),fontSize:"0.93rem",lineHeight:1}}>▾</motion.span>
             </button>
@@ -1485,7 +1528,7 @@ function Eucl_S1B({next,dark}){
               background:dark?`${col}08`:`${col}05`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                 color:TXT(col, dark),fontWeight:800,textTransform:"uppercase",
-                letterSpacing:"0.1em",marginBottom:"0.42rem"}}>What it actually means</div>
+                letterSpacing:"0.1em",marginBottom:"0.42rem"}}>{tr(<>What it actually means</>, <>Che cosa vuol dire davvero</>)}</div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                 color:pal.ink,lineHeight:1.8}}>{practice(col)}</div>
             </div>)}
@@ -1499,7 +1542,7 @@ function Eucl_S1B({next,dark}){
       {/* The question about which of the five can be pulled out is a slide
           of its own now: this one ends with the five on the page. */}
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.5}}>
-        <Next dark={dark} onClick={next} label="Now pull one out →"/>
+        <Next dark={dark} onClick={next} label={tr("Now pull one out →", "Ora togline uno →")}/>
       </motion.div>
     </motion.div>
   </>
@@ -1521,7 +1564,7 @@ function Eucl_S1C({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"The fifth one caused two thousand years of trouble. Here is why it refuses to follow from the other four."},
+       text:tr("The fifth one caused two thousand years of trouble. Here is why it refuses to follow from the other four.", "Il quinto ha causato duemila anni di guai. Ecco perché si rifiuta di seguire dagli altri quattro.")},
     ]}/>
     <CoachTakeover {...pi.takeoverProps}/>
     <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
@@ -1529,64 +1572,64 @@ function Eucl_S1C({next,dark}){
           that spends its whole "why it’s there" paragraph confessing it
           never sat right with the other four, and this question asks
           whether that registered. */}
-      <MCQ dark={dark} topic="Which axiom can be swapped" accent={pal.warm}
+      <MCQ dark={dark} topic={tr("Which axiom can be swapped", "Quale assioma si può scambiare")} accent={pal.warm}
         flavour="listen"
-        coachTip="A swap only works if the other four can live with it, so ask what each one would wreck."
-        q={<>Swap out <b style={{color:pal.warmT,fontWeight:800}}>one</b> postulate and you land in
+        coachTip={tr("A swap only works if the other four can live with it, so ask what each one would wreck.", "Uno scambio funziona solo se gli altri quattro possono conviverci, quindi chiediti che cosa rovinerebbe ciascuno.")}
+        q={<>{tr(<>Swap out <b style={{color:pal.warmT,fontWeight:800}}>one</b> postulate and you land in
           non-Euclidean geometry, the curved space general relativity is written in.{" "}
-          <b style={{color:pal.sageT,fontWeight:800}}>Which one</b>?</>}
+          <b style={{color:pal.sageT,fontWeight:800}}>Which one</b>?</>, <>Scambia <b style={{color:pal.warmT,fontWeight:800}}>un</b> postulato e finisci nella geometria non euclidea, lo spazio curvo in cui è scritta la relatività generale. <b style={{color:pal.sageT,fontWeight:800}}>Quale</b>?</>)}</>}
         /* Option balance. Every distractor is an ordinal and a three-word
            change, and the correct one takes the same shape: an ordinal and
            a replacement named just as briefly. An ordinal plus a nine-word
            change is a shape that can be picked without reading. What each
            count produces is the ExFacts table directly underneath. */
         options={[
-          "The fifth (change how many parallels there are)",
-          "The first (connect points with curved lines)",
-          "The third (forbid circles)",
-          "The fourth (make right angles unequal)",
+          tr("The fifth (change how many parallels there are)", "Il quinto (cambiare quante parallele ci sono)"),
+          tr("The first (connect points with curved lines)", "Il primo (unire i punti con linee curve)"),
+          tr("The third (forbid circles)", "Il terzo (vietare le circonferenze)"),
+          tr("The fourth (make right angles unequal)", "Il quarto (rendere disuguali gli angoli retti)"),
         ]}
       wrongNotes={[
         null,
-        "Replace the first and there are no straight lines left to do geometry with, so nothing else survives either. A swap has to leave a geometry behind, not rubble.",
-        "Forbidding circles takes the compass away, which removes constructions rather than changing the space. Curved space comes from changing how many parallels there are.",
-        "The fourth is what makes an angle mean the same thing everywhere. Break it and measurement itself goes, rather than a different geometry opening up.",
+        tr("Replace the first and there are no straight lines left to do geometry with, so nothing else survives either. A swap has to leave a geometry behind, not rubble.", "Sostituisci il primo e non restano rette con cui fare geometria, quindi non sopravvive nient'altro. Uno scambio deve lasciarsi dietro una geometria, non macerie."),
+        tr("Forbidding circles takes the compass away, which removes constructions rather than changing the space. Curved space comes from changing how many parallels there are.", "Vietare le circonferenze toglie il compasso, il che elimina le costruzioni invece di cambiare lo spazio. Lo spazio curvo viene dal cambiare quante parallele ci sono."),
+        tr("The fourth is what makes an angle mean the same thing everywhere. Break it and measurement itself goes, rather than a different geometry opening up.", "Il quarto è quello che fa sì che un angolo voglia dire la stessa cosa ovunque. Rompilo e se ne va la misura stessa, invece di aprirsi una geometria diversa."),
       ]}
         correct={0}
         explanation={<>
-          <div style={{marginBottom:"0.7rem"}}>The <strong>fifth</strong> is the only one you can pull out
+          <div style={{marginBottom:"0.7rem"}}>{tr(<>The <strong>fifth</strong> is the only one you can pull out
           and leave the other four standing, because it is the only one saying how MANY of something
-          there are. Change the count and the whole geometry changes with it.</div>
+          there are. Change the count and the whole geometry changes with it.</>, <>Il <strong>quinto</strong> è l'unico che puoi togliere lasciando in piedi gli altri quattro, perché è l'unico che dice QUANTE cose di un certo tipo ci sono. Cambia il numero e tutta la geometria cambia con lui.</>)}</div>
           <ExFacts dark={dark} accent={pal.warm} items={[
-            { term:"Exactly one", read:"is Euclid’s own choice, the flat plane everyone is taught first." },
-            { term:"Infinitely many", read:"gives hyperbolic geometry, and it costs you nothing but the fifth." },
-            { term:"None", read:"is the one answer the fifth postulate cannot buy you on its own.", color:pal.sage },
+            { term:tr("Exactly one", "Esattamente una"), read:tr("is Euclid’s own choice, the flat plane everyone is taught first.", "è la scelta di Euclide stesso, il piano piatto che a tutti viene insegnato per primo.") },
+            { term:tr("Infinitely many", "Infinite"), read:tr("gives hyperbolic geometry, and it costs you nothing but the fifth.", "dà la geometria iperbolica, e ti costa soltanto il quinto.") },
+            { term:tr("None", "Nessuna"), read:tr("is the one answer the fifth postulate cannot buy you on its own.", "è l'unica risposta che il quinto postulato da solo non può comprarti."), color:pal.sage },
           ]}/>
-          <ExNote dark={dark} accent={pal.sage} label="The bit that is usually skipped">
+          <ExNote dark={dark} accent={pal.sage} label={tr("The bit that is usually skipped", "Il pezzo che di solito si salta")}>
             {/* Thirty-eight rendered lines in one block, measured on a phone,
                 with two <br/><br/> pretending to be structure. Same sentences,
                 four named beats, so the argument is visible before it is read
                 and the eye has somewhere to rest inside it. */}
             <ExBeats dark={dark} accent={pal.sage} beats={[
-              {k:"How it gets filed", read:<>Spherical geometry has no parallels at all, and school
+              {k:tr("How it gets filed", "Come viene archiviata"), read:<>{tr(<>Spherical geometry has no parallels at all, and school
                 tends to file it next to hyperbolic as the other non-Euclidean option. It is not
-                symmetric.</>},
-              {k:"The fifth is not enough", read:<>The first four postulates on their own already
+                symmetric.</>, <>La geometria sferica non ha parallele affatto, e a scuola tende a essere messa accanto a quella iperbolica come l'altra opzione non euclidea. Non è simmetrica.</>)}</>},
+              {k:tr("The fifth is not enough", "Il quinto non basta"), read:<>{tr(<>The first four postulates on their own already
                 force at least one parallel to exist, so <strong>no parallels</strong> is
                 unreachable until you also give up the second postulate, that a segment extends
-                forever.</>},
-              {k:"And the first goes too", read:<>On a sphere every line closes into a circle, and
+                forever.</>, <>I primi quattro postulati da soli già obbligano almeno una parallela a esistere, quindi <strong>nessuna parallela</strong> è irraggiungibile finché non rinunci anche al secondo postulato, quello per cui un segmento si prolunga all'infinito.</>)}</>},
+              {k:tr("And the first goes too", "E salta anche il primo"), read:<>{tr(<>On a sphere every line closes into a circle, and
                 two antipodal points have infinitely many lines through them, which breaks the
-                first as well.</>},
-              {k:"What Saccheri found", read:<>He spent years trying to derive a contradiction from
+                first as well.</>, <>Su una sfera ogni retta si chiude in una circonferenza, e per due punti antipodali passano infinite rette, il che rompe anche il primo.</>)}</>},
+              {k:tr("What Saccheri found", "Che cosa trovò Saccheri"), read:<>{tr(<>He spent years trying to derive a contradiction from
                 the hyperbolic case and could not, because there is none. The spherical case he did
-                kill, and this is why.</>},
+                kill, and this is why.</>, <>Passò anni a cercare di ricavare una contraddizione dal caso iperbolico e non ci riuscì, perché non ce n'è nessuna. Il caso sferico invece lo uccise, ed ecco perché.</>)}</>},
             ]}/>
           </ExNote>
         </>}
-        takeaway={<>An axiom is a choice, not a fact. Pull out the fifth and the other four stand, and you land in hyperbolic geometry. Pull harder, at the second as well, and the sphere opens up.</>}
-        hint="Sort the five into two piles: the ones saying what you are allowed to draw, and the ones saying how many of something there can be. Only one of those piles has any room to move."
-        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Try it on one at a time instead of sorting. Rewrite the fifth as ‘two or more parallels’ and see whether anything in the other four objects. Then try rewriting the third as ‘no circles’ and watch how fast every construction in the book dies.")}}}
+        takeaway={<>{tr(<>An axiom is a choice, not a fact. Pull out the fifth and the other four stand, and you land in hyperbolic geometry. Pull harder, at the second as well, and the sphere opens up.</>, <>Un assioma è una scelta, non un fatto. Togli il quinto e gli altri quattro restano in piedi, e finisci nella geometria iperbolica. Tira più forte, anche sul secondo, e si apre la sfera.</>)}</>}
+        hint={tr("Sort the five into two piles: the ones saying what you are allowed to draw, and the ones saying how many of something there can be. Only one of those piles has any room to move.", "Dividi i cinque in due mucchi: quelli che dicono che cosa ti è permesso disegnare e quelli che dicono quante cose di un certo tipo ci possono essere. Solo uno dei due mucchi ha spazio per muoversi.")}
+        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Try it on one at a time instead of sorting. Rewrite the fifth as ‘two or more parallels’ and see whether anything in the other four objects. Then try rewriting the third as ‘no circles’ and watch how fast every construction in the book dies.", "Provali uno alla volta invece di dividerli. Riscrivi il quinto come 'due o più parallele' e guarda se qualcosa negli altri quattro protesta. Poi prova a riscrivere il terzo come 'niente circonferenze' e guarda quanto in fretta muore ogni costruzione del libro."))}}}
     />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         {/* THE CLOSING BOX WAS THE FOURTH TELLING. "Five postulates, each one
@@ -1598,8 +1641,8 @@ function Eucl_S1C({next,dark}){
             answered. The takeaway under the question says the thing that is
             actually new. */}
         <SlideVerdict dark={dark}/>
-        <LevelBadge dark={dark} label="5 postulates · minimum foundation · axiom independence · non-Euclidean geometry"/>
-        <Next dark={dark} onClick={next} label="Prove Pythagoras with your hands →"/>
+        <LevelBadge dark={dark} label={tr("5 postulates · minimum foundation · axiom independence · non-Euclidean geometry", "5 postulati · fondamenta minime · indipendenza degli assiomi · geometria non euclidea")}/>
+        <Next dark={dark} onClick={next} label={tr("Prove Pythagoras with your hands →", "Dimostra Pitagora con le mani →")}/>
       </motion.div>}
     </motion.div>
   </>
@@ -1755,15 +1798,15 @@ function Eucl_S2({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Four triangles, shuffled about, and the gaps do all the talking." },
+        text:tr("Four triangles, shuffled about, and the gaps do all the talking.", "Quattro triangoli, spostati qua e là, e sono i vuoti a parlare.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sage}>Pythagoras</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Pythagoras</>, <>Pitagora</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sage}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Don’t take the theorem’s word for it.<br/>
-          <span style={{color:TXT(pal.sage, dark)}}>Drag the proof into place yourself.</span>
+          <span style={{color:TXT(pal.sage, dark)}}>Drag the proof into place yourself.</span></>, <>Non fidarti del teorema sulla parola.<br/><span style={{color:TXT(pal.sage, dark)}}>Trascina tu la dimostrazione al suo posto.</span></>)}
         </div>
         {/* The setup, four triangles with a tilted square in the middle,
             is the part that teaches, so it stays. The stage directions are
@@ -1783,35 +1826,35 @@ function Eucl_S2({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           You granted five statements and nothing else. The first thing they force is a
           theorem you have believed since you were twelve, and have almost certainly never
           seen proved.
-        </div>
+        </>, <>Hai concesso cinque enunciati e nient'altro. La prima cosa che impongono è un teorema a cui credi da quando avevi dodici anni, e che quasi certamente non hai mai visto dimostrato.</>)}</div>
         {/* The reader has already SPENT this theorem, in Analytic Geometry
             2D, where every distance is Pythagoras wearing coordinates. That
             is the strongest reason to prove it here rather than assert it:
             it is the thing they use most and have checked least. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",
-          color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>
+          color:pal.ink,lineHeight:1.8,marginBottom:"0.85rem"}}>{tr(<>
           Start with the one you have already been spending. Every distance you measured between
           two coordinates in Analytic Geometry 2D was this theorem with a grid drawn over it, taken
           entirely on trust.
-        </div>
+        </>, <>Comincia da quello che stai già spendendo. Ogni distanza che hai misurato tra due coordinate in Geometria analitica 2D era questo teorema con una griglia disegnata sopra, preso interamente sulla fiducia.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8,marginBottom:"0.3rem"}}>
+          color:pal.ink,lineHeight:1.8,marginBottom:"0.3rem"}}>{tr(<>
           Four identical right triangles, with a tilted square{" "}
           <strong style={{color:pal.sageT}}>c²</strong> stranded in the middle.
-        </div>
+        </>, <>Quattro triangoli rettangoli identici, con un quadrato inclinato <strong style={{color:pal.sageT}}>c²</strong> bloccato nel mezzo.</>)}</div>
         <ExSteps dark={dark} accent={pal.sage} steps={[
-          <>Its four sides are the four hypotenuses, so all four are c.</>,
-          <>At each corner, the two acute angles of the neighbouring triangles lie alongside it on a straight line, and <b style={{color:pal.sandT,fontWeight:800}}>those two come to 90°</b>.</>,
-          <>So every corner is 180° − 90° = 90°: four equal sides and four right angles, which is <b style={{color:pal.sandT,fontWeight:800}}>a square of area c² and not merely a rhombus</b>.</>,
+          <>{tr(<>Its four sides are the four hypotenuses, so all four are c.</>, <>I suoi quattro lati sono le quattro ipotenuse, quindi valgono tutti e quattro c.</>)}</>,
+          <>{tr(<>At each corner, the two acute angles of the neighbouring triangles lie alongside it on a straight line, and <b style={{color:pal.sandT,fontWeight:800}}>those two come to 90°</b>.</>, <>In ogni vertice, i due angoli acuti dei triangoli vicini gli stanno accanto su una retta, e <b style={{color:pal.sandT,fontWeight:800}}>quei due fanno 90°</b>.</>)}</>,
+          <>{tr(<>So every corner is 180° − 90° = 90°: four equal sides and four right angles, which is <b style={{color:pal.sandT,fontWeight:800}}>a square of area c² and not merely a rhombus</b>.</>, <>Quindi ogni vertice vale 180° − 90° = 90°: quattro lati uguali e quattro angoli retti, cioè <b style={{color:pal.sandT,fontWeight:800}}>un quadrato di area c² e non soltanto un rombo</b>.</>)}</>,
         ]}/>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8,marginTop:"0.5rem"}}>
+          color:pal.ink,lineHeight:1.8,marginTop:"0.5rem"}}>{tr(<>
           Move the triangles. Watch where that area ends up.
-        </div>
+        </>, <>Sposta i triangoli. Guarda dove va a finire quell'area.</>)}</div>
       </div>
     </motion.div>
 
@@ -1823,9 +1866,9 @@ function Eucl_S2({next,dark}){
           background:dark?`${pal.sage}22`:`${pal.sage}12`,border:`1.5px solid ${pal.sage}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>✥</motion.span>
+            style={{display:"inline-block"}}>✥</motion.span>{tr(<>
           Drag into the outlines
-        </span>
+        </>, <>Trascina nei contorni</>)}</span>
       </div>
     )}
 
@@ -1835,11 +1878,11 @@ function Eucl_S2({next,dark}){
         background:dark?"rgba(112,80,208,0.1)":"rgba(112,80,208,0.11)",
         border:"1.5px solid rgba(112,80,208,0.35)"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
-        lineHeight:1.65,marginBottom:"0.55rem"}}>
+        lineHeight:1.65,marginBottom:"0.55rem"}}>{tr(<>
         Call it before you touch anything. Once both squares along the top are filled, is their combined area
         <strong style={{color:TXT("#7050d0", dark)}}> bigger</strong>, <strong style={{color:TXT("#7050d0", dark)}}>smaller</strong>,
         or <strong style={{color:TXT("#7050d0", dark)}}>exactly equal</strong> to the tilted square you started with?
-      </div>
+      </>, <>Dillo prima di toccare qualcosa. Quando entrambi i quadrati in alto sono pieni, la loro area complessiva è<strong style={{color:TXT("#7050d0", dark)}}> più grande</strong>, <strong style={{color:TXT("#7050d0", dark)}}>più piccola</strong>, o <strong style={{color:TXT("#7050d0", dark)}}>esattamente uguale</strong> al quadrato inclinato da cui sei partito?</>)}</div>
       {/* THREE CALLS THAT DID NOT FIT. At 320 the row has 216px and the
           three buttons need 280, and flex:1 cannot shrink a button below the
           word inside it, so the page scrolled sideways. They wrap now. */}
@@ -1857,9 +1900,9 @@ function Eucl_S2({next,dark}){
               // Nothing here gives the answer away: each line sends them back
               // to the same four triangles with a reason to look.
               coachSay(opt==="equal"?"exploring":"challenge",
-                opt==="equal" ? "Bold. You are claiming the four triangles take up the same room in both arrangements, so whatever they leave behind has to match. Go and show it."
-                : opt==="bigger" ? "Then some area has to come from somewhere. Keep count of the four triangles as you move them, because they are the only pieces in the box."
-                : "Then some area has to vanish. Watch the four triangles while you rearrange them, and see whether any of them shrinks.")
+                opt==="equal" ? tr("Bold. You are claiming the four triangles take up the same room in both arrangements, so whatever they leave behind has to match. Go and show it.", "Coraggioso. Stai sostenendo che i quattro triangoli occupano lo stesso spazio in entrambe le disposizioni, quindi quello che lasciano libero deve coincidere. Vai a dimostrarlo.")
+                : opt==="bigger" ? tr("Then some area has to come from somewhere. Keep count of the four triangles as you move them, because they are the only pieces in the box.", "Allora un po' di area deve arrivare da qualche parte. Tieni il conto dei quattro triangoli mentre li sposti, perché sono gli unici pezzi nella scatola.")
+                : tr("Then some area has to vanish. Watch the four triangles while you rearrange them, and see whether any of them shrinks.", "Allora un po' di area deve sparire. Guarda i quattro triangoli mentre li ridisponi, e vedi se qualcuno si rimpicciolisce."))
             }}
             style={{flex:"1 1 92px",minWidth:0,padding:"0.45rem",
               border:`1.5px solid ${predicted===opt?"#7050d0":"rgba(112,80,208,0.3)"}`,
@@ -1867,7 +1910,7 @@ function Eucl_S2({next,dark}){
               background:predicted===opt?"#7050d0":"transparent",
               color:TXT(predicted===opt?"#fff":"#7050d0", dark),
               fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800}}>
-            {opt}
+            {tr(opt, {bigger:"più grande",smaller:"più piccola",equal:"uguale"}[opt])}
           </motion.button>
         ))}
       </div>
@@ -1886,7 +1929,7 @@ function Eucl_S2({next,dark}){
       <div style={{background:dark?"linear-gradient(135deg,#0e1a12,#1a3020)":"linear-gradient(135deg,#1a4030,#2a6048)",
         padding:"0.75rem 1.1rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:"#fff",fontWeight:700}}>
-          {allPlaced?"Solved. Look along the top edge.":"Where does the middle square go?"}
+          {allPlaced?tr("Solved. Look along the top edge.", "Risolto. Guarda lungo il bordo in alto."):tr("Where does the middle square go?", "Dove va il quadrato in mezzo?")}
         </div>
         <div style={{display:"flex",gap:"0.35rem"}}>
           {[0,1,2,3].map(i=>(
@@ -1903,10 +1946,12 @@ function Eucl_S2({next,dark}){
             The count is the state of the proof: nothing placed is the claim, all
             four placed is the proof. A reader who cannot see the pieces move
             needs that count and what it means, not a list of polygons. */}
-        <svg role="img" aria-label={`The squares on the two short sides of a 3, 4, 5 triangle, cut into four pieces, and the empty square on the long side waiting for them. ${
+        <svg role="img" aria-label={tr(`The squares on the two short sides of a 3, 4, 5 triangle, cut into four pieces, and the empty square on the long side waiting for them. ${
             placed.filter(Boolean).length === 0 ? "No piece has been moved yet."
             : placed.every(Boolean) ? "All four are in place: they fill the big square exactly, with nothing left over and no gap, which is why 9 plus 16 is 25."
-            : `${placed.filter(Boolean).length} of the four are in place.`}`}
+            : `${placed.filter(Boolean).length} of the four are in place.`}`, `I quadrati sui due lati corti di un triangolo 3, 4, 5, tagliati in quattro pezzi, e il quadrato vuoto sul lato lungo che li aspetta. ${placed.filter(Boolean).length === 0 ? "Nessun pezzo è stato ancora spostato."
+            : placed.every(Boolean) ? "Tutti e quattro sono a posto: riempiono esattamente il quadrato grande, senza niente che avanza e senza vuoti, ed ecco perché 9 più 16 fa 25."
+            : `${placed.filter(Boolean).length} dei quattro sono a posto.`}`)}
           ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* Frame */}
           <rect x={PAD} y={PAD} width={S*SC} height={S*SC}
@@ -1963,10 +2008,10 @@ function Eucl_S2({next,dark}){
               stroke={triStroke} strokeWidth={dragId===i?2.5:1.5}
               style={{cursor:placed[i]?"default":"grab"}}
               tabIndex={placed[i]?-1:0} role="slider" onKeyDown={e=>pieceKey(i,e)}
-              aria-label={`piece ${i+1}, slid into place`}
+              aria-label={tr(`piece ${i+1}, slid into place`, `pezzo ${i+1}, fatto scivolare al suo posto`)}
               aria-valuemin={0} aria-valuemax={1}
               aria-valuenow={Math.round((t[i]??0)*100)/100}
-              aria-valuetext={placed[i] ? "in place" : `${Math.round((t[i]??0)*100)} percent of the way`}
+              aria-valuetext={placed[i] ? tr("in place", "a posto") : tr(`${Math.round((t[i]??0)*100)} percent of the way`, `al ${Math.round((t[i]??0)*100)} per cento del percorso`)}
               onPointerDown={e=>handleDown(i,e)}/>
           ))}
         </svg>
@@ -1976,7 +2021,7 @@ function Eucl_S2({next,dark}){
         background:dark?"rgba(0,0,0,0.2)":"rgba(255,255,255,0.85)",
         borderTop:`1px solid ${pal.sage}22`,
         fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,textAlign:"center"}}>
-        {allPlaced?"All four placed. The two squares up top tell the rest.":`${placedCount} of 4 placed`}
+        {allPlaced?tr("All four placed. The two squares up top tell the rest.", "Tutti e quattro piazzati. I due quadrati in alto dicono il resto."):tr(`${placedCount} of 4 placed`, `${placedCount} su 4 piazzati`)}
       </div>
     </motion.div>
 
@@ -1990,20 +2035,20 @@ function Eucl_S2({next,dark}){
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:800,color:TXT("#7050d0", dark),letterSpacing:"-0.02em"}}>c² = a² + b²</span>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,color:"rgba(112,80,208,0.85)",marginTop:"0.3rem"}}>25 = 9 + 16 ✓</div>
           </div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
             Same big square, same four triangles, both times. The leftover area had nowhere else to be.
-            {predicted&&(predicted==="equal"
-              ?" And you called it equal before a single piece moved."
-              :` You called it ${predicted}. The two squares together come to exactly the one you started with. Every time.`)}
+            </>, <>Stesso quadrato grande, stessi quattro triangoli, tutte e due le volte. L'area rimasta non aveva nessun altro posto dove stare.</>)}{predicted&&(predicted==="equal"
+              ?tr(" And you called it equal before a single piece moved.", " E l'avevi detto uguale prima che si muovesse un solo pezzo.")
+              :tr(` You called it ${predicted}. The two squares together come to exactly the one you started with. Every time.`, ` Avevi detto ${predicted}. I due quadrati insieme fanno esattamente quello da cui eri partito. Ogni volta.`))}
           </div>
         </div>
 
         <div style={{marginBottom:"0.9rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
             color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-            fontWeight:800,marginBottom:"0.6rem"}}>
+            fontWeight:800,marginBottom:"0.6rem"}}>{tr(<>
             Triples: the right triangles with no decimals anywhere in them
-          </div>
+          </>, <>Terne: i triangoli rettangoli senza decimali da nessuna parte</>)}</div>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:"0.4rem"}}>
             {[[3,4,5],[5,12,13],[8,15,17]].map(([a2,b2,c2])=>(
               <div key={a2} style={{padding:"0.65rem 0.7rem",borderRadius:12,
@@ -2030,13 +2075,13 @@ function Eucl_S2({next,dark}){
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
           <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
             background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-            border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+            border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             leg² + leg² = hypotenuse². And the rearrangement does not care what a and b are.
             The gap logic is identical every single time.
-          </div>
+          </>, <>cateto² + cateto² = ipotenusa². E la ridisposizione non si cura di quanto valgono a e b. La logica dei vuoti è identica ogni singola volta.</>)}</div>
           <SlideVerdict dark={dark}/>
-          <LevelBadge dark={dark} label="a²+b²=c² · rearrangement proof · hundreds of known proofs · integer triples"/>
-          <Next dark={dark} onClick={next} label="Four angles, one number →"/>
+          <LevelBadge dark={dark} label={tr("a²+b²=c² · rearrangement proof · hundreds of known proofs · integer triples", "a²+b²=c² · dimostrazione per ridisposizione · centinaia di dimostrazioni note · terne intere")}/>
+          <Next dark={dark} onClick={next} label={tr("Four angles, one number →", "Quattro angoli, un numero →")}/>
         </motion.div>
       </motion.div>}
     </AnimatePresence>
@@ -2096,15 +2141,15 @@ function Eucl_S3({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Turn one of those two lines and watch what the other three angles do about it. Not one of them gets a choice." },
+        text:tr("Turn one of those two lines and watch what the other three angles do about it. Not one of them gets a choice.", "Ruota una di quelle due rette e guarda che cosa fanno gli altri tre angoli. Nessuno di loro ha scelta.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"}>Angles</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"}>{tr(<>Angles</>, <>Angoli</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Two lines cross. Four angles appear. Only one number matters.
-        </div>
+        </>, <>Due rette si incrociano. Compaiono quattro angoli. Conta un solo numero.</>)}</div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
             rather than as the first sentence of the lesson. */}
@@ -2113,16 +2158,16 @@ function Eucl_S3({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           That proof leaned on corners coming to 180° and you let it through. Time to earn it.
           Two lines crossing is the smallest picture in geometry, and a surprising amount of the
           rest rests on it.
-        </div>
+        </>, <>Quella dimostrazione si appoggiava su vertici che fanno 180° e tu l'hai lasciata passare. È ora di guadagnarselo. Due rette che si incrociano sono il disegno più piccolo della geometria, e una parte sorprendente del resto poggia lì.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
-          color:pal.ink,lineHeight:1.8}}>
+          color:pal.ink,lineHeight:1.8}}>{tr(<>
           Four angles, and they are nowhere near four independent numbers. Work out
           what ties them together before the gauge does it for you.
-        </div>
+        </>, <>Quattro angoli, e sono lontanissimi dall'essere quattro numeri indipendenti. Scopri che cosa li lega prima che lo faccia l'indicatore per te.</>)}</div>
       </div>
     </motion.div>
 
@@ -2134,28 +2179,28 @@ function Eucl_S3({next,dark}){
         background:dark?"rgba(112,80,208,0.12)":"rgba(112,80,208,0.11)",
         border:"2px solid rgba(112,80,208,0.4)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.13em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.45rem"}}>
+        letterSpacing:"0.13em",textTransform:"uppercase",color:TXT("#7050d0", dark),marginBottom:"0.45rem"}}>{tr(<>
         Call it first
-      </div>
+      </>, <>Dillo prima</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
         {/* The angle and its value are one reading, and "2000 years" below
-            is a number with its unit: both were splitting at a line end. */}
+            is a number with its unit: both were splitting at a line end. */}{tr(<>
         The picture below starts at <b style={{color:TXT("#c080f0", dark),fontWeight:800,whiteSpace:"nowrap"}}>α = 55°</b>, and the angle
         next to it reads <b style={{color:TXT("#80c0f0", dark),fontWeight:800}}>125°</b>. Now push α up towards 120°.
         <span style={{display:"block",marginTop:"0.35rem",fontSize:"1.3rem",fontWeight:800}}>
           That neighbouring angle will…
-        </span>
+        </span></>, <>Il disegno qui sotto parte da <b style={{color:TXT("#c080f0", dark),fontWeight:800,whiteSpace:"nowrap"}}>α = 55°</b>, e l'angolo accanto segna <b style={{color:TXT("#80c0f0", dark),fontWeight:800}}>125°</b>. Ora spingi α verso 120°.<span style={{display:"block",marginTop:"0.35rem",fontSize:"1.3rem",fontWeight:800}}>Quell'angolo vicino…</span></>)}
       </div>
       <div style={{display:"flex",gap:"0.4rem",marginTop:"0.6rem",flexWrap:"wrap"}}>
         {/* Three equal full-width rows. At "1 1 8rem" the row broke two
             and one, and the first chip wrapped into "climb with" over a
             stranded "it". */}
-        {dealCall.map(o=>[["up","climb with it"],["down","drop away"],["hold","hold at 125°"]][o]).map(([key,label])=>(
+        {dealCall.map(o=>[["up",tr("climb with it", "sale insieme")],["down",tr("drop away", "scende")],["hold",tr("hold at 125°", "resta a 125°")]][o]).map(([key,label])=>(
           <motion.button key={key} whileHover={called?{}:{y:-2}} whileTap={{scale:0.96}}
             onClick={()=>{if(!called){callTally.mark("call",key==="down",true);setCalled(key);playSound(key==="down"?"correct":"wrong")
                 coachSay(key==="down"?"correct":"wrong", key==="down"
-                  ? "It drops away, and the two of them go on sharing 180 degrees the whole time."
-                  : "Push it further and watch the gauge rather than the drawing. One of the two is going the other way, and it has no say in the matter.")}}}
+                  ? tr("It drops away, and the two of them go on sharing 180 degrees the whole time.", "Scende, e i due continuano a spartirsi 180 gradi per tutto il tempo.")
+                  : tr("Push it further and watch the gauge rather than the drawing. One of the two is going the other way, and it has no say in the matter.", "Spingi ancora e guarda l'indicatore invece del disegno. Uno dei due va nella direzione opposta, e non ha voce in capitolo."))}}}
             style={{flex:"1 1 100%",padding:"0.55rem 0.8rem",borderRadius:12,cursor:called?"default":"pointer",
               border:`2px solid ${called===key?"#7050d0":"rgba(112,80,208,0.35)"}`,
               background:called===key?"#7050d0":"transparent",
@@ -2169,13 +2214,13 @@ function Eucl_S3({next,dark}){
         style={{marginTop:"0.7rem",paddingTop:"0.7rem",borderTop:"1.5px solid rgba(112,80,208,0.3)",
           fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
         {called==="down"
-          ?<>You called it. The two of them sit on a straight line, so their total is pinned at{" "}
-            <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>180°</b> and one can only grow by taking from the other.</>
-          :<>It drops. The two of them sit on a straight line, so their total is pinned at{" "}
-            <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>180°</b>, and nothing pinned at 180 can have both halves rise.</>}
-        <span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>
+          ?<>{tr(<>You called it. The two of them sit on a straight line, so their total is pinned at{" "}
+            <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>180°</b> and one can only grow by taking from the other.</>, <>L'avevi detto. I due stanno su una retta, quindi il loro totale è bloccato a <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>180°</b> e uno può crescere solo prendendo dall'altro.</>)}</>
+          :<>{tr(<>It drops. The two of them sit on a straight line, so their total is pinned at{" "}
+            <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>180°</b>, and nothing pinned at 180 can have both halves rise.</>, <>Scende. I due stanno su una retta, quindi il loro totale è bloccato a <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>180°</b>, e niente di bloccato a 180 può avere entrambe le metà che salgono.</>)}</>}
+        {tr(<><span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>
           The gauge is unlocked. Drive α to the ends and watch which of the four numbers moves with it.
-        </span>
+        </span></>, <><span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>L'indicatore è sbloccato. Porta α agli estremi e guarda quale dei quattro numeri si muove con lui.</span></>)}
       </motion.div>}
     </motion.div>
 
@@ -2196,8 +2241,8 @@ function Eucl_S3({next,dark}){
         border:`1.5px solid ${called?"#7050d0":pal.bdr}`,borderRadius:20,padding:"0.42rem 1rem"}}>
         {called
           ?<><motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-              style={{display:"inline-block"}}>↔</motion.span>Drag α</>
-          :<><span aria-hidden="true">🔒</span>Locked until you call it</>}
+              style={{display:"inline-block"}}>↔</motion.span>{tr(<>Drag α</>, <>Trascina α</>)}</>
+          :<>{tr(<><span aria-hidden="true">🔒</span>Locked until you call it</>, <><span aria-hidden="true">🔒</span>Bloccato finché non lo dici</>)}</>}
       </div>
     </div>
 
@@ -2210,11 +2255,11 @@ function Eucl_S3({next,dark}){
       {/* Header: live angle display */}
       <div style={{background:dark?"linear-gradient(135deg,#180e2a,#2c1848)":"linear-gradient(135deg,#280e4a,#401868)",
         padding:"0.8rem 1.2rem",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:"#fff",fontWeight:700}}>{tr(<>
           Two crossing lines
-        </div>
+        </>, <>Due rette che si incrociano</>)}</div>
         <div style={{display:"flex",gap:"1.2rem"}}>
-          {[{l:"α",v:a1,col:"#c080f0"},{l:called?"180°−α":"its neighbour",v:a2,col:"#80c0f0"}].map(({l,v,col})=>(
+          {[{l:"α",v:a1,col:"#c080f0"},{l:called?"180°−α":tr("its neighbour", "il suo vicino"),v:a2,col:"#80c0f0"}].map(({l,v,col})=>(
             <div key={l} style={{textAlign:"center"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:"rgba(255,255,255,0.68)"}}>{l}</div>
               {/* These two numbers are read on the purple band above, not on
@@ -2239,7 +2284,7 @@ function Eucl_S3({next,dark}){
             one grows, the other gives way, and the pair always comes to 180. The
             description states both and their sum, because the sum is the thing
             that does not move. */}
-        <svg role="img" aria-label={`Two lines crossing, with the angle on one side of the straight line measuring ${say(theta,0)} degrees and the angle next to it ${say(180-theta,0)} degrees. ${called ? "Together they lie along a straight line and come to 180." : ""}`}
+        <svg role="img" aria-label={tr(`Two lines crossing, with the angle on one side of the straight line measuring ${say(theta,0)} degrees and the angle next to it ${say(180-theta,0)} degrees. ${called ? "Together they lie along a straight line and come to 180." : ""}`, `Due rette che si incrociano, con l'angolo da un lato della retta che misura ${say(theta,0)} gradi e l'angolo accanto ${say(180-theta,0)} gradi. ${called ? "Insieme stanno lungo una retta e fanno 180." : ""}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {/* The arcs keep the raw hue, which is a fill. The READINGS on them
               are type and take the text-safe partner: #80c0f0 measured 1.81:1
@@ -2296,11 +2341,11 @@ function Eucl_S3({next,dark}){
         style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
         textAlign:"center",padding:"0.35rem 0.5rem 0.55rem",
         color:pal.ink2,lineHeight:1.6}}>
-        <span style={{color:TXT("#c080f0", dark)}}>■ {Math.round(a1)}° twice</span>
+        {tr(<><span style={{color:TXT("#c080f0", dark)}}>■ {Math.round(a1)}° twice</span>
         {"  ·  "}
         <span style={{color:TXT("#80c0f0", dark)}}>■ {Math.round(a2)}° twice</span>
         {"  ·  "}
-        <span>any neighbouring pair: {Math.round(a1)}+{Math.round(a2)} = 180°</span>
+        <span>any neighbouring pair: {Math.round(a1)}+{Math.round(a2)} = 180°</span></>, <><span style={{color:TXT("#c080f0", dark)}}>■ {Math.round(a1)}° due volte</span> · <span style={{color:TXT("#80c0f0", dark)}}>■ {Math.round(a2)}° due volte</span> · <span>qualunque coppia di vicini: {Math.round(a1)}+{Math.round(a2)} = 180°</span></>)}
       </motion.div>}
       </div>
 
@@ -2311,20 +2356,20 @@ function Eucl_S3({next,dark}){
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",
           fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           color:pal.ink2,marginBottom:"0.35rem"}}>
-          <span>angle α</span>
-          <span style={{fontWeight:800,fontSize:"1.4rem",color:TXT("#c080f0", dark)}}>α = {theta}°</span>
+          {tr(<><span>angle α</span>
+          <span style={{fontWeight:800,fontSize:"1.4rem",color:TXT("#c080f0", dark)}}>α = {theta}°</span></>, <><span>angolo α</span><span style={{fontWeight:800,fontSize:"1.4rem",color:TXT("#c080f0", dark)}}>α = {theta}°</span></>)}
         </div>
         <div style={{marginBottom:"0.5rem"}}>
           <DragGauge dark={dark} value={theta} onChange={setTheta} min={15} max={165} step={1}
-            ariaLabel="angle alpha, in degrees" valueText={`alpha = ${theta} degrees`}
+            ariaLabel={tr("angle alpha, in degrees", "angolo alfa, in gradi")} valueText={tr(`alpha = ${theta} degrees`, `alfa = ${theta} gradi`)}
             accent="#7050d0" disabled={!called}/>
         </div>
         {called&&<motion.div key={theta===90?"right":"other"}
           initial={{opacity:0}} animate={{opacity:1}} transition={{duration:0.2}}
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
           {theta===90
-            ?<><strong style={{color:TXT("#7050d0", dark)}}>Special case:</strong> all four angles are 90°. The lines are perpendicular.</>
-            :<>α = {theta}°, so the supplementary angle = {180-theta}°. Check: {theta}+{180-theta} = 180°. ✓</>}
+            ?<>{tr(<><strong style={{color:TXT("#7050d0", dark)}}>Special case:</strong> all four angles are 90°. The lines are perpendicular.</>, <><strong style={{color:TXT("#7050d0", dark)}}>Caso speciale:</strong> tutti e quattro gli angoli sono di 90°. Le rette sono perpendicolari.</>)}</>
+            :<>{tr(<>α = {theta}°, so the supplementary angle = {180-theta}°. Check: {theta}+{180-theta} = 180°. ✓</>, <>α = {theta}°, quindi l'angolo supplementare = {180-theta}°. Verifica: {theta}+{180-theta} = 180°. ✓</>)}</>}
         </motion.div>}
       </div>
     </motion.div>
@@ -2337,13 +2382,13 @@ function Eucl_S3({next,dark}){
         the middle card states the gate's answer word for word, and the
         eyebrow claims a drag that may not have happened. */}
     {called&&<>
-    <SlideEyebrow dark={dark} color={"#7050d0"} upper>Three names for what that crossing does</SlideEyebrow>
+    <SlideEyebrow dark={dark} color={"#7050d0"} upper>{tr(<>Three names for what that crossing does</>, <>Tre nomi per quello che fa quell'incrocio</>)}</SlideEyebrow>
     {/* Three key angle theorems */}
     <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.9rem"}}>
       {[
-        {col:"#7050d0",sym:"Vertical angles",desc:"Two lines cross, and the angles facing each other are equal. Always, and not because nobody has found an exception: each of them plus the angle between them makes a straight line, so both must be what is left over from the same 180°."},
-        {col:pal.warm,sym:"Supplementary angles",desc:"Neighbours at a crossing come to 180°, because laid end to end they are a straight line."},
-        {col:pal.sage,sym:"Triangle angle sum",desc:"Draw the one parallel to the base through the opposite vertex, which the fifth postulate guarantees. The two angles it opens on either side are the base angles moved, and with the apex they fill a straight line: 180°. Take the fifth postulate away and that line is no longer available, which is why the sum is exactly where the trouble starts."},
+        {col:"#7050d0",sym:tr("Vertical angles", "Angoli opposti al vertice"),desc:tr("Two lines cross, and the angles facing each other are equal. Always, and not because nobody has found an exception: each of them plus the angle between them makes a straight line, so both must be what is left over from the same 180°.", "Due rette si incrociano, e gli angoli che si guardano sono uguali. Sempre, e non perché nessuno abbia trovato un'eccezione: ognuno di loro più l'angolo in mezzo fa una retta, quindi entrambi devono essere quello che avanza dagli stessi 180°.")},
+        {col:pal.warm,sym:tr("Supplementary angles", "Angoli supplementari"),desc:tr("Neighbours at a crossing come to 180°, because laid end to end they are a straight line.", "Gli angoli vicini in un incrocio fanno 180°, perché messi uno dopo l'altro sono una retta.")},
+        {col:pal.sage,sym:tr("Triangle angle sum", "Somma degli angoli di un triangolo"),desc:tr("Draw the one parallel to the base through the opposite vertex, which the fifth postulate guarantees. The two angles it opens on either side are the base angles moved, and with the apex they fill a straight line: 180°. Take the fifth postulate away and that line is no longer available, which is why the sum is exactly where the trouble starts.", "Traccia per il vertice opposto l'unica parallela alla base, quella che il quinto postulato garantisce. I due angoli che apre ai lati sono gli angoli alla base spostati, e con quello al vertice riempiono una retta: 180°. Togli il quinto postulato e quella retta non c'è più, ed ecco perché la somma è proprio il punto in cui cominciano i guai.")},
       ].map(({col,sym,desc})=>(
         <div key={sym} className="eu-def" style={{padding:"0.8rem 1rem",borderRadius:12,
           background:dark?`${col}0d`:`${col}07`,border:`1.5px solid ${col}33`}}>
@@ -2370,16 +2415,16 @@ function Eucl_S3({next,dark}){
           screen. */}
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Only one of those two rules is doing any work. Take a pair of opposite angles: both share
         a straight line with the{" "}
         <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>same neighbour</b>, so both are 180°
         minus that one number, and they have nowhere to differ. Vertical angles are the straight
         line counted twice.
-      </div>
+      </>, <>Solo una di quelle due regole sta lavorando. Prendi una coppia di angoli opposti: entrambi condividono una retta con lo <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>stesso vicino</b>, quindi entrambi valgono 180° meno quel numero, e non hanno modo di differire. Gli angoli opposti al vertice sono la retta contata due volte.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="vertical angles equal · adjacent sum 180° · triangle sum 180°"/>
-      <Next dark={dark} onClick={next} label="Clones, and mere copies →"/>
+      <LevelBadge dark={dark} label={tr("vertical angles equal · adjacent sum 180° · triangle sum 180°", "angoli opposti uguali · adiacenti sommano 180° · somma nel triangolo 180°")}/>
+      <Next dark={dark} onClick={next} label={tr("Clones, and mere copies →", "Cloni, e semplici copie →")}/>
     </motion.div>}
   </>
 }
@@ -2433,7 +2478,7 @@ function Eucl_S4({next,dark}){
     if(congMode==="rotate") return[2*cx0-x+dxC,2*cy0-y]     // 180° turn about the centroid, then shift over
     return[x+dxC,y]                                          // pure slide
   })
-  const congLabel={reflect:"reflected",rotate:"rotated",translate:"translated"}[congMode]
+  const congLabel=tr({reflect:"reflected",rotate:"rotated",translate:"translated"}, {reflect:"riflesso",rotate:"ruotato",translate:"traslato"})[congMode]
 
   const area0=Math.abs((T0[1][0]-T0[0][0])*(T0[2][1]-T0[0][1])-(T0[2][0]-T0[0][0])*(T0[1][1]-T0[0][1]))/2
   const areaS=Math.abs((Ts[1][0]-Ts[0][0])*(Ts[2][1]-Ts[0][1])-(Ts[2][0]-Ts[0][0])*(Ts[1][1]-Ts[0][1]))/2
@@ -2447,34 +2492,34 @@ function Eucl_S4({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Congruent and similar trip up nearly everybody. One is a clone. The other is only the same shape." },
+        text:tr("Congruent and similar trip up nearly everybody. One is a clone. The other is only the same shape.", "Congruente e simile fanno inciampare quasi tutti. Uno è un clone. L'altro ha solo la stessa forma.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#c04000"}>Triangles</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c04000"}>{tr(<>Triangles</>, <>Triangoli</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c04000",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           When are two triangles the same? When are they just copies?
-        </div>
+        </>, <>Quando due triangoli sono lo stesso? Quando sono solo copie?</>)}</div>
         {/* THE THREAD: this slide opens from what the last one left behind. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
           fontWeight:500,color:pal.ink,lineHeight:1.6,
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           At a crossing, angles came in pairs that had no choice but to agree. Here agreement gets
           a name. Two names, because there are two different ways for triangles to count as the
           same thing.
-        </div>
+        </>, <>In un incrocio, gli angoli venivano a coppie che non potevano fare altro che essere d'accordo. Qui l'accordo prende un nome. Due nomi, perché ci sono due modi diversi in cui due triangoli contano come la stessa cosa.</>)}</div>
         {/* Two definitions in one paragraph read as one blur. One card
             each, in the colour each one owns for the rest of the slide. */}
         {/* Two definitions at half a phone each is 131px, five lines of
             two words. One column there. */}
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.6rem"}}>
           {[
-            {col:"#c04000",n:"Congruent",sym:"≅",d:"a clone. Same angles, same side lengths, nothing left to differ about"},
-            {col:pal.sage,n:"Similar",sym:"~",d:"the same shape wearing a different size. Scale one and it lands on the other"},
+            {col:"#c04000",n:tr("Congruent", "Congruenti"),sym:"≅",d:tr("a clone. Same angles, same side lengths, nothing left to differ about", "un clone. Stessi angoli, stesse lunghezze dei lati, niente su cui essere diversi")},
+            {col:pal.sage,n:tr("Similar", "Simili"),sym:"~",d:tr("the same shape wearing a different size. Scale one and it lands on the other", "la stessa forma con addosso una misura diversa. Ingrandiscine uno e finisce sull'altro")},
           ].map(({col,n,sym,d})=>(
             <div key={n} style={{borderRadius:12,padding:"0.7rem 0.85rem",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -2491,7 +2536,7 @@ function Eucl_S4({next,dark}){
             one is built out of the other plus an equals sign, and saying
             that once replaces the memorising entirely.
             _TEACHING_STANDARD rule 13. */}
-        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.6rem"}}>
+        <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.6rem"}}>{tr(<>
           Those two marks are not a pair of squiggles to be kept apart by brute force.
           The <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>~</b> on
           its own says <i>same shape</i>. Set it on top of an equals sign and you get{" "}
@@ -2499,7 +2544,7 @@ function Eucl_S4({next,dark}){
           <b style={{fontWeight:800}}>same shape and same size, in one mark</b>, which is
           precisely what a clone is. The harder-looking symbol is the easier one with its
           extra promise written underneath it.
-        </div>
+        </>, <>Quei due segni non sono un paio di scarabocchi da tenere distinti a forza. Il <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>~</b> da solo dice <i>stessa forma</i>. Mettilo sopra un segno di uguale e ottieni <b style={{fontFamily:"'DM Mono',monospace",color:TXT("#c04000", dark)}}>≅</b>: <b style={{fontWeight:800}}>stessa forma e stessa misura, in un segno solo</b>, che è esattamente un clone. Il simbolo dall'aria più difficile è quello facile con la sua promessa in più scritta sotto.</>)}</div>
       </div>
     </motion.div>
 
@@ -2521,14 +2566,14 @@ function Eucl_S4({next,dark}){
       className="kaus-cardx" style={{borderRadius:16,padding:"1rem 1.1rem",marginBottom:"1.1rem",
       borderLeft:`5px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}0a`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.35rem"}}>
+        letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.35rem"}}>{tr(<>
         Where the 180° comes from
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,lineHeight:1.72}}>
+      </>, <>Da dove vengono i 180°</>)}</div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
         Two angles of a triangle hand you the third, and that costs a fact: the three come
         to <b style={{color:pal.warmT}}>180°</b>. It is postulate V doing the work, and the
         picture is the whole proof.
-      </div>
+      </>, <>Due angoli di un triangolo ti danno il terzo, e questo costa un fatto: i tre fanno <b style={{color:pal.warmT}}>180°</b>. È il postulato V a fare il lavoro, e il disegno è tutta la dimostrazione.</>)}</div>
       {/* THE ARGUMENT IS A PICTURE, so it is drawn rather than described: the
           paragraph that stood here spent four lines saying where the two base
           angles turn up again, which put this card's opening run over 1900px
@@ -2536,7 +2581,7 @@ function Eucl_S4({next,dark}){
           grants, and the three wedges along it are the three angles of the
           triangle with nothing left over. */}
       <svg viewBox="0 0 330 150" width="100%" role="img" style={{display:"block",margin:"0.6rem 0 0.2rem"}}
-        aria-label="A triangle with a dashed line drawn through its top corner, parallel to its base. The two angles at the base turn up again at the top corner, one on each side of the triangle’s own top angle, and the three of them together fill the straight dashed line, which is why they come to 180 degrees.">
+        aria-label={tr("A triangle with a dashed line drawn through its top corner, parallel to its base. The two angles at the base turn up again at the top corner, one on each side of the triangle’s own top angle, and the three of them together fill the straight dashed line, which is why they come to 180 degrees.", "Un triangolo con una linea tratteggiata tracciata per il vertice in alto, parallela alla base. I due angoli alla base ricompaiono nel vertice in alto, uno per lato rispetto all'angolo in alto del triangolo, e tutti e tre insieme riempiono la retta tratteggiata, ed ecco perché fanno 180 gradi.")}>
         <line x1="34" y1="46" x2="296" y2="46" stroke={pal.ink2} strokeWidth="2" strokeDasharray="7,5"/>
         <polygon points="56,118 274,118 150,46" fill={dark?`${pal.warm}1e`:`${pal.warm}14`}
           stroke={pal.warm} strokeWidth="2.5"/>
@@ -2562,21 +2607,21 @@ function Eucl_S4({next,dark}){
         <text x="246" y="110" fontSize="18" fontWeight="700" textAnchor="middle"
           fontFamily="'DM Mono',monospace" fill={TXT(pal.sand, dark)}>γ</text>
         <text x="150" y="141" fontSize="18" textAnchor="middle"
-          fontFamily="'DM Mono',monospace" fill={pal.ink2}>β + α + γ fills the line</text>
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{tr(<>β + α + γ fills the line</>, <>β + α + γ riempie la retta</>)}</text>
       </svg>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.25rem",color:pal.ink,lineHeight:1.72,
-        marginTop:"0.55rem",paddingTop:"0.55rem",borderTop:`1px solid ${pal.bdr}`}}>
+        marginTop:"0.55rem",paddingTop:"0.55rem",borderTop:`1px solid ${pal.bdr}`}}>{tr(<>
         And it is not only a triangle’s. One diagonal across a quadrilateral drops it into two
         triangles, sharing out every corner the shape had, so its angles come
         to <b style={{color:pal.warmT}}>2 × 180°</b>. Every diagonal from one corner of any
         polygon runs the same count: n corners give <b style={{color:pal.warmT}}>n − 2</b>{" "}
         triangles, so the total is (n − 2) × 180°. Counted, never remembered.
-      </div>
+      </>, <>E non vale solo per un triangolo. Una diagonale attraverso un quadrilatero lo divide in due triangoli, che si spartiscono ogni angolo che la figura aveva, quindi i suoi angoli fanno <b style={{color:pal.warmT}}>2 × 180°</b>. Ogni diagonale da un vertice di qualunque poligono fa lo stesso conto: n vertici danno <b style={{color:pal.warmT}}>n − 2</b> triangoli, quindi il totale è (n − 2) × 180°. Contato, mai ricordato a memoria.</>)}</div>
     </motion.div>
 
     {/* Tab switcher */}
     <div style={{display:"flex",gap:"0.4rem",marginBottom:"0.8rem"}}>
-      {[["congruence","Congruence","#c04000"],["similarity","Similarity",pal.sage]].map(([key,label,col])=>(
+      {[["congruence",tr("Congruence", "Congruenza"),"#c04000"],["similarity",tr("Similarity", "Similitudine"),pal.sage]].map(([key,label,col])=>(
         <motion.button key={key} whileHover={tab!==key?{y:-2}:{}} whileTap={{scale:0.97}}
           onClick={()=>{setTab(key);setSeenTab(p=>p.has(key)?p:new Set([...p,key]));if(key==="similarity")setSawSim(true)}}
           style={{flex:1,padding:"0.65rem",border:"none",borderRadius:12,cursor:"pointer",
@@ -2595,7 +2640,7 @@ function Eucl_S4({next,dark}){
           exit={{opacity:0}} transition={{duration:0.25}}>
 
           <div style={{display:"flex",gap:"0.35rem",marginBottom:"0.6rem"}}>
-            {[["reflect","Reflect"],["rotate","Rotate"],["translate","Translate"]].map(([key,label])=>(
+            {[["reflect",tr("Reflect", "Rifletti")],["rotate",tr("Rotate", "Ruota")],["translate",tr("Translate", "Trasla")]].map(([key,label])=>(
               <motion.button key={key} whileHover={congMode!==key?{y:-2}:{}} whileTap={{scale:0.97}}
                 onClick={()=>setCongMode(key)}
                 // minWidth 0, or the widest label sets a floor the three
@@ -2616,8 +2661,8 @@ function Eucl_S4({next,dark}){
             boxShadow:dark?"0 6px 32px rgba(192,64,0,0.2)":"0 6px 24px rgba(192,64,0,0.12)"}}>
             <div style={{background:dark?"linear-gradient(135deg,#1c0800,#341408)":"linear-gradient(135deg,#6a1c00,#a03010)",
               padding:"0.75rem 1.2rem",fontFamily:"'Fraunces',serif",
-              fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
-              Triangle 2 is Triangle 1, {congLabel}
+              fontSize:"1.3rem",color:"#fff",fontWeight:700}}>{tr(<>
+              Triangle 2 is Triangle 1, {congLabel}</>, <>Il triangolo 2 è il triangolo 1, {congLabel}</>)}
             </div>
             <div style={{background:dark?"#100a04":"#fef6f0"}}>
               {/* The bar above names the move. The picture is the proof of
@@ -2625,7 +2670,7 @@ function Eucl_S4({next,dark}){
                   else and facing some other way, and it is still the same
                   three sides and the same three angles. That survival is
                   the whole of congruence and only the drawing shows it. */}
-              <svg role="img" aria-label={`Two triangles of exactly the same size and shape on one frame. The first sits where it was drawn; the second is the same triangle ${congLabel}, so it stands ${congMode==="translate"?"shifted across to a new place, still facing the same way":congMode==="rotate"?"turned round, facing a different way":"flipped over, a mirror image of the first"}. Not one side length or angle has changed between them.`}
+              <svg role="img" aria-label={tr(`Two triangles of exactly the same size and shape on one frame. The first sits where it was drawn; the second is the same triangle ${congLabel}, so it stands ${congMode==="translate"?"shifted across to a new place, still facing the same way":congMode==="rotate"?"turned round, facing a different way":"flipped over, a mirror image of the first"}. Not one side length or angle has changed between them.`, `Due triangoli esattamente della stessa misura e forma nello stesso riquadro. Il primo sta dove è stato disegnato; il secondo è lo stesso triangolo ${congLabel}, quindi è ${congMode==="translate"?"spostato in un altro punto, sempre rivolto nello stesso verso":congMode==="rotate"?"ruotato, rivolto in un altro verso":"ribaltato, immagine speculare del primo"}. Nessuna lunghezza o angolo è cambiato tra i due.`)}
                 viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
                 {/* Triangle 1 */}
                 <polygon points={polyStr(T0)}
@@ -2663,9 +2708,9 @@ function Eucl_S4({next,dark}){
                   fill="#c04000" textAnchor="middle" fontWeight="bold"
                   stroke={dark?"#100a04":"#fef6f0"} strokeWidth={3} paintOrder="stroke">≅</text>
                 <text x={80} y={186} fontSize={14} fontFamily="DM Mono" fontWeight="bold"
-                  fill="#c04000" textAnchor="middle">Triangle 1</text>
+                  fill="#c04000" textAnchor="middle">{tr(<>Triangle 1</>, <>Triangolo 1</>)}</text>
                 <text x={(T2[0][0]+T2[1][0]+T2[2][0])/3} y={196} fontSize={14} fontFamily="DM Mono" fontWeight="bold"
-                  fill="#c04000" textAnchor="middle">Triangle 2</text>
+                  fill="#c04000" textAnchor="middle">{tr(<>Triangle 2</>, <>Triangolo 2</>)}</text>
               </svg>
             </div>
             <div style={{padding:"0.75rem 1.2rem",
@@ -2681,12 +2726,12 @@ function Eucl_S4({next,dark}){
                   second tab exists. The possessive here is typed with the
                   curly apostrophe every neighbouring string uses; a straight
                   one renders visibly narrower in Fraunces beside them. */}
-              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+              <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
                 Flip it, turn it, slide it: Triangle 2 keeps Triangle 1’s exact sides and
                 angles. <strong style={{color:pal.warmT}}>One move is missing, and it is
                 scaling.</strong> That absence is the whole difference between this tab and the
                 next.
-              </div>
+              </>, <>Ribaltalo, ruotalo, fallo scivolare: il triangolo 2 mantiene esattamente i lati e gli angoli del triangolo 1. <strong style={{color:pal.warmT}}>Manca una mossa, ed è l'ingrandimento.</strong> Quell'assenza è tutta la differenza tra questa scheda e la prossima.</>)}</div>
               {/* The learner sorts the four sets before the criteria are
                   named. Four finished bullets are a rule to read rather
                   than a case to produce, and they leave the tab switch
@@ -2698,24 +2743,24 @@ function Eucl_S4({next,dark}){
                 background:dark?"rgba(192,64,0,0.12)":"rgba(192,64,0,0.11)",
                 border:"2px solid rgba(192,64,0,0.4)"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                  letterSpacing:"0.13em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.45rem"}}>
+                  letterSpacing:"0.13em",textTransform:"uppercase",color:TXT("#c04000", dark),marginBottom:"0.45rem"}}>{tr(<>
                   Call it first
-                </div>
-                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+                </>, <>Dillo prima</>)}</div>
+                <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
                   Somebody reads you three facts about a triangle down the phone and you
                   draw it. Three of these four sets leave you no choice at all about what
                   you draw.
                   <span style={{display:"block",marginTop:"0.35rem",fontSize:"1.3rem",fontWeight:800}}>
                     Which set still lets you draw it any size you like?
-                  </span>
+                  </span></>, <>Qualcuno ti legge al telefono tre fatti su un triangolo e tu lo disegni. Tre di questi quattro gruppi non ti lasciano nessuna scelta su che cosa disegni.<span style={{display:"block",marginTop:"0.35rem",fontSize:"1.3rem",fontWeight:800}}>Quale gruppo ti lascia ancora disegnarlo grande quanto vuoi?</span></>)}
                 </div>
                 <div style={{display:"grid",gap:"0.4rem",marginTop:"0.6rem",
                   gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))"}}>
                   {dealPin.map(o=>[
-                    ["sss","all three sides"],
-                    ["sas","two sides and the angle between"],
-                    ["aaa","all three angles"],
-                    ["asa","two angles and one side"],
+                    ["sss",tr("all three sides", "tutti e tre i lati")],
+                    ["sas",tr("two sides and the angle between", "due lati e l'angolo compreso")],
+                    ["aaa",tr("all three angles", "tutti e tre gli angoli")],
+                    ["asa",tr("two angles and one side", "due angoli e un lato")],
                   ][o]).map(([key,label])=>(
                     <motion.button key={key} whileHover={pinned?{}:{y:-2}} whileTap={{scale:0.96}}
                       onClick={()=>{if(!pinned){setPinned(key);playSound(key==="aaa"?"correct":"wrong")}}}
@@ -2733,16 +2778,16 @@ function Eucl_S4({next,dark}){
                   style={{marginTop:"0.7rem",paddingTop:"0.7rem",borderTop:"1.5px solid rgba(192,64,0,0.3)",
                     fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
                   {pinned==="aaa"
-                    ?<>You called it. <b style={{color:pal.sageT,fontWeight:800}}>Three angles</b> settle the
+                    ?<>{tr(<>You called it. <b style={{color:pal.sageT,fontWeight:800}}>Three angles</b> settle the
                       shape and say nothing at all about the size, so they buy you a family of triangles
-                      rather than one.</>
-                    :<>That set pins the triangle down completely. The one that does not is{" "}
+                      rather than one.</>, <>L'avevi detto. <b style={{color:pal.sageT,fontWeight:800}}>Tre angoli</b> fissano la forma e non dicono niente della misura, quindi ti comprano una famiglia di triangoli invece di uno solo.</>)}</>
+                    :<>{tr(<>That set pins the triangle down completely. The one that does not is{" "}
                       <b style={{color:pal.sageT,fontWeight:800}}>all three angles</b>: angles settle the
-                      shape and say nothing about the size.</>}
-                  <span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>
+                      shape and say nothing about the size.</>, <>Quel gruppo fissa il triangolo del tutto. Quello che non lo fa è <b style={{color:pal.sageT,fontWeight:800}}>tutti e tre gli angoli</b>: gli angoli fissano la forma e non dicono niente della misura.</>)}</>}
+                  {tr(<><span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>
                     Every set containing at least one length fixes the scale as well, and that is congruence.
                     The set with no length in it is the other tab.
-                  </span>
+                  </span></>, <><span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>Ogni gruppo che contiene almeno una lunghezza fissa anche la scala, e questa è la congruenza. Il gruppo senza lunghezze è l'altra scheda.</span></>)}
                 </motion.div>}
               </div>
               {pinned&&<motion.div initial={{opacity:0}} animate={{opacity:1}}
@@ -2760,11 +2805,11 @@ function Eucl_S4({next,dark}){
                     has already delivered the one idea: a length in the set
                     fixes the scale, angles never do. */}
                 {[
-                  {c:"#c04000",a:"SSS",k:"all three sides",t:"three lengths either close into a triangle or they do not. Nothing is left to negotiate."},
-                  {c:"#c04000",a:"SAS",k:"two sides and the angle between them",t:"the angle decides where the second side points, and the third side is whatever it takes to close the gap."},
-                  {c:"#c04000",a:"ASA",k:"two angles and the side between them",t:"two angles hand you the third for free, since they come to 180°, and the side settles the scale."},
-                  {c:"#c04000",a:"AAS",k:"two angles and a side not between them",t:"the same three facts, read in a different order. Order was never the thing that mattered."},
-                  {c:pal.sage,a:"AAA",k:"all three angles and no side",t:"shape fixed, scale free. That is not congruence, that is similarity."},
+                  {c:"#c04000",a:tr("SSS", "LLL"),k:tr("all three sides", "tutti e tre i lati"),t:tr("three lengths either close into a triangle or they do not. Nothing is left to negotiate.", "tre lunghezze o si chiudono in un triangolo o no. Non resta niente da negoziare.")},
+                  {c:"#c04000",a:tr("SAS", "LAL"),k:tr("two sides and the angle between them", "due lati e l'angolo compreso"),t:tr("the angle decides where the second side points, and the third side is whatever it takes to close the gap.", "l'angolo decide dove punta il secondo lato, e il terzo lato è quello che serve per chiudere il buco.")},
+                  {c:"#c04000",a:tr("ASA", "ALA"),k:tr("two angles and the side between them", "due angoli e il lato compreso"),t:tr("two angles hand you the third for free, since they come to 180°, and the side settles the scale.", "due angoli ti regalano il terzo, dato che fanno 180°, e il lato fissa la scala.")},
+                  {c:"#c04000",a:tr("AAS", "AAL"),k:tr("two angles and a side not between them", "due angoli e un lato non compreso"),t:tr("the same three facts, read in a different order. Order was never the thing that mattered.", "gli stessi tre fatti, letti in un ordine diverso. L'ordine non è mai stato quello che contava.")},
+                  {c:pal.sage,a:"AAA",k:tr("all three angles and no side", "tutti e tre gli angoli e nessun lato"),t:tr("shape fixed, scale free. That is not congruence, that is similarity.", "forma fissata, scala libera. Questa non è congruenza, è similitudine.")},
                 ].map(({c,a,k,t},i)=>(
                   <div key={i} style={{display:"flex",gap:"0.7rem",alignItems:"flex-start",
                     padding:"0.45rem 0.7rem",borderRadius:6,
@@ -2782,11 +2827,11 @@ function Eucl_S4({next,dark}){
                 {/* The names are an abbreviation, not a new idea, so they are
                     decoded in one line rather than given a card. */}
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
-                  lineHeight:1.65,marginTop:"0.35rem"}}>
+                  lineHeight:1.65,marginTop:"0.35rem"}}>{tr(<>
                   Read the letters in order as the facts you were handed: S for a side, A for an
                   angle. ASA is angle, side, angle, with the side in the middle because that is
                   where it sits between them.
-                </div>
+                </>, <>Leggi le lettere in ordine come i fatti che ti sono stati dati: L per un lato, A per un angolo. ALA è angolo, lato, angolo, con il lato in mezzo perché è lì che sta, tra i due.</>)}</div>
               </motion.div>}
             </div>
           </div>
@@ -2801,8 +2846,8 @@ function Eucl_S4({next,dark}){
             boxShadow:dark?`0 6px 32px ${pal.sage}22`:`0 6px 24px ${pal.sage}14`}}>
             <div style={{background:dark?"linear-gradient(135deg,#0e1a12,#1a3020)":"linear-gradient(135deg,#1a4030,#2a6048)",
               padding:"0.75rem 1.2rem",fontFamily:"'Fraunces',serif",
-              fontSize:"1.3rem",color:"#fff",fontWeight:700}}>
-              Same shape, different size · k = <motion.span key={kR} initial={{opacity:0.4,scale:1.25}} animate={{opacity:1,scale:1}} transition={{duration:0.15}} style={{display:"inline-block"}}>{kR.toFixed(2)}</motion.span>
+              fontSize:"1.3rem",color:"#fff",fontWeight:700}}>{tr(<>
+              Same shape, different size · k = </>, <>Stessa forma, misura diversa · k = </>)}<motion.span key={kR} initial={{opacity:0.4,scale:1.25}} animate={{opacity:1,scale:1}} transition={{duration:0.15}} style={{display:"inline-block"}}>{kR.toFixed(2)}</motion.span>
             </div>
             <div style={{background:dark?"#0c1008":"#f2f8f0"}}>
               {/* The bar above prints k and the strip below compares the
@@ -2810,7 +2855,7 @@ function Eucl_S4({next,dark}){
                   of the original is still there underneath, so the growth
                   is something seen against the thing it grew from, and
                   that the corners of the two still open identically. */}
-              <svg role="img" aria-label={`A triangle drawn solid on a frame, with the original it grew from still outlined in dashes behind it. The solid one is every length of the original multiplied by ${kR.toFixed(2)}, which is written beside it, and its three corners open at exactly the same angles as the dashed one.`}
+              <svg role="img" aria-label={tr(`A triangle drawn solid on a frame, with the original it grew from still outlined in dashes behind it. The solid one is every length of the original multiplied by ${kR.toFixed(2)}, which is written beside it, and its three corners open at exactly the same angles as the dashed one.`, `Un triangolo pieno in un riquadro, con l'originale da cui è cresciuto ancora disegnato tratteggiato dietro. Quello pieno ha ogni lunghezza dell'originale moltiplicata per ${kR.toFixed(2)}, che è scritto accanto, e i suoi tre vertici si aprono esattamente con gli stessi angoli di quello tratteggiato.`)}
                 viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
                 {/* Ghost original */}
                 <polygon points={polyStr(T0)}
@@ -2827,13 +2872,13 @@ function Eucl_S4({next,dark}){
                   stroke={dark?"#0c1008":"#f2f8f0"} strokeWidth={3} paintOrder="stroke">×{kR.toFixed(2)}</text>
                 {/* area comparison */}
                 <text x={70} y={186} fontSize={15} fontFamily="DM Mono" fontWeight="bold"
-                  fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.4)"} textAnchor="middle">
-                  area={Math.round(area0)}
+                  fill={dark?"rgba(255,255,255,0.45)":"rgba(0,0,0,0.4)"} textAnchor="middle">{tr(<>
+                  area=</>, <>area=</>)}{Math.round(area0)}
                 </text>
                 <text x={180} y={40} fontSize={18} fontFamily="DM Mono" fontWeight="bold"
                   fill={TXT(pal.sage, dark)} textAnchor="middle"
-                  stroke={dark?"#0c1008":"#f2f8f0"} strokeWidth={3} paintOrder="stroke">
-                  area={Math.round(areaS)} (k²={Math.round(kR*kR*100)/100})
+                  stroke={dark?"#0c1008":"#f2f8f0"} strokeWidth={3} paintOrder="stroke">{tr(<>
+                  area=</>, <>area=</>)}{Math.round(areaS)} (k²={Math.round(kR*kR*100)/100})
                 </text>
               </svg>
             </div>
@@ -2842,15 +2887,15 @@ function Eucl_S4({next,dark}){
               borderTop:`1px solid ${pal.sage}22`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                 color:pal.sageT,fontWeight:800,textTransform:"uppercase",
-                letterSpacing:"0.06em",marginBottom:"0.35rem"}}>Scale factor k = <motion.span key={kR} initial={{opacity:0.4,scale:1.25}} animate={{opacity:1,scale:1}} transition={{duration:0.15}} style={{display:"inline-block"}}>{kR.toFixed(2)}</motion.span></div>
+                letterSpacing:"0.06em",marginBottom:"0.35rem"}}>{tr(<>Scale factor k = </>, <>Fattore di scala k = </>)}<motion.span key={kR} initial={{opacity:0.4,scale:1.25}} animate={{opacity:1,scale:1}} transition={{duration:0.15}} style={{display:"inline-block"}}>{kR.toFixed(2)}</motion.span></div>
               <div style={{marginBottom:"0.5rem"}}>
                 <DragGauge dark={dark} value={scale} onChange={setScale} min={0.8} max={2.5} step={0.05} accent={pal.sage}
-                  ariaLabel="scale factor k" valueText={`k = ${scale.toFixed(2)}`}/>
+                  ariaLabel={tr("scale factor k", "fattore di scala k")} valueText={`k = ${scale.toFixed(2)}`}/>
               </div>
               <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.4rem"}}>
                 {[
-                  {label:"sides scale by",val:`×${kR.toFixed(2)}`,col:pal.sage},
-                  {label:"area scales by",val:`×${Math.round(kR*kR*100)/100} (k²)`,col:"#c04000"},
+                  {label:tr("sides scale by", "i lati scalano di"),val:`×${kR.toFixed(2)}`,col:pal.sage},
+                  {label:tr("area scales by", "l'area scala di"),val:`×${Math.round(kR*kR*100)/100} (k²)`,col:"#c04000"},
                 ].map(({label,val,col})=>(
                   <div key={label} style={{padding:"0.5rem 0.7rem",borderRadius:9,
                     background:dark?`${col}10`:`${col}07`,border:`1px solid ${col}33`}}>
@@ -2870,45 +2915,45 @@ function Eucl_S4({next,dark}){
     {/* Flavour `trap`: "3:1" is the answer to a question about lengths, it
         is sitting right there in the wording, and it is the wrong one. That
         is a genuinely tempting distractor, not a filler option. */}
-    {sawSim&&<MCQ dark={dark} topic="How area answers to scale" accent={"#c04000"}
+    {sawSim&&<MCQ dark={dark} topic={tr("How area answers to scale", "Come l'area risponde alla scala")} accent={"#c04000"}
       flavour="trap"
       // The tip names what makes the four options hard to separate; the
       // counting stays in the hint, where the move belongs. A tip and a hint
       // that end on the same sentence make opening the hint worth nothing.
-      coachTip="Most of these do something to the 3. One of them asks what kind of quantity an area is first."
-      q={<>Two similar triangles have their sides in ratio <b style={{color:TXT("#c04000", dark),fontWeight:800}}>3 : 1</b>.
-        How do their <b style={{color:pal.sageT,fontWeight:800}}>areas</b> compare?</>}
+      coachTip={tr("Most of these do something to the 3. One of them asks what kind of quantity an area is first.", "Quasi tutte fanno qualcosa al 3. Una chiede prima che tipo di grandezza sia un'area.")}
+      q={<>{tr(<>Two similar triangles have their sides in ratio <b style={{color:TXT("#c04000", dark),fontWeight:800}}>3 : 1</b>.
+        How do their <b style={{color:pal.sageT,fontWeight:800}}>areas</b> compare?</>, <>Due triangoli simili hanno i lati in rapporto <b style={{color:TXT("#c04000", dark),fontWeight:800}}>3 : 1</b>. Come stanno le loro <b style={{color:pal.sageT,fontWeight:800}}>aree</b>?</>)}</>}
       /* Option balance. Three distractors wearing their claim in brackets
          and a correct option breaking the pattern with a "because" clause
          make it the odd row out before any of them are read. Same four
          claims, one shape. */
       options={[
-        "9:1 (area scales as k², and 3² = 9)",
-        "3:1 (area scales the same as the sides)",
-        "6:1 (area scales as 2k)",
-        "1:1 (area is preserved in similar triangles)",
+        tr("9:1 (area scales as k², and 3² = 9)", "9:1 (l'area scala come k², e 3² = 9)"),
+        tr("3:1 (area scales the same as the sides)", "3:1 (l'area scala come i lati)"),
+        tr("6:1 (area scales as 2k)", "6:1 (l'area scala come 2k)"),
+        tr("1:1 (area is preserved in similar triangles)", "1:1 (l'area si conserva nei triangoli simili)"),
       ]}
       wrongNotes={[
         null,
-        "Area is built out of two lengths, and both of them scale. Draw the bigger triangle on squared paper: nine copies of the small one fit inside it, not three.",
-        "Doubling the factor is not squaring it. The two lengths multiply, so the factor turns up twice over: 3 × 3.",
-        "Similar means the same shape, not the same size. Only congruent triangles keep their area.",
+        tr("Area is built out of two lengths, and both of them scale. Draw the bigger triangle on squared paper: nine copies of the small one fit inside it, not three.", "L'area è fatta di due lunghezze, e scalano entrambe. Disegna il triangolo più grande su carta a quadretti: dentro ci stanno nove copie di quello piccolo, non tre."),
+        tr("Doubling the factor is not squaring it. The two lengths multiply, so the factor turns up twice over: 3 × 3.", "Raddoppiare il fattore non è elevarlo al quadrato. Le due lunghezze si moltiplicano, quindi il fattore compare due volte: 3 × 3."),
+        tr("Similar means the same shape, not the same size. Only congruent triangles keep their area.", "Simili vuol dire stessa forma, non stessa misura. Solo i triangoli congruenti mantengono l'area."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={"#c04000"} steps={[
-          <>An area is two lengths multiplied together, never one.</>,
-          <>In a similar figure the scaling stretches <strong>both</strong> of them, so the factor is used twice: k × k = <strong>k²</strong>.</>,
-          <>With k = 3 the area goes up <strong>9</strong> times.</>,
+          <>{tr(<>An area is two lengths multiplied together, never one.</>, <>Un'area è due lunghezze moltiplicate tra loro, mai una sola.</>)}</>,
+          <>{tr(<>In a similar figure the scaling stretches <strong>both</strong> of them, so the factor is used twice: k × k = <strong>k²</strong>.</>, <>In una figura simile l'ingrandimento allunga <strong>entrambe</strong>, quindi il fattore si usa due volte: k × k = <strong>k²</strong>.</>)}</>,
+          <>{tr(<>With k = 3 the area goes up <strong>9</strong> times.</>, <>Con k = 3 l'area aumenta di <strong>9</strong> volte.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={"#c04000"} label="Why 3 feels right">
+        <ExNote dark={dark} accent={"#c04000"} label={tr("Why 3 feels right", "Perché 3 sembra giusto")}>{tr(<>
           The number 3 is sitting in the question, so it is the easy thing to reach for. It is the answer
           for a <strong>length</strong>, and this question was never about a length.
-        </ExNote>
+        </>, <>Il numero 3 è lì nella domanda, quindi è la cosa più facile da afferrare. È la risposta per una <strong>lunghezza</strong>, e questa domanda non ha mai riguardato una lunghezza.</>)}</ExNote>
       </>}
-      takeaway={<>Scaling by k multiplies length by k, area by k² and volume by k³, because each is built from that many lengths. It is why doubling a shape quadruples the paint and octuples the material.</>}
-      hint="Count how many lengths go into an area before you touch the number 3 at all. Then ask how many of those lengths the scaling gets hold of."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The 3:1 line claims an area scales exactly the way a length does. Draw a 1 by 1 square, draw the 3 by 3 it becomes, and count what fits inside.")}}}
+      takeaway={<>{tr(<>Scaling by k multiplies length by k, area by k² and volume by k³, because each is built from that many lengths. It is why doubling a shape quadruples the paint and octuples the material.</>, <>Scalare di k moltiplica la lunghezza per k, l'area per k² e il volume per k³, perché ognuna è fatta di quel numero di lunghezze. È per questo che raddoppiare una figura quadruplica la vernice e moltiplica per otto il materiale.</>)}</>}
+      hint={tr("Count how many lengths go into an area before you touch the number 3 at all. Then ask how many of those lengths the scaling gets hold of.", "Conta quante lunghezze entrano in un'area prima di toccare il numero 3. Poi chiediti di quante di quelle lunghezze si impadronisce l'ingrandimento.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("The 3:1 line claims an area scales exactly the way a length does. Draw a 1 by 1 square, draw the 3 by 3 it becomes, and count what fits inside.", "La riga 3:1 sostiene che un'area scala esattamente come una lunghezza. Disegna un quadrato 1 per 1, disegna il 3 per 3 che diventa, e conta che cosa ci sta dentro."))}}}
     />}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* No summary strip here. The takeaway one block above already says
@@ -2917,8 +2962,8 @@ function Eucl_S4({next,dark}){
           wall is a length, not a scaled shape), and the badge below carries
           the summary. */}
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="congruent ≅: same size · similar ~: ratio k · area scales k²"/>
-      <Next dark={dark} onClick={next} label="One chord, seen from anywhere →"/>
+      <LevelBadge dark={dark} label={tr("congruent ≅: same size · similar ~: ratio k · area scales k²", "congruenti ≅: stessa misura · simili ~: rapporto k · l'area scala k²")}/>
+      <Next dark={dark} onClick={next} label={tr("One chord, seen from anywhere →", "Una corda, vista da ovunque →")}/>
     </motion.div>}
   </>
 }
@@ -2984,7 +3029,7 @@ function Eucl_S5({next,dark}){
 
   const theorems=[
     {
-      label:"Central angle = 2 × inscribed",
+      label:tr("Central angle = 2 × inscribed", "Angolo al centro = 2 × alla circonferenza"),
       col:"#c04000",
       render:()=><>
         {/* Major arc: 240° the long way round, which on a screen whose y
@@ -3035,11 +3080,11 @@ function Eucl_S5({next,dark}){
             apex, which is the same argument the five numbered steps in the
             sand card below give with a figure to point at. The derivation
             lives there, once. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>{tr(<>
           The <strong style={{color:TXT("#c04000", dark)}}>central angle</strong> at O is always exactly twice the{" "}
           <strong style={{color:pal.sageT}}>inscribed angle</strong> at P, wherever on the major arc P happens
           to be. That 2 is not an approximation and nobody measured it.
-        </div>
+        </>, <>L'<strong style={{color:TXT("#c04000", dark)}}>angolo al centro</strong> in O è sempre esattamente il doppio dell'<strong style={{color:pal.sageT}}>angolo alla circonferenza</strong> in P, ovunque si trovi P sull'arco maggiore. Quel 2 non è un'approssimazione e nessuno l'ha misurato.</>)}</div>
         {/* THREE WORDS OF VOCABULARY THE SLIDE USES AND NEVER GIVES. A reader
             who cannot say which part of the drawing is the arc and which the
             chord cannot follow a sentence that turns on “wherever on the
@@ -3050,11 +3095,11 @@ function Eucl_S5({next,dark}){
           borderLeft:`3px solid ${pal.sage}55`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink2,
-            marginBottom:"0.3rem"}}>Three things to find above</div>
+            marginBottom:"0.3rem"}}>{tr(<>Three things to find above</>, <>Tre cose da trovare qui sopra</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.28rem"}}>
-            {[["O", TXT("#c04000", dark), "the centre."],
-              ["AB", pal.sageT, "the chord, straight across."],
-              ["the major arc", pal.sageT, "the rim from A round to B the long way, which is where P is free to wander."]]
+            {[["O", TXT("#c04000", dark), tr("the centre.", "il centro.")],
+              ["AB", pal.sageT, tr("the chord, straight across.", "la corda, dritta da parte a parte.")],
+              [tr("the major arc", "l'arco maggiore"), pal.sageT, tr("the rim from A round to B the long way, which is where P is free to wander.", "il bordo da A a B dalla parte lunga, che è dove P è libero di vagare.")]]
               .map(([term,col,gloss])=>(
               <div key={term} style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.6,minWidth:0}}>
@@ -3067,15 +3112,15 @@ function Eucl_S5({next,dark}){
           marginBottom:"0.85rem"}}>
           {/* What is worth saying here is the reason to trust the number.
               An instruction to move P and watch it stay put is a third copy
-              of what the gate above and the pill on the gauge both give. */}
+              of what the gate above and the pill on the gauge both give. */}{tr(<>
           The green number on P is measured off the drawing with the same formula you
           would use on paper, not typed in as a caption.
-        </div>
+        </>, <>Il numero verde su P è misurato dal disegno con la stessa formula che useresti su carta, non scritto a mano come didascalia.</>)}</div>
 
       </>,
     },
     {
-      label:"Angles in a semicircle = 90°",
+      label:tr("Angles in a semicircle = 90°", "Angoli in una semicirconferenza = 90°"),
       col:"#7050d0",
       render:()=>{
         // Diameter horizontal
@@ -3125,15 +3170,15 @@ function Eucl_S5({next,dark}){
       // second paragraph is the definitional order, state then justify,
       // which is the order to avoid here.
       explain:<>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.75rem"}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.75rem"}}>{tr(<>
           Nothing new is being claimed here. Open the chord all the way out until AB is a{" "}
           <strong style={{color:TXT("#7050d0", dark)}}>diameter</strong>, and the angle at the centre is a
           straight line: 180°. Halve it, the way the inscribed angle theorem says to.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.7}}>
+        </>, <>Qui non si sostiene niente di nuovo. Apri la corda fino in fondo finché AB è un <strong style={{color:TXT("#7050d0", dark)}}>diametro</strong>, e l'angolo al centro è una retta: 180°. Dimezzalo, come dice il teorema dell'angolo alla circonferenza.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.7}}>{tr(<>
           90°, at every P on the circle other than A and B. One theorem, pushed to its widest
           chord, and the right angle was sitting inside it the whole time.
-        </div>
+        </>, <>90°, in ogni P sulla circonferenza diverso da A e B. Un teorema, spinto alla sua corda più larga, e l'angolo retto ci stava dentro da sempre.</>)}</div>
       </>,
     },
   ]
@@ -3154,15 +3199,15 @@ function Eucl_S5({next,dark}){
         question the gate below takes a commitment on. */}
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"A chord and a point. Slide the point around the arc and something in that picture is not going to move." },
+        text:tr("A chord and a point. Slide the point around the arc and something in that picture is not going to move.", "Una corda e un punto. Fai scorrere il punto lungo l'arco e qualcosa in quel disegno non si muoverà.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#c04000"}>Circle Theorems</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#c04000"}>{tr(<>Circle Theorems</>, <>Teoremi sulla circonferenza</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #c04000",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           The same chord, viewed from anywhere on the arc.
-        </div>
+        </>, <>La stessa corda, vista da qualunque punto dell'arco.</>)}</div>
         {/* THE THREAD: one quiet line saying where the reader has just come from.
             Every chapter wears the same shape for it, so it reads as a hand-off
             rather than as the first sentence of the lesson. */}
@@ -3176,15 +3221,15 @@ function Eucl_S5({next,dark}){
               the arc", Pi's line says "slide the point around the arc and
               something is not going to move", and the paragraph under this
               one asks what happens to the angle while you walk round. This
-              said it a fourth time, between two of them. */}
+              said it a fourth time, between two of them. */}{tr(<>
           Congruence and similarity asked when two shapes match. A circle makes a stranger
           promise.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        </>, <>Congruenza e similitudine chiedevano quando due figure coincidono. Una circonferenza fa una promessa più strana.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Euclid gave circles a whole book of the Elements. Two of its results fall out
           of one question: <strong style={{color:pal.sageT}}>what happens to the angle a chord appears under while you
           walk round the circle</strong>.
-        </div>
+        </>, <>Euclide dedicò alle circonferenze un intero libro degli Elementi. Due dei suoi risultati vengono da una sola domanda: <strong style={{color:pal.sageT}}>che cosa succede all'angolo sotto cui appare una corda mentre giri attorno alla circonferenza</strong>.</>)}</div>
       </div>
     </motion.div>
 
@@ -3217,10 +3262,10 @@ function Eucl_S5({next,dark}){
         background:dark?`${th.col}16`:`${th.col}0a`,
         border:`2px solid ${th.col}66`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-        letterSpacing:"0.13em",textTransform:"uppercase",color:TXT(th.col, dark),marginBottom:"0.45rem"}}>
+        letterSpacing:"0.13em",textTransform:"uppercase",color:TXT(th.col, dark),marginBottom:"0.45rem"}}>{tr(<>
         Call it first
-      </div>
-      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+      </>, <>Dillo prima</>)}</div>
+      <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
         Take a circle, mark a chord across it, and stand a point{" "}
         <b style={{color:pal.sageT,fontWeight:800}}>P</b> on the far arc looking across at the
         chord’s two ends. Join the centre{" "}
@@ -3229,10 +3274,10 @@ function Eucl_S5({next,dark}){
         to the other.
         <span style={{display:"block",marginTop:"0.35rem",fontSize:"1.3rem",fontWeight:800}}>
           The two lines from P out to the chord’s ends will…
-        </span>
+        </span></>, <>Prendi una circonferenza, segna una corda che la attraversa, e metti un punto <b style={{color:pal.sageT,fontWeight:800}}>P</b> sull'arco opposto che guarda i due estremi della corda. Unisci anche il centro <b style={{color:TXT("#c04000", dark),fontWeight:800}}>O</b> a quegli stessi due estremi. Stai per far fare a P un lungo giro su quella circonferenza, da un capo all'altro del suo arco.<span style={{display:"block",marginTop:"0.35rem",fontSize:"1.3rem",fontWeight:800}}>Le due linee da P agli estremi della corda…</span></>)}
       </div>
       <div style={{display:"flex",gap:"0.4rem",marginTop:"0.6rem",flexWrap:"wrap"}}>
-        {dealArc.map(o=>[["same","keep the lengths they have"],["both","both get longer together"],["trade","trade: one shortens as the other grows"]][o]).map(([key,label])=>(
+        {dealArc.map(o=>[["same",tr("keep the lengths they have", "mantengono le lunghezze che hanno")],["both",tr("both get longer together", "si allungano tutte e due insieme")],["trade",tr("trade: one shortens as the other grows", "si scambiano: una si accorcia mentre l'altra cresce")]][o]).map(([key,label])=>(
           <motion.button key={key} whileHover={called?{}:{y:-2}} whileTap={{scale:0.96}}
             onClick={()=>{if(!called){setCalled(key);playSound(key==="trade"?"correct":"wrong")}}}
             style={{flex:"1 1 9rem",padding:"0.55rem 0.6rem",borderRadius:12,cursor:called?"default":"pointer",
@@ -3252,16 +3297,16 @@ function Eucl_S5({next,dark}){
             stop, and it names no angle. What the angle at P does is left to
             the live number the gauge drives. */}
         {called==="trade"
-          ?<>You called it. Park P almost on top of one end of the chord and it is most of
+          ?<>{tr(<>You called it. Park P almost on top of one end of the chord and it is most of
             the way round the circle from the other, so triangle APB is a different triangle
-            at every single stop.</>
-          :<>They trade. Park P almost on top of one end of the chord and it is most of the
+            at every single stop.</>, <>L'avevi detto. Parcheggia P quasi sopra un estremo della corda ed è quasi dall'altra parte della circonferenza rispetto all'altro, quindi il triangolo APB è un triangolo diverso a ogni singola fermata.</>)}</>
+          :<>{tr(<>They trade. Park P almost on top of one end of the chord and it is most of the
             way round the circle from the other, so triangle APB is a different triangle at
-            every single stop.</>}
-        <span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>
+            every single stop.</>, <>Si scambiano. Parcheggia P quasi sopra un estremo della corda ed è quasi dall'altra parte della circonferenza rispetto all'altro, quindi il triangolo APB è un triangolo diverso a ogni singola fermata.</>)}</>}
+        {tr(<><span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>
           Nothing about that triangle survives the trip except its angle at P, which is the
           number to watch. Open the picture below and drive P to both ends.
-        </span>
+        </span></>, <><span style={{display:"block",marginTop:"0.3rem",color:pal.ink2}}>Di quel triangolo non sopravvive niente al viaggio tranne l'angolo in P, che è il numero da guardare. Apri il disegno qui sotto e porta P a entrambi gli estremi.</span></>)}
       </motion.div>}
     </motion.div>
 
@@ -3287,8 +3332,8 @@ function Eucl_S5({next,dark}){
             long as a sighted reader watches it. The position of P is in
             there too, otherwise moving the gauge would say nothing at all. */}
         <svg role="img" aria-label={theorem===0
-          ? `A circle with centre O. The points A and B are pinned to the rim ${centralDeg} degrees apart, and the two orange radii from O to them open that ${centralDeg} degrees at the centre. The point P stands on the far arc at ${say(pointAngle,0)} degrees round the circle, and the two green lines from P to A and to B meet there at ${say(liveInscribed,1)} degrees, read off the drawing rather than typed in, which is half of the ${centralDeg}.`
-          : `A circle with centre O. A and B now sit at the two ends of a horizontal diameter, so the angle they open at the centre is the straight line itself, 180 degrees. The point P stands on the rim at ${say(pointAngle,0)} degrees round the circle, the two lines from P to A and to B meet there at ${say(liveSemi,1)} degrees, and a small square drawn in the corner marks it as a right angle.`}
+          ? tr(`A circle with centre O. The points A and B are pinned to the rim ${centralDeg} degrees apart, and the two orange radii from O to them open that ${centralDeg} degrees at the centre. The point P stands on the far arc at ${say(pointAngle,0)} degrees round the circle, and the two green lines from P to A and to B meet there at ${say(liveInscribed,1)} degrees, read off the drawing rather than typed in, which is half of the ${centralDeg}.`, `Una circonferenza di centro O. I punti A e B sono fissati sul bordo a ${centralDeg} gradi l'uno dall'altro, e i due raggi arancioni da O verso di loro aprono quei ${centralDeg} gradi al centro. Il punto P sta sull'arco opposto a ${say(pointAngle,0)} gradi lungo la circonferenza, e le due linee verdi da P verso A e verso B si incontrano lì a ${say(liveInscribed,1)} gradi, letti dal disegno e non scritti a mano, cioè la metà di ${centralDeg}.`)
+          : tr(`A circle with centre O. A and B now sit at the two ends of a horizontal diameter, so the angle they open at the centre is the straight line itself, 180 degrees. The point P stands on the rim at ${say(pointAngle,0)} degrees round the circle, the two lines from P to A and to B meet there at ${say(liveSemi,1)} degrees, and a small square drawn in the corner marks it as a right angle.`, `Una circonferenza di centro O. A e B ora stanno ai due estremi di un diametro orizzontale, quindi l'angolo che aprono al centro è la retta stessa, 180 gradi. Il punto P sta sul bordo a ${say(pointAngle,0)} gradi lungo la circonferenza, le due linee da P verso A e verso B si incontrano lì a ${say(liveSemi,1)} gradi, e un quadratino disegnato nell'angolo lo segna come angolo retto.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           <circle cx={cx} cy={cy} r={r} fill="none"
             stroke={dark?"rgba(255,255,255,0.15)":"rgba(0,0,0,0.12)"} strokeWidth={2}/>
@@ -3312,15 +3357,15 @@ function Eucl_S5({next,dark}){
             color:TXT(called?th.col:pal.ink2, dark)}}>
             {called
               ?<><motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-                  style={{display:"inline-block"}}>↔</motion.span>Move P</>
-              :<><span aria-hidden="true">🔒</span>Locked until you call it</>}
+                  style={{display:"inline-block"}}>↔</motion.span>{tr(<>Move P</>, <>Muovi P</>)}</>
+              :<>{tr(<><span aria-hidden="true">🔒</span>Locked until you call it</>, <><span aria-hidden="true">🔒</span>Bloccato finché non lo dici</>)}</>}
           </span>
           <motion.span key={pointAngle} initial={{opacity:0.4,scale:1.2}} animate={{opacity:1,scale:1}}
             transition={{duration:0.15}}
             style={{display:"inline-block",fontWeight:800,fontSize:"1.2rem",color:TXT(th.col, dark)}}>P at {pointAngle}°</motion.span>
         </div>
         <DragGauge dark={dark} value={pointAngle} onChange={setPointAngle} min={190} max={350} step={2}
-          ariaLabel="where P sits on the arc, in degrees" valueText={`P at ${pointAngle} degrees`}
+          ariaLabel={tr("where P sits on the arc, in degrees", "dove sta P sull'arco, in gradi")} valueText={tr(`P at ${pointAngle} degrees`, `P a ${pointAngle} gradi`)}
           accent={th.col} disabled={!called}/>
 
         {/* The payoff, pinned under the picture and recomputed on every
@@ -3338,20 +3383,20 @@ function Eucl_S5({next,dark}){
               transition={{type:"spring",stiffness:420,damping:17}}
               style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
                 fontWeight:800,color:pal.sageT}}>{liveInscribed.toFixed(1)}°</motion.span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>at O:</span>
+            {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>at O:</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:TXT("#c04000", dark)}}>{centralDeg}°</span>
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>
               ratio {(centralDeg/Math.max(0.001,liveInscribed)).toFixed(2)}, always 2
-            </span>
+            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>in O:</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:TXT("#c04000", dark)}}>{centralDeg}°</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>rapporto {(centralDeg/Math.max(0.001,liveInscribed)).toFixed(2)}, sempre 2</span></>)}
           </>:<>
-            <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>angle APB =</span>
+            {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>angle APB =</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>angolo APB =</span></>)}
             <motion.span key={liveSemi.toFixed(1)} initial={{scale:1.18}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:17}}
               style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",
                 fontWeight:800,color:TXT("#7050d0", dark)}}>{liveSemi.toFixed(1)}°</motion.span>
-            <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>
+            {tr(<><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>
               wherever P goes on the semicircle
-            </span>
+            </span></>, <><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>ovunque vada P sulla semicirconferenza</span></>)}
           </>}
         </div>}
       </div>
@@ -3369,7 +3414,7 @@ function Eucl_S5({next,dark}){
 
     {/* The question the two theorems are for is a slide of its own now. */}
     {called && <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.4}}>
-      <Next dark={dark} onClick={next} label="Why two, and not three →"/>
+      <Next dark={dark} onClick={next} label={tr("Why two, and not three →", "Perché due, e non tre →")}/>
     </motion.div>}
   </>
 }
@@ -3389,7 +3434,7 @@ function Eucl_S5B({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"challenge",eyebrow:"Coach Pi",
-       text:"A chord, a centre, and a point allowed to wander. Watch which of the angles flatly refuses to change."},
+       text:tr("A chord, a centre, and a point allowed to wander. Watch which of the angles flatly refuses to change.", "Una corda, un centro e un punto libero di vagare. Guarda quale degli angoli si rifiuta categoricamente di cambiare.")},
     ]}/>
     <CoachTakeover {...pi.takeoverProps}/>
     {/* Flavour `prove`: the slide makes two claims, that the factor is two
@@ -3399,59 +3444,59 @@ function Eucl_S5B({next,dark}){
         reader has watched the angle hold, which they did on the slide
         before this one: the gate that held it back until the gauge had been
         driven belongs to that slide and left with it. */}
-    {<MCQ dark={dark} topic="Which vertex carries the double" accent={"#c04000"}
+    {<MCQ dark={dark} topic={tr("Which vertex carries the double", "Quale vertice porta il doppio")} accent={"#c04000"}
       flavour="prove"
-      coachTip="One vertex sits at the centre and one on the rim, so which way round?"
-      q={<>A chord AB makes a <b style={{color:TXT("#c04000", dark),fontWeight:800}}>central angle of 80°</b>. What
+      coachTip={tr("One vertex sits at the centre and one on the rim, so which way round?", "Un vertice sta al centro e uno sul bordo, quindi in che verso?")}
+      q={<>{tr(<>A chord AB makes a <b style={{color:TXT("#c04000", dark),fontWeight:800}}>central angle of 80°</b>. What
         angle does it make at a point <b style={{color:pal.sageT,fontWeight:800}}>P</b> anywhere on the
-        major arc?</>}
+        major arc?</>, <>Una corda AB forma un <b style={{color:TXT("#c04000", dark),fontWeight:800}}>angolo al centro di 80°</b>. Che angolo forma in un punto <b style={{color:pal.sageT,fontWeight:800}}>P</b> qualunque sull'arco maggiore?</>)}</>}
       /* Option balance. A correct option stating the theorem outright in a
          longer clause, beside two options naming their relation in brackets,
          is both the longest row and the only one that justifies itself. It
          takes the same bracketed shape as its neighbours, and the
          direction-of-travel argument stays in the ExSteps. */
       options={[
-        "40° (half the central angle)",
-        "80° (same as the central angle)",
-        "160° (twice the central angle)",
-        "Depends on where P is on the arc",
+        tr("40° (half the central angle)", "40° (metà dell'angolo al centro)"),
+        tr("80° (same as the central angle)", "80° (uguale all'angolo al centro)"),
+        tr("160° (twice the central angle)", "160° (il doppio dell'angolo al centro)"),
+        tr("Depends on where P is on the arc", "Dipende da dove sta P sull'arco"),
       ]}
       wrongNotes={[
         null,
-        "Equal would make the centre and the rim interchangeable, and they are not. The centre sees the chord under twice the angle any point on the major arc does.",
-        "The doubling runs the other way round: the CENTRE is the one holding the bigger angle. Halve the 80 rather than doubling it.",
-        "That is the surprise this slide is built on: it does not depend on P at all. Walk P the whole length of the major arc and the reading never moves.",
+        tr("Equal would make the centre and the rim interchangeable, and they are not. The centre sees the chord under twice the angle any point on the major arc does.", "Uguali renderebbe intercambiabili il centro e il bordo, e non lo sono. Il centro vede la corda sotto un angolo doppio rispetto a qualunque punto dell'arco maggiore."),
+        tr("The doubling runs the other way round: the CENTRE is the one holding the bigger angle. Halve the 80 rather than doubling it.", "Il raddoppio va nell'altro verso: è il CENTRO ad avere l'angolo più grande. Dimezza l'80 invece di raddoppiarlo."),
+        tr("That is the surprise this slide is built on: it does not depend on P at all. Walk P the whole length of the major arc and the reading never moves.", "È proprio la sorpresa su cui è costruita questa slide: non dipende affatto da P. Porta P lungo tutto l'arco maggiore e la lettura non si muove mai."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={"#c04000"} steps={[
-          <>The centre is the vertex carrying the doubled angle, so P carries the half.</>,
-          <>That fixes the direction of travel: 80 ÷ 2 = <strong>40°</strong>.</>,
+          <>{tr(<>The centre is the vertex carrying the doubled angle, so P carries the half.</>, <>Il centro è il vertice che porta l'angolo doppio, quindi P porta la metà.</>)}</>,
+          <>{tr(<>That fixes the direction of travel: 80 ÷ 2 = <strong>40°</strong>.</>, <>Questo fissa il verso del viaggio: 80 ÷ 2 = <strong>40°</strong>.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={"#c04000"} label="What the argument never used">
+        <ExNote dark={dark} accent={"#c04000"} label={tr("What the argument never used", "Che cosa l'argomento non ha mai usato")}>
           <ExBeats dark={dark} accent={"#c04000"} beats={[
-            {k:"P is free", read:<>Nowhere did it matter <strong>where on the major arc</strong> P
+            {k:tr("P is free", "P è libero"), read:<>{tr(<>Nowhere did it matter <strong>where on the major arc</strong> P
               sits. Slide P the whole length of it and the angle does not twitch:{" "}
-              <strong>40°</strong>, everywhere.</>},
-            {k:"One thing does change", read:<>Whether the dashed radius lands inside the angle at
+              <strong>40°</strong>, everywhere.</>, <>Da nessuna parte contava <strong>dove sull'arco maggiore</strong> sta P. Fai scorrere P lungo tutto l'arco e l'angolo non si muove di un pelo: <strong>40°</strong>, ovunque.</>)}</>},
+            {k:tr("One thing does change", "Una cosa cambia"), read:<>{tr(<>Whether the dashed radius lands inside the angle at
               P or outside it, which is why the argument has the two halves added in one stretch
-              and subtracted in the other, and the same answer in both.</>},
+              and subtracted in the other, and the same answer in both.</>, <>Se il raggio tratteggiato cade dentro l'angolo in P o fuori, ed è per questo che l'argomento somma le due metà in un tratto e le sottrae nell'altro, con la stessa risposta in entrambi.</>)}</>},
           ]}/>
         </ExNote>
-        <ExNote dark={dark} accent={pal.sage} label="And the arc nobody mentions">
+        <ExNote dark={dark} accent={pal.sage} label={tr("And the arc nobody mentions", "E l'arco di cui nessuno parla")}>
           <ExBeats dark={dark} accent={pal.sage} beats={[
-            {k:"It jumps", read:<>Walk P across the chord onto the <strong>minor</strong> arc and
-              the reading goes to <strong>140°</strong>.</>},
-            {k:"Not a different theorem", read:<>Take your old point on the major arc and the new
+            {k:tr("It jumps", "Salta"), read:<>{tr(<>Walk P across the chord onto the <strong>minor</strong> arc and
+              the reading goes to <strong>140°</strong>.</>, <>Porta P oltre la corda sull'arco <strong>minore</strong> e la lettura passa a <strong>140°</strong>.</>)}</>},
+            {k:tr("Not a different theorem", "Non è un altro teorema"), read:<>{tr(<>Take your old point on the major arc and the new
               one on the minor arc: together with A and B they are four points on one circle, and
-              opposite angles of a cyclic quadrilateral add to 180°.</>},
-            {k:"So the two arcs", read:<>Are the two halves of that sum.</>},
+              opposite angles of a cyclic quadrilateral add to 180°.</>, <>Prendi il tuo vecchio punto sull'arco maggiore e quello nuovo sull'arco minore: insieme ad A e B sono quattro punti su una circonferenza, e gli angoli opposti di un quadrilatero inscritto sommano a 180°.</>)}</>},
+            {k:tr("So the two arcs", "Quindi i due archi"), read:<>{tr(<>Are the two halves of that sum.</>, <>Sono le due metà di quella somma.</>)}</>},
           ]}/>
         </ExNote>
       </>}
-      takeaway={<>On the major arc the centre holds the larger angle, always. Cross to the minor arc and the inscribed angle becomes 180° minus the half instead, which is the same theorem seen from the other side of the chord.</>}
-      hint="Settle first which of the two vertices is the centre and which one sits on the circle. Then ask which of them the theorem hands the larger angle to, and 80° has only one direction it can travel."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("160° doubled the 80°, and the 80° was already the doubled one: the theorem doubles going from the rim to the centre, not from the centre onwards. The answer about P is testable, so slide P along the arc and watch nothing move.")}}}
+      takeaway={<>{tr(<>On the major arc the centre holds the larger angle, always. Cross to the minor arc and the inscribed angle becomes 180° minus the half instead, which is the same theorem seen from the other side of the chord.</>, <>Sull'arco maggiore è sempre il centro ad avere l'angolo più grande. Passa all'arco minore e l'angolo alla circonferenza diventa invece 180° meno la metà, che è lo stesso teorema visto dall'altra parte della corda.</>)}</>}
+      hint={tr("Settle first which of the two vertices is the centre and which one sits on the circle. Then ask which of them the theorem hands the larger angle to, and 80° has only one direction it can travel.", "Stabilisci prima quale dei due vertici è il centro e quale sta sulla circonferenza. Poi chiediti a quale dei due il teorema assegna l'angolo più grande, e 80° ha un solo verso in cui può viaggiare.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("160° doubled the 80°, and the 80° was already the doubled one: the theorem doubles going from the rim to the centre, not from the centre onwards. The answer about P is testable, so slide P along the arc and watch nothing move.", "160° raddoppiava gli 80°, e gli 80° erano già quello raddoppiato: il teorema raddoppia andando dal bordo al centro, non dal centro in poi. La risposta su P si può verificare, quindi fai scorrere P lungo l'arco e guarda che non si muove niente."))}}}
     />}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* The strip carries the one thing the slide has NOT said: where
@@ -3460,14 +3505,14 @@ function Eucl_S5B({next,dark}){
           something read twenty seconds earlier. */}
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Both theorems you have just watched come from the same place: the radii are all the same
         length, so <strong style={{color:pal.sageT}}>every chord drags two isosceles triangles along with it</strong>. That single fact
         is doing all the work in Euclid’s third book.
-      </div>
+      </>, <>Entrambi i teoremi che hai appena visto vengono dallo stesso posto: i raggi sono tutti della stessa lunghezza, quindi <strong style={{color:pal.sageT}}>ogni corda si trascina dietro due triangoli isosceli</strong>. Quel solo fatto fa tutto il lavoro nel terzo libro di Euclide.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="inscribed angle = 1/2 central · semicircle angle = 90°"/>
-      <Next dark={dark} onClick={next} label="No numbers, two tools →"/>
+      <LevelBadge dark={dark} label={tr("inscribed angle = 1/2 central · semicircle angle = 90°", "angolo alla circonferenza = 1/2 angolo al centro · angolo nella semicirconferenza = 90°")}/>
+      <Next dark={dark} onClick={next} label={tr("No numbers, two tools →", "Niente numeri, due strumenti →")}/>
     </motion.div>}
   </>
 }
@@ -3486,13 +3531,13 @@ function Eucl_S5C({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"challenge",eyebrow:"Coach Pi",
-       text:"Dragging it around convinced you, and convincing is not proving. So here is the reason."},
+       text:tr("Dragging it around convinced you, and convincing is not proving. So here is the reason.", "Trascinarlo in giro ti ha convinto, e convincere non è dimostrare. Quindi ecco la ragione.")},
     ]}/>
-    <SlideEyebrow dark={dark} color={pal.sand} upper>The reason, not the evidence</SlideEyebrow>
+    <SlideEyebrow dark={dark} color={pal.sand} upper>{tr(<>The reason, not the evidence</>, <>La ragione, non l'indizio</>)}</SlideEyebrow>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,5.6vw,1.72rem)",fontWeight:800,
-      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1.1rem"}}>
+      color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1.1rem"}}>{tr(<>
       Dragging P proved it <span style={{color:pal.sandT}}>holds</span>. It did not say why two.
-    </div>
+    </>, <>Trascinare P ha dimostrato che <span style={{color:pal.sandT}}>vale</span>. Non ha detto perché due.</>)}</div>
         {/* The live measurement above is excellent evidence that the
             theorem HOLDS, and evidence is not a reason: P can be dragged all
             afternoon with no idea why the factor is two rather than three.
@@ -3503,22 +3548,22 @@ function Eucl_S5C({next,dark}){
         <div style={{borderRadius:12,overflow:"hidden",border:`2px solid ${pal.sand}`}}>
           <div style={{background:`linear-gradient(120deg, ${pal.sandF}, ${pal.sandF}bb)`,
             padding:"0.55rem 1.05rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-            fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase",color:"#fff"}}>
+            fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
             Why it is two, and not some other number
-          </div>
+          </>, <>Perché è due, e non un altro numero</>)}</div>
           <div style={{padding:"0.9rem 1.05rem",background:dark?`${pal.sand}12`:`${pal.sand}08`}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-              color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+              color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
               Draw the radius to P. Every radius is the{" "}
               <b style={{color:pal.sandT,fontWeight:800}}>same length</b>, and everything follows.
-            </div>
+            </>, <>Traccia il raggio fino a P. Ogni raggio ha la <b style={{color:pal.sandT,fontWeight:800}}>stessa lunghezza</b>, e tutto ne segue.</>)}</div>
 
             {/* The four numbered lines below this drawing do the reasoning,
                 but all four rest on one thing being visible: the dashed
                 radius that was not there a moment ago, cutting the figure
                 into two triangles whose equal sides are equal only because
                 they are radii. So that is what the description leads with. */}
-            <svg ref={figRef} role="img" aria-label="A circle with centre O, the points A and B on the rim at the upper left and upper right, and P at the bottom. Green lines run from P up to A and to B, orange radii run from O out to A and to B, and a dashed radius drawn from O straight down to P cuts the figure into two triangles, carried on upward past O to the far rim so that the angle at O is split into two parts marked two alpha and two beta. Each triangle has two sides that are radii of the same circle, so each is isosceles, and the two base angles at P are marked alpha and beta."
+            <svg ref={figRef} role="img" aria-label={tr("A circle with centre O, the points A and B on the rim at the upper left and upper right, and P at the bottom. Green lines run from P up to A and to B, orange radii run from O out to A and to B, and a dashed radius drawn from O straight down to P cuts the figure into two triangles, carried on upward past O to the far rim so that the angle at O is split into two parts marked two alpha and two beta. Each triangle has two sides that are radii of the same circle, so each is isosceles, and the two base angles at P are marked alpha and beta.", "Una circonferenza di centro O, i punti A e B sul bordo in alto a sinistra e in alto a destra, e P in basso. Linee verdi vanno da P su verso A e verso B, raggi arancioni vanno da O verso A e verso B, e un raggio tratteggiato tracciato da O dritto giù fino a P taglia la figura in due triangoli, e prosegue verso l'alto oltre O fino al bordo opposto così che l'angolo in O è diviso in due parti segnate due alfa e due beta. Ogni triangolo ha due lati che sono raggi della stessa circonferenza, quindi ognuno è isoscele, e i due angoli alla base in P sono segnati alfa e beta.")}
               viewBox="0 0 260 150" width="100%" style={{display:"block",maxWidth:300,margin:"0 auto 0.7rem"}}>
               <circle cx={130} cy={75} r={58} fill="none" stroke={pal.ink2} strokeWidth={1.5} opacity={0.4}/>
               {/* A top-left, B top-right, P bottom */}
@@ -3566,17 +3611,17 @@ function Eucl_S5C({next,dark}){
                 scales with the reader's type size, and it has nothing to
                 collide with. */}
             <div style={{fontFamily:"Fraunces,serif",fontSize:"1.12rem",textAlign:"center",
-              color:TXT(pal.sandT, dark),marginBottom:"0.7rem",lineHeight:1.45}}>
+              color:TXT(pal.sandT, dark),marginBottom:"0.7rem",lineHeight:1.45}}>{tr(<>
               two isosceles triangles, sharing the dashed radius
-            </div>
+            </>, <>due triangoli isosceli, che condividono il raggio tratteggiato</>)}</div>
 
             <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",marginBottom:"0.7rem"}}>
               {[
-                {n:"1",t:<>OA, OB and OP are all radii, so both triangles have two sides the same length, which is what <b style={{color:pal.sandT,fontWeight:800}}>isosceles</b> means.</>},
-                {n:"2",t:<>An isosceles triangle has equal base angles, so each half of the angle at P is matched at A or at B.</>},
-                {n:"3",t:<>Extend that dashed radius through O to the far rim. On each side it cuts off the <b style={{color:TXT("#c04000", dark),fontWeight:800}}>exterior angle</b> of that triangle, which equals the two equal base angles added: exactly twice one of them, marked 2α and 2β above.</>},
-                {n:"4",t:<>Add the two halves and the whole central angle is twice the whole angle at P.</>},
-                {n:"5",t:<>Slide P far enough round and the dashed radius stops falling <i>between</i> PA and PB: it swings outside, and the two halves have to be <b style={{color:pal.sandT,fontWeight:800}}>subtracted</b> rather than added. Twice minus twice is still twice, so the factor survives, and the repair is done.</>},
+                {n:"1",t:<>{tr(<>OA, OB and OP are all radii, so both triangles have two sides the same length, which is what <b style={{color:pal.sandT,fontWeight:800}}>isosceles</b> means.</>, <>OA, OB e OP sono tutti raggi, quindi entrambi i triangoli hanno due lati della stessa lunghezza, che è quello che vuol dire <b style={{color:pal.sandT,fontWeight:800}}>isoscele</b>.</>)}</>},
+                {n:"2",t:<>{tr(<>An isosceles triangle has equal base angles, so each half of the angle at P is matched at A or at B.</>, <>Un triangolo isoscele ha gli angoli alla base uguali, quindi ogni metà dell'angolo in P trova il suo gemello in A o in B.</>)}</>},
+                {n:"3",t:<>{tr(<>Extend that dashed radius through O to the far rim. On each side it cuts off the <b style={{color:TXT("#c04000", dark),fontWeight:800}}>exterior angle</b> of that triangle, which equals the two equal base angles added: exactly twice one of them, marked 2α and 2β above.</>, <>Prolunga quel raggio tratteggiato attraverso O fino al bordo opposto. Da ogni lato stacca l'<b style={{color:TXT("#c04000", dark),fontWeight:800}}>angolo esterno</b> di quel triangolo, che è uguale alla somma dei due angoli alla base uguali: esattamente il doppio di uno di loro, segnato 2α e 2β qui sopra.</>)}</>},
+                {n:"4",t:<>{tr(<>Add the two halves and the whole central angle is twice the whole angle at P.</>, <>Somma le due metà e l'intero angolo al centro è il doppio dell'intero angolo in P.</>)}</>},
+                {n:"5",t:<>{tr(<>Slide P far enough round and the dashed radius stops falling <i>between</i> PA and PB: it swings outside, and the two halves have to be <b style={{color:pal.sandT,fontWeight:800}}>subtracted</b> rather than added. Twice minus twice is still twice, so the factor survives, and the repair is done.</>, <>Fai girare P abbastanza e il raggio tratteggiato smette di cadere <i>tra</i> PA e PB: finisce fuori, e le due metà vanno <b style={{color:pal.sandT,fontWeight:800}}>sottratte</b> invece che sommate. Doppio meno doppio è ancora doppio, quindi il fattore sopravvive, e la riparazione è fatta.</>)}</>},
               ].map(({n,t})=>(
                 <div key={n} style={{display:"flex",gap:"0.65rem",alignItems:"flex-start"}}>
                   <span style={{flexShrink:0,width:24,height:24,borderRadius:"50%",
@@ -3599,16 +3644,16 @@ function Eucl_S5C({next,dark}){
                 angle at P keeps the sentence to the claim it is making. */}
             <div style={{display:"flex",flexDirection:"column",gap:"0.45rem",
               fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-              <div>The factor of two is not a coincidence to memorise. It is{" "}
+              <div>{tr(<>The factor of two is not a coincidence to memorise. It is{" "}
                 <b style={{color:pal.sandT,fontWeight:800}}>one plus one</b>, from the two equal
-                base angles an isosceles triangle is guaranteed to have.</div>
-              <div>And P never appears in the argument by position, only by being on the
+                base angles an isosceles triangle is guaranteed to have.</>, <>Il fattore due non è una coincidenza da imparare a memoria. È <b style={{color:pal.sandT,fontWeight:800}}>uno più uno</b>, dai due angoli alla base uguali che un triangolo isoscele ha di sicuro.</>)}</div>
+              <div>{tr(<>And P never appears in the argument by position, only by being on the
                 circle. That is precisely why the angle at P comes out the same from every
-                point of the arc.</div>
+                point of the arc.</>, <>E P non compare mai nell'argomento per la sua posizione, solo per il fatto di stare sulla circonferenza. È proprio per questo che l'angolo in P viene uguale da ogni punto dell'arco.</>)}</div>
             </div>
           </div>
         </div>
-    <Next dark={dark} onClick={next} label="Now put it to work →"/>
+    <Next dark={dark} onClick={next} label={tr("Now put it to work →", "Ora mettilo all'opera →")}/>
   </>
 }
 
@@ -3652,34 +3697,34 @@ function Eucl_S6({next,dark}){
 
   const stepData=[
     {
-      title:"Draw segment AB",
-      action:"Draw AB →",
+      title:tr("Draw segment AB", "Traccia il segmento AB"),
+      action:tr("Draw AB →", "Traccia AB →"),
       // Written in the imperative, because this is the caption on a frame
       // where the segment has not been drawn yet. Reporting A and B as
       // already joined described a line nobody had put there.
-      desc:"Two points, A and B, and nothing between them. Postulate I promises exactly one straight segment joins them, so lay the straight-edge across and draw it.",
+      desc:tr("Two points, A and B, and nothing between them. Postulate I promises exactly one straight segment joins them, so lay the straight-edge across and draw it.", "Due punti, A e B, e niente in mezzo. Il postulato I promette che esattamente un segmento li unisce, quindi appoggia la riga e traccialo."),
       col:pal.warm,
     },
     {
-      title:"Plant the compass at A, swing an arc",
-      action:"Swing arc from A →",
+      title:tr("Plant the compass at A, swing an arc", "Punta il compasso in A, fai girare un arco"),
+      action:tr("Swing arc from A →", "Arco da A →"),
       // The compass opening is the part the proof later turns on, so it
       // stays in the only sentence on this step that teaches. The sweep
       // instruction is stage direction and lives on the button underneath,
       // which already reads "Swing arc from A".
-      desc:"Open the compass to more than half of AB, plant the point at A, and sweep an arc above and below the line.",
+      desc:tr("Open the compass to more than half of AB, plant the point at A, and sweep an arc above and below the line.", "Apri il compasso a più della metà di AB, punta in A e traccia un arco sopra e sotto la retta."),
       col:pal.sage,
     },
     {
-      title:"Same width, plant at B, swing again",
-      action:"Swing arc from B →",
-      desc:"Without changing the compass width at all, plant it at B and sweep a second arc. Watch for where the two arcs cross.",
+      title:tr("Same width, plant at B, swing again", "Stessa apertura, punta in B, gira di nuovo"),
+      action:tr("Swing arc from B →", "Arco da B →"),
+      desc:tr("Without changing the compass width at all, plant it at B and sweep a second arc. Watch for where the two arcs cross.", "Senza cambiare per niente l'apertura del compasso, punta in B e traccia un secondo arco. Guarda dove si incrociano i due archi."),
       col:"#7050d0",
     },
     {
-      title:"Connect the two crossings",
-      action:"Draw the bisector →",
-      desc:"A line through the two intersection points. It’s perpendicular to AB and passes through its exact midpoint, by pure geometry and no measuring.",
+      title:tr("Connect the two crossings", "Unisci i due incroci"),
+      action:tr("Draw the bisector →", "Traccia l'asse →"),
+      desc:tr("A line through the two intersection points. It’s perpendicular to AB and passes through its exact midpoint, by pure geometry and no measuring.", "Una retta per i due punti di intersezione. È perpendicolare ad AB e passa esattamente per il suo punto medio, per pura geometria e senza misurare niente."),
       col:"#c04000",
     },
   ]
@@ -3694,15 +3739,15 @@ function Eucl_S6({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"No markings, no protractor. Two arcs of the same width, and the answer is exact." },
+        text:tr("No markings, no protractor. Two arcs of the same width, and the answer is exact.", "Niente tacche, niente goniometro. Due archi della stessa apertura, e la risposta è esatta.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Ruler & Compass</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Ruler & Compass</>, <>Riga e compasso</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           No numbers.<br/>
-          <span style={{color:TXT(pal.sand, dark)}}>No measuring. You build it, one move at a time.</span>
+          <span style={{color:TXT(pal.sand, dark)}}>No measuring. You build it, one move at a time.</span></>, <>Niente numeri.<br/><span style={{color:TXT(pal.sand, dark)}}>Niente misure. Lo costruisci tu, una mossa alla volta.</span></>)}
         </div>
         {/* The goal stays in the paragraph; the controls instruction is
             the pill below it. */}
@@ -3714,14 +3759,14 @@ function Eucl_S6({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           Every theorem so far arrived with its picture already drawn for you. Postulates I and
           III say you can draw them yourself, two tools, no numbers, no measuring.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        </>, <>Finora ogni teorema è arrivato con il disegno già fatto per te. I postulati I e III dicono che puoi disegnarli da solo, due strumenti, niente numeri, niente misure.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Build the exact perpendicular bisector of AB with nothing but a
           straight-edge and a compass.
-        </div>
+        </>, <>Costruisci l'asse esatto di AB con nient'altro che una riga e un compasso.</>)}</div>
       </div>
     </motion.div>
 
@@ -3733,9 +3778,9 @@ function Eucl_S6({next,dark}){
           background:dark?`${pal.sand}22`:`${pal.sand}12`,border:`1.5px solid ${pal.sand}`,
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{x:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
-            style={{display:"inline-block"}}>›</motion.span>
+            style={{display:"inline-block"}}>›</motion.span>{tr(<>
           One move at a time
-        </span>
+        </>, <>Una mossa alla volta</>)}</span>
       </div>
     )}
 
@@ -3753,12 +3798,12 @@ function Eucl_S6({next,dark}){
         <div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
             color:"rgba(255,255,255,0.62)",textTransform:"uppercase",
-            letterSpacing:"0.1em",marginBottom:"0.22rem"}}>
+            letterSpacing:"0.1em",marginBottom:"0.22rem"}}>{tr(<>
             Perpendicular bisector
-          </div>
+          </>, <>Asse del segmento</>)}</div>
           <motion.div key={built} initial={{opacity:0,y:-4}} animate={{opacity:1,y:0}}
             style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:"#fff",fontWeight:800,lineHeight:1.2}}>
-            {built>=STEPS?"Construction complete":sd.title}
+            {built>=STEPS?tr("Construction complete", "Costruzione completata"):sd.title}
           </motion.div>
         </div>
         {/* Step dots */}
@@ -3778,13 +3823,17 @@ function Eucl_S6({next,dark}){
             so far: how many moves have been made and what the last one put
             on the board. The closing line only appears when the thing is
             finished, because that is when the picture has earned it. */}
-        <svg role="img" aria-label={`A ruler and compass construction on the segment A B. ${
+        <svg role="img" aria-label={tr(`A ruler and compass construction on the segment A B. ${
             ["The two points A and B are marked on the board, with nothing drawn between them yet.",
              "The segment A B is drawn, joining the two marked points.",
              "One arc has been swung from A, crossing above and below the segment.",
              "A second arc is swung from B at the same opening, and the two arcs cross at one place above the segment and one below.",
              "The two crossing points are joined by a straight line, and it cuts A B exactly in half and meets it at a right angle. No measurement was taken anywhere."][Math.min(built,4)]
-          }`}
+          }`, `Una costruzione con riga e compasso sul segmento A B. ${["I due punti A e B sono segnati sul foglio, senza ancora niente tracciato tra loro.",
+             "Il segmento A B è tracciato e unisce i due punti segnati.",
+             "È stato tracciato un arco da A, che attraversa sopra e sotto il segmento.",
+             "Un secondo arco viene tracciato da B con la stessa apertura, e i due archi si incrociano in un punto sopra il segmento e in uno sotto.",
+             "I due punti di incrocio sono uniti da una retta, che taglia A B esattamente a metà e lo incontra ad angolo retto. Non è stata presa nessuna misura da nessuna parte."][Math.min(built,4)]}`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
 
           {/* A and B are the given, not the first move: the construction is
@@ -3821,7 +3870,7 @@ function Eucl_S6({next,dark}){
               stroke="#c04000" strokeWidth={3} strokeLinecap="round"/>
             <circle cx={mid} cy={Ay} r={6} fill="#c04000" stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={2.5}/>
             <text x={mid} y={Ay-16} fontSize={15} fontFamily="DM Mono" fill="#c04000" textAnchor="middle" fontWeight="bold"
-              stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">midpoint</text>
+              stroke={dark?"#110e06":"#fdf8f0"} strokeWidth={3} paintOrder="stroke">{tr(<>midpoint</>, <>punto medio</>)}</text>
             {/* The right-angle marker is flush with both the bisector and
                 AB, and the midpoint dot is pulled in so it does not swallow
                 the two inner edges. A corner marker floating clear of the
@@ -3841,7 +3890,7 @@ function Eucl_S6({next,dark}){
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
             color:pal.ink,lineHeight:1.8,marginBottom:"0.7rem"}}>
           {built>=STEPS
-            ?"Done. A perpendicular bisector, built with no markings and no protractor."
+            ?tr("Done. A perpendicular bisector, built with no markings and no protractor.", "Fatto. Un asse, costruito senza tacche e senza goniometro.")
             :sd.desc}
         </motion.div>
 
@@ -3854,22 +3903,22 @@ function Eucl_S6({next,dark}){
             borderLeft:`5px solid ${pal.sage}`,
             background:dark?`${pal.sage}14`:`${pal.sage}0a`,
             fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
-          <b style={{color:pal.sageT}}>And here is why it worked.</b> Both arcs were struck at
+          {tr(<><b style={{color:pal.sageT}}>And here is why it worked.</b> Both arcs were struck at
           the same compass width, once from A and once from B, so each crossing point sits the
           same distance from A as from B. A point equally far from both ends is exactly what a
           point of the bisector is, so two of them fix the line. The right angle is not a second
           piece of luck: the two circles are mirror images of each other in AB, so the line
           through their crossings has to meet AB square on.
-        </motion.div>}
+        </>, <><b style={{color:pal.sageT}}>Ed ecco perché ha funzionato.</b> Entrambi gli archi sono stati tracciati con la stessa apertura del compasso, una volta da A e una da B, quindi ogni punto di incrocio sta alla stessa distanza da A e da B. Un punto ugualmente lontano da entrambi gli estremi è esattamente un punto dell'asse, quindi due di questi fissano la retta. L'angolo retto non è un secondo colpo di fortuna: le due circonferenze sono l'una l'immagine speculare dell'altra rispetto ad AB, quindi la retta per i loro incroci deve incontrare AB ad angolo retto.</>)}</motion.div>}
 
         <div style={{display:"flex",gap:"0.5rem",alignItems:"center",flexWrap:"wrap"}}>
           {built>0&&<motion.button whileHover={{x:-2}} whileTap={{scale:0.96}}
             onClick={()=>setBuilt(b=>Math.max(0,b-1))}
             style={{minHeight:44,padding:"0.4rem 0.9rem",borderRadius:6,border:"none",cursor:"pointer",
               background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.06)",
-              color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
+              color:pal.ink,fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>{tr(<>
             ↺ undo
-          </motion.button>}
+          </>, <>↺ annulla</>)}</motion.button>}
 
           {built<STEPS
             ?<motion.button whileHover={{y:-1}} whileTap={{scale:0.96}}
@@ -3883,12 +3932,12 @@ function Eucl_S6({next,dark}){
                 onClick={()=>setBuilt(0)}
                 style={{padding:"0.5rem 1.2rem",borderRadius:6,cursor:"pointer",
                   background:"none",border:`1.5px solid ${pal.sand}`,color:pal.sandT,
-                  fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800}}>
+                  fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800}}>{tr(<>
                 ↺ rebuild from scratch
-              </motion.button>}
+              </>, <>↺ ricostruisci da zero</>)}</motion.button>}
 
           <div style={{marginLeft:"auto",fontFamily:"'DM Mono',monospace",
-            fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>{Math.min(built,STEPS)} / {STEPS} moves made</div>
+            fontSize:"1.03rem",fontWeight:700,color:pal.ink2}}>{Math.min(built,STEPS)}{tr(<> / {STEPS} moves made</>, <> / {STEPS} mosse fatte</>)}</div>
         </div>
       </div>
     </motion.div>
@@ -3907,27 +3956,27 @@ function Eucl_S6({next,dark}){
         border:`2px solid ${pal.sand}`}}>
       <div style={{background:`linear-gradient(120deg, ${pal.sandF}, ${pal.sandF}bb)`,
         padding:"0.55rem 1.05rem",fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-        fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase",color:"#fff"}}>
+        fontWeight:800,letterSpacing:"0.11em",textTransform:"uppercase",color:"#fff"}}>{tr(<>
         Why two crossings give that exact line
-      </div>
+      </>, <>Perché due incroci danno proprio quella retta</>)}</div>
       <div style={{padding:"0.9rem 1.05rem",background:dark?`${pal.sand}12`:`${pal.sand}08`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
-          color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>
+          color:pal.ink,lineHeight:1.45,marginBottom:"0.7rem"}}>{tr(<>
           You never changed the compass width, and that one refusal is the entire proof.
-        </div>
+        </>, <>Non hai mai cambiato l'apertura del compasso, e quel solo rifiuto è l'intera dimostrazione.</>)}</div>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Both arcs were swung at the <strong>same opening</strong>, so each crossing sits that
-            opening away from A and the very same distance away from B.</>,
-          <>A point equally far from A and from B cannot lean towards either, so it has to lie on
-            the line that <strong>mirrors A onto B</strong>: through the middle of AB, and square to it.</>,
-          <>Two points settle a line, and you made two. So the line you drew is not merely close to
-            the perpendicular bisector, it <strong>is</strong> it.</>,
+          <>{tr(<>Both arcs were swung at the <strong>same opening</strong>, so each crossing sits that
+            opening away from A and the very same distance away from B.</>, <>Entrambi gli archi sono stati tracciati con la <strong>stessa apertura</strong>, quindi ogni incrocio sta a quell'apertura da A e alla stessissima distanza da B.</>)}</>,
+          <>{tr(<>A point equally far from A and from B cannot lean towards either, so it has to lie on
+            the line that <strong>mirrors A onto B</strong>: through the middle of AB, and square to it.</>, <>Un punto ugualmente lontano da A e da B non può pendere verso nessuno dei due, quindi deve stare sulla retta che <strong>specchia A su B</strong>: per il mezzo di AB, e perpendicolare a esso.</>)}</>,
+          <>{tr(<>Two points settle a line, and you made two. So the line you drew is not merely close to
+            the perpendicular bisector, it <strong>is</strong> it.</>, <>Due punti fissano una retta, e tu ne hai fatti due. Quindi la retta che hai tracciato non è solo vicina all'asse, <strong>è</strong> l'asse.</>)}</>,
         ]}/>
-        <div style={{marginTop:"0.75rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
+        <div style={{marginTop:"0.75rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
           Notice what never appeared: a number. “The same opening” is a property the compass
           holds for you, which is why the result is exact rather than accurate to the width of
           a pencil line.
-        </div>
+        </>, <>Nota che cosa non è mai comparso: un numero. "La stessa apertura" è una proprietà che il compasso tiene per te, ed è per questo che il risultato è esatto e non solo preciso entro lo spessore di una riga di matita.</>)}</div>
       </div>
     </motion.div>}
 
@@ -3935,13 +3984,13 @@ function Eucl_S6({next,dark}){
     <div style={{marginBottom:"0.9rem"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
         color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.1em",
-        fontWeight:800,marginBottom:"0.6rem"}}>What ruler and compass can construct</div>
+        fontWeight:800,marginBottom:"0.6rem"}}>{tr(<>What ruler and compass can construct</>, <>Che cosa possono costruire riga e compasso</>)}</div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
         {[
-          {sym:"Bisect any angle",desc:"Cut it into two equal halves, and never measure a thing."},
-          {sym:"Equilateral triangle",desc:"Three equal sides out of one segment, compass only."},
-          {sym:"Regular hexagon",desc:"Six equal sides, because the circle’s radius is already the side length."},
-          {sym:"√2, √3, √5…",desc:"Irrational lengths, built exactly, out of whole numbers. A decimal with no last digit, and you can put a pencil on both ends of it."},
+          {sym:tr("Bisect any angle", "Bisecare qualunque angolo"),desc:tr("Cut it into two equal halves, and never measure a thing.", "Tagliarlo in due metà uguali, senza mai misurare niente.")},
+          {sym:tr("Equilateral triangle", "Triangolo equilatero"),desc:tr("Three equal sides out of one segment, compass only.", "Tre lati uguali da un solo segmento, solo con il compasso.")},
+          {sym:tr("Regular hexagon", "Esagono regolare"),desc:tr("Six equal sides, because the circle’s radius is already the side length.", "Sei lati uguali, perché il raggio della circonferenza è già la lunghezza del lato.")},
+          {sym:"√2, √3, √5…",desc:tr("Irrational lengths, built exactly, out of whole numbers. A decimal with no last digit, and you can put a pencil on both ends of it.", "Lunghezze irrazionali, costruite esattamente, a partire da numeri interi. Un decimale senza ultima cifra, e puoi mettere la matita su entrambi i suoi estremi.")},
         ].map(({sym,desc})=>(
           <div key={sym} className="eu-def" style={{padding:"0.7rem 1rem",borderRadius:12,
             background:dark?`${pal.sand}0d`:`${pal.sand}07`,border:`1.5px solid ${pal.sand}33`}}>
@@ -3958,7 +4007,7 @@ function Eucl_S6({next,dark}){
         slide above, so the learner is genuinely calling where the limit of
         the two tools falls before the explanation says. */}
     <MCQ dark={dark}
-      topic="What the tools cannot reach" accent={pal.sand}
+      topic={tr("What the tools cannot reach", "Dove gli strumenti non arrivano")} accent={pal.sand}
       /* The bridge used to say everything above had been built out of the two
          tools, which is not true of a reader looking at an empty canvas and
          0 / 4 moves. It now names the list it can actually point at, which is
@@ -3969,41 +4018,41 @@ function Eucl_S6({next,dark}){
       // new point is a crossing, and therefore that square roots are the
       // ceiling, is the whole argument: it leaves the reader to notice only
       // which option asks for a cube root.
-      coachTip="Impossible here means proved impossible, not merely unsolved. Ask what each of the four is really demanding of two tools that can draw nothing but straight lines and circles."
-      q={<>Which of these is <b style={{color:pal.sandT,fontWeight:800}}>impossible</b> with ruler and
-        compass alone?</>}
+      coachTip={tr("Impossible here means proved impossible, not merely unsolved. Ask what each of the four is really demanding of two tools that can draw nothing but straight lines and circles.", "Impossibile qui vuol dire dimostrato impossibile, non solo irrisolto. Chiediti che cosa pretende davvero ognuno dei quattro da due strumenti che non sanno disegnare altro che rette e circonferenze.")}
+      q={<>{tr(<>Which of these is <b style={{color:pal.sandT,fontWeight:800}}>impossible</b> with ruler and
+        compass alone?</>, <>Quale di questi è <b style={{color:pal.sandT,fontWeight:800}}>impossibile</b> solo con riga e compasso?</>)}</>}
       /* Option balance. A correct option that answers the question inside
          its own brackets, beside three bare distractors carrying no such
          note, ends the card before the other three are read. Four bare
          constructions now; the impossibility proof and its date are in the
          ExFacts below, which is where that fact belongs. */
       options={[
-        "Trisecting an arbitrary angle",
-        "Bisecting a line segment",
-        "Constructing an equilateral triangle",
-        "Drawing a perpendicular from a point to a line",
+        tr("Trisecting an arbitrary angle", "Trisecare un angolo qualsiasi"),
+        tr("Bisecting a line segment", "Bisecare un segmento"),
+        tr("Constructing an equilateral triangle", "Costruire un triangolo equilatero"),
+        tr("Drawing a perpendicular from a point to a line", "Tracciare la perpendicolare da un punto a una retta"),
       ]}
       wrongNotes={[
         null,
-        "Two arcs of the same opening, one from each end, and the line through their crossings bisects the segment. You built exactly that a moment ago.",
-        "That is Euclid’s very first proposition: two circles of radius AB, and either crossing point is the third corner.",
-        "An arc centred on the point cuts the line twice, and the bisector of that pair drops the perpendicular. Compass only, nothing measured.",
+        tr("Two arcs of the same opening, one from each end, and the line through their crossings bisects the segment. You built exactly that a moment ago.", "Due archi della stessa apertura, uno da ogni estremo, e la retta per i loro incroci biseca il segmento. L'hai costruito proprio un attimo fa."),
+        tr("That is Euclid’s very first proposition: two circles of radius AB, and either crossing point is the third corner.", "È la primissima proposizione di Euclide: due circonferenze di raggio AB, e ciascuno dei due incroci è il terzo vertice."),
+        tr("An arc centred on the point cuts the line twice, and the bisector of that pair drops the perpendicular. Compass only, nothing measured.", "Un arco centrato nel punto taglia la retta due volte, e l'asse di quella coppia è la perpendicolare. Solo compasso, niente misurato."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={pal.sand} items={[
-          { term:"Bisecting", read:"you did yourself, a construction from this very slide." },
-          { term:"Trisecting", read:"was proved impossible in 1837 by Pierre Wantzel, and never since disputed." },
+          { term:tr("Bisecting", "Bisecare"), read:tr("you did yourself, a construction from this very slide.", "l'hai fatto tu stesso, una costruzione proprio di questa slide.") },
+          { term:tr("Trisecting", "Trisecare"), read:tr("was proved impossible in 1837 by Pierre Wantzel, and never since disputed.", "fu dimostrato impossibile nel 1837 da Pierre Wantzel, e da allora mai messo in dubbio.") },
         ]}/>
-        <ExNote dark={dark} accent={pal.sand} label="Why the proof is not geometric">
+        <ExNote dark={dark} accent={pal.sand} label={tr("Why the proof is not geometric", "Perché la dimostrazione non è geometrica")}>{tr(<>
           Ruler and compass can only ever reach lengths built from <strong>square roots</strong>. A general
           trisection demands a <strong>cube root</strong>. So it was never that trisecting is hard. It is
           that the two tools cannot spell it.
-        </ExNote>
+        </>, <>Riga e compasso possono raggiungere solo lunghezze costruite con <strong>radici quadrate</strong>. Una trisezione generale richiede una <strong>radice cubica</strong>. Quindi non è mai stato che trisecare sia difficile. È che i due strumenti non lo sanno scrivere.</>)}</ExNote>
       </>}
-      takeaway={<>Impossibility here is a fact about the tools, not about the shape. Knowing what a method can never reach is worth as much as knowing what it can.</>}
-      hint="One of these four you built with your own hands a minute ago, so cross it straight off. Among what is left, ask how many equal parts each one is really demanding."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("Whichever one you picked, you are claiming a straightedge and a few arcs cannot manage it. Say that out loud about bisecting a segment and see how long it survives.")}}}
+      takeaway={<>{tr(<>Impossibility here is a fact about the tools, not about the shape. Knowing what a method can never reach is worth as much as knowing what it can.</>, <>L'impossibilità qui è un fatto sugli strumenti, non sulla figura. Sapere che cosa un metodo non potrà mai raggiungere vale quanto sapere che cosa può raggiungere.</>)}</>}
+      hint={tr("One of these four you built with your own hands a minute ago, so cross it straight off. Among what is left, ask how many equal parts each one is really demanding.", "Uno di questi quattro l'hai costruito con le tue mani un minuto fa, quindi cancellalo subito. Tra quelli che restano, chiediti quante parti uguali pretende davvero ognuno.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Whichever one you picked, you are claiming a straightedge and a few arcs cannot manage it. Say that out loud about bisecting a segment and see how long it survives.", "Qualunque tu abbia scelto, stai sostenendo che una riga e qualche arco non ce la fanno. Dillo ad alta voce per la bisezione di un segmento e guarda quanto regge."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       {/* No strip here: the takeaway three centimetres above already says,
@@ -4011,8 +4060,8 @@ function Eucl_S6({next,dark}){
           shape. Saying it again smaller adds no second thought, it only
           makes the first one look less certain. */}
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="ruler+compass · bisect · perpendicular · trisection impossible"/>
-      <Next dark={dark} onClick={next} label="Watch the formulas prove themselves →"/>
+      <LevelBadge dark={dark} label={tr("ruler+compass · bisect · perpendicular · trisection impossible", "riga+compasso · bisezione · perpendicolare · trisezione impossibile")}/>
+      <Next dark={dark} onClick={next} label={tr("Watch the formulas prove themselves →", "Guarda le formule dimostrarsi da sole →")}/>
     </motion.div>}
   </>
 }
@@ -4066,9 +4115,9 @@ function Eucl_S7({next,dark}){
   const fmt=v=>Number.isInteger(v)?String(v):v.toFixed(1)
 
   const meta={
-    triangle:{col:"#7050d0",label:"Triangle",formula:`1/2 × ${baseU} × ${heightU} = ${fmt(triArea)}`},
-    parallelogram:{col:pal.warm,label:"Parallelogram",formula:`${baseU} × ${heightU} = ${fmt(parArea)}`},
-    circle:{col:"#c03050",label:"Circle",formula:`π × ${rC}² ≈ ${fmt(circArea)}`},
+    triangle:{col:"#7050d0",label:tr("Triangle", "Triangolo"),formula:`1/2 × ${baseU} × ${heightU} = ${fmt(triArea)}`},
+    parallelogram:{col:pal.warm,label:tr("Parallelogram", "Parallelogramma"),formula:`${baseU} × ${heightU} = ${fmt(parArea)}`},
+    circle:{col:"#c03050",label:tr("Circle", "Cerchio"),formula:`π × ${rC}² ≈ ${fmt(circArea)}`},
   }
   const sh=meta[shape]
 
@@ -4108,15 +4157,15 @@ function Eucl_S7({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Every area formula you will ever use is a cut-and-rearrange trick in disguise." },
+        text:tr("Every area formula you will ever use is a cut-and-rearrange trick in disguise.", "Ogni formula dell'area che userai mai è un trucco di taglia e ricomponi travestito.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={"#7050d0"}>Area</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={"#7050d0"}>{tr(<>Area</>, <>Area</>)}</SlideEyebrow>
       <div style={{borderLeft:"5px solid #7050d0",paddingLeft:"1.2rem",marginBottom:"1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           Nobody made these formulas up. Watch them prove themselves.
-        </div>
+        </>, <>Nessuno si è inventato queste formule. Guardale dimostrarsi da sole.</>)}</div>
         {/* What this paragraph is really promising, that the picture and
             the numbers move together, is the one idea worth keeping; the
             instruction is the tab row underneath. */}
@@ -4128,14 +4177,14 @@ function Eucl_S7({next,dark}){
           marginTop:"0.75rem",marginBottom:"1rem",
           padding:"0.85rem 1rem",borderRadius:14,
           borderLeft:`5px solid ${pal.sand}`,
-          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
+          background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           You can now construct a perpendicular, which is exactly what a height is. That was the
           one piece every area formula had been waiting for.
-        </div>
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        </>, <>Ora sai costruire una perpendicolare, che è esattamente quello che è un'altezza. Era il pezzo che ogni formula dell'area stava aspettando.</>)}</div>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           The picture and the numbers move together, so nothing here is left for you
           to take on faith.
-        </div>
+        </>, <>Il disegno e i numeri si muovono insieme, quindi qui non resta niente da prendere sulla fiducia.</>)}</div>
       </div>
     </motion.div>
 
@@ -4165,9 +4214,9 @@ function Eucl_S7({next,dark}){
         padding:"0.8rem 1.2rem",borderBottom:`1px solid ${sh.col}33`,
         display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-          color:TXT(sh.col, dark),textTransform:"uppercase",letterSpacing:"0.08em",fontWeight:800}}>
+          color:TXT(sh.col, dark),textTransform:"uppercase",letterSpacing:"0.08em",fontWeight:800}}>{tr(<>
           Area right now
-        </div>
+        </>, <>L'area adesso</>)}</div>
         {/* The live formula is the hero of this card. */}
         <motion.div key={sh.formula} initial={{opacity:0.3,scale:1.14}} animate={{opacity:1,scale:1}}
           transition={{type:"spring",stiffness:420,damping:18}}
@@ -4187,7 +4236,7 @@ function Eucl_S7({next,dark}){
                 the triangle fills half of, not as a dashed line somebody
                 drew. The caption below the frame says which lines are
                 dashed; it cannot say what they mean. */}
-            {shape==="triangle"&&<svg role="img" aria-label={`A triangle on a horizontal base of ${baseU} units, with a dashed vertical height of ${heightU} units dropped from its apex to the base, meeting it at a right angle marked by a small square. A dashed parallelogram is drawn around it on the same base and the same height, and the triangle fills exactly half of it.`}
+            {shape==="triangle"&&<svg role="img" aria-label={tr(`A triangle on a horizontal base of ${baseU} units, with a dashed vertical height of ${heightU} units dropped from its apex to the base, meeting it at a right angle marked by a small square. A dashed parallelogram is drawn around it on the same base and the same height, and the triangle fills exactly half of it.`, `Un triangolo su una base orizzontale di ${baseU} unità, con un'altezza verticale tratteggiata di ${heightU} unità calata dal vertice alla base, che la incontra ad angolo retto segnato da un quadratino. Attorno è disegnato un parallelogramma tratteggiato sulla stessa base e con la stessa altezza, e il triangolo ne riempie esattamente la metà.`)}
               viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
               <polygon points={`${leftX},${baseY} ${rightX},${baseY} ${leftX+(rightX-leftX)*0.55},${apexY}`}
                 fill={dark?"rgba(112,80,208,0.22)":"rgba(112,80,208,0.13)"} stroke="#7050d0" strokeWidth={2.5}/>
@@ -4197,7 +4246,7 @@ function Eucl_S7({next,dark}){
                 stroke="#7050d0" strokeWidth={1.5} strokeDasharray="5,4" opacity={0.7}/>
               <rect x={leftX+(rightX-leftX)*0.55} y={baseY-10} width={10} height={10} fill="none" stroke="#7050d0" strokeWidth={1.5}/>
               <text x={(leftX+rightX)/2} y={baseY+20} fontSize={18} fontFamily="DM Mono" fill="#7050d0" textAnchor="middle" fontWeight="bold"
-                stroke={dark?"#0e0a12":"#f8f4ff"} strokeWidth={3} paintOrder="stroke">base = {baseU}</text>
+                stroke={dark?"#0e0a12":"#f8f4ff"} strokeWidth={3} paintOrder="stroke">{tr(<>base = {baseU}</>, <>base = {baseU}</>)}</text>
               <text x={leftX+(rightX-leftX)*0.55+13} y={(apexY+baseY)/2} fontSize={18} fontFamily="DM Mono" fill="#7050d0" fontWeight="bold"
                 stroke={dark?"#0e0a12":"#f8f4ff"} strokeWidth={3} paintOrder="stroke">h = {heightU}</text>
             </svg>}
@@ -4207,7 +4256,7 @@ function Eucl_S7({next,dark}){
                 waiting for it is, and what the shape becomes once it has
                 travelled. Naming the right angle matters here too, because
                 the height is the perpendicular one and not the leaning side. */}
-            {shape==="parallelogram"&&<svg role="img" aria-label={`A parallelogram leaning to the right on a horizontal base of ${baseU} units, with a dashed vertical height of ${heightU} units meeting the base at a right angle marked by a small square. The sloping wedge at the right end is shaded solid, and an empty dashed notch of the same shape waits at the left end: slide that one wedge across and the shape becomes a rectangle ${baseU} wide and ${heightU} tall, with nothing added and nothing lost.`}
+            {shape==="parallelogram"&&<svg role="img" aria-label={tr(`A parallelogram leaning to the right on a horizontal base of ${baseU} units, with a dashed vertical height of ${heightU} units meeting the base at a right angle marked by a small square. The sloping wedge at the right end is shaded solid, and an empty dashed notch of the same shape waits at the left end: slide that one wedge across and the shape becomes a rectangle ${baseU} wide and ${heightU} tall, with nothing added and nothing lost.`, `Un parallelogramma inclinato verso destra su una base orizzontale di ${baseU} unità, con un'altezza verticale tratteggiata di ${heightU} unità che incontra la base ad angolo retto segnato da un quadratino. Il cuneo obliquo all'estremità destra è ombreggiato pieno, e una tacca tratteggiata vuota della stessa forma aspetta all'estremità sinistra: fai scorrere quel solo cuneo dall'altra parte e la figura diventa un rettangolo largo ${baseU} e alto ${heightU}, senza aggiungere né perdere niente.`)}
               viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
               <polygon points={`${leftX},${baseY} ${rightX},${baseY} ${rightX+(rightX-leftX)*0.35},${apexY} ${leftX+(rightX-leftX)*0.35},${apexY}`}
                 fill={dark?"rgba(200,96,42,0.22)":"rgba(200,96,42,0.13)"} stroke={pal.warm} strokeWidth={2.5}/>
@@ -4226,7 +4275,7 @@ function Eucl_S7({next,dark}){
                 stroke={pal.warm} strokeWidth={1.5} strokeDasharray="5,4" opacity={0.7}/>
               <rect x={leftX+(rightX-leftX)*0.35} y={baseY-10} width={10} height={10} fill="none" stroke={pal.warm} strokeWidth={1.5}/>
               <text x={(leftX+rightX)/2} y={baseY+20} fontSize={18} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} textAnchor="middle" fontWeight="bold"
-                stroke={dark?"#0e0a12":"#f8f4ff"} strokeWidth={3} paintOrder="stroke">base = {baseU}</text>
+                stroke={dark?"#0e0a12":"#f8f4ff"} strokeWidth={3} paintOrder="stroke">{tr(<>base = {baseU}</>, <>base = {baseU}</>)}</text>
               <text x={leftX+(rightX-leftX)*0.35+13} y={(apexY+baseY)/2} fontSize={18} fontFamily="DM Mono" fill={TXT(pal.warm, dark)} fontWeight="bold"
                 stroke={dark?"#0e0a12":"#f8f4ff"} strokeWidth={3} paintOrder="stroke">h = {heightU}</text>
             </svg>}
@@ -4237,7 +4286,7 @@ function Eucl_S7({next,dark}){
                 where πr² actually comes from, so the wedge count leads and
                 how straight the strip has become is said rather than
                 implied: that straightening IS the limit. */}
-            {shape==="circle"&&<svg role="img" aria-label={`On the left, a circle of radius ${rC} units with its radius marked by a dashed line, sliced into ${N} equal wedges like a cut pie. On the right, those same ${N} wedges laid in a row with every second one turned upside down so they interlock, making a strip as tall as the radius and half the rim long, ${N<=8?"with a coarsely toothed top and bottom":N<=16?"with a top and bottom that have begun to flatten":"with a top and bottom that now read as straight lines"}.`}
+            {shape==="circle"&&<svg role="img" aria-label={tr(`On the left, a circle of radius ${rC} units with its radius marked by a dashed line, sliced into ${N} equal wedges like a cut pie. On the right, those same ${N} wedges laid in a row with every second one turned upside down so they interlock, making a strip as tall as the radius and half the rim long, ${N<=8?"with a coarsely toothed top and bottom":N<=16?"with a top and bottom that have begun to flatten":"with a top and bottom that now read as straight lines"}.`, `A sinistra, un cerchio di raggio ${rC} unità con il raggio segnato da una linea tratteggiata, tagliato in ${N} spicchi uguali come una torta. A destra, quegli stessi ${N} spicchi messi in fila, uno sì e uno no capovolto, così si incastrano, formando una striscia alta quanto il raggio e lunga metà del bordo, ${N<=8?"con il bordo sopra e sotto a denti grossi":N<=16?"con il bordo sopra e sotto che ha cominciato ad appiattirsi":"con il bordo sopra e sotto che ormai si legge come due rette"}.`)}
               viewBox={`0 0 ${CIRC_W} ${H}`} width="100%" style={{display:"block"}}>
               <circle cx={90} cy={105} r={R_disp}
                 fill={dark?"rgba(192,48,80,0.15)":"rgba(192,48,80,0.1)"} stroke="#c03050" strokeWidth={2.5}/>
@@ -4267,9 +4316,9 @@ function Eucl_S7({next,dark}){
         <div style={{padding:"0 1rem 0.7rem",marginTop:"-0.2rem",
           fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
           lineHeight:1.55,color:pal.ink2,textAlign:"center"}}>
-          {shape==="triangle"&&<>Dashed: the parallelogram this triangle sits inside.</>}
-          {shape==="parallelogram"&&<>Solid wedge: the piece that moves. Dashed notch: where it lands.</>}
-          {shape==="circle"&&<>Left and right are the same disc, in the same {N} pieces.</>}
+          {shape==="triangle"&&<>{tr(<>Dashed: the parallelogram this triangle sits inside.</>, <>Tratteggiato: il parallelogramma in cui sta questo triangolo.</>)}</>}
+          {shape==="parallelogram"&&<>{tr(<>Solid wedge: the piece that moves. Dashed notch: where it lands.</>, <>Cuneo pieno: il pezzo che si sposta. Tacca tratteggiata: dove atterra.</>)}</>}
+          {shape==="circle"&&<>{tr(<>Left and right are the same disc, in the same {N} pieces.</>, <>A sinistra e a destra c'è lo stesso cerchio, negli stessi {N} pezzi.</>)}</>}
         </div>
       </div>
 
@@ -4279,35 +4328,35 @@ function Eucl_S7({next,dark}){
         borderTop:`1px solid ${sh.col}22`}}>
         {(shape==="triangle"||shape==="parallelogram")&&<>
           <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(sh.col, dark),marginBottom:"0.3rem"}}>
-            <span>base</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{baseU}</span>
+            {tr(<><span>base</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{baseU}</span></>, <><span>base</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{baseU}</span></>)}
           </div>
           <div style={{marginBottom:"0.7rem"}}>
             <DragGauge dark={dark} value={baseU} onChange={setBaseU} min={4} max={12} step={1} accent={sh.col}
-              ariaLabel="base of the shape, in units" valueText={`base ${baseU}`}/>
+              ariaLabel={tr("base of the shape, in units", "base della figura, in unità")} valueText={tr(`base ${baseU}`, `base ${baseU}`)}/>
           </div>
           <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(sh.col, dark),marginBottom:"0.3rem"}}>
-            <span>height</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{heightU}</span>
+            {tr(<><span>height</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{heightU}</span></>, <><span>altezza</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{heightU}</span></>)}
           </div>
           <DragGauge dark={dark} value={heightU} onChange={setHeightU} min={3} max={9} step={1} accent={sh.col}
-            ariaLabel="height of the shape, in units" valueText={`height ${heightU}`}/>
+            ariaLabel={tr("height of the shape, in units", "altezza della figura, in unità")} valueText={tr(`height ${heightU}`, `altezza ${heightU}`)}/>
           <div style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
             {shape==="triangle"
-              ?<>Take a second copy of the triangle and turn it half a turn about the midpoint of one side: the two together close into the parallelogram exactly, with no overlap and no gap. So the triangle is half of it: 1/2 × {baseU} × {heightU} = <strong style={{color:TXT(sh.col, dark)}}>{fmt(triArea)}</strong>.</>
+              ?<>{tr(<>Take a second copy of the triangle and turn it half a turn about the midpoint of one side: the two together close into the parallelogram exactly, with no overlap and no gap. So the triangle is half of it: 1/2 × {baseU} × {heightU} = <strong style={{color:TXT(sh.col, dark)}}>{fmt(triArea)}</strong>.</>, <>Prendi una seconda copia del triangolo e ruotala di mezzo giro attorno al punto medio di un lato: insieme si chiudono esattamente nel parallelogramma, senza sovrapposizioni e senza vuoti. Quindi il triangolo ne è la metà: 1/2 × {baseU} × {heightU} = <strong style={{color:TXT(sh.col, dark)}}>{fmt(triArea)}</strong>.</>)}</>
               /* The piece that is genuinely part of the parallelogram is
                  the overhang at the RIGHT, and it travels left. Saying the
                  cut-off triangle slides from the left edge to the right runs
                  the shear backwards, and the drawing above has to agree with
                  it. */
-              :<>Lift the overhang off the right end and drop it into the notch at the left: nothing is added and nothing is lost, so the parallelogram and the rectangle share an area, {baseU} × {heightU} = <strong style={{color:TXT(sh.col, dark)}}>{fmt(parArea)}</strong>.</>}
+              :<>{tr(<>Lift the overhang off the right end and drop it into the notch at the left: nothing is added and nothing is lost, so the parallelogram and the rectangle share an area, {baseU} × {heightU} = <strong style={{color:TXT(sh.col, dark)}}>{fmt(parArea)}</strong>.</>, <>Stacca la sporgenza dall'estremità destra e lasciala cadere nella tacca a sinistra: non si aggiunge niente e non si perde niente, quindi il parallelogramma e il rettangolo hanno la stessa area, {baseU} × {heightU} = <strong style={{color:TXT(sh.col, dark)}}>{fmt(parArea)}</strong>.</>)}</>}
           </div>
         </>}
         {shape==="circle"&&<>
           <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(sh.col, dark),marginBottom:"0.3rem"}}>
-            <span>radius</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{rC}</span>
+            {tr(<><span>radius</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{rC}</span></>, <><span>raggio</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{rC}</span></>)}
           </div>
           <div style={{marginBottom:"0.7rem"}}>
             <DragGauge dark={dark} value={rC} onChange={setRC} min={3} max={9} step={1} accent={sh.col}
-              ariaLabel="radius of the circle, in units" valueText={`radius ${rC}`}/>
+              ariaLabel={tr("radius of the circle, in units", "raggio del cerchio, in unità")} valueText={tr(`radius ${rC}`, `raggio ${rC}`)}/>
           </div>
           {/* The gate: the setting is dealt (eight wedges, already laid
               out), two separate questions are put, and only a commit
@@ -4326,26 +4375,26 @@ function Eucl_S7({next,dark}){
             background:dark?`${sh.col}18`:`${sh.col}0c`,
             border:`2px solid ${sh.col}66`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-              letterSpacing:"0.13em",textTransform:"uppercase",color:TXT(sh.col, dark),marginBottom:"0.45rem"}}>
+              letterSpacing:"0.13em",textTransform:"uppercase",color:TXT(sh.col, dark),marginBottom:"0.45rem"}}>{tr(<>
               Call both, then commit
-            </div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
+            </>, <>Rispondi a entrambe, poi impegnati</>)}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
               The disc on the left is cut into <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{WEDGES[1]}</b> wedges
               and dealt out on the right, alternating up and down. The strip it makes has a row of teeth
               along the top, and the gauge below can take the count to 48.
-            </div>
+            </>, <>Il cerchio a sinistra è tagliato in <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{WEDGES[1]}</b> spicchi e distribuito a destra, alternando su e giù. La striscia che forma ha una fila di denti lungo il bordo superiore, e il cursore qui sotto può portare il conto fino a 48.</>)}</div>
             {[
               {k:"teeth",val:teethCall,set:setTeethCall,
-               q:<>As the count climbs, those teeth…</>,
-               opts:dealTeeth.map(o=>[["gone","get too fine to see, and the outline tightens to a rectangle"],
-                     ["saw","shrink, but the outline keeps a visible sawtooth however far you go"],
-                     ["same","stay the same size, and you simply get more of them"]][o])},
+               q:<>{tr(<>As the count climbs, those teeth…</>, <>Man mano che il conto sale, quei denti…</>)}</>,
+               opts:dealTeeth.map(o=>[["gone",tr("get too fine to see, and the outline tightens to a rectangle", "diventano troppo fini per vederli, e il contorno si stringe in un rettangolo")],
+                     ["saw",tr("shrink, but the outline keeps a visible sawtooth however far you go", "si rimpiccioliscono, ma il contorno tiene una seghettatura visibile per quanto lontano tu vada")],
+                     ["same",tr("stay the same size, and you simply get more of them", "restano della stessa misura, e semplicemente ne hai di più")]][o])},
               {k:"rim",val:rimCall,set:setRimCall,
-               q:<>And of the whole rim, all <b style={{color:TXT(sh.col, dark),fontWeight:800}}>2πr</b> of it,
-                 the part left lying along the <b style={{color:TXT(sh.col, dark),fontWeight:800}}>top</b> edge is…</>,
-               opts:dealRim.map(o=>[["half","πr, half of it"],
-                     ["whole","2πr, all of it, since no arc was thrown away"],
-                     ["less","less and less, because the teeth eat into it"]][o])},
+               q:<>{tr(<>And of the whole rim, all <b style={{color:TXT(sh.col, dark),fontWeight:800}}>2πr</b> of it,
+                 the part left lying along the <b style={{color:TXT(sh.col, dark),fontWeight:800}}>top</b> edge is…</>, <>E di tutto il bordo, tutti i suoi <b style={{color:TXT(sh.col, dark),fontWeight:800}}>2πr</b>, la parte che resta lungo il bordo <b style={{color:TXT(sh.col, dark),fontWeight:800}}>superiore</b> è…</>)}</>,
+               opts:dealRim.map(o=>[["half",tr("πr, half of it", "πr, la metà")],
+                     ["whole",tr("2πr, all of it, since no arc was thrown away", "2πr, tutto, visto che nessun arco è stato buttato")],
+                     ["less",tr("less and less, because the teeth eat into it", "sempre meno, perché i denti se lo mangiano")]][o])},
             ].map(({k,val,set,opts,q})=>(
               <div key={k} style={{marginTop:"0.75rem"}}>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800,
@@ -4375,20 +4424,20 @@ function Eucl_S7({next,dark}){
                 background:teethCall&&rimCall?sh.col:(dark?"rgba(255,255,255,0.07)":"rgba(0,0,0,0.06)"),
                 color:TXT(teethCall&&rimCall?"#fff":pal.ink2, dark),
                 fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800}}>
-              {teethCall&&rimCall?"Commit to it":"Answer both to unlock the gauge"}
+              {teethCall&&rimCall?tr("Commit to it", "Impegnati"):tr("Answer both to unlock the gauge", "Rispondi a entrambe per sbloccare il cursore")}
             </motion.button>}
             {wedgeCall&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}
               style={{marginTop:"0.75rem",paddingTop:"0.7rem",borderTop:`1.5px solid ${sh.col}55`,
                 fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
               {teethCall==="gone"
-                ?<>The teeth do go, and you said so. Each wedge is narrower at a higher count while the
-                  notch beside it narrows too, so there is nothing left of the sawtooth to see.</>
+                ?<>{tr(<>The teeth do go, and you said so. Each wedge is narrower at a higher count while the
+                  notch beside it narrows too, so there is nothing left of the sawtooth to see.</>, <>I denti spariscono davvero, e l'avevi detto. Ogni spicchio è più stretto con un conto più alto, e anche la tacca accanto si stringe, quindi della seghettatura non resta niente da vedere.</>)}</>
                 :teethCall==="saw"
-                ?<>The sawtooth does not survive. Each wedge is narrower at a higher count and the notch
-                  beside it narrows with it, so by 48 there is nothing left of it to see.</>
-                :<>They do not stay put. The rim is being split into more pieces, not bigger ones, so every
-                  wedge is narrower than the last and by 48 the sawtooth is gone.</>}
-              <span style={{display:"block",marginTop:"0.5rem"}}>
+                ?<>{tr(<>The sawtooth does not survive. Each wedge is narrower at a higher count and the notch
+                  beside it narrows with it, so by 48 there is nothing left of it to see.</>, <>La seghettatura non sopravvive. Ogni spicchio è più stretto con un conto più alto e la tacca accanto si stringe con lui, quindi a 48 non ne resta niente da vedere.</>)}</>
+                :<>{tr(<>They do not stay put. The rim is being split into more pieces, not bigger ones, so every
+                  wedge is narrower than the last and by 48 the sawtooth is gone.</>, <>Non restano uguali. Il bordo viene diviso in più pezzi, non in pezzi più grandi, quindi ogni spicchio è più stretto del precedente e a 48 la seghettatura è sparita.</>)}</>}
+              {tr(<><span style={{display:"block",marginTop:"0.5rem"}}>
                 {rimCall==="half"
                   ?<>And you had the second one too. No arc is thrown away, which is what makes 2πr tempting,
                     but alternating deals every second arc to the bottom, so the top is left holding exactly{" "}
@@ -4403,18 +4452,22 @@ function Eucl_S7({next,dark}){
               </span>
               <span style={{display:"block",marginTop:"0.4rem",color:pal.ink2}}>
                 The gauge is unlocked. Take it to 48 and watch the teeth go.
-              </span>
+              </span></>, <><span style={{display:"block",marginTop:"0.5rem"}}>{rimCall==="half"
+                  ?<>E avevi preso anche la seconda. Nessun arco viene buttato, ed è questo che rende 2πr allettante, ma alternando un arco sì e uno no finisce in basso, quindi in alto ne resta esattamente <b style={{color:TXT(sh.col, dark),fontWeight:800}}>metà</b> del bordo.</>
+                  :rimCall==="whole"
+                  ?<>Il bordo sopravvive intero, ed è questa la parte allettante, ma non sopravvive tutto da un lato. Alternando un arco sì e uno no finisce in basso, quindi in alto restano <b style={{color:TXT(sh.col, dark),fontWeight:800}}>πr</b>, non 2πr.</>
+                  :<>I denti non tolgono niente. Tagliare più fine divide lo stesso bordo in più pezzi senza spenderne nulla, e poi alternando metà finisce in basso, quindi in alto ci sono <b style={{color:TXT(sh.col, dark),fontWeight:800}}>πr</b> a ogni conto.</>}</span><span style={{display:"block",marginTop:"0.4rem",color:pal.ink2}}>Il cursore è sbloccato. Portalo a 48 e guarda i denti sparire.</span></>)}
             </motion.div>}
           </div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",
             fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:TXT(sh.col, dark),margin:"0.85rem 0 0.3rem"}}>
-            <span>number of wedges</span>
+            {tr(<><span>number of wedges</span>
             <span style={{fontWeight:800,fontSize:"1.3rem"}}>
               {wedgeCall?N:<span style={{fontSize:"0.93rem",letterSpacing:"0.06em",color:pal.ink2}}>🔒 locked</span>}
-            </span>
+            </span></>, <><span>numero di spicchi</span><span style={{fontWeight:800,fontSize:"1.3rem"}}>{wedgeCall?N:<span style={{fontSize:"0.93rem",letterSpacing:"0.06em",color:pal.ink2}}>🔒 bloccato</span>}</span></>)}
           </div>
           <DragGauge dark={dark} value={wedgeIdx} onChange={setWedgeIdx} min={0} max={WEDGES.length-1} step={1}
-            ariaLabel="how many wedges the disc is cut into" valueText={wedgeCall ? `${WEDGES[wedgeIdx]} wedges` : "locked until you commit to a call"}
+            ariaLabel={tr("how many wedges the disc is cut into", "in quanti spicchi è tagliato il cerchio")} valueText={wedgeCall ? `${WEDGES[wedgeIdx]} wedges` : tr("locked until you commit to a call", "bloccato finché non ti impegni con una risposta")}
             accent={sh.col} disabled={!wedgeCall}/>
           {/* This text waits for the commit above, because the sentence it
               would otherwise open with ("alternating puts half the arc
@@ -4426,24 +4479,24 @@ function Eucl_S7({next,dark}){
               this tab that never moves, and the multiplication that
               actually produces πr² is stated here. */}
           {wedgeCall&&<motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-            <div style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-              At <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{N}</b> wedges the top edge is{" "}
-              {N>=32?"as good as straight.":"still visibly toothed, so push the count further."} So take
+            <div style={{marginTop:"0.7rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
+              At <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{N}</b> wedges the top edge is{" "}</>, <>Con <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{N}</b> spicchi il bordo superiore è{" "}</>)}
+              {N>=32?tr("as good as straight.", "praticamente dritto."):tr("still visibly toothed, so push the count further.", "ancora visibilmente dentellato, quindi spingi il conto più in là.")}{tr(<> So take
               the <b style={{color:TXT(sh.col, dark),fontWeight:800}}>πr</b> of rim lying along it as the long side.
               For the short one, go back to a single wedge: it reaches from the rim to the centre, and no
               amount of cutting shortens that, so the strip stands{" "}
               <b style={{color:TXT(sh.col, dark),fontWeight:800}}>r</b> tall at every count.
-            </div>
+            </>, <> Quindi prendi come lato lungo i <b style={{color:TXT(sh.col, dark),fontWeight:800}}>πr</b> di bordo che ci stanno sopra. Per quello corto, torna a un solo spicchio: va dal bordo al centro, e nessun taglio lo accorcia, quindi la striscia è alta <b style={{color:TXT(sh.col, dark),fontWeight:800}}>r</b> a ogni conto.</>)}</div>
             <div style={{marginTop:"0.55rem",padding:"0.6rem 0.85rem",borderRadius:12,
               borderLeft:`5px solid ${sh.col}`,background:dark?`${sh.col}1a`:`${sh.col}0d`,
               fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,color:TXT(sh.col, dark)}}>
               πr × r = πr² = π × {rC}² ≈ {fmt(circArea)}
             </div>
-            <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+            <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
               Nothing was cut away or added, so the area never left{" "}
               <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{fmt(circArea)}</b> at any wedge count. That is the
               formula, arrived at by rearranging rather than by being told.
-            </div>
+            </>, <>Non è stato tolto né aggiunto niente, quindi l'area non si è mai mossa da <b style={{color:TXT(sh.col, dark),fontWeight:800}}>{fmt(circArea)}</b> per nessun numero di spicchi. Questa è la formula, raggiunta ricomponendo invece che sentendosela dire.</>)}</div>
           </motion.div>}
         </>}
       </div>
@@ -4465,17 +4518,17 @@ function Eucl_S7({next,dark}){
     {!seenShape.has("circle")&&<div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.9rem",
       background:dark?"rgba(192,48,80,0.1)":"rgba(192,48,80,0.08)",
       border:`1.5px dashed ${"#c03050"}66`,
-      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
       This question needs a circle’s area as well as a triangle’s. Open the Circle tab above
       and it appears.
-    </div>}
-    {seenShape.has("circle")&&<MCQ dark={dark} topic="Two formulas, one comparison" accent={"#7050d0"}
+    </>, <>Questa domanda richiede l'area di un cerchio oltre a quella di un triangolo. Apri la scheda Cerchio qui sopra e compare.</>)}</div>}
+    {seenShape.has("circle")&&<MCQ dark={dark} topic={tr("Two formulas, one comparison", "Due formule, un confronto")} accent={"#7050d0"}
       flavour="trap"
       // The tip names the shape of the decision and does none of the work.
       // Saying the triangle carries a half and the circle squares its radius
       // before π touches it hands over both of the things the question is
       // testing, before the options have been read.
-      coachTip="One of them multiplies two lengths. The other squares one before π arrives. Work each one out whole before you compare them."
+      coachTip={tr("One of them multiplies two lengths. The other squares one before π arrives. Work each one out whole before you compare them.", "Una moltiplica due lunghezze. L'altra ne eleva una al quadrato prima che arrivi π. Calcolale per intero prima di confrontarle.")}
       /* Two faults the prompt and the options have to stay clear of.
          Colour: each number wears the colour of the shape it belongs to,
          which is the only distinction the question is asking about. On this
@@ -4487,47 +4540,47 @@ function Eucl_S7({next,dark}){
          neighbours. Three sentences with both sums worked and the verdict
          stated, against a three-word distractor, picks itself. Both sums are
          in the ExFacts. */
-      q={<>A triangle has base <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>12</b> and height{" "}
+      q={<>{tr(<>A triangle has base <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>12</b> and height{" "}
         <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>7</b>. A circle has radius{" "}
         <b style={{color:TXT("#c03050", dark),fontWeight:800}}>3</b>. One line below gets the verdict{" "}
-        <b style={{color:pal.ink,fontWeight:800}}>and the arithmetic</b> right. Which?</>}
+        <b style={{color:pal.ink,fontWeight:800}}>and the arithmetic</b> right. Which?</>, <>Un triangolo ha base <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>12</b> e altezza <b style={{color:TXT("#7050d0", dark),fontWeight:800}}>7</b>. Un cerchio ha raggio <b style={{color:TXT("#c03050", dark),fontWeight:800}}>3</b>. Una sola riga qui sotto ha giusti il verdetto <b style={{color:pal.ink,fontWeight:800}}>e i conti</b>. Quale?</>)}</>}
       options={[
-        "Triangle: 1/2×12×7=42, above π×9≈28.3",
-        "Circle: π×9≈28.3, and that beats the triangle",
-        "They are equal",
+        tr("Triangle: 1/2×12×7=42, above π×9≈28.3", "Triangolo: 1/2×12×7=42, sopra π×9≈28,3"),
+        tr("Circle: π×9≈28.3, and that beats the triangle", "Cerchio: π×9≈28,3, e batte il triangolo"),
+        tr("They are equal", "Sono uguali"),
         "Triangle: 1/2×12×7=84 > 28.3",
       ]}
       wrongNotes={[
         null,
-        "The circle is right at 28.3. The triangle comes to 42, so it is the triangle that wins.",
-        "They are not equal: 42 against 28.3. Work both out before comparing, half of 12 × 7 and π times 3 squared.",
-        "The verdict is right and the arithmetic is not. 12 × 7 is 84, and the half still has to be taken, which leaves 42.",
+        tr("The circle is right at 28.3. The triangle comes to 42, so it is the triangle that wins.", "Il cerchio è giusto a 28,3. Il triangolo fa 42, quindi è il triangolo a vincere."),
+        tr("They are not equal: 42 against 28.3. Work both out before comparing, half of 12 × 7 and π times 3 squared.", "Non sono uguali: 42 contro 28,3. Calcolali entrambi prima di confrontarli, metà di 12 × 7 e π per 3 al quadrato."),
+        tr("The verdict is right and the arithmetic is not. 12 × 7 is 84, and the half still has to be taken, which leaves 42.", "Il verdetto è giusto e i conti no. 12 × 7 fa 84, e va ancora presa la metà, il che lascia 42."),
       ]}
       correct={0}
       explanation={<>
         <ExFacts dark={dark} accent={"#7050d0"} items={[
-          { term:"1/2 × 12 × 7 = 42", read:"is the triangle, and it wins, the half being there because a triangle is half a parallelogram." },
-          { term:"π × 3² ≈ 28.3", read:"is the circle, and it loses, the radius being squared before π ever touches it." },
+          { term:"1/2 × 12 × 7 = 42", read:tr("is the triangle, and it wins, the half being there because a triangle is half a parallelogram.", "è il triangolo, e vince, con la metà che c'è perché un triangolo è mezzo parallelogramma.") },
+          { term:"π × 3² ≈ 28.3", read:tr("is the circle, and it loses, the radius being squared before π ever touches it.", "è il cerchio, e perde, con il raggio elevato al quadrato prima che π lo tocchi.") },
         ]}/>
-        <ExNote dark={dark} accent={"#7050d0"} label="Both slips are real">
+        <ExNote dark={dark} accent={"#7050d0"} label={tr("Both slips are real", "Entrambi gli scivoloni sono reali")}>{tr(<>
           Drop the triangle’s half and you get <strong>84</strong>, which is sitting on the list waiting for you.
           Leave the circle’s radius unsquared and π × 3 gives roughly <strong>9.4</strong> instead of 28.3.
           Those are the two ways these formulas actually get misremembered.
-        </ExNote>
+        </>, <>Dimentica la metà del triangolo e ottieni <strong>84</strong>, che è lì nella lista ad aspettarti. Lascia il raggio del cerchio senza quadrato e π × 3 dà circa <strong>9,4</strong> invece di 28,3. Sono i due modi in cui queste formule vengono davvero ricordate male.</>)}</ExNote>
       </>}
-      takeaway={<>The one half and the squaring are the two places these formulas are misremembered, and each has a reason: the half is the second triangle, the square is the second dimension.</>}
-      hint="Write both formulas out before a single number goes in. There are only two places these two ever break: the triangle’s half, and whether π meets the radius before or after the squaring."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("The 84 line dropped the half, which is there because a triangle is half its parallelogram. Work out ½ × 12 × 7 on its own, then π × 3², and compare only at the end.")}}}
+      takeaway={<>{tr(<>The one half and the squaring are the two places these formulas are misremembered, and each has a reason: the half is the second triangle, the square is the second dimension.</>, <>La metà e il quadrato sono i due punti in cui queste formule si ricordano male, e ognuno ha una ragione: la metà è il secondo triangolo, il quadrato è la seconda dimensione.</>)}</>}
+      hint={tr("Write both formulas out before a single number goes in. There are only two places these two ever break: the triangle’s half, and whether π meets the radius before or after the squaring.", "Scrivi entrambe le formule prima di metterci un solo numero. Ci sono solo due punti in cui queste due si rompono: la metà del triangolo, e se π incontra il raggio prima o dopo il quadrato.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("The 84 line dropped the half, which is there because a triangle is half its parallelogram. Work out ½ × 12 × 7 on its own, then π × 3², and compare only at the end.", "La riga dell'84 ha perso la metà, che c'è perché un triangolo è metà del suo parallelogramma. Calcola ½ × 12 × 7 da solo, poi π × 3², e confronta solo alla fine."))}}}
     />}
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",
         background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
-        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
         Every area formula is a rearrangement proof in disguise. Know why, and there is nothing left to memorise.
-      </div>
+      </>, <>Ogni formula dell'area è una dimostrazione per ricomposizione travestita. Sappi il perché, e non resta niente da imparare a memoria.</>)}</div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="triangle: bh/2 · parallelogram: bh · circle: πr²"/>
-      <Next dark={dark} onClick={next} label="Where 2,300 years of this is running →"/>
+      <LevelBadge dark={dark} label={tr("triangle: bh/2 · parallelogram: bh · circle: πr²", "triangolo: bh/2 · parallelogramma: bh · cerchio: πr²")}/>
+      <Next dark={dark} onClick={next} label={tr("Where 2,300 years of this is running →", "Dove sta girando tutto questo da 2300 anni →")}/>
     </motion.div>}
   </>
 }
@@ -4544,54 +4597,54 @@ function Eucl_S8({next,dark}){
   useEffect(()=>{return piPresence("exploring",7000)},[])
 
   const CARDS=[
-    {col:pal.warm,icon:"🏛️",title:"Architecture and engineering",
+    {col:pal.warm,icon:"🏛️",title:tr("Architecture and engineering", "Architettura e ingegneria"),
      // FIVE RENDERED LINES OF FLAT PROSE AT PHONE WIDTH, one over the rule 5
      // and 6 ceiling, and a prompt cannot buy relief with emphasis without
      // pointing at its own answer (the documented exception). So it loses the
      // words it can spare instead: "cranes" and the repeated "triangles" are
      // both carried by the card that opens underneath.
-     teaser:"Pin a frame at the corners and a triangle holds while a square folds. Why are trusses full of them?",
+     teaser:tr("Pin a frame at the corners and a triangle holds while a square folds. Why are trusses full of them?", "Fissa un telaio negli angoli e un triangolo tiene mentre un quadrato si piega. Perché le travature reticolari ne sono piene?"),
      // The first choice is as short as its two rivals, so the guess cannot
      // be made on length alone. The reason the shape cannot flex is the body
      // text that follows the pick, in full.
-     choices:["SSS congruence","Inscribed angle theorem","The parallel postulate"],
+     choices:[tr("SSS congruence", "Congruenza LLL"),tr("Inscribed angle theorem", "Teorema dell'angolo alla circonferenza"),tr("The parallel postulate", "Il postulato delle parallele")],
      correct:0,
-     principle:"SSS congruence",
-     body:<>Fix three side lengths and there is <b style={{fontWeight:800}}>exactly one</b> triangle they can form.
+     principle:tr("SSS congruence", "Congruenza LLL"),
+     body:<>{tr(<>Fix three side lengths and there is <b style={{fontWeight:800}}>exactly one</b> triangle they can form.
        A hinged square has a second shape available to it, the rhombus, so it flexes. A triangle has
        <b style={{fontWeight:800}}> no second shape</b> to flex into, so it can only deform by breaking a side.
-       That is why every truss, geodesic dome and bridge lattice is built from triangles rather than squares.</>},
-    {col:pal.sage,icon:"🖥️",title:"Computer graphics and games",
-     teaser:"A GPU has to decide how far apart two points are, billions of times a second. What’s it actually computing?",
-     choices:["Pythagorean distance","Central angle theorem","Ruler-and-compass construction"],
+       That is why every truss, geodesic dome and bridge lattice is built from triangles rather than squares.</>, <>Fissa le lunghezze di tre lati e c'è <b style={{fontWeight:800}}>esattamente un</b> triangolo che possono formare. Un quadrato snodato ha a disposizione una seconda forma, il rombo, quindi si piega. Un triangolo non ha<b style={{fontWeight:800}}> nessuna seconda forma</b> in cui piegarsi, quindi può deformarsi solo rompendo un lato. Ecco perché ogni travatura, cupola geodetica e reticolo di ponte è costruito con triangoli invece che con quadrati.</>)}</>},
+    {col:pal.sage,icon:"🖥️",title:tr("Computer graphics and games", "Computer grafica e videogiochi"),
+     teaser:tr("A GPU has to decide how far apart two points are, billions of times a second. What’s it actually computing?", "Una GPU deve decidere quanto distano due punti, miliardi di volte al secondo. Che cosa sta calcolando davvero?"),
+     choices:[tr("Pythagorean distance", "Distanza pitagorica"),tr("Central angle theorem", "Teorema dell'angolo al centro"),tr("Ruler-and-compass construction", "Costruzione con riga e compasso")],
      correct:0,
-     principle:"Pythagorean distance",
-     body:<>Straight-line distance on screen is <b style={{fontWeight:800}}>√(Δx² + Δy²)</b>, which is Pythagoras
+     principle:tr("Pythagorean distance", "Distanza pitagorica"),
+     body:<>{tr(<>Straight-line distance on screen is <b style={{fontWeight:800}}>√(Δx² + Δy²)</b>, which is Pythagoras
        running billions of times per frame. The same slide’s worth of geometry does two more jobs up there:
        <b style={{fontWeight:800}}> similar triangles</b> give perspective, which is why distant things look
-       smaller, and the angle between two directions drives every lighting calculation.</>},
-    {col:"#7050d0",icon:"🗺️",title:"Navigation and GPS",
-     teaser:"A surveyor needs the width of a river without ever crossing it. What’s the trick?",
-     choices:["Triangulation from two known points","Circle inscribed angle","Area formulas"],
+       smaller, and the angle between two directions drives every lighting calculation.</>, <>La distanza in linea retta sullo schermo è <b style={{fontWeight:800}}>√(Δx² + Δy²)</b>, cioè Pitagora che gira miliardi di volte per fotogramma. La geometria di questa stessa slide fa altri due lavori lassù:<b style={{fontWeight:800}}> i triangoli simili</b> danno la prospettiva, ed è per questo che le cose lontane sembrano più piccole, e l'angolo tra due direzioni guida ogni calcolo dell'illuminazione.</>)}</>},
+    {col:"#7050d0",icon:"🗺️",title:tr("Navigation and GPS", "Navigazione e GPS"),
+     teaser:tr("A surveyor needs the width of a river without ever crossing it. What’s the trick?", "Un topografo ha bisogno della larghezza di un fiume senza mai attraversarlo. Qual è il trucco?"),
+     choices:[tr("Triangulation from two known points", "Triangolazione da due punti noti"),tr("Circle inscribed angle", "Angolo alla circonferenza"),tr("Area formulas", "Formule dell'area")],
      correct:0,
-     principle:"Triangulation from a known baseline",
-     body:<>Measure the angles from two points on your own bank to a landmark on the far one. A baseline plus
+     principle:tr("Triangulation from a known baseline", "Triangolazione da una base nota"),
+     body:<>{tr(<>Measure the angles from two points on your own bank to a landmark on the far one. A baseline plus
        <b style={{fontWeight:800}}> two angles</b> pins the triangle down completely, so every remaining distance
        follows without crossing anything. The reason it works is that angles are measurable
        <b style={{fontWeight:800}}> across a gap</b> and lengths are not. GPS satellites and ancient star
-       navigators are both running this one idea.</>},
-    {col:"#c04000",icon:"🎨",title:"Art and Islamic geometric patterns",
-     teaser:"The intricate star patterns tiling the Alhambra’s walls were drawn with only two tools. Which construction is their hidden grid?",
-     choices:["Equilateral triangles and regular hexagons","Freehand curves","Random tiling, no underlying rule"],
+       navigators are both running this one idea.</>, <>Misura gli angoli da due punti sulla tua riva verso un punto di riferimento sull'altra. Una base più<b style={{fontWeight:800}}> due angoli</b> fissano il triangolo del tutto, quindi ogni distanza che resta segue senza attraversare niente. Funziona perché gli angoli si possono misurare<b style={{fontWeight:800}}> attraverso un vuoto</b> e le lunghezze no. I satelliti GPS e gli antichi navigatori che seguivano le stelle usano entrambi quest'unica idea.</>)}</>},
+    {col:"#c04000",icon:"🎨",title:tr("Art and Islamic geometric patterns", "Arte e motivi geometrici islamici"),
+     teaser:tr("The intricate star patterns tiling the Alhambra’s walls were drawn with only two tools. Which construction is their hidden grid?", "Gli intricati motivi a stella che ricoprono le pareti dell'Alhambra furono disegnati con due soli strumenti. Quale costruzione è la loro griglia nascosta?"),
+     choices:[tr("Equilateral triangles and regular hexagons", "Triangoli equilateri ed esagoni regolari"),tr("Freehand curves", "Curve a mano libera"),tr("Random tiling, no underlying rule", "Tassellatura casuale, senza nessuna regola sotto")],
      correct:0,
-     principle:"Ruler-and-compass symmetry",
+     principle:tr("Ruler-and-compass symmetry", "Simmetria con riga e compasso"),
      body:(dark)=><ExBeats dark={dark} accent={"#c04000"} beats={[
-       {k:"Three moves, every pattern", read:<>They all grow from the same ruler-and-compass
-         moves you used earlier: equilateral triangles, regular hexagons, bisected angles.</>},
-       {k:"And there are only seventeen", read:<>Centuries afterwards, mathematicians proved
+       {k:tr("Three moves, every pattern", "Tre mosse, ogni motivo"), read:<>{tr(<>They all grow from the same ruler-and-compass
+         moves you used earlier: equilateral triangles, regular hexagons, bisected angles.</>, <>Nascono tutti dalle stesse mosse di riga e compasso che hai usato prima: triangoli equilateri, esagoni regolari, angoli bisecati.</>)}</>},
+       {k:tr("And there are only seventeen", "E ce ne sono solo diciassette"), read:<>{tr(<>Centuries afterwards, mathematicians proved
          there are exactly <b style={{fontWeight:800}}>17</b> ways a pattern can repeat
          symmetrically across a plane, and the Alhambra’s craftsmen had already found around{" "}
-         <b style={{fontWeight:800}}>thirteen</b> of them, by eye and by compass alone.</>},
+         <b style={{fontWeight:800}}>thirteen</b> of them, by eye and by compass alone.</>, <>Secoli dopo, i matematici dimostrarono che ci sono esattamente <b style={{fontWeight:800}}>17</b> modi in cui un motivo può ripetersi simmetricamente su un piano, e gli artigiani dell'Alhambra ne avevano già trovati circa <b style={{fontWeight:800}}>tredici</b>, a occhio e solo con il compasso.</>)}</>},
      ]}/>},
   ]
 
@@ -4621,7 +4674,7 @@ function Eucl_S8({next,dark}){
     // updater twice under StrictMode, which walks the ref two places at once
     // and quietly defeats the "never twice in a row" guarantee the shared
     // refs exist for. Roll the line first, then hand the finished string in.
-    const line=right?randomVariant(CORRECT_LINES,guessCorrectRef):randomVariant(EUCL_WRONG_LINES,guessWrongRef)
+    const line=right?randomVariant(tr(CORRECT_LINES, CORRECT_LINES_IT),guessCorrectRef):randomVariant(tr(EUCL_WRONG_LINES, EUCL_WRONG_LINES_IT),guessWrongRef)
     setGuess(prev=>prev.map((v,k)=>k===i?choiceIdx:v))
     setRevealed(prev=>prev.map((v,k)=>k===i?true:v))
     setReactions(prev=>prev.map((v,k)=>k===i?line:v))
@@ -4644,22 +4697,22 @@ function Eucl_S8({next,dark}){
         // the cards, and named two products without saying what either of
         // them takes from Euclid. A beat that gives the answer away before
         // the guess is a beat working against its own slide.
-        text:"Guess before you open each one. Told the answer first, the best of these is just a paragraph." },
+        text:tr("Guess before you open each one. Told the answer first, the best of these is just a paragraph.", "Indovina prima di aprire ciascuna. Se ti dicono prima la risposta, la migliore di queste è solo un paragrafo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
-      <SlideEyebrow dark={dark} color={pal.sand}>Euclidean Geometry in the World</SlideEyebrow>
+      <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Euclidean Geometry in the World</>, <>La geometria euclidea nel mondo</>)}</SlideEyebrow>
       <div style={{borderLeft:`5px solid ${pal.sand}`,paddingLeft:"1.2rem",marginBottom:"1.1rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.82rem",fontWeight:800,
-          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
+          color:pal.ink,lineHeight:1.22,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>{tr(<>
           2,300 years old.<br/>
-          <span style={{color:TXT(pal.sand, dark)}}>Still everywhere.</span>
+          <span style={{color:TXT(pal.sand, dark)}}>Still everywhere.</span></>, <>Ha 2300 anni.<br/><span style={{color:TXT(pal.sand, dark)}}>Ed è ancora ovunque.</span></>)}
         </div>
         {/* The guess-first mechanic is worth one short line, not a
             paragraph explaining the interface. */}
-        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
+        <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Four real problems. Call which Euclidean idea is doing the work before the
           card gives it away.
-        </div>
+        </>, <>Quattro problemi reali. Di' quale idea euclidea sta facendo il lavoro prima che la scheda lo sveli.</>)}</div>
       </div>
     </motion.div>
 
@@ -4709,7 +4762,7 @@ function Eucl_S8({next,dark}){
               {revealed[i]&&<motion.div key="a" initial={{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={{duration:0.25}}
                 style={{marginTop:"0.7rem"}}>
                   <div style={{marginBottom:"0.5rem"}}>
-                    <Coach mood={guess[i]===correct?"correct":"wrong"} message={reactions[i]||(guess[i]===correct?"You had it":"Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+                    <Coach mood={guess[i]===correct?"correct":"wrong"} message={reactions[i]||(guess[i]===correct?tr("You had it", "Ci avevi preso"):tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                     color:pal.ink,lineHeight:1.8}}>{typeof body==="function"?body(dark):body}</div>
@@ -4719,9 +4772,9 @@ function Eucl_S8({next,dark}){
                     <div style={{marginTop:"0.75rem",padding:"0.6rem 0.85rem",borderRadius:12,
                       borderLeft:`5px solid ${col}`,background:dark?`${col}18`:`${col}0d`}}>
                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                        letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.2rem"}}>
+                        letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.2rem"}}>{tr(<>
                         The result doing the work
-                      </div>
+                      </>, <>Il risultato che fa il lavoro</>)}</div>
                       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                         color:pal.ink,lineHeight:1.5}}>{principle}</div>
                     </div>
@@ -4743,43 +4796,43 @@ function Eucl_S8({next,dark}){
     {!revealed[2]&&<div style={{padding:"0.85rem 1rem",borderRadius:12,marginBottom:"0.9rem",
       background:dark?"rgba(112,80,208,0.12)":"rgba(112,80,208,0.08)",
       border:`1.5px dashed ${"#7050d0"}66`,
-      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
+      fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{tr(<>
       One question closes this chapter, and it picks up where the river card leaves off. Make the
       call on the river card above and it will appear here.
-    </div>}
-    {revealed[2]&&<MCQ dark={dark} topic="Measuring what you cannot reach" accent={pal.sand}
+    </>, <>Una domanda chiude questo capitolo, e riprende da dove lascia la scheda del fiume. Rispondi sulla scheda del fiume qui sopra e comparirà qui.</>)}</div>}
+    {revealed[2]&&<MCQ dark={dark} topic={tr("Measuring what you cannot reach", "Misurare quello che non puoi raggiungere")} accent={pal.sand}
       flavour="last"
       // The tip frames the choice: all four theorems are true, and truth is
       // not the test here. Naming the takeaway, that an angle can be taken
       // to a point nobody can reach and a length cannot, says the answer
       // before the options have been read.
-      coachTip="Both of these fix a triangle completely. The question is not which theorem is true, it is which of the measurements it wants you could actually take."
-      q={<>The surveyor on the near bank triangulated the river from a baseline AB and two sighted
+      coachTip={tr("Both of these fix a triangle completely. The question is not which theorem is true, it is which of the measurements it wants you could actually take.", "Entrambi fissano un triangolo del tutto. La domanda non è quale teorema sia vero, è quale delle misure che vuole potresti davvero prendere.")}
+      q={<>{tr(<>The surveyor on the near bank triangulated the river from a baseline AB and two sighted
         angles. <b style={{color:pal.sandT,fontWeight:800}}>SSS fixes a triangle just as completely
-        as ASA does</b>, so why can he not use it instead?</>}
+        as ASA does</b>, so why can he not use it instead?</>, <>Il topografo sulla riva vicina ha triangolato il fiume da una base AB e due angoli traguardati. <b style={{color:pal.sandT,fontWeight:800}}>LLL fissa un triangolo altrettanto completamente di ALA</b>, quindi perché non può usarlo al suo posto?</>)}</>}
       options={[
-        "Both lengths it needs run over the water, where he cannot measure",
-        "SSS only works when all three sides are different lengths",
-        "SSS fixes the shape but not the size, so it cannot give a width",
-        "He could, but it would need a fourth sighting from the far bank",
+        tr("Both lengths it needs run over the water, where he cannot measure", "Entrambe le lunghezze che servono passano sopra l'acqua, dove lui non può misurare"),
+        tr("SSS only works when all three sides are different lengths", "LLL funziona solo quando i tre lati hanno lunghezze tutte diverse"),
+        tr("SSS fixes the shape but not the size, so it cannot give a width", "LLL fissa la forma ma non la misura, quindi non può dare una larghezza"),
+        tr("He could, but it would need a fourth sighting from the far bank", "Potrebbe, ma servirebbe un quarto traguardo dalla riva opposta"),
       ]}
       wrongNotes={[
         null,
-        "SSS holds for any three lengths that can close into a triangle, equal ones included. The obstacle is not which triangle it fixes, it is which measurements he can physically take.",
-        "Shape without size is AAA, three angles. Three SIDES pin the size down completely, which is exactly why SSS would work if he could reach the lengths.",
-        "Reaching the far bank is the one thing he cannot do, and it is the whole reason the river is being measured from this side.",
+        tr("SSS holds for any three lengths that can close into a triangle, equal ones included. The obstacle is not which triangle it fixes, it is which measurements he can physically take.", "LLL vale per qualunque tre lunghezze che possano chiudersi in un triangolo, comprese quelle uguali. L'ostacolo non è quale triangolo fissa, è quali misure lui può prendere fisicamente."),
+        tr("Shape without size is AAA, three angles. Three SIDES pin the size down completely, which is exactly why SSS would work if he could reach the lengths.", "Forma senza misura è AAA, tre angoli. Tre LATI fissano del tutto la misura, ed è proprio per questo che LLL funzionerebbe se lui potesse raggiungere le lunghezze."),
+        tr("Reaching the far bank is the one thing he cannot do, and it is the whole reason the river is being measured from this side.", "Raggiungere la riva opposta è l'unica cosa che non può fare, ed è proprio il motivo per cui il fiume si misura da questa parte."),
       ]}
       correct={0}
       explanation={<>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>SSS is a perfectly good congruence rule: three sides pin a triangle down completely, size included.</>,
-          <>But its three sides here are AB, A-to-landmark and B-to-landmark, and two of those three cross the river.</>,
-          <>ASA asks for the baseline and two <strong>angles</strong>, and an angle can be taken at a point you are standing on, to a point you will never reach. That is the only reason one works and the other does not.</>,
+          <>{tr(<>SSS is a perfectly good congruence rule: three sides pin a triangle down completely, size included.</>, <>LLL è una regola di congruenza perfettamente valida: tre lati fissano un triangolo del tutto, misura compresa.</>)}</>,
+          <>{tr(<>But its three sides here are AB, A-to-landmark and B-to-landmark, and two of those three cross the river.</>, <>Ma qui i suoi tre lati sono AB, A-riferimento e B-riferimento, e due di quei tre attraversano il fiume.</>)}</>,
+          <>{tr(<>ASA asks for the baseline and two <strong>angles</strong>, and an angle can be taken at a point you are standing on, to a point you will never reach. That is the only reason one works and the other does not.</>, <>ALA chiede la base e due <strong>angoli</strong>, e un angolo si può prendere da un punto su cui sei in piedi verso un punto che non raggiungerai mai. È l'unica ragione per cui uno funziona e l'altro no.</>)}</>,
         ]}/>
       </>}
-      takeaway={<>Angles can be measured across any gap and lengths cannot, so two theorems that are equally true are not equally usable. Nearly every survey, and GPS itself, is built on turning angles you can take into distances you cannot.</>}
-      hint="List the three measurements SSS would need by name, then stand on the near bank and cross out every one you cannot physically take."
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong("SSS is true and it does fix the size. Write down the three sides it would need here by name, then ask which of them you could reach a tape measure across.")}}}
+      takeaway={<>{tr(<>Angles can be measured across any gap and lengths cannot, so two theorems that are equally true are not equally usable. Nearly every survey, and GPS itself, is built on turning angles you can take into distances you cannot.</>, <>Gli angoli si possono misurare attraverso qualunque vuoto e le lunghezze no, quindi due teoremi ugualmente veri non sono ugualmente utilizzabili. Quasi ogni rilievo, e il GPS stesso, si basa sul trasformare angoli che puoi prendere in distanze che non puoi.</>)}</>}
+      hint={tr("List the three measurements SSS would need by name, then stand on the near bank and cross out every one you cannot physically take.", "Elenca per nome le tre misure che servirebbero a LLL, poi mettiti sulla riva vicina e cancella ognuna che non puoi prendere fisicamente.")}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("SSS is true and it does fix the size. Write down the three sides it would need here by name, then ask which of them you could reach a tape measure across.", "LLL è vero e fissa davvero la misura. Scrivi per nome i tre lati che gli servirebbero qui, poi chiediti su quali di loro riusciresti a stendere un metro."))}}}
       // This slide resolves four card guesses above this question, each
       // drawing its reaction line from the same two pools. Handing this MCQ
       // the slide's OWN shared ref pair stops the coach repeating, word for
@@ -4797,20 +4850,20 @@ function Eucl_S8({next,dark}){
             not as a position: no user-facing line in this file points at a
             slide by where it sits. */}
         <ExBeats dark={dark} accent={pal.sage} beats={[
-          {k:"What you did today", read:<>Every result you used was built out of the five
+          {k:tr("What you did today", "Che cosa hai fatto oggi"), read:<>{tr(<>Every result you used was built out of the five
             postulates this chapter opened with by argument alone, never by measurement. That is
-            the method, and it is why the method has outlasted the list.</>},
-          {k:"The list was amended", read:<>Hilbert rewrote it in 1899 with around twenty axioms,
+            the method, and it is why the method has outlasted the list.</>, <>Ogni risultato che hai usato è stato costruito con il solo ragionamento a partire dai cinque postulati con cui si è aperto questo capitolo, mai misurando. Questo è il metodo, ed è per questo che il metodo è sopravvissuto alla lista.</>)}</>},
+          {k:tr("The list was amended", "La lista è stata corretta"), read:<>{tr(<>Hilbert rewrote it in 1899 with around twenty axioms,
             because Euclid had been leaning on facts about betweenness that he never wrote
-            down.</>},
-          {k:"And the method survived it", read:<>The repairs were to the starting rules, never to
-            the idea of starting from them.</>},
+            down.</>, <>Hilbert la riscrisse nel 1899 con una ventina di assiomi, perché Euclide si era appoggiato a fatti sullo stare in mezzo che non aveva mai scritto.</>)}</>},
+          {k:tr("And the method survived it", "E il metodo ne è uscito vivo"), read:<>{tr(<>The repairs were to the starting rules, never to
+            the idea of starting from them.</>, <>Le riparazioni riguardavano le regole di partenza, mai l'idea di partire da esse.</>)}</>},
         ]}/>
       </div>
       <SlideVerdict dark={dark}/>
-      <LevelBadge dark={dark} label="triangulation · similar triangles · Pythagorean distance · 2,300 years"/>
+      <LevelBadge dark={dark} label={tr("triangulation · similar triangles · Pythagorean distance · 2,300 years", "triangolazione · triangoli simili · distanza pitagorica · 2300 anni")}/>
 
-      <Next dark={dark} onClick={next} label="Finish the chapter →"/>
+      <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>
     </motion.div>}
   </>
 }
@@ -4962,13 +5015,13 @@ export default function EuclideanModule({sent,mode,darkMode,onComplete,onGoToPra
     </div>
 
     <ChapterTitle dark={darkMode} pal={pal}
-      title={<>Five assumptions. Two thousand years of geometry.</>}
-      blurb={<>Five statements. That is everything Euclid asked to be granted, and they are so plain nobody reasonable argues with them. <strong style={{color:pal.warmT}}>Out of those five, using logic and nothing else</strong>, came every theorem about angles, triangles and circles there is, and the reason a surveyor can measure a river he will never cross.</>}/>
+      title={<>{tr(<>Five assumptions. Two thousand years of geometry.</>, <>Cinque assunzioni. Duemila anni di geometria.</>)}</>}
+      blurb={<>{tr(<>Five statements. That is everything Euclid asked to be granted, and they are so plain nobody reasonable argues with them. <strong style={{color:pal.warmT}}>Out of those five, using logic and nothing else</strong>, came every theorem about angles, triangles and circles there is, and the reason a surveyor can measure a river he will never cross.</>, <>Cinque enunciati. È tutto quello che Euclide chiedeva di concedergli, e sono così semplici che nessuna persona ragionevole li contesta. <strong style={{color:pal.warmT}}>Da quei cinque, usando la logica e nient'altro</strong>, sono venuti tutti i teoremi su angoli, triangoli e circonferenze che esistono, e il motivo per cui un topografo può misurare un fiume che non attraverserà mai.</>)}</>}/>
 
 
 <ChapterDoors n={14} dark={darkMode} pal={pal}
-      learnDesc={"The five axioms first, then Pythagoras, angles, triangles, circle theorems, constructions, area, and where all of it turns up."}
-      practiceDesc={"A score at the end, and no timer anywhere in it."}
+      learnDesc={tr("The five axioms first, then Pythagoras, angles, triangles, circle theorems, constructions, area, and where all of it turns up.", "Prima i cinque assiomi, poi Pitagora, angoli, triangoli, teoremi sulla circonferenza, costruzioni, area, e dove salta fuori tutto questo.")}
+      practiceDesc={tr("A score at the end, and no timer anywhere in it.", "Un punteggio alla fine, e nessun timer da nessuna parte.")}
       onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
     
@@ -4984,8 +5037,8 @@ export default function EuclideanModule({sent,mode,darkMode,onComplete,onGoToPra
           textTransform:"uppercase",cursor:"pointer",minHeight:40,
           display:"flex",alignItems:"center",gap:"0.4rem",
           boxShadow:`0 2px 8px ${pal.warm}14`}}>
-        <span aria-hidden="true">←</span> Previous
-      </motion.button>
+        {tr(<><span aria-hidden="true">←</span> Previous
+      </>, <><span aria-hidden="true">←</span> Precedente</>)}</motion.button>
       {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
             proprio la linea colorata che hai messo a sinistra di 4 / 10 per
