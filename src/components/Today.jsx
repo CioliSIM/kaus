@@ -44,6 +44,7 @@
 //   long before any of this. The sentence underneath carries every number
 //   the bars carry, so the picture is never the only copy: it is aria-hidden
 //   and a reader being read to loses nothing.
+import { L as tr } from "./lang"
 import { useEffect } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { sayMinutes } from "./trainingLog"
@@ -135,7 +136,8 @@ function Tick({ size = 15, draw = false }) {
 // that happened must not look like a rest day. A rest day is a flat tick on
 // the baseline: present, and plainly nothing. Nothing here is red, nothing is
 // a target line, and there is no average drawn across it.
-const DAY_LETTER = ["S", "M", "T", "W", "T", "F", "S"]
+const DAY_LETTER_EN = ["S", "M", "T", "W", "T", "F", "S"]
+const DAY_LETTER_IT = ["D", "L", "M", "M", "G", "V", "S"]
 // A SHEET IS NOT ALWAYS THREE, which is why nothing on this card ever says
 // a number in words any more. It is three when the record has three things
 // worth asking for and on somebody's first day it is often one, so the card
@@ -235,7 +237,7 @@ function Bars({ rows, max, col, rest, todayCol, letters = false, ink, small = fa
           information. */}
       {letters && rows.map((r, i) => {
         const d = r.key ? new Date(`${r.key}T12:00:00`) : null
-        const L = d && !Number.isNaN(d.getTime()) ? DAY_LETTER[d.getDay()] : ""
+        const L = d && !Number.isNaN(d.getTime()) ? tr(DAY_LETTER_EN, DAY_LETTER_IT)[d.getDay()] : ""
         const last = i === rows.length - 1
         return (
           <text key={`l${r.key || i}`} x={i * (W + GAP) + W / 2} y={H + FOOT - 1}
@@ -298,7 +300,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
   const edge = all ? (dark ? "#2f4f45" : "#bcd3c7") : bdr
 
   return (
-    <section aria-label="Today’s session" role={flush ? "group" : undefined}
+    <section aria-label={tr("Today’s session", "La sessione di oggi")} role={flush ? "group" : undefined}
       // `flush` drops the frame: the season and this are drawn inside one
       // card on the home page, so that the long view and today read as one
       // object rather than as two boxes arguing about the same chapter.
@@ -349,7 +351,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                     fontWeight: 800, letterSpacing: ".14em",
                     textTransform: "uppercase", color: ink2,
                     marginBottom: ".15rem" }}>
-        Today{day ? <span style={{ fontWeight: 600, letterSpacing: ".08em" }}>{" \u00b7 "}{day}</span> : null}
+        {tr("Today", "Oggi")}{day ? <span style={{ fontWeight: 600, letterSpacing: ".08em" }}>{" \u00b7 "}{day}</span> : null}
       </div>
       {/* THE COUNT BELONGS WITH THE DAY'S NAME, NOT WITH THE DATE. Pushed to
           the far end of the date line it was the first thing to be pushed off
@@ -361,21 +363,21 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
           A COLOUR PER KIND OF DAY: the fixture's sand, new ground in the
           chapter's warm, everything else in the working green. */}
       {(() => {
-        const c = sheet.shape === "Match day" ? sand
-          : sheet.shape === "New ground" ? warm : sage
+        const c = sheet.shape === tr("Match day", "Giorno di partita") ? sand
+          : sheet.shape === tr("New ground", "Terreno nuovo") ? warm : sage
         return (
           <div style={{ display: "flex", alignItems: "baseline", gap: ".6rem",
                         margin: "0 0 .75rem" }}>
             <div style={{ fontFamily: "'Fraunces',serif", fontSize: "1.42rem",
                           fontWeight: 800, lineHeight: 1.15, letterSpacing: "-0.015em",
                           color: textSafe(c, dark), minWidth: 0 }}>
-              {all ? "Session done" : (sheet.shape || "Today")}
+              {all ? tr("Session done", "Sessione finita") : (sheet.shape || tr("Today", "Oggi"))}
             </div>
             <span style={{ marginLeft: "auto", flexShrink: 0,
                            fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, .82rem)",
                            fontWeight: 800,
                            color: all ? textSafe(sage, dark) : ink2 }}>
-              {sheet.done} of {sheet.items.length}
+              {sheet.done} {tr("of", "su")} {sheet.items.length}
             </span>
           </div>
         )
@@ -470,7 +472,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                          display: "flex", flexDirection: "column" }}>
                 {it.done && (
                   <span style={SAID_NOT_SEEN}>
-                    Done{it.result ? `, ${it.result}` : ""}.
+                    {tr("Done", "Fatto")}{it.result ? `, ${it.result}` : ""}.
                   </span>
                 )}
                 <div style={{ minWidth: 0, flex: "1 1 auto", display: "flex", flexDirection: "column" }}>
@@ -608,7 +610,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                            fontWeight: 800, letterSpacing: ".12em",
                            textTransform: "uppercase", color: ink2,
                            paddingBottom: ".15rem" }}>
-              This week
+              {tr("This week", "Questa settimana")}
             </span>
           </div>
           {/* THREE COLUMNS, UNTIL THERE IS NOT ROOM FOR THREE. A hard
@@ -623,12 +625,12 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
           <div style={{ display: "grid",
                         gridTemplateColumns: "repeat(auto-fit, minmax(104px, 1fr))",
                         gap: ".4rem" }}>
-            {[["sessions", week.sessions, week.sessions === 1 ? "session" : "sessions"],
-              ["min", sayMinutes(week.min), "on screen"],
-              ["slides", week.slides, "slides"],
-              ["reps", week.reps, "checks"],
-              ["qs", week.qs, "questions"],
-              ["fix", week.fix, week.fix === 1 ? "fixture" : "fixtures"],
+            {[["sessions", week.sessions, week.sessions === 1 ? tr("session", "sessione") : tr("sessions", "sessioni")],
+              ["min", sayMinutes(week.min), tr("on screen", "sullo schermo")],
+              ["slides", week.slides, tr("slides", "slide")],
+              ["reps", week.reps, tr("checks", "verifiche")],
+              ["qs", week.qs, tr("questions", "domande")],
+              ["fix", week.fix, week.fix === 1 ? tr("fixture", "partita") : tr("fixtures", "partite")],
             ].filter(([, v]) => v).map(([k, v, label]) => (
               <div key={k} style={{ minWidth: 0, borderRadius: 10,
                                     padding: ".4rem .5rem .45rem",
@@ -673,14 +675,14 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
             <div style={{ display: "flex", flexDirection: "column", gap: ".4rem",
                           marginTop: ".65rem" }}>
               {week.usual > 0 && (
-                <Foot label="Usual session" ink2={ink2} value={`about ${week.usual} min`} />
+                <Foot label={tr("Usual session", "Sessione tipica")} ink2={ink2} value={tr(`about ${week.usual} min`, `circa ${week.usual} min`)} />
               )}
               {week.prev && (
-                <Foot label="The week before" ink2={ink2}
+                <Foot label={tr("The week before", "La settimana prima")} ink2={ink2}
                       bars={week.prev.days && week.prev.days.length > 0
                         ? <Bars rows={week.prev.days} max={week.scale} col={bdr} rest={bdr} small />
                         : null}
-                      value={`${week.prev.sessions} ${week.prev.sessions === 1 ? "session" : "sessions"}${sayMinutes(week.prev.min) ? ` \u00b7 ${sayMinutes(week.prev.min)}` : ""}`} />
+                      value={`${week.prev.sessions} ${week.prev.sessions === 1 ? tr("session", "sessione") : tr("sessions", "sessioni")}${sayMinutes(week.prev.min) ? ` \u00b7 ${sayMinutes(week.prev.min)}` : ""}`} />
               )}
             </div>
           )}
@@ -702,7 +704,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                    padding: ".55rem 1.1rem", color: ink2, fontSize: "1rem",
                    fontFamily: "'Fraunces',serif", fontWeight: 700,
                    cursor: "pointer", minHeight: 44 }}>
-          Another three →
+          {tr("Another three →", "Altre tre →")}
         </motion.button>
       )}
     </section>

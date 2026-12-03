@@ -219,6 +219,20 @@ const HOOKS_IT = {
 // legend above it. They were the same six system emoji the onboarding used
 // until the round that drew them properly, and leaving them on the home
 // page meant a stranger met the borrowed version first.
+// The ranks keep their English names, which are titles; what each one says
+// about you is translated.
+const RANK_BLURB_IT = {
+  "First Principles": "Tutti partono da qui.",
+  "Solver": "Gli strumenti iniziano a tornare.",
+  "Pattern Seeker": "Vedi la forma prima dell'algebra.",
+  "Proof Builder": "Argomenti, non solo risposte.",
+  "Theorem Hunter": "Vai a cercare il risultato, non il contrario.",
+  "Deep Thinker": "A tuo agio dove quasi tutti si arrendono.",
+  "Olympiad Mind": "Istinti da gara.",
+  "Kaus Scholar": "Fluente in tutto il programma.",
+  "Grandmaster": "Il titolo più raro nella stanza.",
+}
+
 const CATS = [
   { id:"algebra",     name:"Algebra" },
   { id:"analysis",    name:"Analysis" },
@@ -328,7 +342,7 @@ function RankRidge({ idx, total, color, bdr, ink2 }) {
       <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.8rem)",
                     letterSpacing: "0.1em", textTransform: "uppercase",
                     color: ink2, fontWeight: 700, marginTop: "0.45rem" }}>
-        Rank {idx + 1} of {total}
+        {L(`Rank ${idx + 1} of ${total}`, `Grado ${idx + 1} di ${total}`)}
       </div>
     </div>
   )
@@ -414,7 +428,7 @@ function DueToday({ onStart, busy, ink, ink2, bdr, card, warm, darkMode }) {
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)",
                     letterSpacing:"0.2em", textTransform:"uppercase",
                     color:warmT, fontWeight:800, marginBottom:"0.7rem" }}>
-        Back today
+        {L("Back today", "Di nuovo oggi")}
       </div>
       <div style={{ display:"flex", alignItems:"baseline", gap:"0.6rem", flexWrap:"wrap" }}>
         <div style={{ fontFamily:"'Fraunces',serif", fontSize:"2.6rem", fontWeight:800,
@@ -512,15 +526,17 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
       <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)",
                     letterSpacing:"0.18em", textTransform:"uppercase", color:rankT,
                     fontWeight:800, marginBottom: compact ? "1rem" : "0.5rem" }}>
-        Your training card
+        {L("Your training card", "La tua scheda di allenamento")}
       </div>
       {/* One line, and it says what the card is FOR rather than listing
           what is printed on it. The reader can see what is printed on it. */}
       {!compact && (
       <div style={{ position:"relative", fontSize:"1.06rem", color:ink2, lineHeight:1.5,
                     marginBottom:"1.2rem" }}>
-        None of this was set by you.{" "}
-        <strong style={{ color:ink }}>It is read off your answers.</strong>
+        {L(<>None of this was set by you.{" "}
+        <strong style={{ color:ink }}>It is read off your answers.</strong></>,
+           <>Niente di questo l'hai deciso tu.{" "}
+        <strong style={{ color:ink }}>Viene letto dalle tue risposte.</strong></>)}
       </div>
       )}
 
@@ -553,7 +569,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", letterSpacing:"0.14em",
                         textTransform:"uppercase", color:ink2, fontWeight:700,
                         marginBottom:"0.15rem" }}>
-            Current rank
+            {L("Current rank", "Grado attuale")}
           </div>
           <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.55rem", fontWeight:700, color:ink,
                         lineHeight:1.12, letterSpacing:"-0.01em" }}>
@@ -565,7 +581,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
               rank they hold or the one they are heading for. */}
           <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"0.98rem",
                         color:ink2, lineHeight:1.35, marginTop:"0.22rem" }}>
-            {rank.blurb}
+            {L(rank.blurb, RANK_BLURB_IT[rank.name])}
           </div>
         </div>
       </div>
@@ -584,7 +600,7 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
                         gap:"0.6rem", marginBottom:"0.55rem" }}>
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", letterSpacing:"0.12em",
                            textTransform:"uppercase", color:ink2, fontWeight:700 }}>
-              Next rank
+              {L("Next rank", "Prossimo grado")}
             </span>
             {/* In the NEXT rank's colour, not this one's. The line names
                 the rank you are climbing towards, and the bar under it ends
@@ -614,21 +630,21 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
               {!compact && (
               <div style={{ fontSize:"0.92rem", color:ink2, lineHeight:1.42, marginTop:"0.5rem",
                             paddingTop:"0.5rem", borderTop:`1px solid ${rank.color}2e` }}>
-                Every answer moves it. Harder questions move it further.
+                {L("Every answer moves it. Harder questions move it further.", "Ogni risposta lo muove. Le domande più difficili lo muovono di più.")}
               </div>
               )}
             </>
           ) : (
             <div style={{ fontSize:"0.92rem", color:ink2, lineHeight:1.42, marginTop:"0.55rem" }}>
-              <strong style={{ color:ink }}>Not rated yet.</strong>{" "}
-              The first question you answer puts a number here.
+              <strong style={{ color:ink }}>{L("Not rated yet.", "Non ancora valutato.")}</strong>{" "}
+              {L("The first question you answer puts a number here.", "La prima domanda a cui rispondi mette un numero qui.")}
             </div>
           )}
         </div>
       ) : (
         <div style={{ position:"relative", fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
                       color:rankT, fontWeight:700, marginTop:"1.1rem", marginBottom:"1rem" }}>
-          Highest rank reached
+          {L("Highest rank reached", "Grado più alto raggiunto")}
         </div>
       )}
 
@@ -1463,6 +1479,11 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
 // The kickers and titles are the ones in QUESTIONS in Onboarding.jsx. They
 // are written out here rather than imported because that file is loaded
 // only when somebody opens the questions.
+const OFFER_QS_IT = [
+  ["Dove si ferma", "Dove smette di essere facile?"],
+  ["Cosa vuoi", "In cosa vuoi diventare bravo davvero?"],
+  ["Per cosa", "E per cosa ti stai allenando?"],
+]
 const OFFER_QS = [
   ["Where it stops", "Where does it stop being easy?"],
   ["What you want", "What do you most want to get properly good at?"],
@@ -1481,14 +1502,14 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen, onGone 
                   border:`1.5px solid ${warmT}40`, boxShadow:`0 10px 28px ${warmT}14` }}>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", letterSpacing:"0.16em",
                     textTransform:"uppercase", color:warmT, fontWeight:800, marginBottom:"0.5rem" }}>
-        Three questions
+        {L("Three questions", "Tre domande")}
       </div>
       <p style={{ margin:"0 0 1rem", fontSize:"1.06rem", lineHeight:1.55, color:ink }}>
-        Where you are, what you are drawn to, and what you want out of this. Everything
-        this page suggests afterwards is then aimed at you rather than at nobody.
+        {L("Where you are, what you are drawn to, and what you want out of this. Everything this page suggests afterwards is then aimed at you rather than at nobody.",
+           "Dove sei, cosa ti attira, e cosa vuoi ottenere. Tutto quello che questa pagina ti suggerisce dopo sarà pensato per te, non per nessuno.")}
       </p>
       <div style={{ display:"flex", flexDirection:"column", gap:"0.55rem", marginBottom:"1.15rem" }}>
-        {OFFER_QS.map(([kick, title], i) => (
+        {OFFER_QS.map(([kick0, title0], i) => { const [kick, title] = L([kick0, title0], OFFER_QS_IT[i]); return (
           <div key={i} style={{ display:"flex", alignItems:"center", gap:"0.7rem" }}>
             <span aria-hidden="true"
                   style={{ width:30, height:30, borderRadius:9, flexShrink:0, display:"grid",
@@ -1503,11 +1524,11 @@ function OnboardingOffer({ ink, ink2, bdr, card, warm, darkMode, onOpen, onGone 
               <span style={{ color:ink2, fontSize:"0.98rem" }}>{title}</span>
             </span>
           </div>
-        ))}
+        ) })}
       </div>
       <div style={{ display:"flex", gap:"0.8rem", flexWrap:"wrap", alignItems:"center", marginTop:"auto" }}>
         <button onClick={onOpen} style={{ ...ctaStyle(warmT, { dark:darkMode }), flex:"1 1 10rem" }}>
-          Answer them &rarr;
+          {L("Answer them", "Rispondi")} &rarr;
         </button>
         {/* NO "NOT NOW". The questions cannot be walked past anywhere
             (Simone: it takes a minute), so the card stays until they are
@@ -1770,7 +1791,7 @@ function SessionLoading({ dark }) {
       style={{ padding:"3rem 0", textAlign:"center", fontFamily:"'DM Mono',monospace",
                fontSize:"1rem", letterSpacing:"0.08em", textTransform:"uppercase",
                color: dark ? "#8a7b6c" : "#837c75" }}>
-      Dealing the questions
+      {L("Dealing the questions", "Distribuisco le domande")}
     </div>
   )
 }
@@ -2099,7 +2120,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                 is what the words on it say. */}
             {openSkills && (
               <Btn weight="soft" hue={col} onClick={() => openSkills("beliefs")}>
-                See them on the map →
+                {L("See them on the map →", "Vedile sulla mappa →")}
               </Btn>
             )}
             {/* The third way: out of the app altogether. A list of
@@ -2110,7 +2131,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                 there is something real to put on it. */}
             <ShareCardAction render={openCard => (
               <Btn weight="soft" hue={col} onClick={openCard}>
-                Make a card of these →
+                {L("Make a card of these →", "Fanne una scheda →")}
               </Btn>
             )}/>
           </div>
@@ -3931,21 +3952,22 @@ function NextStep({ upNext, onOpen, ink, ink2, bdr, card, warmT, darkMode }) {
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.82rem)",
                       letterSpacing:"0.16em", textTransform:"uppercase", fontWeight:800,
                       color:textSafe(col, darkMode), marginBottom:"0.4rem" }}>
-          {m ? nextEyebrow(upNext, "Pick up where you left off") : "Every chapter walked through"}
+          {m ? nextEyebrow(upNext, L("Pick up where you left off", "Riprendi da dove eri rimasto")) : L("Every chapter walked through", "Ogni capitolo percorso")}
         </div>
         <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.5rem, 4.6vw, 1.85rem)",
                       fontWeight:700, color:ink, lineHeight:1.12, letterSpacing:"-0.02em",
                       marginBottom:"0.5rem" }}>
-          {m ? m.name : "Now the match is the training."}
+          {m ? chName(m, m.n) : L("Now the match is the training.", "Adesso l'allenamento è la partita.")}
         </div>
         <div style={{ fontSize:"1.05rem", color:ink2, lineHeight:1.55, marginBottom:"1rem" }}>
-          {m ? (HOOKS[m.n] || m.desc)
-             : "Questions from every chapter, with nothing on the screen saying which idea they want."}
+          {m ? (L(HOOKS[m.n], HOOKS_IT[m.n]) || m.desc)
+             : L("Questions from every chapter, with nothing on the screen saying which idea they want.",
+                 "Domande da ogni capitolo, senza niente sullo schermo che dica quale idea vogliono.")}
         </div>
         {m && (
           <button type="button" onClick={() => onOpen(m.n)}
             style={ctaStyle(textSafe(col, darkMode), { dark:darkMode })}>
-            {going ? "Back into" : "Open"} {m.short || m.name} <span aria-hidden="true">&rarr;</span>
+            {going ? L("Back into", "Torna in") : L("Open", "Apri")} {chName(m, m.n, true) || m.name} <span aria-hidden="true">&rarr;</span>
           </button>
         )}
       </div>
@@ -4151,7 +4173,7 @@ function TrainHead({ ink, ink2, bdr, card, warmT, sageT, darkMode, known, hasShe
             the same pill every other way back in the app wears, "Home" on
             it, opposite the one other button in this row. */}
         <BackPill onClick={onLanding} hue={warmT} dark={darkMode}
-          style={{ minHeight:44 }}>Home</BackPill>
+          style={{ minHeight:44 }}>{L("Home", "Home")}</BackPill>
         {/* The pair to the pill opposite: same capsule, same type, in the
             sage the skills page is drawn in, pointing the other way. */}
         <motion.button type="button" onClick={onSkills}
@@ -4162,13 +4184,13 @@ function TrainHead({ ink, ink2, bdr, card, warmT, sageT, darkMode, known, hasShe
                    fontFamily:"'DM Mono',monospace", fontSize:"0.92rem",
                    fontWeight:800, letterSpacing:"0.12em", textTransform:"uppercase",
                    whiteSpace:"nowrap", display:"inline-flex", alignItems:"center", gap:"0.55rem" }}>
-          Your skills <span aria-hidden="true" style={{ fontSize:"1.05rem" }}>&rarr;</span>
+          {L("Your skills", "Le tue abilità")} <span aria-hidden="true" style={{ fontSize:"1.05rem" }}>&rarr;</span>
         </motion.button>
       </div>
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.84rem)",
                     letterSpacing:"0.18em", textTransform:"uppercase", color:warmT,
                     fontWeight:800, marginBottom:"0.45rem" }}>
-        The training ground
+        {L("The training ground", "Il campo di allenamento")}
       </div>
       {/* The one h1 on this page. The front page's is the name; this page's
           is what the page is for. */}
@@ -4176,10 +4198,12 @@ function TrainHead({ ink, ink2, bdr, card, warmT, sageT, darkMode, known, hasShe
                    fontSize:"clamp(1.85rem, 6.6vw, 2.6rem)", lineHeight:1.12,
                    letterSpacing:"-0.025em", textWrap:"balance" }}>
         {known && hasSheet
-          ? <>Today&rsquo;s work first. <span style={{ color:sageT, fontStyle:"italic" }}>Then
-              anything you like.</span></>
-          : <>Twenty-two chapters. <span style={{ color:sageT, fontStyle:"italic" }}>All of
-              them open.</span></>}
+          ? L(<>Today&rsquo;s work first. <span style={{ color:sageT, fontStyle:"italic" }}>Then
+              anything you like.</span></>, <>Prima il lavoro di oggi. <span style={{ color:sageT, fontStyle:"italic" }}>Poi
+              quello che vuoi.</span></>)
+          : L(<>Twenty-two chapters. <span style={{ color:sageT, fontStyle:"italic" }}>All of
+              them open.</span></>, <>Ventidue capitoli. <span style={{ color:sageT, fontStyle:"italic" }}>Tutti
+              aperti.</span></>)}
       </h1>
     </div>
   )
@@ -4762,7 +4786,7 @@ function RecordSection({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
         <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                        letterSpacing:"0.16em", textTransform:"uppercase", color:sandT,
                        lineHeight:1.5 }}>
-          Moving to another machine
+          {L("Moving to another machine", "Passare a un altro dispositivo")}
         </span>
         <span style={{ height:1, flex:1, background:bdr }}/>
       </div>
@@ -4882,7 +4906,7 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
             nobody here can hand it back, and what to do about it. It used to
             be a paragraph above the card and another inside it, which said
             the same fact twice before anybody reached a button. */}
-        Everything you have done here stays in this browser, so coming back to the same
+        {L(<>Everything you have done here stays in this browser, so coming back to the same
         machine needs nothing.{" "}
         {MEASURING
           ? <>There is no account either, and no answer of yours and no number of yours ever
@@ -4890,7 +4914,16 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
           : <>There is no account either, so nothing of yours is on anybody’s server</>}, which
         means nobody here could hand your record back to you. That is why it is a{" "}
         <span style={{ color:ink, fontWeight:600 }}>file you own</span>: write it out, carry it
-        across, and the training picks up where it was.
+        across, and the training picks up where it was.</>,
+        <>Tutto quello che hai fatto qui resta in questo browser, quindi per tornare sullo
+        stesso dispositivo non serve niente.{" "}
+        {MEASURING
+          ? <>Non c'è nemmeno un account, e nessuna tua risposta e nessun tuo numero lascia mai
+              questo browser</>
+          : <>Non c'è nemmeno un account, quindi niente di tuo sta sul server di qualcuno</>}, e
+        questo vuol dire che nessuno qui potrebbe restituirti il tuo registro. Per questo è un{" "}
+        <span style={{ color:ink, fontWeight:600 }}>file che tieni tu</span>: lo salvi, lo porti
+        con te, e l'allenamento riprende da dove era.</>)}
       </div>
 
       {/* ── THE ONE BROWSER WHERE THE CARD ABOVE IS NOT ENOUGH ───────────
@@ -4917,14 +4950,22 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
               USES SAFARI, so a fortnight with the phone in a drawer costs
               nothing and a fortnight of ordinary browsing costs everything.
               The difference decides whether a reader believes the line. */}
-          <strong style={{ color:ink }}>On an iPhone, Safari empties this after seven days
+          {L(<><strong style={{ color:ink }}>On an iPhone, Safari empties this after seven days
           of browsing without coming back here</strong>, whatever a site asks. The Home Screen app is given a store of its
           own and is off that clock: share button, then{" "}
           <span style={{ color:ink, fontWeight:600 }}>Add to Home Screen</span>.
           <div style={{ marginTop:"0.5rem" }}>
             It opens empty, though, because Safari’s copy does not travel into it. Trained
             here already? Take the copy first, and bring it back inside the app.
-          </div>
+          </div></>,
+          <><strong style={{ color:ink }}>Su iPhone, Safari svuota tutto questo dopo sette giorni
+          di navigazione senza tornare qui</strong>, qualunque cosa chieda il sito. L'app nella schermata Home ha uno spazio
+          suo e non segue quell'orologio: tasto condividi, poi{" "}
+          <span style={{ color:ink, fontWeight:600 }}>Aggiungi alla schermata Home</span>.
+          <div style={{ marginTop:"0.5rem" }}>
+            Però si apre vuota, perché la copia di Safari non ci entra da sola. Ti sei già
+            allenato qui? Prima salva la copia, poi riportala dentro l'app.
+          </div></>)}
         </div>
       )}
 
@@ -4933,19 +4974,22 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         <div style={{ marginBottom:"1.1rem", borderLeft:`4px solid ${sageT}`,
                       paddingLeft:"1rem", fontSize:"1.1rem", color:ink2, lineHeight:1.7,
                       maxWidth:"62ch" }}>
-          You are reading this in the Home Screen app, which keeps a store of its own and is
-          not cleared after a week away the way Safari is. The copy below is still the only
-          way to a second machine.
+          {L("You are reading this in the Home Screen app, which keeps a store of its own and is not cleared after a week away the way Safari is. The copy below is still the only way to a second machine.",
+             "Stai leggendo dall'app nella schermata Home, che ha uno spazio suo e non viene svuotata dopo una settimana di assenza come Safari. La copia qui sotto resta l'unico modo per passare a un secondo dispositivo.")}
         </div>
       )}
 
       {health.trouble && (
         <div style={{ marginBottom:"1.1rem", borderLeft:`4px solid ${warmT}`, paddingLeft:"1rem",
                       fontSize:"1.12rem", color:ink, lineHeight:1.7, maxWidth:"62ch" }}>
-          <strong>This browser is refusing to save {health.trouble.key}.</strong> It happens in a
+          {L(<><strong>This browser is refusing to save {health.trouble.key}.</strong> It happens in a
           private window, and it happens when a browser has run out of room. Answers you give
           now are being graded and then forgotten, so take a copy while the page is still open
-          and put it back somewhere that will keep it.
+          and put it back somewhere that will keep it.</>,
+          <><strong>Questo browser si rifiuta di salvare {health.trouble.key}.</strong> Succede in una
+          finestra privata, e succede quando il browser ha finito lo spazio. Le risposte che dai
+          adesso vengono valutate e poi dimenticate, quindi salva una copia finché la pagina è
+          aperta e riportala in un posto che la tenga.</>)}
         </div>
       )}
 
@@ -4956,8 +5000,10 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
       {!health.trouble && health.saved && health.savedDays != null && health.savedDays >= 14 && mine.any && (
         <div style={{ marginBottom:"1.1rem", fontSize:"1.08rem", color:ink2, lineHeight:1.7,
                       maxWidth:"62ch" }}>
-          Your last copy was written {health.savedDays} days ago, and you have answered
-          questions since. The one below would be up to date.
+          {L(<>Your last copy was written {health.savedDays} days ago, and you have answered
+          questions since. The one below would be up to date.</>,
+             <>La tua ultima copia è di {health.savedDays} giorni fa, e da allora hai risposto ad
+          altre domande. Quella qui sotto sarebbe aggiornata.</>)}
         </div>
       )}
 
@@ -4974,18 +5020,18 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
             is what you press when you are afraid of losing something;
             these are what you press when you are going somewhere. */}
         <button type="button" onClick={onSave} style={btn("warm")}>
-          Take my record with me
+          {L("Take my record with me", "Porta con me il mio registro")}
         </button>
         <button type="button" onClick={() => fileRef.current && fileRef.current.click()}
           style={btn("plain")}>
-          Bring one back
+          {L("Bring one back", "Riportane uno")}
         </button>
         {/* The input is the thing a reader presses, dressed as the button
             above it, because a bare file field is the one control on this
             page that would look like somebody else's website. */}
         <input ref={fileRef} type="file" accept="application/json,.json"
           onChange={onPick} style={{ display:"none" }}
-          aria-label="Choose a Kaus record file to put back"/>
+          aria-label={L("Choose a Kaus record file to put back", "Scegli un file di registro Kaus da riportare")}/>
       </div>
 
       {MEASURING && (
@@ -4993,7 +5039,7 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
                         letterSpacing:"0.18em", textTransform:"uppercase", color:ink2,
                         marginBottom:"0.6rem" }}>
-            What is counted
+            {L("What is counted", "Cosa viene contato")}
           </div>
           <div style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.7, maxWidth:"62ch",
                         marginBottom:"0.8rem" }}>
@@ -5013,7 +5059,7 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
           <button type="button" style={{ ...btn("plain"), fontSize:"1rem", padding:"0.6rem 1.1rem",
                                          minHeight:44 }}
             onClick={() => { setMeasurementOff(!measureOff); setMeasureOff(!measureOff) }}>
-            {measureOff ? "Counting is off. Turn it back on" : "Do not count my visits"}
+            {measureOff ? L("Counting is off. Turn it back on", "Il conteggio è spento. Riaccendilo") : L("Do not count my visits", "Non contare le mie visite")}
           </button>
         </div>
       )}
@@ -5042,10 +5088,10 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
           </div>
           <div style={{ display:"flex", gap:"0.6rem", flexWrap:"wrap" }}>
             <button type="button" onClick={confirmLoad} style={btn("warm")}>
-              {mine.any ? "Replace it with this one" : "Put it back"}
+              {mine.any ? L("Replace it with this one", "Sostituiscilo con questo") : L("Put it back", "Rimettilo")}
             </button>
             <button type="button" onClick={() => setPending(null)} style={btn("plain")}>
-              Leave it as it is
+              {L("Leave it as it is", "Lascialo com'è")}
             </button>
           </div>
         </div>
@@ -5534,7 +5580,7 @@ function DisciplineIndex({ ink, ink2, bdr, card, warmT, darkMode, bare }) {
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
                     letterSpacing:"0.14em", textTransform:"uppercase", color:ink2,
                     fontWeight:700, marginBottom:"0.55rem" }}>
-        Jump to a discipline
+        {L("Jump to a discipline", "Vai a una disciplina")}
       </div>
       {/* A grid rather than a sideways rail: a rail hides half of a six-item
           list behind a swipe, and the whole point of this block is that you
@@ -5559,7 +5605,7 @@ function DisciplineIndex({ ink, ink2, bdr, card, warmT, darkMode, bare }) {
           const col  = mods[0]?.color || "#c8602a"
           return (
             <button key={cat} type="button" onClick={() => jump(cat)}
-              aria-label={`Jump to ${cat}, ${mods.length} chapter${mods.length !== 1 ? "s" : ""}`}
+              aria-label={L(`Jump to ${cat}, ${mods.length} chapter${mods.length !== 1 ? "s" : ""}`, `Vai a ${catName(cat)}, ${mods.length} capitol${mods.length !== 1 ? "i" : "o"}`)}
               style={{ minHeight:52, display:"flex", alignItems:"center", gap:"0.55rem",
                        background:card, border:`1px solid ${bdr}`, borderRadius:14,
                        padding:"0.5rem 0.6rem", textAlign:"left", cursor:"pointer",
@@ -5571,11 +5617,11 @@ function DisciplineIndex({ ink, ink2, bdr, card, warmT, darkMode, bare }) {
               </span>
               <span style={{ display:"flex", flexDirection:"column", gap:1, minWidth:0 }}>
                 <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.02rem",
-                               fontWeight:600, color:ink, lineHeight:1.12 }}>{cat}</span>
+                               fontWeight:600, color:ink, lineHeight:1.12 }}>{catName(cat)}</span>
                 <span style={{ fontFamily:"'DM Mono',monospace",
                                fontSize:"max(12.4px, 0.78rem)", color:ink2,
                                letterSpacing:"0.04em" }}>
-                  {mods.length} chapter{mods.length !== 1 ? "s" : ""}
+                  {mods.length} {L(mods.length !== 1 ? "chapters" : "chapter", mods.length !== 1 ? "capitoli" : "capitolo")}
                 </span>
               </span>
             </button>
@@ -5618,18 +5664,17 @@ function ChapterHalves({ ink, card, warm, sage, warmT, sageT }) {
                         fontSize:"clamp(2rem, 7vw, 2.5rem)", fontWeight:800,
                         color:warmT, lineHeight:1.02, letterSpacing:"-0.03em",
                         marginBottom:"0.5rem" }}>
-            Learn
+            {L("Learn", "Impara")}
           </div>
           <div style={{ fontFamily:"'Fraunces',serif",
                         fontSize:"clamp(1.28rem, 4vw, 1.46rem)", fontWeight:700,
                         color:ink, lineHeight:1.28, letterSpacing:"-0.015em",
                         marginBottom:"0.7rem" }}>
-            Where the reasoning gets built, and it gets built by you.
+            {L("Where the reasoning gets built, and it gets built by you.", "Dove si costruisce il ragionamento, e lo costruisci tu.")}
           </div>
           <div style={{ fontSize:"1.16rem", color:ink, lineHeight:1.56 }}>
-            Nothing arrives as a rule to memorise. You are put in front of the thing
-            itself and made to reason about it, out loud, with your hands, until the
-            idea is yours. Only then does it get a name, and the name is the easy part.
+            {L("Nothing arrives as a rule to memorise. You are put in front of the thing itself and made to reason about it, out loud, with your hands, until the idea is yours. Only then does it get a name, and the name is the easy part.",
+               "Niente arriva come una regola da imparare a memoria. Vieni messo davanti alla cosa stessa e ci ragioni sopra, ad alta voce, con le mani, finché l'idea non è tua. Solo allora riceve un nome, e il nome è la parte facile.")}
           </div>
         </div>
 
@@ -5651,18 +5696,17 @@ function ChapterHalves({ ink, card, warm, sage, warmT, sageT }) {
                         fontSize:"clamp(1.75rem, 6vw, 2.1rem)", fontWeight:800,
                         color:sageT, lineHeight:1.04, letterSpacing:"-0.028em",
                         marginBottom:"0.5rem" }}>
-            Practice
+            {L("Practice", "Pratica")}
           </div>
           <div style={{ fontFamily:"'Fraunces',serif",
                         fontSize:"clamp(1.22rem, 3.8vw, 1.36rem)", fontWeight:700,
                         color:ink, lineHeight:1.28, letterSpacing:"-0.015em",
                         marginBottom:"0.6rem" }}>
-            The day of the match.
+            {L("The day of the match.", "Il giorno della partita.")}
           </div>
           <div style={{ fontSize:"1.14rem", color:ink, lineHeight:1.54 }}>
-            Nothing to lean on: no rule on the screen, no clue which idea the question
-            wants. You find out how much of the training became yours, and where it did
-            not, you are told exactly what to go back to.
+            {L("Nothing to lean on: no rule on the screen, no clue which idea the question wants. You find out how much of the training became yours, and where it did not, you are told exactly what to go back to.",
+               "Niente su cui appoggiarsi: nessuna regola sullo schermo, nessun indizio su quale idea voglia la domanda. Scopri quanto dell'allenamento è diventato tuo, e dove non lo è, ti viene detto esattamente a cosa tornare.")}
           </div>
         </div>
 
@@ -5713,13 +5757,13 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
                       borderRadius:20, padding:"clamp(1.1rem,3vw,1.5rem)",
                       background:`linear-gradient(150deg, ${sage}${darkMode ? "26" : "12"} 0%, ${card} 62%)`,
                       border:`1.5px solid ${sageT}40`, boxShadow:`0 10px 28px ${sageT}14` }}>
-          <div style={eyebrow(sageT)}>Straight to the chapters</div>
+          <div style={eyebrow(sageT)}>{L("Straight to the chapters", "Dritto ai capitoli")}</div>
           <p style={{ margin:"0 0 1.1rem", fontFamily:"'Fraunces',serif",
                       fontSize:"clamp(1.4rem, 4.6vw, 1.85rem)", fontWeight:700,
                       lineHeight:1.22, letterSpacing:"-0.02em", color:ink }}>
-            None of them is chapter one.<br/>
+            {L("None of them is chapter one.", "Nessuno di loro è il capitolo uno.")}<br/>
             <span style={{ color:sageT, fontStyle:"italic" }}>
-              Open the one you are most curious about.
+              {L("Open the one you are most curious about.", "Apri quello che ti incuriosisce di più.")}
             </span>
           </p>
           <div style={{ marginTop:"auto" }}>
@@ -5733,15 +5777,16 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
                       padding:"clamp(1.1rem,3vw,1.5rem)",
                       background:`linear-gradient(150deg, ${warm}${darkMode ? "26" : "12"} 0%, ${card} 62%)`,
                       border:`1.5px solid ${warmT}40`, boxShadow:`0 10px 28px ${warmT}14` }}>
-          <div style={eyebrow(warmT)}>First, how a chapter works</div>
+          <div style={eyebrow(warmT)}>{L("First, how a chapter works", "Prima, come funziona un capitolo")}</div>
           <p style={{ margin:"0 0 1rem", fontFamily:"'Fraunces',serif",
                       fontSize:"clamp(1.25rem, 4vw, 1.45rem)", fontWeight:700,
                       lineHeight:1.26, letterSpacing:"-0.015em", color:ink }}>
-            Every chapter is <span style={{ color:warmT }}>two halves</span>, and they
-            do not weigh the same.
+            {L(<>Every chapter is <span style={{ color:warmT }}>two halves</span>, and they
+            do not weigh the same.</>, <>Ogni capitolo ha <span style={{ color:warmT }}>due metà</span>, e non
+            pesano uguale.</>)}
           </p>
-          {[["learn", "Learn", "Where the reasoning gets built, and it gets built by you.", warmT],
-            ["practice", "Practice", "The day of the match.", sageT]].map(([g, name, line, col]) => (
+          {[["learn", L("Learn", "Impara"), L("Where the reasoning gets built, and it gets built by you.", "Dove si costruisce il ragionamento, e lo costruisci tu."), warmT],
+            ["practice", L("Practice", "Pratica"), L("The day of the match.", "Il giorno della partita."), sageT]].map(([g, name, line, col]) => (
             <div key={g} style={{ display:"flex", alignItems:"flex-start", gap:"0.7rem",
                                   marginBottom:"0.7rem" }}>
               <span aria-hidden="true"
@@ -5762,7 +5807,7 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
             onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
             style={{ ...ctaStyle(warmT, { kind:"ghost", wide:true, dark:darkMode }), marginTop:"auto",
                      background: hover ? `${warmT}12` : (darkMode ? "transparent" : "#fffdf8") }}>
-            {open ? "Close it \u2191" : "Read how it works \u2193"}
+            {open ? L("Close it \u2191", "Chiudi \u2191") : L("Read how it works \u2193", "Leggi come funziona \u2193")}
           </button>
         </div>
       </div>
@@ -5776,9 +5821,8 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
             <div style={{ paddingTop:"1.4rem" }}>
               <p style={{ fontSize:"clamp(1.12rem, 3.6vw, 1.26rem)", color:ink, lineHeight:1.55,
                           maxWidth:680, margin:"0 0 1.2rem", fontWeight:500 }}>
-                One of them is the work: the place where the understanding is actually
-                made. The other is short, and its only job is to tell you, honestly,
-                whether the first one landed.
+                {L("One of them is the work: the place where the understanding is actually made. The other is short, and its only job is to tell you, honestly, whether the first one landed.",
+                   "Una è il lavoro: il posto dove la comprensione si costruisce davvero. L'altra è breve, e il suo unico compito è dirti, con sincerità, se la prima ha funzionato.")}
               </p>
               <ChapterHalves ink={ink} card={card} warm={warm} sage={sage}
                 warmT={warmT} sageT={sageT}/>
@@ -6202,7 +6246,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // over "Three things, in the order of a session" is two voices.
   const todayWords = useMemo(() => {
     try {
-      return new Date().toLocaleDateString("en-GB",
+      return new Date().toLocaleDateString(L("en-GB", "it-IT"),
         { weekday: "long", day: "numeric", month: "long" })
     } catch { return "" }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -6317,10 +6361,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
   // and the one other place a reader in here goes. Short names, because the
   // strip on a phone has 358 pixels for all four.
   const TRAIN_PARTS = [
-    { id:"you",    short:"Today",       name:"Today's work",        col:sage, colT:sageT },
-    { id:"gym",    short:"Chapters",    name:"The twenty-two chapters", col:warm, colT:warmT },
-    { id:"cross",  short:"The match",   name:"The real match",      col:sand, colT:sandT },
-    { id:"skills", short:"Your skills", name:"Your skills",         col:sage, colT:sageT,
+    { id:"you",    short:L("Today", "Oggi"),       name:L("Today's work", "Il lavoro di oggi"),        col:sage, colT:sageT },
+    { id:"gym",    short:L("Chapters", "Capitoli"),    name:L("The twenty-two chapters", "I ventidue capitoli"), col:warm, colT:warmT },
+    { id:"cross",  short:L("The match", "La partita"),   name:L("The real match", "La partita vera"),      col:sand, colT:sandT },
+    { id:"skills", short:L("Your skills", "Le tue abilità"), name:L("Your skills", "Le tue abilità"),         col:sage, colT:sageT,
       onClick: () => openSkills && openSkills("map") },
   ]
   // The chapters currently in the mix, as a list rather than only a number:
@@ -6392,7 +6436,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       <div style={{ maxWidth:1180, margin:"0 auto", padding:"2rem clamp(16px,3vw,2rem) 6rem" }}>
         <BackPill onClick={() => setCaseSession(null)}
           style={{ marginBottom:"1.8rem" }} hue={warm} dark={darkMode}>
-          Back to training ground
+          {L("Back to training ground", "Torna al campo di allenamento")}
         </BackPill>
         <Suspense fallback={<SessionLoading dark={darkMode}/>}>
         <PracticeSession questions={caseSession} dark={darkMode}
@@ -6412,7 +6456,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             leaving the match, and the label says what it does. */}
         <BackPill onClick={endCrossTraining}
           style={{ marginBottom:"1.8rem" }} hue={warm} dark={darkMode}>
-          Back out of the match
+          {L("Back out of the match", "Esci dalla partita")}
         </BackPill>
         <Suspense fallback={<SessionLoading dark={darkMode}/>}>
         {/* THE MATCH HAD NO REMATCH. Three lives gone at question four of
@@ -7427,11 +7471,11 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 <Glyph id={catId} col="#fffdf8" size={20}/>
               </span>
               <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1.52rem", fontWeight:400,
-                             color:ink, lineHeight:1.12, letterSpacing:"-0.015em" }}>{cat}</span>
+                             color:ink, lineHeight:1.12, letterSpacing:"-0.015em" }}>{catName(cat)}</span>
               <span style={{ marginLeft:"auto", fontFamily:"'DM Mono',monospace",
                 fontSize:"max(12.4px, 0.88rem)", fontWeight:700, letterSpacing:"0.09em",
                 color:catT, whiteSpace:"nowrap" }}>
-                {mods.length} chapter{mods.length !== 1 ? "s" : ""}
+                {mods.length} {L(mods.length !== 1 ? "chapters" : "chapter", mods.length !== 1 ? "capitoli" : "capitolo")}
               </span>
             </div>
             {/* minmax(min(290px, 100%), 1fr) is the long-standing value, restored
@@ -7476,7 +7520,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 // MODULES and still reads as the plain subject line
                 // everywhere else.
                 return (
-                  <ModuleCard key={mod.n} mod={{ ...mod, desc: HOOKS[mod.n] || mod.desc }} index={i}
+                  <ModuleCard key={mod.n} mod={{ ...mod, name: chName(mod, mod.n) || mod.name, desc: L(HOOKS[mod.n], HOOKS_IT[mod.n]) || mod.desc }} index={i}
                     isDone={isDone} isCurrent={isCurrent}
                     pctScore={pctScore}
                     titleColor={titleColor} onOpen={() => openModule(mod.n)}
@@ -7531,18 +7575,18 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", fontWeight:800,
                         letterSpacing:"0.22em", textTransform:"uppercase", color:sandT,
                         marginBottom:"0.45rem" }}>
-            The real match
+            {L("The real match", "La partita vera")}
           </div>
           <h2 style={{ margin:"0 0 0.5rem", fontFamily:"'Fraunces',serif",
                        fontSize:"clamp(2.3rem, 7vw, 3.4rem)", fontWeight:800, color:sandT,
                        letterSpacing:"-0.03em", lineHeight:1.02 }}>
-            Cross-Training
+            {L("Cross-Training", "Allenamento misto")}
           </h2>
           <div style={{ fontFamily:"'Fraunces',serif",
                         fontSize:"clamp(1.3rem, 4vw, 1.62rem)", fontWeight:700, color:ink,
                         letterSpacing:"-0.016em", lineHeight:1.28, maxWidth:720,
                         marginBottom:"1.5rem" }}>
-            The one thing here that no chapter can teach you.
+            {L("The one thing here that no chapter can teach you.", "L'unica cosa qui che nessun capitolo può insegnarti.")}
           </div>
           {/* IT WAS THREE PARAGRAPHS AND A PICKER, AND IT READ AS HOMEWORK.
               Simone: it feels like one more card to read and understand,
@@ -7560,18 +7604,24 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           <div style={{ display:"grid", gap:"0.9rem", maxWidth:760, marginBottom:"1.8rem" }}>
             <div style={{ fontSize:"clamp(1.14rem,3.5vw,1.28rem)", color:ink2,
                           lineHeight:1.6 }}>
-              Inside a chapter you always know which method the question wants. The chapter
-              just taught it to you.
+              {L("Inside a chapter you always know which method the question wants. The chapter just taught it to you.",
+                 "Dentro un capitolo sai sempre quale metodo vuole la domanda. Il capitolo te l'ha appena insegnato.")}
             </div>
             <div style={{ borderLeft:`3px solid ${sand}`, paddingLeft:"1.05rem",
                           fontSize:"clamp(1.24rem,4vw,1.46rem)", color:ink, lineHeight:1.5,
                           letterSpacing:"-0.008em" }}>
-              <strong style={{ color:sandT, fontWeight:800 }}>Cross-Training takes that
+              {L(<><strong style={{ color:sandT, fontWeight:800 }}>Cross-Training takes that
               away.</strong> Questions arrive with no order and no warning, and the first
               thing you work out is{" "}
               <strong style={{ color:ink, fontWeight:800 }}>which tool this one even
               needs</strong>. That is the skill every exam is really testing, and the only
-              place on this site that trains it.
+              place on this site that trains it.</>,
+              <><strong style={{ color:sandT, fontWeight:800 }}>L'allenamento misto te lo
+              toglie.</strong> Le domande arrivano senza ordine e senza preavviso, e la prima
+              cosa che devi capire è{" "}
+              <strong style={{ color:ink, fontWeight:800 }}>quale strumento serve
+              davvero</strong>. È l'abilità che ogni esame mette alla prova, e questo è l'unico
+              posto del sito che la allena.</>)}
             </div>
           </div>
 
@@ -7588,7 +7638,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem",
                           letterSpacing:"0.16em", textTransform:"uppercase", color:ink,
                           fontWeight:800 }}>
-              Choose your terrain
+              {L("Choose your terrain", "Scegli il terreno")}
             </div>
             <motion.button type="button" whileTap={{ scale:0.95 }}
               onClick={() => { if (ctCats.length) { setCtCats([]); setCtOff([]) }
@@ -7602,7 +7652,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                        fontSize:"max(12.4px, 0.88rem)", fontWeight:800, letterSpacing:"0.06em",
                        color:sandT, background:`${sand}16`,
                        border:`1.5px solid ${sand}5c` }}>
-              {ctCats.length ? "Clear" : "Everything"}
+              {ctCats.length ? L("Clear", "Azzera") : L("Everything", "Tutto")}
             </motion.button>
           </div>
           {/* ONE INSTRUCTION, AT READING SIZE. This was a 1.02rem sentence
@@ -7617,7 +7667,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               happens. */}
           <div style={{ fontSize:"1.2rem", color:ink, lineHeight:1.6, maxWidth:700,
                         marginBottom:"0.95rem" }}>
-            All six are in by default. Tap a terrain to narrow the deal to it.
+            {L("All six are in by default. Tap a terrain to narrow the deal to it.", "Ci sono tutti e sei di partenza. Tocca un terreno per restringere le domande a quello.")}
           </div>
           {/* TWO COLUMNS ON A PHONE, AND IT IS THE MINIMUM THAT DECIDES.
               At 196px the six terrains could only ever be one column in a
@@ -7692,7 +7742,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   <span style={{ minWidth:0 }}>
                     <span style={{ display:"block", fontFamily:"'Fraunces',serif",
                       fontSize:"1.24rem", fontWeight:700, color:ink, lineHeight:1.1,
-                      letterSpacing:"-0.01em" }}>{cat}</span>
+                      letterSpacing:"-0.01em" }}>{catName(cat)}</span>
                     {/* The count is a FIGURE, in the terrain's own colour,
                         with the word after it in small caps. It used to be
                         set entirely in 0.86rem mono, where the number that
@@ -7711,7 +7761,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                       <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)",
                         letterSpacing:"0.12em", textTransform:"uppercase", fontWeight:800,
                         color: ink2 }}>
-                        chapter{catCount === 1 ? "" : "s"}
+                        {L(catCount === 1 ? "chapter" : "chapters", catCount === 1 ? "capitolo" : "capitoli")}
                       </span>
                     </span>
                   </span>
@@ -7756,7 +7806,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                       four, so the slot was taller than the thing it stands
                       in for. The interface face fits it on two. */}
                   <span style={{ fontSize:"1rem", color:ink2, lineHeight:1.45 }}>
-                    Every terrain is in the deal. Tap one to narrow it down.
+                    {L("Every terrain is in the deal. Tap one to narrow it down.", "Ci sono tutti i terreni. Toccane uno per restringere.")}
                   </span>
                 </motion.div>
               ) : (
@@ -7774,12 +7824,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                                 flexWrap:"wrap", marginBottom:"0.15rem" }}>
                     <motion.span layout style={{ fontFamily:"'Fraunces',serif",
                       fontSize:"1.3rem", fontWeight:800, color:ink, whiteSpace:"nowrap" }}>
-                      {ctModCount} chapter{ctModCount !== 1 ? "s" : ""} in the deal
+                      {L(`${ctModCount} chapter${ctModCount !== 1 ? "s" : ""} in the deal`, `${ctModCount} capitol${ctModCount !== 1 ? "i" : "o"} in gioco`)}
                     </motion.span>
                   </div>
                   <div style={{ fontSize:"1.1rem", color:ink2, lineHeight:1.5,
                                 marginBottom:"0.55rem" }}>
-                    Tap any of them to leave it out, and tap it again to put it back.
+                    {L("Tap any of them to leave it out, and tap it again to put it back.", "Tocca un capitolo per toglierlo, e toccalo di nuovo per rimetterlo.")}
                   </div>
                   <div style={{ display:"flex", flexWrap:"wrap", gap:"0.42rem", alignItems:"center" }}>
                   {/* EVERY CHIP IS A SWITCH. The deck used to be a
@@ -7802,14 +7852,14 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                         exit={{ opacity:0, scale:0.5, y:-8 }}
                         whileTap={{ scale:0.92 }}
                         transition={{ type:"spring", stiffness:460, damping:28 }}
-                        title={on ? `${m.n}. ${m.name}. Tap to leave it out`
-                                  : `${m.n}. ${m.name}. Left out. Tap to put it back`}
+                        title={on ? L(`${m.n}. ${m.name}. Tap to leave it out`, `${m.n}. ${chName(m, m.n)}. Tocca per toglierlo`)
+                                  : L(`${m.n}. ${m.name}. Left out. Tap to put it back`, `${m.n}. ${chName(m, m.n)}. Tolto. Tocca per rimetterlo`)}
                         aria-pressed={on}
                         // The two labels must not share a phrase, or a
                         // reader listening to them cannot tell the states
                         // apart by ear.
-                        aria-label={on ? `${m.name}, in the deal. Tap to leave it out`
-                                       : `${m.name}, left out. Tap to add it back`}
+                        aria-label={on ? L(`${m.name}, in the deal. Tap to leave it out`, `${chName(m, m.n)}, in gioco. Tocca per toglierlo`)
+                                       : L(`${m.name}, left out. Tap to add it back`, `${chName(m, m.n)}, tolto. Tocca per rimetterlo`)}
                         style={{ position:"relative", minHeight:44, borderRadius:12,
                                  flexShrink:0, padding:"0.42rem 0.72rem", cursor:"pointer",
                                  display:"flex", alignItems:"center", gap:"0.45rem",
@@ -7847,9 +7897,11 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             style={{ marginBottom:"0.75rem" }}/>
           <div style={{ fontSize:"1.15rem", color:ink, lineHeight:1.6, maxWidth:700,
                         marginBottom:"1.4rem" }}>
-            Every answer lands on its own chapter’s rating,{" "}
+            {L(<>Every answer lands on its own chapter’s rating,{" "}
             <strong style={{ color:ink, fontWeight:700 }}>so nothing here is off the
-            record.</strong>
+            record.</strong></>, <>Ogni risposta finisce sul rating del suo capitolo,{" "}
+            <strong style={{ color:ink, fontWeight:700 }}>quindi niente qui è fuori
+            registro.</strong></>)}
           </div>
 
           {/* The status line rides inside the button as a second line
@@ -7924,7 +7976,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               <span style={{ position:"relative", minWidth:0 }}>
                 <span style={{ display:"block", fontSize:"clamp(1.12rem,4.4vw,1.35rem)",
                                fontWeight:800, lineHeight:1.15, letterSpacing:"-0.01em" }}>
-                  {poolLoading ? "Dealing the questions…" : "Start Cross-Training →"}
+                  {poolLoading ? L("Dealing the questions…", "Distribuisco le domande…") : L("Start Cross-Training →", "Inizia l'allenamento misto →")}
                 </span>
                 {/* THE SECOND LINE IS A PROMPT, NOT A LABEL. It used to
                     read "16 questions, from 5 chapters" with the ready
@@ -7936,14 +7988,14 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                                  fontSize:"max(12.4px, 0.88rem)", lineHeight:1.4, marginTop:"0.2rem",
                                  color:ink2 }}>
-                    Turn a chapter back on first
+                    {L("Turn a chapter back on first", "Prima riattiva un capitolo")}
                   </span>
                 )}
                 {ctReady && ctCats.length === 0 && !poolLoading && (
                   <span style={{ display:"block", fontFamily:"'DM Mono',monospace",
                                  fontSize:"max(12.4px, 0.84rem)", lineHeight:1.4, marginTop:"0.25rem",
                                  color:"rgba(255,255,255,0.88)", letterSpacing:"0.02em" }}>
-                    from every terrain
+                    {L("from every terrain", "da tutti i terreni")}
                   </span>
                 )}
               </span>

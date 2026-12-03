@@ -953,7 +953,7 @@ function Ladder({ T, hover, setHover, onPick }) {
                          textTransform: "uppercase", fontWeight: 600, color: cat,
                          background: `${cat}18`, borderRadius: 999,
                          padding: "0.26rem 0.62rem", whiteSpace: "nowrap" }}>
-                {r.cat}
+                {catName(r.cat)}
               </span>
               <span aria-hidden="true"
                 style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.12em",
@@ -1228,7 +1228,7 @@ function Reaction({ T, react, step, onGo }) {
                 <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)",
                                letterSpacing: "0.12em", textTransform: "uppercase",
                                fontWeight: 600, color: pal.ink2, marginTop: "0.15rem" }}>
-                  {r.cat}
+                  {catName(r.cat)}
                 </span>
               </span>
             </div>

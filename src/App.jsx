@@ -730,7 +730,7 @@ export default function App() {
           rest is arriving a stage at a time; a reader who reaches a screen
           that is still English is told so, once, at its top, with the
           switch beside it, instead of wondering whether the button broke. */}
-      {lang === "it" && ["train", "module", "skills", "claim", "repair"].includes(screen) && (
+      {lang === "it" && ["module", "skills", "claim", "repair"].includes(screen) && (
         <NotYetItalian dark={darkMode} />
       )}
       <Suspense key={lang} fallback={<ScreenLoading dark={darkMode}/>}>

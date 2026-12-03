@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { getAllSkills } from "./useSkillRating"
 import { IMPOSSIBLE_PLAYS, getPlayStatus } from "./impossiblePlaysData"
 import { skillLabel } from "./skillLabel"
+import { L } from "./lang"
 
 // ── textSafe ─────────────────────────────────────────────────────────────────
 // Measured on the live page against each word's real composited
@@ -277,7 +278,7 @@ export function ModuleCard({
                      background:"rgba(0,0,0,0.28)", border:"1px solid rgba(255,255,255,0.5)",
                      padding:"0.2rem 0.55rem", borderRadius:20, letterSpacing:"0.06em",
                      textTransform:"uppercase", zIndex:1 }}>
-            Up next
+            {L("Up next", "Il prossimo")}
           </motion.div>
         )}
         {/* THE PRACTICE FIGURE, AND IT IS NO LONGER HIDDEN ON A FINISHED
@@ -330,7 +331,7 @@ export function ModuleCard({
                         color:textSafe(accent, darkMode), background:"#fffdf8",
                         padding:"0.2rem 0.6rem", borderRadius:20,
                         boxShadow:"0 3px 10px rgba(0,0,0,0.22)" }}>
-            ✓ Learned
+            {L("✓ Learned", "✓ Imparato")}
           </div>
         )}
       </div>

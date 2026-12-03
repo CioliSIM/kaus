@@ -32,6 +32,7 @@
 // an item is done is worked out fresh every time from the record and the
 // diary, by the same rule the season follows: anything that can be derived is
 // never stored, because two copies of a fact are two facts that drift.
+import { L, chName } from "./lang"
 import { dueBeliefs } from "./useMisconceptions"
 import { dueSkills, getAllSkills, speedForSkill } from "./useSkillRating"
 import { getModuleStats } from "./useProgress"
@@ -416,12 +417,12 @@ export function todaySheet(profile) {
 function shapeOf(rows) {
   if (!rows.length) return null
   const has = k => rows.some(r => r.kind === k)
-  if (has("fixture")) return "Match day"
-  if (rows.some(r => r.kind === "chapter" && r.mark === "book")) return "New ground"
-  if (has("time")) return "Against the clock"
-  if (has("rusty") || has("skill")) return "Sharpening"
-  if (has("belief")) return "Settling up"
-  return "Steady"
+  if (has("fixture")) return L("Match day", "Giorno di partita")
+  if (rows.some(r => r.kind === "chapter" && r.mark === "book")) return L("New ground", "Terreno nuovo")
+  if (has("time")) return L("Against the clock", "Contro il tempo")
+  if (has("rusty") || has("skill")) return L("Sharpening", "Affilare")
+  if (has("belief")) return L("Settling up", "Chiudere i conti")
+  return L("Steady", "Regolare")
 }
 
 // A fresh sheet, for the reader who has done all three and wants more. It
@@ -444,6 +445,7 @@ export function newSheet(profile) {
 }
 
 const ROLES = ["Warm-up", "The work", "Go after"]
+const ROLES_IT = ["Riscaldamento", "Il lavoro", "All'attacco"]
 
 // ── WHAT A DOOR PROMISES ────────────────────────────────────────────────────
 //
@@ -495,9 +497,9 @@ function describe(it, ctx, slot) {
   // morning. The same guard the pickers use.
   if (it.skill && !namedSkill(it.skill)) return null
   if (it.n != null && !CHAPTERS[it.n]) return null
-  const role = ROLES[slot] || "Also"
-  const chap = n => (CHAPTERS[n] ? CHAPTERS[n].name : `Chapter ${n}`)
-  const shortChap = n => (CHAPTERS[n] ? (CHAPTERS[n].short || CHAPTERS[n].name) : `Chapter ${n}`)
+  const role = L(ROLES[slot], ROLES_IT[slot]) || L("Also", "Inoltre")
+  const chap = n => (CHAPTERS[n] ? chName(CHAPTERS[n], n) : L(`Chapter ${n}`, `Capitolo ${n}`))
+  const shortChap = n => (CHAPTERS[n] ? (chName(CHAPTERS[n], n, true) || CHAPTERS[n].name) : L(`Chapter ${n}`, `Capitolo ${n}`))
 
 // EVERY LINE ON A ROW IS ONE SHORT SENTENCE, and that is a rule rather than
 // a preference. Simone, looking at the card on the home page: «è tutto
@@ -513,10 +515,10 @@ function describe(it, ctx, slot) {
       // answered past today's appointment.
       const stillDue = ctx.beliefs.some(b => b.id === it.id)
       return { ...it, role, mark: "belief",
-        title: "Settle one you raised",
-        dose: "1 question",
-        line: "Due today, and it closes either way.",
-        go: { to: "repair", id: it.id, label: "Take the question →" },
+        title: L("Settle one you raised", "Chiudi un conto aperto"),
+        dose: L("1 question", "1 domanda"),
+        line: L("Due today, and it closes either way.", "Scade oggi, e si chiude in ogni caso."),
+        go: { to: "repair", id: it.id, label: L("Take the question →", "Prendi la domanda →") },
         done: !stillDue }
     }
     case "resume": {
@@ -524,7 +526,7 @@ function describe(it, ctx, slot) {
       const moved = since(it, c, "fromSlide", "slide")
       const done = c.read || moved >= NEEDS.resumeSlides
       return { ...it, role, mark: "book",
-        title: `Back into ${shortChap(it.n)}`,
+        title: L(`Back into ${shortChap(it.n)}`, `Torna in ${shortChap(it.n)}`),
         // THE STORED SLIDE IS AN INDEX AND THE SCREEN COUNTS FROM ONE. The
         // label said "slide 4" and the chapter opened on "5 / 9": the same
         // slide, named two different ways, which is the one thing a button
@@ -532,25 +534,25 @@ function describe(it, ctx, slot) {
         // that is what Module takes; only the words are moved up by one.
         // Found by the probe that presses each door and reads the screen it
         // lands on, not by reading either file.
-        dose: c.slide ? `from slide ${c.slide + 1}` : "where you stopped",
-        line: "You stopped part way. The easiest work there is.",
+        dose: c.slide ? L(`from slide ${c.slide + 1}`, `dalla slide ${c.slide + 1}`) : L("where you stopped", "da dove ti eri fermato"),
+        line: L("You stopped part way. The easiest work there is.", "Ti eri fermato a metà. È il lavoro più facile che ci sia."),
         go: { to: "chapter", n: it.n, mode: "learn", at: c.slide || null,
-              label: c.slide ? `Back in at slide ${c.slide + 1} →` : `Back into ${shortChap(it.n)} →` },
+              label: c.slide ? L(`Back in at slide ${c.slide + 1} →`, `Rientra dalla slide ${c.slide + 1} →`) : L(`Back into ${shortChap(it.n)} →`, `Torna in ${shortChap(it.n)} →`) },
         done,
-        result: done ? (c.read ? "read to the end" : `${moved} more ${moved === 1 ? "slide" : "slides"}`) : null }
+        result: done ? (c.read ? L("read to the end", "letto fino in fondo") : L(`${moved} more ${moved === 1 ? "slide" : "slides"}`, `${moved} slide in più`)) : null }
     }
     case "rusty": {
       const c = counters(it, ctx)
       const went = since(it, c, "fromTries", "tries")
       const done = went >= NEEDS.tries
       return { ...it, role, mark: "again",
-        title: `${skillLabel(it.skill)} has gone quiet`,
-        dose: `${NEEDS.tries} of them`,
-        line: "It was yours and it has drifted. A run brings it round.",
+        title: L(`${skillLabel(it.skill)} has gone quiet`, `${skillLabel(it.skill)}: è un po' che tace`),
+        dose: L(`${NEEDS.tries} of them`, `${NEEDS.tries} domande`),
+        line: L("It was yours and it has drifted. A run brings it round.", "Era tua e si è allontanata. Una serie la riporta indietro."),
         go: { to: "chapter", n: chapterOf(it.skill), mode: "practice",
-              label: `Start a run in ${shortChap(chapterOf(it.skill))} →` },
+              label: L(`Start a run in ${shortChap(chapterOf(it.skill))} →`, `Inizia una serie in ${shortChap(chapterOf(it.skill))} →`) },
         done,
-        result: done ? `${went} answered` : null }
+        result: done ? L(`${went} answered`, `${went} risposte`) : null }
     }
     case "chapter": {
       const c = counters(it, ctx)
@@ -561,50 +563,50 @@ function describe(it, ctx, slot) {
       const moved = since(it, c, "fromSlide", "slide")
       const done = read ? runs >= NEEDS.runs : (c.read || moved >= NEEDS.slides)
       return { ...it, role, mark: read ? "bolt" : "book",
-        title: read ? `Train ${shortChap(it.n)}` : `${chap(it.n)}`,
-        dose: read ? "a run of 16" : "the lesson",
+        title: read ? L(`Train ${shortChap(it.n)}`, `Allena ${shortChap(it.n)}`) : `${chap(it.n)}`,
+        dose: read ? L("a run of 16", "una serie da 16") : L("the lesson", "la lezione"),
         line: read
-          ? "Opens on your strongest, ends on your weakest."
-          : "The problem first, the formula after.",
+          ? L("Opens on your strongest, ends on your weakest.", "Parte dal tuo punto forte, finisce sul più debole.")
+          : L("The problem first, the formula after.", "Prima il problema, poi la formula."),
         go: read
-          ? { to: "chapter", n: it.n, mode: "practice", label: `Start a run of 16 →` }
+          ? { to: "chapter", n: it.n, mode: "practice", label: L(`Start a run of 16 →`, `Inizia una serie da 16 →`) }
           // A CHAPTER NOT YET READ OPENS ON ITS DOOR AND NOT ON SLIDE ONE,
           // and that is deliberate: the door carries the hook, the three
           // terms of a Learn session (nothing is scored, the problem before
           // the formula, stop and come back) and the choice of halves. A
           // button labelled "Read" that landed there would be promising the
           // lesson and delivering the hall outside it, so it says "Open".
-          : { to: "chapter", n: it.n, mode: "learn", label: `Open ${shortChap(it.n)} →` },
+          : { to: "chapter", n: it.n, mode: "learn", label: L(`Open ${shortChap(it.n)} →`, `Apri ${shortChap(it.n)} →`) },
         done,
         result: !done ? null
-          : read ? `${runs} ${runs === 1 ? "run" : "runs"}`
-          : (moved >= NEEDS.slides ? `${moved} slides in` : "read to the end") }
+          : read ? L(`${runs} ${runs === 1 ? "run" : "runs"}`, `${runs} serie`)
+          : (moved >= NEEDS.slides ? L(`${moved} slides in`, `${moved} slide fatte`) : L("read to the end", "letto fino in fondo")) }
     }
     case "fixture": {
       const today = dayKey()
       const played = (() => { try { return matchesFor(it.n) } catch { return [] } })()
       const todayOne = played.find(m => dayKey(m.at) === today)
       return { ...it, role, mark: "pennant",
-        title: `The fixture in ${shortChap(it.n)}`,
+        title: L(`The fixture in ${shortChap(it.n)}`, `La partita in ${shortChap(it.n)}`),
         // THE DOSE IS A FEW WORDS, NOT A SENTENCE: "10 questions, no hints,
         // no lives" wrapped onto a second line beside the role and broke the
         // one line on the row that is meant to be scanned in a glance. The
         // rules go back into the sentence, where they have room.
-        dose: `${MATCH_LENGTH} questions`,
-        line: "No hints, no lives, and the result is kept.",
-        go: { to: "fixture", n: it.n, mode: "match", label: "Put me on →" },
+        dose: L(`${MATCH_LENGTH} questions`, `${MATCH_LENGTH} domande`),
+        line: L("No hints, no lives, and the result is kept.", "Niente indizi, niente vite, e il risultato resta."),
+        go: { to: "fixture", n: it.n, mode: "match", label: L("Put me on →", "Mettimi in campo →") },
         done: !!todayOne,
-        result: todayOne ? `${todayOne.score} of ${todayOne.total}` : null }
+        result: todayOne ? L(`${todayOne.score} of ${todayOne.total}`, `${todayOne.score} su ${todayOne.total}`) : null }
     }
     case "time": {
       const sp = (() => { try { return speedForSkill(it.skill) } catch { return null } })()
       const beaten = !!(sp && sp.best && it.target && sp.best < it.target)
       return { ...it, role, mark: "clock",
-        title: `Beat ${sayMs(it.target)} on ${skillLabel(it.skill)}`,
-        dose: "no hint",
-        line: "You have been quicker than this. The clock runs in a run.",
+        title: L(`Beat ${sayMs(it.target)} on ${skillLabel(it.skill)}`, `Batti ${sayMs(it.target)} su ${skillLabel(it.skill)}`),
+        dose: L("no hint", "nessun indizio"),
+        line: L("You have been quicker than this. The clock runs in a run.", "Sei stato più veloce di così. In una serie il cronometro corre."),
         go: { to: "chapter", n: chapterOf(it.skill), mode: "practice",
-              label: `Start a run in ${shortChap(chapterOf(it.skill))} →` },
+              label: L(`Start a run in ${shortChap(chapterOf(it.skill))} →`, `Inizia una serie in ${shortChap(chapterOf(it.skill))} →`) },
         done: beaten,
         result: beaten && sp ? sayMs(sp.best) : null }
     }
@@ -614,13 +616,13 @@ function describe(it, ctx, slot) {
       const went = since(it, c, "fromTries", "tries")
       const done = went >= NEEDS.tries
       return { ...it, role, mark: "target",
-        title: `${skillLabel(it.skill)} is your thinnest here`,
-        dose: `${NEEDS.tries} of them`,
-        line: sk ? `Rated ${Math.round(sk.rating)}. A run here ends on it.` : "A run here ends on it.",
+        title: L(`${skillLabel(it.skill)} is your thinnest here`, `${skillLabel(it.skill)} è il tuo punto più debole qui`),
+        dose: L(`${NEEDS.tries} of them`, `${NEEDS.tries} domande`),
+        line: sk ? L(`Rated ${Math.round(sk.rating)}. A run here ends on it.`, `Rating ${Math.round(sk.rating)}. Una serie qui finisce su questa.`) : L("A run here ends on it.", "Una serie qui finisce su questa."),
         go: { to: "chapter", n: chapterOf(it.skill), mode: "practice",
-              label: `Start a run in ${shortChap(chapterOf(it.skill))} →` },
+              label: L(`Start a run in ${shortChap(chapterOf(it.skill))} →`, `Inizia una serie in ${shortChap(chapterOf(it.skill))} →`) },
         done,
-        result: done ? `${went} answered` : null }
+        result: done ? L(`${went} answered`, `${went} risposte`) : null }
     }
     default: return null
   }

@@ -22,6 +22,7 @@
 // Everything is driven by a hue, so a control carries the meaning of the
 // thing it belongs to: the warm orange for action, the sage for what is
 // going well, the clay for what is wrong, the tier colour for a chapter.
+import { L } from "./lang"
 import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { tierForRating, TIERS, rankForPoints, RANKS } from "./useSkillRating"
@@ -470,7 +471,7 @@ export function LearnTerms({ col = PAL.warm, colT, dark = false, style }) {
 
 export function RunTerms({ col = PAL.sage, colT, dark = false, last = false, style }) {
   const c = colT || col
-  const terms = ["16 questions", "3 lives", "2 hints"]
+  const terms = [L("16 questions", "16 domande"), L("3 lives", "3 vite"), L("2 hints", "2 indizi")]
   // THE SHAPE OF THE RUN, BOTH ENDS OF IT. The fourth chip has said for
   // several rounds that a run ends on the weakest skill it asks about. It
   // now also opens on the strongest, which is the warm-up every session in
@@ -479,7 +480,7 @@ export function RunTerms({ col = PAL.sage, colT, dark = false, last = false, sty
   // has actually rated on something in front of them, and a door that
   // promised one end and not the other would be describing half a shape.
   // The opening is named first because it is what happens first.
-  if (last) terms.push("opens on your strongest", "ends on your weakest")
+  if (last) terms.push(L("opens on your strongest", "inizia dal tuo punto forte"), L("ends on your weakest", "finisce sul tuo punto debole"))
   return (
     /* 0.3rem and 0.5rem, measured rather than chosen: at 320 the practice
        door leaves its chips 204px, and "16 questions" beside "3 lives"
