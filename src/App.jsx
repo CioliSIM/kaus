@@ -39,6 +39,7 @@ const Home = lazyRetry(() => import("./components/Home"))
 // never been here, so a loading state in front of it would be the first
 // thing they saw. It is small, and it replaces a page that is not.
 import Intro, { introSeen, markIntroSeen } from "./components/Intro"
+import LangSwitch, { useLang } from "./components/LangSwitch"
 const TheClaim = lazyRetry(() => import("./components/TheClaim"))
 const Module = lazyRetry(() => import("./components/Module"))
 const Onboarding = lazyRetry(() => import("./components/Onboarding"))
@@ -128,6 +129,18 @@ function trainedHere() {
 // after it, and a first visit deserves the same thing the second screen
 // gets. The dots are drawn inline rather than imported so that this costs
 // nothing and cannot itself be waiting on a file.
+function NotYetItalian({ dark }) {
+  return (
+    <div role="note" style={{ display:"flex", alignItems:"center", justifyContent:"center", flexWrap:"wrap",
+                              gap:"0.6rem 1rem", padding:"0.55rem 1rem", textAlign:"center",
+                              background: dark ? "#1d1a15" : "#f3ece0", borderBottom:`1px solid ${dark ? "#3a342b" : "#e2d8c8"}`,
+                              color: dark ? "#d8cfc2" : "#4a4540", fontSize:"0.95rem", lineHeight:1.4 }}>
+      <span>Questa parte è ancora in inglese: la stiamo traducendo a tappe.</span>
+      <LangSwitch dark={dark} hue={dark ? "#7fa88f" : "#2d5a4e"} compact />
+    </div>
+  )
+}
+
 function ScreenLoading({ dark }) {
   const warm = dark ? "#d4703a" : "#c8602a"
   const DOTS = [[13, 4.6], [4.6, 18.4], [21.4, 18.4]]
@@ -168,6 +181,7 @@ export default function App() {
     try { return !introSeen() && !hasRecord() && !isSample() } catch { return false }
   })
   const [screen, setScreen] = useState("loading")
+  const lang = useLang()
   const [currentModule, setCurrentModule] = useState(null)
   // Set only when the misconceptions page sends the reader to the one slide
   // that takes a belief apart. Cleared on the way out, so an ordinary visit
@@ -595,8 +609,17 @@ export default function App() {
     setProfile(p)
     setPendingModule(null)
     setReturnFrom(null)
-    if (openN) { pendingAt.current = null; setCurrentModule(openN); setOpenAt(null); setModuleFrom("train"); setScreen("module") }
-    else { setScreen("train"); landPending() }
+    // HOME FIRST, ALWAYS. Simone: once Pi has introduced himself and the
+    // reader has answered, do not throw them straight into the chapters;
+    // send them to the home page, so they can read first, and one button
+    // takes them on. The only exception is a chapter the reader pressed
+    // themselves before the questions, which is a request, not a default.
+    if (openN && openN === pendingModule) { pendingAt.current = null; setCurrentModule(openN); setOpenAt(null); setModuleFrom("train"); setScreen("module") }
+    else {
+      pendingAt.current = null
+      setScreen("home")
+      try { window.scrollTo(0, 0) } catch {}
+    }
   }
 
   // Answered means answered: the ladder always sets a level, so this is the
@@ -701,7 +724,16 @@ export default function App() {
     // in the same change: two of them nested is the same mistake as none.
     <main style={{ minHeight:"100dvh", background:bg, color:col,
                   fontFamily:"'Inter',sans-serif", transition:"background 0.3s" }}>
-      <Suspense fallback={<ScreenLoading dark={darkMode}/>}>
+      {/* Keyed on the language, so the whole screen is drawn again in the
+          reader's choice the moment the switch is pressed. */}
+      {/* SAID, NOT DISCOVERED. In Italian the way in is translated and the
+          rest is arriving a stage at a time; a reader who reaches a screen
+          that is still English is told so, once, at its top, with the
+          switch beside it, instead of wondering whether the button broke. */}
+      {lang === "it" && ["train", "module", "skills", "claim", "repair"].includes(screen) && (
+        <NotYetItalian dark={darkMode} />
+      )}
+      <Suspense key={lang} fallback={<ScreenLoading dark={darkMode}/>}>
       <AnimatePresence mode="wait">
         {/* The only page in the project where Kaus states what it thinks the
             reader believes, the reader draws what that belief predicts, and

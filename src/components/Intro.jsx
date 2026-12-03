@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import Coach, { piSpeak } from "./Coach"
 import KausMark from "./KausMark"
+import { L } from "./lang"
+import LangSwitch from "./LangSwitch"
 
 // ── THE FRONT DOOR, FOR SOMEBODY WHO HAS NEVER BEEN HERE ─────────────────
 //
@@ -68,45 +70,57 @@ const PAL = {
 // questions cannot be walked past, "tanto ci vuole un minuto". The quiet
 // door on the last card and the Skip in the corner are gone, and the live
 // card has no "skip this one": its button appears once it has been answered.
-const CARDS = [
+// A function rather than a constant, so the words are read in the language
+// the reader has chosen at the moment the card is drawn.
+function cards() {
+  return [
   {
     kind: "pi", hue: PAL.warm,
-    eyebrow: "Who is in here",
-    title: ["I am ", { em: "Pi" }, ", and I live in here."],
-    body: "My job is the awkward question, about ten seconds after you think you have got it.",
-    cta: "Go on",
+    eyebrow: L("Meet your coach", "Il tuo coach"),
+    title: L(["I am ", { em: "Pi" }, ", and I live in here."],
+             ["Sono ", { em: "Pi" }, ", e vivo qui dentro."]),
+    body: L(["My job is ", { em: "the awkward question" }, ", about ten seconds after you think you have got it."],
+            ["Il mio lavoro è ", { em: "la domanda scomoda" }, ", una decina di secondi dopo che pensi di aver capito."]),
+    cta: L("Go on", "Avanti"),
   },
   {
     kind: "work", hue: PAL.sage,
-    eyebrow: "What this is",
-    title: ["You ", { em: "work" }, " the mathematics. You do not read it."],
+    eyebrow: L("What this is", "Cos'è questo posto"),
+    title: L(["You ", { em: "work" }, " the mathematics. You do not read it."],
+             ["La matematica qui ", { em: "si fa" }, ". Non si legge."]),
     steps: [
-      ["Drag the curve", "in the picture, and watch what changes"],
-      ["Pick the answer", "and hear what you did"],
-      ["Then the formula", "after the problem it was invented for"],
+      L(["Drag the curve", "in the picture, and watch what changes"], ["Trascina la curva", "nel disegno, e guarda cosa cambia"]),
+      L(["Pick the answer", "and hear what you did"], ["Scegli la risposta", "e senti cosa hai fatto"]),
+      L(["Then the formula", "after the problem it was invented for"], ["Poi la formula", "dopo il problema per cui è nata"]),
     ],
-    cta: "And when I am wrong?",
+    cta: L("And when I am wrong?", "E quando sbaglio?"),
   },
   {
     kind: "taste", hue: PAL.sand,
-    eyebrow: "Try one",
-    title: ["Answer this, and ", { em: "watch what I do" }, " with it."],
-    body: "Nobody is marking anything. I am going to read the answer back to you.",
-    cta: "Go on",
+    eyebrow: L("Try one", "Provane una"),
+    title: L(["Answer this, and ", { em: "watch what I do" }, " with it."],
+             ["Rispondi, e ", { em: "guarda cosa ne faccio" }, "."]),
+    body: L("Nobody is marking anything. I am going to read the answer back to you.",
+            "Nessuno ti dà un voto. Ti rileggo la risposta e ti dico cosa c'è dietro."),
+    cta: L("Go on", "Avanti"),
   },
   {
     kind: "track", hue: PAL.warm,
-    eyebrow: "What it costs",
-    title: ["Nothing, and there is ", { em: "no account" }, "."],
-    body: "Three questions, and I will tell you which chapter to open first.",
+    eyebrow: L("What it costs", "Quanto costa"),
+    title: L(["Nothing, and there is ", { em: "no account" }, "."],
+             ["Niente, e ", { em: "nessun account" }, "."]),
+    body: L(["Three questions, and I will tell you ", { em: "which chapter to open first" }, "."],
+            ["Tre domande, e ti dico ", { em: "da quale capitolo partire" }, "."]),
     questions: [
-      ["Where it stops", PAL.warm],
-      ["What you want", PAL.sage],
-      ["What for", PAL.sand],
+      [L("Where it stops", "Dove si ferma"), PAL.warm],
+      [L("What you want", "Cosa vuoi"), PAL.sage],
+      [L("What for", "Per cosa"), PAL.sand],
     ],
-    cta: "Answer the three questions",
+    cta: L("Answer the three questions", "Rispondi alle tre domande"),
   },
-]
+  ]
+}
+const CARD_COUNT = 4
 
 // The panel every stage stands on: the gradient, a soft light in one corner
 // and a faint grid, so a drawing in white reads as drawn on something.
@@ -137,7 +151,7 @@ function Stage({ from, to, children, label, live }) {
 function FigPi({ piSize }) {
   const sym = [["√", "14%", "22%", 0], ["Σ", "80%", "18%", 0.6], ["π", "86%", "64%", 1.2], ["∞", "10%", "70%", 1.8]]
   return (
-    <Stage from={PAL.warm} to={PAL.sand} label="Pi, the coach, with the four symbols of the course around him">
+    <Stage from={PAL.warm} to={PAL.sand} label={L("Pi, the coach, with the four symbols of the course around him", "Pi, il coach, con i quattro simboli del percorso intorno")}>
       {sym.map(([t, x, y, d]) => (
         <motion.span key={t} aria-hidden="true"
           initial={{ opacity: 0, y: 8 }} animate={{ opacity: 0.85, y: [0, -8, 0] }}
@@ -152,46 +166,112 @@ function FigPi({ piSize }) {
                     transform: "translateX(-50%)", borderRadius: "50%",
                     background: "rgba(60,30,10,0.22)", filter: "blur(4px)" }} />
       <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end",
-                    height: "100%", paddingBottom: "8%", boxSizing: "border-box" }}>
-        <Coach mood="idle" size={piSize} showBubble={false} autoSpeak={false} dark={false} />
+                    height: "100%", paddingBottom: "8%", boxSizing: "border-box", position: "relative" }}>
+        <div style={{ position: "relative" }}>
+          <Coach mood="idle" size={piSize} showBubble={false} autoSpeak={false} dark={false} />
+          {/* He says hello before the caption does. */}
+          <motion.span aria-hidden="true"
+            initial={{ opacity: 0, scale: 0.6, y: 8 }} animate={{ opacity: 1, scale: 1, y: [0, -4, 0] }}
+            transition={{ opacity: { delay: 0.5, duration: 0.3 }, scale: { delay: 0.5, type: "spring", stiffness: 320, damping: 14 },
+                          y: { delay: 1.2, duration: 3.2, repeat: Infinity, ease: "easeInOut" } }}
+            style={{ position: "absolute", left: "78%", top: "2%", transformOrigin: "0% 100%",
+                     padding: "0.45rem 0.9rem", borderRadius: "18px 18px 18px 4px", background: "#fffdf8",
+                     color: "#b0531f", fontFamily: SERIF, fontWeight: 800, whiteSpace: "nowrap",
+                     fontSize: "clamp(1.2rem, 5vw, 1.5rem)", letterSpacing: "-0.01em",
+                     boxShadow: "0 10px 24px rgba(80,30,5,0.25)" }}>
+            {L("Hi!", "Ciao!")}
+          </motion.span>
+        </div>
       </div>
     </Stage>
   )
 }
 
 // THE PARABOLA YOU CAN ACTUALLY DRAG. It was a drawing of one being dragged,
-// with a little hand on it and "Drag the thing" written underneath, and the
-// people Simone sent it to did exactly what it said: they put a finger on it
-// and pulled. Nothing moved, and on a phone a finger pulled down a page is
-// the browser's own gesture for reloading it, so the card they were trying
-// to use threw them back to the start, again and again. So the picture is
-// now the thing it promised. The low point follows the finger, the places
-// where the curve meets the axis light up as it crosses, and a line on the
-// stage says how many there are: the first move of the first chapter, done
-// before the reader has opened anything. `touch-action: none` keeps the
-// finger on the curve instead of on the page.
-const AX = 104                    // the x axis, in drawing units
-const CURVE = 0.0176              // how wide it opens
-const VX0 = 110, VY0 = 124        // where the low point starts
-function crossings(vx, vy) {
-  if (Math.abs(vy - AX) < 0.5) return [vx]
-  if (vy < AX) return []
-  const d = Math.sqrt((vy - AX) / CURVE)
-  return [vx - d, vx + d]
+// with "Drag the thing" written underneath, and the people Simone sent it to
+// did exactly what it said: they put a finger on it and pulled. Nothing
+// moved, and on a phone a finger pulled down a page is the browser's own
+// gesture for reloading it. So the picture is the thing it promised, and
+// then a little more, because Simone asked for it to hook the reader from
+// the first minute: the low point follows the finger, the places where the
+// curve meets the axis light up with their values, the part of the curve
+// under the axis is shaded, the equation underneath rewrites itself as it
+// moves, and there is a small goal: find all three cases, twice, once and
+// never. That is the first move of the first chapter, done before the
+// reader has opened anything. `touch-action: none` keeps the finger on the
+// curve instead of on the page.
+const VW = 240, VH = 180
+const AXY = 100, X0 = 120, U = 22        // the x axis, the origin, one unit
+const A = 0.5                            // y = ½(x − h)² + k
+const SNAP = 0.25
+const H_MIN = -2.5, H_MAX = 2.5, K_MIN = -2, K_MAX = 2
+const snap = v => Math.round(v / SNAP) * SNAP
+const sx = X => X0 + U * X
+const sy = Y => AXY - U * Y
+function rootsOf(h, k) {
+  if (k > 0) return []
+  if (k === 0) return [h]
+  const d = Math.sqrt(-k / A)
+  return [h - d, h + d]
 }
-function curvePath(vx, vy) {
+function curveD(h, k) {
   let d = ""
-  for (let x = 4; x <= 216; x += 4) {
-    const y = vy - CURVE * (x - vx) * (x - vx)
-    d += (d ? " L" : "M") + x + " " + y.toFixed(1)
+  for (let x = 0; x <= VW; x += 4) {
+    const X = (x - X0) / U
+    const y = sy(A * (X - h) * (X - h) + k)
+    d += (d ? " L" : "M") + x + " " + Math.max(-400, y).toFixed(1)
   }
   return d
 }
+// The shaded part: the curve between the two crossings, closed along the
+// axis, which is the stretch where the function is negative.
+function underD(h, k) {
+  const r = rootsOf(h, k)
+  if (r.length < 2) return null
+  let d = `M${sx(r[0]).toFixed(1)} ${AXY}`
+  const n = 24
+  for (let i = 1; i < n; i++) {
+    const X = r[0] + (r[1] - r[0]) * i / n
+    d += ` L${sx(X).toFixed(1)} ${sy(A * (X - h) * (X - h) + k).toFixed(1)}`
+  }
+  return d + ` L${sx(r[1]).toFixed(1)} ${AXY} Z`
+}
+// Numbers as a reader writes them: a minus sign, and in Italian a comma.
+function num(v, it) {
+  const r = Math.round(v * 10) / 10
+  const exact = Math.abs(v - r) < 1e-9
+  let t = Math.abs(r).toFixed(Number.isInteger(r) ? 0 : 1)
+  if (it) t = t.replace(".", ",")
+  return (r < 0 ? "−" : "") + (exact ? "" : "≈ ") + t
+}
+function equation(h, k, it) {
+  const f = v => { let t = String(Math.abs(v)); if (it) t = t.replace(".", ","); return t }
+  const sq = h === 0 ? "x²" : h > 0 ? `(x − ${f(h)})²` : `(x + ${f(h)})²`
+  const tail = k === 0 ? "" : k > 0 ? ` + ${f(k)}` : ` − ${f(k)}`
+  return `y = ½${sq}${tail}`
+}
 function FigWork() {
-  const [v, setV] = useState({ x: VX0, y: VY0 })
+  const it = L(false, true)
+  const [v, setV] = useState({ h: 0, k: -2 })
   const [touched, setTouched] = useState(false)
+  const [found, setFound] = useState(() => new Set([2]))
   const drag = useRef(null)
   const svg = useRef(null)
+  const reduce = useReducedMotion()
+  const roots = rootsOf(v.h, v.k)
+  const count = roots.length
+  const all = found.size === 3
+
+  // Each case found once is ticked off, and a new one is felt as well as
+  // seen on a phone that can vibrate.
+  const lastCount = useRef(count)
+  useEffect(() => {
+    if (lastCount.current === count) return
+    lastCount.current = count
+    try { if (touched && navigator.vibrate) navigator.vibrate(count === 1 ? 18 : 9) } catch {}
+    setFound(f => (f.has(count) ? f : new Set([...f, count])))
+  }, [count, touched])
+
   const toSvg = e => {
     const el = svg.current
     if (!el || !el.getScreenCTM) return null
@@ -201,76 +281,159 @@ function FigWork() {
     pt.x = e.clientX; pt.y = e.clientY
     return pt.matrixTransform(m.inverse())
   }
-  const place = (x, y) => {
-    let ny = Math.max(46, Math.min(140, y))
-    if (Math.abs(ny - AX) < 3.5) ny = AX          // a little magnet at "just touches"
-    setV({ x: Math.max(62, Math.min(158, x)), y: ny })
+  const place = (h, k) => {
+    setV({ h: Math.max(H_MIN, Math.min(H_MAX, snap(h))), k: Math.max(K_MIN, Math.min(K_MAX, snap(k))) })
   }
   const onDown = e => {
     const p = toSvg(e)
     if (!p) return
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
-    drag.current = { dx: v.x - p.x, dy: v.y - p.y }
+    // Grabbing anywhere moves the curve by the same amount the finger moves,
+    // so it never jumps to wherever the finger landed.
+    drag.current = { h: v.h, k: v.k, x: p.x, y: p.y }
     setTouched(true)
   }
   const onMove = e => {
-    if (!drag.current) return
+    const d = drag.current
+    if (!d) return
     const p = toSvg(e)
-    if (p) place(p.x + drag.current.dx, p.y + drag.current.dy)
+    if (p) place(d.h + (p.x - d.x) / U, d.k - (p.y - d.y) / U)
   }
   const onUp = () => { drag.current = null }
   const onKey = e => {
-    const step = { ArrowUp: [0, -4], ArrowDown: [0, 4], ArrowLeft: [-4, 0], ArrowRight: [4, 0] }[e.key]
+    const step = { ArrowUp: [0, SNAP], ArrowDown: [0, -SNAP], ArrowLeft: [-SNAP, 0], ArrowRight: [SNAP, 0] }[e.key]
     if (!step) return
-    e.preventDefault(); setTouched(true); place(v.x + step[0], v.y + step[1])
+    e.preventDefault(); setTouched(true); place(v.h + step[0], v.k + step[1])
   }
-  const roots = crossings(v.x, v.y)
-  const say = roots.length === 2 ? "It crosses the axis twice"
-    : roots.length === 1 ? "It just touches the axis, once"
-    : "It misses the axis completely"
+
+  const say = all && touched ? L("All three. That is the first move of the first chapter.", "Tutte e tre. È la prima mossa del primo capitolo.")
+    : !touched ? L("Drag the curve, find all three below", "Trascina la curva: trovale tutte e tre")
+    : count === 2 ? L("It crosses the axis twice", "Taglia l'asse due volte")
+    : count === 1 ? L("It just touches the axis, once", "Tocca l'asse una volta sola")
+    : L("It misses the axis completely", "Non tocca mai l'asse")
+  const goals = [[2, L("twice", "due volte")], [1, L("once", "una volta")], [0, L("never", "mai")]]
+  const vx = sx(v.h), vy = sy(v.k)
+  const under = underD(v.h, v.k)
+
   return (
-    <Stage from="#3d7262" to={PAL.sage} label="A parabola you can drag" live>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 12, display: "flex",
-                    justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
-        <span aria-live="polite" style={{ padding: "0.38rem 0.85rem", borderRadius: 999,
-          background: "rgba(255,255,255,0.94)", color: PAL.sage, fontFamily: SERIF, fontWeight: 700,
-          fontSize: "clamp(0.98rem, 3.9vw, 1.1rem)", boxShadow: "0 6px 16px rgba(10,40,30,0.18)",
-          display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
-          <span aria-hidden="true" style={{ minWidth: 24, height: 24, borderRadius: 8, display: "grid",
-            placeItems: "center", background: roots.length ? PAL.warm : "#8c9a93", color: "#fff",
-            fontFamily: MONO, fontSize: "0.9rem", fontWeight: 800 }}>{roots.length}</span>
-          {touched ? say : "Drag the curve up and down"}
+    <Stage from="#3d7262" to={PAL.sage} label={L("A parabola you can drag", "Una parabola da trascinare")} live>
+      {/* What it is doing, and the equation it is doing it with. */}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 12, display: "flex", flexDirection: "column",
+                    alignItems: "center", gap: 6, pointerEvents: "none", zIndex: 1, padding: "0 12px" }}>
+        <motion.span key={say} aria-live="polite"
+          initial={reduce ? false : { scale: 0.94, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          style={{ padding: "0.42rem 0.9rem 0.42rem 0.45rem", borderRadius: 999,
+            background: all && touched ? "#fffdf8" : "rgba(255,255,255,0.95)", color: PAL.sage, fontFamily: SERIF, fontWeight: 700,
+            fontSize: "clamp(1rem, 4vw, 1.14rem)", lineHeight: 1.2, textAlign: "left",
+            boxShadow: all && touched ? `0 0 0 3px ${PAL.warm}66, 0 8px 20px rgba(10,40,30,0.25)` : "0 6px 16px rgba(10,40,30,0.18)",
+            display: "inline-flex", alignItems: "center", gap: "0.55rem", maxWidth: "100%" }}>
+          <span aria-hidden="true" style={{ minWidth: 28, height: 28, borderRadius: 9, display: "grid", flexShrink: 0,
+            placeItems: "center", background: count || (all && touched) ? PAL.warm : "#7f938a", color: "#fff",
+            fontFamily: SERIF, fontSize: "1.05rem", fontWeight: 800 }}>{all && touched ? "★" : count}</span>
+          {say}
+        </motion.span>
+        <span aria-hidden="true" style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 600,
+          fontSize: "clamp(0.98rem, 3.9vw, 1.1rem)", color: "#fff", letterSpacing: "0.01em",
+          padding: "0.12rem 0.6rem", borderRadius: 999, background: "rgba(16,44,35,0.5)",
+          fontVariantNumeric: "tabular-nums" }}>
+          {equation(v.h, v.k, it)}
         </span>
       </div>
-      <svg ref={svg} viewBox="0 0 220 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"
-        role="slider" tabIndex={0} aria-label="The parabola's lowest point. Drag it, or use the arrow keys."
-        aria-valuetext={say} aria-valuenow={Math.round(AX - v.y)} aria-valuemin={-36} aria-valuemax={58}
+
+      <svg ref={svg} viewBox={`0 0 ${VW} ${VH}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet"
+        role="slider" tabIndex={0}
+        aria-label={L("The parabola's lowest point. Drag it, or use the arrow keys.", "Il punto più basso della parabola. Trascinalo, o usa le frecce.")}
+        aria-valuetext={say} aria-valuenow={v.k} aria-valuemin={K_MIN} aria-valuemax={K_MAX}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onKeyDown={onKey}
-        style={{ touchAction: "none", cursor: drag.current ? "grabbing" : "grab", outline: "none",
-                 userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", display: "block" }}>
-        <line x1="8" y1={AX} x2="212" y2={AX} stroke="rgba(255,255,255,0.6)" strokeWidth="2" />
-        <line x1={v.x} y1="22" x2={v.x} y2="146" stroke="rgba(255,255,255,0.3)" strokeWidth="1.6" strokeDasharray="4 5" />
-        <path d={curvePath(v.x, v.y)} fill="none" stroke="#fff" strokeWidth="3.6"
-              strokeLinecap="round" strokeLinejoin="round" />
-        {roots.map((x, n) => (
-          <motion.circle key={roots.length + "-" + n} cx={x} cy={AX} r="7" fill={PAL.warm} stroke="#fff" strokeWidth="2.5"
-            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 16 }}
-            style={{ transformBox: "fill-box", transformOrigin: "center" }} />
+        style={{ touchAction: "none", cursor: "grab", outline: "none", display: "block",
+                 userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
+        <defs>
+          <filter id="kaus-glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" />
+          </filter>
+          <linearGradient id="kaus-under" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={PAL.warm} stopOpacity="0.15" />
+            <stop offset="1" stopColor={PAL.warm} stopOpacity="0.5" />
+          </linearGradient>
+        </defs>
+        {/* The axis, with a tick at every whole number. */}
+        <line x1="6" y1={AXY} x2={VW - 6} y2={AXY} stroke="rgba(255,255,255,0.62)" strokeWidth="1.8" />
+        {[-5, -4, -3, -2, -1, 1, 2, 3, 4, 5].map(n => (
+          <line key={n} x1={sx(n)} y1={AXY - 3} x2={sx(n)} y2={AXY + 3} stroke="rgba(255,255,255,0.5)" strokeWidth="1.4" />
         ))}
+        <path d={`M${VW - 12} ${AXY - 4} L${VW - 5} ${AXY} L${VW - 12} ${AXY + 4}`} fill="none" stroke="rgba(255,255,255,0.62)" strokeWidth="1.8" strokeLinecap="round" />
+        <text x={VW - 10} y={AXY + 16} textAnchor="middle" fontFamily="Fraunces, Georgia, serif" fontStyle="italic"
+              fontSize="11" fill="rgba(255,255,255,0.75)">x</text>
+        <line x1={vx} y1="8" x2={vx} y2={VH - 4} stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" strokeDasharray="3 5" />
+
+        {under && <path d={under} fill="url(#kaus-under)" />}
+        <path d={curveD(v.h, v.k)} fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="9"
+              filter="url(#kaus-glow)" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={curveD(v.h, v.k)} fill="none" stroke="#fff" strokeWidth="3.4"
+              strokeLinecap="round" strokeLinejoin="round" />
+
+        {roots.map((x, n) => (
+          <g key={count + "-" + n}>
+            <motion.circle cx={sx(x)} cy={AXY} r="6.5" fill={count === 1 ? "#f0b43c" : PAL.warm} stroke="#fff" strokeWidth="2.4"
+              initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 340, damping: 15 }}
+              style={{ transformBox: "fill-box", transformOrigin: "center" }} />
+            <text x={sx(x)} y={AXY + (count === 1 ? -14 : 20)} textAnchor="middle"
+                  fontFamily="Fraunces, Georgia, serif" fontWeight="700" fontSize="10.5" fill="#fff"
+                  style={{ paintOrder: "stroke", stroke: "rgba(20,50,40,0.55)", strokeWidth: 3 }}>
+              {num(x, it)}
+            </text>
+          </g>
+        ))}
+
         {/* The handle: the low point, with a ring that breathes until the
             first touch, so it is plain what to take hold of. */}
-        {!touched && (
-          <motion.circle cx={v.x} cy={v.y} r="12" fill="none" stroke="#fff" strokeWidth="2"
+        {!touched && !reduce && (
+          <motion.circle cx={vx} cy={vy} r="12" fill="none" stroke="#fff" strokeWidth="2"
             style={{ transformBox: "fill-box", transformOrigin: "center" }}
-            animate={{ opacity: [0.85, 0.1, 0.85], scale: [0.9, 1.6, 0.9] }}
+            animate={{ opacity: [0.9, 0.1, 0.9], scale: [0.9, 1.7, 0.9] }}
             transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }} />
         )}
-        <circle cx={v.x} cy={v.y} r="22" fill="rgba(255,255,255,0.001)" />
-        <circle cx={v.x} cy={v.y} r="8" fill="#fff" stroke={PAL.sage} strokeWidth="2" />
-        <path d={`M${v.x - 3.4} ${v.y - 1.6} l3.4 -3.6 l3.4 3.6 M${v.x - 3.4} ${v.y + 1.6} l3.4 3.6 l3.4 -3.6`}
-              stroke={PAL.sage} strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx={vx} cy={vy} r="24" fill="rgba(255,255,255,0.001)" />
+        <circle cx={vx} cy={vy + 1.5} r="9" fill="rgba(0,0,0,0.18)" />
+        <circle cx={vx} cy={vy} r="9" fill="#fff" stroke={PAL.warm} strokeWidth="2.6" />
+        <path d={`M${vx - 3.4} ${vy - 1.8} l3.4 -3.6 l3.4 3.6 M${vx - 3.4} ${vy + 1.8} l3.4 3.6 l3.4 -3.6`}
+              stroke={PAL.warm} strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+
+        {/* All three found: a small burst from the low point. */}
+        {all && touched && !reduce && [0, 1, 2, 3, 4, 5, 6, 7].map(n => {
+          const ang = (n / 8) * Math.PI * 2
+          return (
+            <motion.circle key={"b" + n} cx={vx} cy={vy} r="2.6" fill={n % 2 ? "#f0b43c" : "#fff"}
+              initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(ang) * 34, y: Math.sin(ang) * 34, opacity: 0 }}
+              transition={{ duration: 0.9, ease: "easeOut" }} />
+          )
+        })}
       </svg>
+
+      {/* The goal: all three cases. */}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 12, display: "flex", justifyContent: "center",
+                    alignItems: "center", gap: 6, flexWrap: "wrap", pointerEvents: "none", padding: "0 10px" }}>
+        {goals.map(([n, label]) => {
+          const got = found.has(n) && (touched || n === 2)
+          const now = count === n
+          return (
+            <span key={n} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "0.22rem 0.6rem 0.22rem 0.3rem",
+              borderRadius: 999, fontFamily: SERIF, fontWeight: 700, fontSize: "0.92rem",
+              background: got ? "#fffdf8" : "rgba(255,255,255,0.14)", color: got ? PAL.sage : "rgba(255,255,255,0.9)",
+              border: `1.5px solid ${now ? "#f0b43c" : got ? "#fffdf8" : "rgba(255,255,255,0.35)"}`,
+              transition: "background 0.25s, color 0.25s, border-color 0.25s" }}>
+              <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: 7, display: "grid", placeItems: "center",
+                background: got ? PAL.warm : "rgba(255,255,255,0.18)", color: "#fff", fontSize: "0.78rem", fontWeight: 800 }}>
+                {got ? "✓" : n}
+              </span>
+              {label}
+            </span>
+          )
+        })}
+      </div>
     </Stage>
   )
 }
@@ -280,7 +443,7 @@ function FigWork() {
 function FigTrack() {
   const bars = [[46, 96], [96, 80], [146, 64], [192, 48]]
   return (
-    <Stage from={PAL.warm} to={PAL.sage} label="Hurdles of rising height, and a finish flag">
+    <Stage from={PAL.warm} to={PAL.sage} label={L("Hurdles of rising height, and a finish flag", "Ostacoli sempre più alti, e una bandiera d'arrivo")}>
       <svg viewBox="0 0 230 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <line x1="14" y1="122" x2="214" y2="122" stroke="rgba(255,255,255,0.6)" strokeWidth="2.5" />
         {bars.map(([x, top], i) => (
@@ -316,32 +479,35 @@ function Figure({ kind, piSize }) {
 // up ten euros and comes down ten euros, so it is back where it was. It is
 // not, because the second 10% is taken from a bigger number, and that is a
 // sentence about percentages people carry into every discount they see.
-const TASTE = {
-  belief: "ten per cent is always the same ten euros",
-  // THE REASONING, ONE STEP AT A TIME, AND BIG ENOUGH TO FOLLOW. Simone:
-  // here everything is too small, make it bigger and present the reasoning
-  // better. It was three lines of monospaced sums at phone-caption size with
-  // a grey note under each, which is a receipt, not an argument. Now each
-  // step says what is being done, shows the sum in the serif at reading
-  // size, and says in a full sentence why. The wrong step is struck through
-  // where it goes wrong, and the last one, the one that settles it, stands
-  // on its own panel.
-  rows: [
-    { mark: "✓", col: PAL.sage, step: "Up 10%",
-      sum: ["€100", " + 10% = ", "€110"],
-      why: "10% of €100 is €10. Nobody gets this part wrong." },
-    { mark: "✗", col: PAL.warm, step: "Down 10%, the usual way",
+// THE REASONING, ONE STEP AT A TIME, AND BIG ENOUGH TO FOLLOW. Simone:
+// here everything is too small, make it bigger and present the reasoning
+// better. Each step says what is being done, shows the sum in the serif at
+// reading size, and says in a full sentence why. The wrong step is struck
+// through where it goes wrong, and the one that settles it stands on its
+// own panel. A function, so it is read in the reader's language.
+function taste() {
+  return {
+    belief: L("ten per cent is always the same ten euros", "il dieci per cento vale sempre gli stessi dieci euro"),
+    rows: [
+      { mark: "✓", col: PAL.sage, step: L("Up 10%", "Su del 10%"),
+        sum: ["€100", " + 10% = ", "€110"],
+        why: L("10% of €100 is €10. Nobody gets this part wrong.", "Il 10% di €100 è €10. Qui non sbaglia nessuno.") },
+      { mark: "✗", col: PAL.warm, step: L("Down 10%, the usual way", "Giù del 10%, come fanno tutti"),
+        sum: ["€110", " − €10 = ", "€100"], wrong: true,
+        why: L("Ten euros went on, so ten euros come off. That is the mistake.",
+               "Dieci euro sono saliti, quindi dieci euro scendono. Ecco l'errore.") },
+      { mark: "✓", col: PAL.sage, step: L("Down 10%, done properly", "Giù del 10%, fatto bene"), settle: true,
+        sum: ["€110", " − €11 = ", "€99"],
+        why: L("10% of €110 is €11. The second percentage is taken from the new, bigger price.",
+               "Il 10% di €110 è €11. La seconda percentuale si calcola sul prezzo nuovo, più alto.") },
+    ],
+    // The middle step for a reader who answered €99: the trap, named as the
+    // one they walked past.
+    dodged: { mark: "○", col: PAL.sand, step: L("Where most people go", "Dove cascano quasi tutti"),
       sum: ["€110", " − €10 = ", "€100"], wrong: true,
-      why: "Ten euros went on, so ten euros come off. That is the mistake." },
-    { mark: "✓", col: PAL.sage, step: "Down 10%, done properly", settle: true,
-      sum: ["€110", " − €11 = ", "€99"],
-      why: "10% of €110 is €11. The second percentage is taken from the new, bigger price." },
-  ],
-  // The middle step for a reader who answered €99: the trap, named as the
-  // one they walked past.
-  dodged: { mark: "○", col: PAL.sand, step: "Where most people go",
-    sum: ["€110", " − €10 = ", "€100"], wrong: true,
-    why: "Most people take ten euros off again. You did not, and that is the whole difference." },
+      why: L("Most people take ten euros off again. You did not, and that is the whole difference.",
+             "Quasi tutti tolgono di nuovo dieci euro. Tu no, ed è tutta la differenza.") },
+  }
 }
 
 function TasteRow({ row, delay, lastRow }) {
@@ -403,11 +569,12 @@ function BeliefTaste({ picked, onPick }) {
   const answered = picked != null
   // Spoken once there is something to say, and only then: the line is the
   // reader's own answer read back.
+  const TASTE = taste()
   useEffect(() => {
     if (!answered) return
     const parts = picked === "right"
-      ? ["Right. What catches nearly everybody is this.", TASTE.belief]
-      : ["What you were going on was this.", TASTE.belief]
+      ? [L("Right. What catches nearly everybody is this.", "Giusto. Quello che inganna quasi tutti è questo."), TASTE.belief]
+      : [L("What you were going on was this.", "Il ragionamento che hai fatto è questo."), TASTE.belief]
     const t = setTimeout(() => {
       parts.forEach((part, n) => {
         piSpeak(part, n === 0 ? "thinking" : "idle", undefined, n === 0).catch(() => {})
@@ -426,10 +593,11 @@ function BeliefTaste({ picked, onPick }) {
       <div style={{ padding: "1rem 1rem 0.95rem",
                     background: `linear-gradient(135deg, ${PAL.sand}2e, ${PAL.warm}14)` }}>
         <div style={{ fontSize: "max(13px, 1rem)", color: PAL.ink, lineHeight: 1.45, marginBottom: "0.8rem" }}>
-          A jacket costs <strong>{"€"}100</strong>. Its price goes up 10%, then down 10%.
+          {L(<>A jacket costs <strong>{"€"}100</strong>. Its price goes up 10%, then down 10%.</>,
+             <>Una giacca costa <strong>{"€"}100</strong>. Il prezzo sale del 10%, poi scende del 10%.</>)}
         </div>
         <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "0.45rem" }}>
-          <PriceStep top="start" bottom={"€100"} col={PAL.ink2} delay={0.1} />
+          <PriceStep top={L("start", "inizio")} bottom={"€100"} col={PAL.ink2} delay={0.1} />
           {arrow}
           <PriceStep top="+10%" bottom={"€110"} col={PAL.sage} delay={0.25} />
           {arrow}
@@ -442,7 +610,7 @@ function BeliefTaste({ picked, onPick }) {
           <>
             <div style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.08rem", color: PAL.ink,
                           textAlign: "center", marginBottom: "0.75rem" }}>
-              What does it cost now?
+              {L("What does it cost now?", "Quanto costa adesso?")}
             </div>
             <div style={{ display: "flex", gap: "0.6rem" }}>
               {[["wrong", "€100"], ["right", "€99"]].map(([id, label]) => (
@@ -464,7 +632,7 @@ function BeliefTaste({ picked, onPick }) {
               style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.14em",
                        textTransform: "uppercase", color: right ? PAL.sage : PAL.warm, fontWeight: 800,
                        marginBottom: "0.3rem" }}>
-              {right ? "What catches nearly everybody" : "What you were going on"}
+              {right ? L("What catches nearly everybody", "Quello che inganna quasi tutti") : L("What you were going on", "Il ragionamento che hai fatto")}
             </div>
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.35 }}
@@ -488,10 +656,36 @@ function BeliefTaste({ picked, onPick }) {
   )
 }
 
+// THE WORDS THAT MATTER, IN COLOUR. Simone: bigger, more beautiful, more
+// colourful. The key phrase of every title and every body line is set in a
+// two-tone gradient of the card's own colours, over a soft highlighter
+// stroke in the same hue, so the eye lands on it first. The gradient is
+// clipped to the letters; the stroke sits on an outer span, so a phrase
+// that wraps keeps both on each line (box-decoration-break: clone).
+const GRAD = {
+  [PAL.warm]: ["#b0531f", "#94701f"],
+  [PAL.sage]: ["#24503f", "#2f7a5c"],
+  [PAL.sand]: ["#7d6427", "#b0531f"],
+}
+function Em({ children, hue, strong = true }) {
+  const [a, b] = GRAD[hue] || [hue, hue]
+  const clone = { boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }
+  return (
+    <span style={{ ...clone, backgroundImage: `linear-gradient(transparent 64%, ${hue}2b 64%, ${hue}2b 92%, transparent 92%)`,
+                   borderRadius: 4, padding: "0 0.06em" }}>
+      <span style={{ ...clone, backgroundImage: `linear-gradient(100deg, ${a}, ${b})`,
+                     WebkitBackgroundClip: "text", backgroundClip: "text", color: a,
+                     WebkitTextFillColor: "transparent", fontWeight: strong ? 700 : undefined }}>
+        {children}
+      </span>
+    </span>
+  )
+}
 function Title({ parts, hue }) {
+  if (!Array.isArray(parts)) return parts
   return parts.map((p, i) => typeof p === "string"
     ? <span key={i}>{p}</span>
-    : <span key={i} style={{ color: hue }}>{p.em}</span>)
+    : <Em key={i} hue={hue}>{p.em}</Em>)
 }
 
 // WHERE THE READER WAS, IF THE PAGE IS RELOADED UNDER THEM. A reload in the
@@ -505,7 +699,7 @@ const AT_KEY = "kaus_intro_at"
 function savedCard() {
   try {
     const n = Number(sessionStorage.getItem(AT_KEY))
-    return Number.isInteger(n) && n > 0 && n < CARDS.length ? n : 0
+    return Number.isInteger(n) && n > 0 && n < CARD_COUNT ? n : 0
   } catch { return 0 }
 }
 
@@ -520,6 +714,7 @@ export default function Intro({ onQuestions }) {
     return () => { try { if (el) el.style.overscrollBehaviorY = before } catch {} }
   }, [])
   const [picked, setPicked] = useState(null)
+  const CARDS = cards()
   const c = CARDS[i]
   const last = i === CARDS.length - 1
   const waiting = c.kind === "taste" && picked == null
@@ -571,7 +766,7 @@ export default function Intro({ onQuestions }) {
                  letterSpacing: "-0.01em", opacity: waiting ? 0.7 : 1,
                  boxShadow: waiting ? "none" : `0 10px 24px ${PAL.warm}45`,
                  transition: "background 0.25s, color 0.25s, opacity 0.25s" }}>
-        {waiting ? "Pick an answer first" : <>{c.cta} <span aria-hidden="true">{"\u2192"}</span></>}
+        {waiting ? L("Pick an answer first", "Prima scegli una risposta") : <>{c.cta} <span aria-hidden="true">{"\u2192"}</span></>}
       </motion.button>
     </div>
   )
@@ -590,6 +785,10 @@ export default function Intro({ onQuestions }) {
            words sit by the button and there is no band of empty paper. */
         .intro-stage { flex: 1 1 auto; min-height: 170px; max-height: 600px; display: flex; }
         .intro-stage > * { flex: 1 1 auto; min-width: 0; }
+        /* The curve is something to hold, so its stage never gets squeezed
+           below the size a thumb needs. */
+        .intro-stage.work { min-height: 300px; }
+        @media (max-height: 640px) { .intro-stage.work { min-height: 236px; } }
         .intro-foot-desk { display: none; }
         @media (min-width: 900px) {
           .intro-wrap { max-width: 980px !important; }
@@ -600,8 +799,7 @@ export default function Intro({ onQuestions }) {
              belongs under the words it answers, not at the foot of the
              window five hundred pixels away. */
           .intro-wrap { flex: 0 0 auto !important; }
-          .intro-foot-desk { display: flex; position: sticky; bottom: 0; z-index: 2; padding-bottom: 1rem;
-                             background: linear-gradient(to bottom, rgba(250,247,240,0), ${PAL.paper} 1.4rem); }
+          .intro-foot-desk { display: flex; position: sticky; bottom: 0; z-index: 2; padding-bottom: 1rem; }
           .intro-foot-phone { display: none !important; }
         }
       `}</style>
@@ -616,9 +814,12 @@ export default function Intro({ onQuestions }) {
             Kaus
             <KausMark color={PAL.warm} size={0.44} style={{ transform: "translateY(-0.3em)" }} />
           </span>
-          <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.1em",
-                         color: PAL.ink2, fontWeight: 700 }}>
-            {i + 1} / {CARDS.length}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.7rem" }}>
+            <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", letterSpacing: "0.1em",
+                           color: PAL.ink2, fontWeight: 700 }}>
+              {i + 1} / {CARDS.length}
+            </span>
+            <LangSwitch hue={PAL.sage} compact />
           </span>
         </div>
 
@@ -628,7 +829,7 @@ export default function Intro({ onQuestions }) {
             transition={{ duration: 0.3, ease: "easeOut" }}>
 
             {c.kind !== "taste" && (
-              <div className="intro-stage"><Figure kind={c.kind} piSize={piSize} /></div>
+              <div className={"intro-stage " + c.kind}><Figure kind={c.kind} piSize={piSize} /></div>
             )}
 
             <div className="intro-text" style={{ display: "flex", flexDirection: "column", minHeight: 0,
@@ -646,27 +847,29 @@ export default function Intro({ onQuestions }) {
                 {c.eyebrow}
               </div>
               <h1 style={{ margin: "0 0 0.7rem", fontFamily: SERIF,
-                           fontSize: c.kind === "taste" ? "clamp(1.5rem, 6.2vw, 2rem)" : "clamp(1.75rem, 7.4vw, 2.6rem)",
-                           fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.025em", textWrap: "balance" }}>
+                           fontSize: c.kind === "taste" ? "clamp(1.7rem, 7vw, 2.3rem)" : c.kind === "work" ? "clamp(1.8rem, 7.6vw, 2.8rem)" : "clamp(2rem, 8.6vw, 3rem)",
+                           fontWeight: 700, lineHeight: 1.08, letterSpacing: "-0.028em", textWrap: "balance" }}>
                 {picked != null && c.kind === "taste"
-                  ? <>That is the whole <span style={{ color: hueT }}>idea of this place</span>.</>
-                  : <Title parts={c.title} hue={hueT} />}
+                  ? <Title hue={c.hue} parts={L(["That is the whole ", { em: "idea of this place" }, "."],
+                                                ["Questa è tutta ", { em: "l'idea di questo posto" }, "."])} />
+                  : <Title parts={c.title} hue={c.hue} />}
               </h1>
               {c.body && (
-                <p style={{ margin: "0 0 0.2rem", fontSize: "clamp(1.04rem, 3.9vw, 1.16rem)", lineHeight: 1.6,
-                            color: PAL.ink2 }}>
+                <p style={{ margin: "0 0 0.2rem", fontSize: "clamp(1.14rem, 4.4vw, 1.3rem)", lineHeight: 1.55,
+                            color: "#3d3833", letterSpacing: "-0.005em" }}>
                   {picked != null && c.kind === "taste"
-                    ? "Every wrong option in here is one of these: named, and then trained until it is not yours any more."
-                    : c.body}
+                    ? <Title hue={c.hue} parts={L(["Every wrong option in here is one of these: ", { em: "named" }, ", and then trained until it is not yours any more."],
+                                                  ["Ogni risposta sbagliata qui dentro è una di queste: ", { em: "ha un nome" }, ", e la alleni finché non è più tua."])} />
+                    : <Title parts={c.body} hue={c.hue} />}
                 </p>
               )}
               {c.steps && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem", marginTop: "0.2rem" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.1rem" }}>
                   {c.steps.map(([a, b], n) => (
                     <motion.div key={a} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.2 + n * 0.12 }}
                       style={{ display: "flex", alignItems: "center", gap: "0.75rem",
-                               padding: "0.6rem 0.8rem", borderRadius: 14, background: PAL.card,
+                               padding: "0.5rem 0.75rem", borderRadius: 14, background: PAL.card,
                                border: `1px solid ${PAL.bdr}`, boxShadow: "0 3px 10px rgba(60,40,20,0.05)" }}>
                       <span style={{ width: 30, height: 30, borderRadius: 10, flexShrink: 0, display: "grid",
                                      placeItems: "center", background: [PAL.warm, PAL.sage, PAL.sand][n],
@@ -674,8 +877,8 @@ export default function Intro({ onQuestions }) {
                         {n + 1}
                       </span>
                       <span style={{ lineHeight: 1.3 }}>
-                        <span style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "1.08rem", color: PAL.ink }}>{a}</span>{" "}
-                        <span style={{ color: PAL.ink2, fontSize: "0.98rem" }}>{b}</span>
+                        <span style={{ fontFamily: SERIF, fontWeight: 700, fontSize: "clamp(1.1rem, 4.3vw, 1.2rem)", color: ["#b0531f", PAL.sage, "#7d6427"][n] }}>{a}</span>{" "}
+                        <span style={{ color: "#3d3833", fontSize: "clamp(1rem, 3.9vw, 1.06rem)" }}>{b}</span>
                       </span>
                     </motion.div>
                   ))}
@@ -690,8 +893,8 @@ export default function Intro({ onQuestions }) {
                       <span style={{ width: 24, height: 24, borderRadius: 8, display: "grid", placeItems: "center",
                                      background: col, color: "#fffdf8", fontFamily: MONO, fontWeight: 800,
                                      fontSize: "max(12px, 0.74rem)" }}>{String(n + 1).padStart(2, "0")}</span>
-                      <span style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 600, fontSize: "0.98rem",
-                                     color: PAL.ink }}>{q}</span>
+                      <span style={{ fontFamily: SERIF, fontStyle: "italic", fontWeight: 700, fontSize: "clamp(1.02rem, 4vw, 1.12rem)",
+                                     color: col === PAL.sand ? "#7d6427" : col === PAL.warm ? "#b0531f" : col }}>{q}</span>
                     </span>
                   ))}
                 </div>

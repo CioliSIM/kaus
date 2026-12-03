@@ -4,6 +4,8 @@
 // in Onboarding.jsx, and Home imported it from there, which pinned the whole
 // onboarding screen into the entry bundle for the sake of one pure function
 // over a few tables.
+import { L } from "./lang"
+
 const SPINE = {
   // Nothing assumed. Algebra end to end, then the first functions.
   arithmetic:  [1, 2, 3, 4, 5, 6, 8, 9],
@@ -60,6 +62,22 @@ const GOAL_LINE = {
   olympiad:   "The usual run first, then the chapters competitions are actually made of.",
   curious:    "Opening with the ones that look least like school.",
 }
+
+// The same words in the reader's language, read at the moment they are used.
+const LEVEL_IT = { arithmetic:"Le basi", algebra:"Dall'algebra all'analisi",
+                   precalculus:"Verso l'analisi", calculus:"Avanzato" }
+const WEAK_IT  = { algebra:"l'algebra", analysis:"l'analisi", geometry:"la geometria",
+                   discrete:"conteggi e probabilità", applied:"i capitoli applicati",
+                   foundations:"dimostrazioni e olimpiadi" }
+const GOAL_IT = {
+  understand: "Nell'ordine in cui ognuno si regge sul precedente, perché è così che si va a fondo.",
+  exam:       "Uno per area prima di qualsiasi secondo, così niente resta scoperto.",
+  olympiad:   "Prima il percorso classico, poi i capitoli di cui sono fatte davvero le gare.",
+  curious:    "Si parte dai capitoli meno scolastici.",
+}
+const levelWord = k => L(LEVEL_WORD[k], LEVEL_IT[k])
+const weakWord  = k => L(WEAK_WORD[k], WEAK_IT[k])
+const goalLine  = k => L(GOAL_LINE[k], GOAL_IT[k])
 
 const uniq = a => [...new Set(a)]
 
@@ -136,9 +154,9 @@ export function getRecommendation(profile) {
     if (add) mods = [...mods.slice(0, 7), add]
   }
 
-  const title = weak ? `${LEVEL_WORD[level]}, ${WEAK_WORD[weak]} first`
-                     : LEVEL_WORD[level]
-  return { title, desc: GOAL_LINE[goal], modules: mods }
+  const title = weak ? L(`${LEVEL_WORD[level]}, ${WEAK_WORD[weak]} first`, `${LEVEL_IT[level]}, prima ${WEAK_IT[weak]}`)
+                     : levelWord(level)
+  return { title, desc: goalLine(goal), modules: mods }
 }
 
 // ── The season ────────────────────────────────────────────────
@@ -201,7 +219,8 @@ export function getSeason(profile) {
     first: rest[0] != null ? rest[0] : match,
     order: rec.desc,
     weakLine: weak
-      ? `${WEAK_WORD[weak]} goes to the front, because that is the one you want`
+      ? L(`${WEAK_WORD[weak]} goes to the front, because that is the one you want`,
+          `metto in testa ${weakWord(weak)}, perché è quello che vuoi`)
       : null,
   }
 }

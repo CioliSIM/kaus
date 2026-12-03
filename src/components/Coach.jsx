@@ -6,6 +6,7 @@ import { voiceOn, writeVoicePref } from "./voicePref"
 import { speakable } from "./speakable"
 import { playRecorded, stopRecorded, unlockAudioFiles, unlockAudioFilesAgain, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
 import { sfxTap } from "./sfx"
+import { isItalianLine, L as tr } from "./lang"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // THE VOICE: the browser's own SpeechSynthesis, and nothing else. It costs no
@@ -323,6 +324,35 @@ export function chosenVoice() {
   return v || _voiceObj
 }
 
+// ── PI IN ITALIAN ────────────────────────────────────────────────────────
+// Simone: with the Italian switch on, Pi's lines are spoken by the browser's
+// Italian male voice, always the same one. There are no Italian recordings,
+// so this is the engine, and the choice is made once per page and kept, so
+// he never changes voice in the middle of a visit. Male by name first, in
+// the order the common systems carry them (Edge and Windows, then Apple),
+// then any Italian voice that is not a known female one, then any Italian
+// voice at all. With none, the engine is still told the line is Italian.
+const IT_MALE = /(diego|giuseppe|benigno|calimero|cataldo|gianni|lisandro|rinaldo|cosimo|luca|paolo|roberto|male|uomo)/i
+const IT_FEMALE = /(elsa|isabella|alice|federica|paola|fiamma|fabiola|imelda|irma|palmira|pierina|carla|chiara|female|donna)/i
+let _itName = null
+let _itObj = null
+function chosenItalianVoice() {
+  let list = []
+  try { list = window.speechSynthesis.getVoices() || [] } catch {}
+  if (!list.length) return _itObj
+  if (_itName) {
+    const again = list.find(v => v.name === _itName)
+    if (again) { _itObj = again; return again }
+  }
+  const it = list.filter(v => /^it([-_]|$)/i.test(v.lang || ""))
+  const pick = it.find(v => /natural|online/i.test(v.name) && IT_MALE.test(v.name))
+    || it.find(v => IT_MALE.test(v.name))
+    || it.find(v => !IT_FEMALE.test(v.name) && !NOVELTY.test(v.name))
+    || it[0] || null
+  if (pick) { _itName = pick.name; _itObj = pick }
+  return pick || _itObj
+}
+
 // THE FIRST LINE OF A PAGE IS HANDED TO AN ENGINE THAT IS NOT AWAKE YET.
 //
 // Measured, not guessed: with a stub that drops a line while the voice list
@@ -396,6 +426,16 @@ function forSpeech(text) {
 }
 
 function buildUtterance(text, mood) {
+  if (isItalianLine(text)) {
+    const u = new SpeechSynthesisUtterance(text)
+    const r = MOOD_SPEED[mood] || 0.95
+    u.rate = IS_IOS ? Math.min(1.08, Math.max(0.9, r)) : Math.max(0.92, r)
+    u.pitch = 1.0
+    u.volume = 0.92
+    const iv = chosenItalianVoice()
+    if (iv) { u.voice = iv; u.lang = iv.lang || "it-IT" } else u.lang = "it-IT"
+    return u
+  }
   const utt = new SpeechSynthesisUtterance(forSpeech(text))
   // iOS reads the rate on a different curve from the desktop engines: 0.78
   // there is not deliberate, it is slurred, and 1.18 clips the ends of
@@ -763,7 +803,10 @@ async function _drainQueue() {
   // correctly at the punctuation inside a line, so it gets the whole line and
   // is left alone until it finishes. The loop below survives from a second
   // engine that did want short chunks, and runs once.
-  const spoken = speakable(text)
+  // An Italian line is said as written: the math-to-words pass below is in
+  // English, and the recordings are English, so neither is used for it.
+  const italian = isItalianLine(text)
+  const spoken = italian ? text : speakable(text)
 
   // ── NOTHING IS SPOKEN BEFORE THE READER HAS TOUCHED ANYTHING ─────────
   //
@@ -799,7 +842,7 @@ async function _drainQueue() {
   // plays and the engine below is never asked; when it is not, nothing is
   // lost and the browser speaks the line as it always did. A reader never
   // hears both and never hears neither.
-  const heard = await playRecorded(spoken, { onStart: () => { markHeard(); announce() }, isStale: () => gen !== _speechGen })
+  const heard = italian ? false : await playRecorded(spoken, { onStart: () => { markHeard(); announce() }, isStale: () => gen !== _speechGen })
   // REFUSED BY THE BROWSER is not the same as NOT RECORDED. The file is
   // there and the tab is not allowed to play it yet: the gate is closed
   // after all, so it is marked closed again and the line waits for the
@@ -856,7 +899,7 @@ async function _drainQueue() {
   // brand new uncovered lines before a single recorded one.
   const rec = recordedState()
   const markerLies = !rec.proved && rec.absentCount >= 3
-  if (!markerLies && !recordedChannelDead() && await recordingsPresent()) {
+  if (!italian && !markerLies && !recordedChannelDead() && await recordingsPresent()) {
     announce()
     // READING TIME, NOT SPEAKING TIME. estimateSpeechMs is a generous upper
     // bound built to decide when an engine has stopped answering, 110ms a
@@ -3037,7 +3080,7 @@ export function QuietOffer({ dark, onQuiet }) {
   return (
     <button
       onClick={e => { e.stopPropagation(); onQuiet() }}
-      aria-label="Quiet Pi for the rest of this sitting"
+      aria-label={tr("Quiet Pi for the rest of this sitting", "Silenzia Pi per questa sessione")}
       style={{ background: dark ? "#221d17" : "#fffdf8", border: `1px solid ${line}`,
         borderRadius: 999, cursor: "pointer", color: ink, flexShrink: 0,
         fontFamily: "'DM Mono',monospace", fontSize:"max(12.4px, 0.7rem)", fontWeight: 700,
@@ -3045,7 +3088,7 @@ export function QuietOffer({ dark, onQuiet }) {
         // A thumb tall, like every other control in a chapter: this one is
         // pressed in the middle of reading, often on a phone.
         padding: "0 0.7rem", minHeight: 44, whiteSpace: "nowrap" }}>
-      Quiet for now
+      {tr("Quiet for now", "Silenzio per ora")}
     </button>
   )
 }
@@ -3101,7 +3144,7 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
           try { sfxTap() } catch {} 
         }}
         title={on ? "Stop this line." : "Pi is muted. Click to let him speak."}
-        aria-label={on ? "Stop this line" : "Let Pi speak"}
+        aria-label={on ? tr("Stop this line", "Ferma questa frase") : tr("Let Pi speak", "Fai parlare Pi")}
         style={{ background: "none", border: "none", cursor: "pointer",
           width: 44, height: 44, padding: 0, lineHeight: 0, borderRadius: 999,
           flexShrink: 0, opacity: on ? 0.75 : 0.4, transition: "opacity 0.2s",
@@ -3141,7 +3184,7 @@ export function SpeakThis({ text, mood = "idle", dark = false, col, size = 16, s
     return (
       <motion.button type="button"
         onClick={e => { e.stopPropagation(); piSpeak(String(text), mood, null, true).catch(() => {}) }}
-        aria-label="Hear Pi say this line"
+        aria-label={tr("Hear Pi say this line", "Senti Pi dire questa frase")}
         animate={{ boxShadow: [`0 0 0 0 ${c}40`, `0 0 0 6px ${c}00`] }}
         transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
         style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", flexShrink: 0,
@@ -3151,7 +3194,7 @@ export function SpeakThis({ text, mood = "idle", dark = false, col, size = 16, s
           letterSpacing: "0.06em", lineHeight: 1, whiteSpace: "nowrap", verticalAlign: "middle",
           ...(style || {}), margin: 0, width: "auto", height: "auto" }}>
         <SpeakerGlyph size={15} state="idle" col={c}/>
-        Hear Pi
+        {tr("Hear Pi", "Senti Pi")}
       </motion.button>
     )
   }
@@ -3163,7 +3206,7 @@ export function SpeakThis({ text, mood = "idle", dark = false, col, size = 16, s
         piSpeak(String(text), mood, null, true).catch(() => {})
       }}
       title={speaking ? "Stop" : "Hear this line"}
-      aria-label={speaking ? "Stop this line" : "Hear this line"}
+      aria-label={speaking ? tr("Stop this line", "Ferma questa frase") : tr("Hear this line", "Ascolta questa frase")}
       // 34x34 WAS UNDER THE 44px FLOOR, on every slide of every chapter:
       // this speaker sits in the bar line that each slide opens with, so
       // the probe reported the same miss 196 times. The glyph keeps its
@@ -3346,7 +3389,7 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
                        } else { setVoiceOn(true); setTimeout(() => say(true), 40) } }}
       title={on ? (busy ? "Stop this line." : "Play this line again.")
                 : "Pi is muted. Click to let him speak."}
-      aria-label={on ? (busy ? "Stop this line" : "Play this line again") : "Unmute Pi"}
+      aria-label={on ? (busy ? tr("Stop this line", "Ferma questa frase") : tr("Play this line again", "Riascolta questa frase")) : tr("Unmute Pi", "Riattiva la voce di Pi")}
       // A 19px glyph with 3px of padding is a 25px target, and the floor is
       // 44. The glyph stays the size it was; the box around it grows, and a
       // negative margin keeps every header this sits in the height it
@@ -3371,7 +3414,7 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
   // phone knows to press.
   const mcPill = mc
   const speaker = (on && (!heardOnce || blockedNow) && !busy) ? (
-    <motion.button type="button" onClick={() => say(true)} aria-label="Hear Pi say this line"
+    <motion.button type="button" onClick={() => say(true)} aria-label={tr("Hear Pi say this line", "Senti Pi dire questa frase")}
       animate={{ boxShadow: [`0 0 0 0 ${mcPill}40`, `0 0 0 6px ${mcPill}00`] }}
       transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
       style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", flexShrink: 0,
@@ -3380,7 +3423,7 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
         fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.78rem)", fontWeight: 800,
         letterSpacing: "0.06em", lineHeight: 1, whiteSpace: "nowrap" }}>
       <SpeakerGlyph size={15} state="idle" col={mcPill}/>
-      Hear Pi
+      {tr("Hear Pi", "Senti Pi")}
     </motion.button>
   ) : speakerIcon
 

@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo, Suspense } from "react"
+import LangSwitch from "./LangSwitch"
+import { L, chName, catName, isIt, markItalian } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 import { getProgress, getPctForModule, getModuleStats, onboardingInviteDue, dismissOnboardingPrompt} from "./useProgress"
 import { getRecommendation } from "./recommend"
@@ -158,6 +160,32 @@ const HOOKS = {
   22: <>Slice a curve into infinitely thin strips and the area comes out <strong>exact, not approximate</strong>.</>,
 }
 
+// The same twenty-two in Italian.
+const HOOKS_IT = {
+  1:  <>Trascina una parabola finché non sfiora appena l'asse, e guarda <strong>Δ fermarsi esattamente a zero</strong>.</>,
+  2:  <>Sopra lo zero qui, sotto là: <strong>una disequazione intera risolta senza provare un solo numero</strong>.</>,
+  3:  <>Due rette, un punto d'incontro. Tre modi per trovarlo, e <strong>uno non sbaglia mai</strong>.</>,
+  4:  <>Indovina una sola radice, e <strong>tutto il polinomio si smonta fra le tue mani</strong>.</>,
+  5:  <>Con in mano solo una formula, <strong>disegna la curva prima che ci riesca un computer</strong>.</>,
+  6:  <>Somma infiniti numeri e <strong>arriva comunque a un numero finito</strong>. Ecco esattamente quando funziona.</>,
+  7:  <>0/0 sembra un vicolo cieco. <strong>È la porta da cui passa tutta l'analisi.</strong></>,
+  8:  <>Ogni onda che hai mai visto è <strong>un punto che gira su una circonferenza</strong>.</>,
+  9:  <>Cartesio trasformò le figure in equazioni, e qui <strong>un intero cerchio diventa tre numeri</strong>.</>,
+  10: <>Risparmi, radioattività ed epidemie <strong>si piegano tutti lungo la stessa curva</strong>.</>,
+  11: <>Mescoli un mazzo e quasi certamente hai creato <strong>un ordine che nessun essere umano ha mai visto</strong>.</>,
+  12: <>Tre rompicapi che hanno ingannato matematici di professione. <strong>Ne sbaglierai uno anche tu.</strong></>,
+  13: <>√(−1) sembra impossibile, e <strong>sta facendo funzionare il segnale del tuo telefono adesso</strong>.</>,
+  14: <>Cinque ipotesi, scritte 2.300 anni fa. <strong>Tutto il resto si dimostra a partire da loro.</strong></>,
+  15: <>I numeri primi sembrano casuali, e <strong>ogni messaggio che mandi si nasconde dietro di loro</strong>.</>,
+  16: <>Il tasso che ti propongono non è quello che paghi: <strong>un prestito costa sempre più del suo stesso numero</strong>.</>,
+  17: <>Certe curve non potranno mai essere y = f(x), quindi <strong>smetti di disegnare e lasci muovere il punto</strong>.</>,
+  18: <>Moltiplica due frecce nello spazio e <strong>ne esce una terza perpendicolare a entrambe</strong>.</>,
+  19: <>Supponi il contrario, guardalo crollare, e <strong>hai dimostrato l'originale</strong>.</>,
+  20: <>Trova l'unica cosa che non cambia mai, e <strong>il rompicapo si risolve da solo</strong>.</>,
+  21: <>Newton chiese la pendenza in un solo punto: <strong>nessuna larghezza, eppure una pendenza</strong>.</>,
+  22: <>Taglia una curva in strisce infinitamente sottili e l'area viene <strong>esatta, non approssimata</strong>.</>,
+}
+
 // Every category carries an icon, a name and one line about it.
 //
 // That line used to be a syllabus heading: "Equations, structures, and the
@@ -223,9 +251,9 @@ function latestActivity(s) {
 function nextEyebrow(u, going) {
   if (!u || u.kind === "mastered") return ""
   if (u.kind === "continue") return going
-  if (u.fromProfile) return "Next in your season"
-  if (u.why === "more" && u.cat) return `More ${u.cat}, where you have been`
-  return "A good place to start"
+  if (u.fromProfile) return L("Next in your season", "La prossima della tua stagione")
+  if (u.why === "more" && u.cat) return L(`More ${u.cat}, where you have been`, `Ancora ${catName(u.cat)}, dove sei già stato`)
+  return L("A good place to start", "Un buon punto di partenza")
 }
 
 function pickUpNext(modules, recommended = []) {
@@ -870,7 +898,7 @@ function HurdleTrack({ ink, ink2, bdr, card, warm, sage, sand, darkMode }) {
           border:`1.5px solid ${warm}55`, display:"flex", alignItems:"center",
           justifyContent:"center", fontSize:"1.05rem", flexShrink:0 }}>🧠</div>
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", letterSpacing:"0.16em",
-          fontWeight:800, textTransform:"uppercase", color:warmT }}>Mind, in motion</div>
+          fontWeight:800, textTransform:"uppercase", color:warmT }}>{L("Mind, in motion", "La mente, in movimento")}</div>
       </div>
 
       {/* DECORATION, AND IT WAS BEING READ ALOUD. The only unlabelled
@@ -1061,7 +1089,8 @@ function HurdleTrack({ ink, ink2, bdr, card, warm, sage, sand, darkMode }) {
       <div style={{ position:"relative", fontFamily:"'Fraunces',serif", fontWeight:700,
         fontSize:"1.3rem", color:ink, textAlign:"center", lineHeight:1.4, margin:"0.9rem 0.4rem 1.2rem",
         letterSpacing:"-0.015em" }}>
-        Every hurdle you clear becomes the step you clear the next one from.
+        {L("Every hurdle you clear becomes the step you clear the next one from.",
+           "Ogni ostacolo che superi diventa il gradino da cui superi il prossimo.")}
       </div>
 
       {/* THE LEGEND IS GONE, AND THAT IS THE IMPROVEMENT.
@@ -1241,10 +1270,16 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
   const colT = textSafe(col, darkMode)
   // Only what is true and not zero. A strip of noughts is not a welcome.
   const facts = known ? [
-    visited > 0 && { n: visited, of: "/ 22", label: visited === 1 ? "chapter opened" : "chapters opened" },
-    streak >= 2 && { n: streak, label: "days in a row" },
-    rated > 0 && { n: rated, label: rated === 1 ? "skill rated" : "skills rated" },
+    visited > 0 && { n: visited, of: "/ 22", label: visited === 1 ? L("chapter opened", "capitolo aperto") : L("chapters opened", "capitoli aperti") },
+    streak >= 2 && { n: streak, label: L("days in a row", "giorni di fila") },
+    rated > 0 && { n: rated, label: rated === 1 ? L("skill rated", "abilità valutata") : L("skills rated", "abilità valutate") },
   ].filter(Boolean) : []
+  // JUST ARRIVED IS NOT "WELCOME BACK". A reader who has answered the three
+  // questions a minute ago is known, so this card shows their season, but
+  // they have opened nothing yet and have never been away. Simone sends
+  // every new reader here after the questions, so this is the first thing
+  // most of them see, and it greets them as what they are: about to start.
+  const fresh = known && !visited
   const chip = {
     position:"absolute", top:14, left:14, padding:"0.32rem 0.7rem", borderRadius:999,
     background: darkMode ? "rgba(17,15,12,0.55)" : "rgba(255,253,248,0.9)",
@@ -1254,7 +1289,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
     boxShadow:"0 2px 8px rgba(0,0,0,0.08)",
   }
   return (
-    <motion.section id="kaus-door" aria-label={known ? "Welcome back" : "New here"}
+    <motion.section id="kaus-door" aria-label={fresh ? L("Your season", "La tua stagione") : known ? L("Welcome back", "Bentornato") : L("New here", "Sei nuovo qui")}
       initial={{ opacity:0, y:14 }} animate={{ opacity:1, y:0 }}
       transition={{ duration:0.5, delay:0.2, ease:[0.22,0.61,0.36,1] }}
       style={{ position:"relative", borderRadius:22, overflow:"hidden", background:card,
@@ -1280,7 +1315,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             ))}
           </svg>
         )}
-        <span style={chip}>{known ? "Welcome back" : "New here"}</span>
+        <span style={chip}>{fresh ? L("Your season", "La tua stagione") : known ? L("Welcome back", "Bentornato") : L("New here", "Sei nuovo qui")}</span>
         {/* Which part of the subject the chapter below belongs to, in the
             band's own corner, so the picture is labelled. */}
         {m && m.cat && (
@@ -1288,7 +1323,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
                          display:"inline-flex", alignItems:"center", gap:"0.4rem",
                          letterSpacing:"0.12em" }}>
             <Glyph id={String(m.cat).toLowerCase()} col={darkMode ? "#fffdf8" : colT} size={14}/>
-            {m.cat}
+            {catName(m.cat)}
           </span>
         )}
       </div>
@@ -1299,16 +1334,17 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
                           letterSpacing:"0.16em", textTransform:"uppercase", fontWeight:800,
                           color:colT, marginBottom:"0.45rem" }}>
-              {m ? nextEyebrow(upNext, "Where you left off") : "Every chapter walked through"}
+              {m ? (fresh && upNext.fromProfile ? L("First in your season", "La prima della tua stagione") : nextEyebrow(upNext, L("Where you left off", "Dove eri rimasto"))) : L("Every chapter walked through", "Ogni capitolo percorso")}
             </div>
             <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.6rem, 5vw, 2.05rem)",
                           fontWeight:700, color:ink, lineHeight:1.1, letterSpacing:"-0.022em",
                           marginBottom:"0.55rem" }}>
-              {m ? m.name : "Now the match is the training."}
+              {m ? chName(m, m.n) : L("Now the match is the training.", "Adesso l'allenamento è la partita.")}
             </div>
             <div style={{ fontSize:"1.06rem", color:ink2, lineHeight:1.55 }}>
-              {m ? (HOOKS[m.n] || m.desc)
-                 : "Questions from every chapter, with nothing on the screen saying which idea they want."}
+              {m ? (L(HOOKS[m.n], HOOKS_IT[m.n]) || m.desc)
+                 : L("Questions from every chapter, with nothing on the screen saying which idea they want.",
+                     "Domande da ogni capitolo, senza niente sullo schermo che dica quale idea vogliono.")}
             </div>
             {/* THE RECORD, DRAWN. It was a row of two or three numbers between
                 hairlines, which is a receipt. The twenty-two chapters are a
@@ -1327,7 +1363,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
                     const here = m && m.n === n
                     const c = chapterColor(n)
                     return (
-                      <span key={n} title={CHAPTERS[n] && CHAPTERS[n].name}
+                      <span key={n} title={CHAPTERS[n] && chName(CHAPTERS[n], n)}
                         style={{ flex:1, borderRadius:3,
                                  height: here ? 22 : on ? (st.learnCompleted ? 18 : 14) : 8,
                                  background: on ? c : here ? "transparent" : (darkMode ? "#3a342b" : "#e6ddcf"),
@@ -1340,7 +1376,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
                               marginTop:"0.65rem" }}>
                   <span style={{ fontSize:"0.98rem", color:ink, lineHeight:1.35 }}>
                     <strong style={{ fontFamily:"'Fraunces',serif", fontSize:"1.25rem" }}>{visited}</strong>
-                    <span style={{ color:ink2 }}> of 22 chapters opened</span>
+                    <span style={{ color:ink2 }}>{L(" of 22 chapters opened", " capitoli aperti su 22")}</span>
                   </span>
                   {facts.filter(f => !f.of).map((f, i) => (
                     <span key={i} style={{ marginLeft: i === 0 ? "auto" : 0, fontFamily:"'DM Mono',monospace",
@@ -1363,16 +1399,21 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.45rem, 4.6vw, 1.8rem)",
                           fontWeight:700, color:ink, lineHeight:1.18, letterSpacing:"-0.02em",
                           marginBottom:"0.6rem" }}>
-              Twenty-two chapters of mathematics you{" "}
-              <span style={{ color:warmT }}>work rather than read</span>.
+              {L(<>Twenty-two chapters of mathematics you{" "}
+              <span style={{ color:warmT }}>work rather than read</span>.</>,
+                 <>Ventidue capitoli di matematica che{" "}
+              <span style={{ color:warmT }}>si fanno invece di leggerli</span>.</>)}
             </div>
             <div style={{ fontSize:"1.08rem", color:ink, lineHeight:1.55 }}>
-              Get one wrong and Pi names{" "}
+              {L(<>Get one wrong and Pi names{" "}
               <strong style={{ color:sageT, fontWeight:700 }}>the idea behind the mistake</strong>,
-              rather than marking it.
+              rather than marking it.</>,
+                 <>Sbagli e Pi dà un nome{" "}
+              <strong style={{ color:sageT, fontWeight:700 }}>all'idea dietro l'errore</strong>,
+              invece di segnartelo.</>)}
             </div>
             <div style={{ fontSize:"0.98rem", color:ink2, lineHeight:1.5, marginTop:"0.45rem" }}>
-              Free. No account, nothing to install.
+              {L("Free. No account, nothing to install.", "Gratis. Nessun account, niente da installare.")}
             </div>
           </>
         )}
@@ -1386,7 +1427,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
           style={{ ...ctaStyle(warmT, { wide:true, size:"lg", dark:darkMode }), marginTop:"1.2rem",
                    transform: hover === 1 ? "translateY(-1px)" : "none",
                    boxShadow: hover === 1 ? `0 12px 26px ${warmT}4d` : `0 8px 20px ${warmT}3d` }}>
-          {known ? "Back to training" : "Start training"}
+          {known && !fresh ? L("Back to training", "Torna ad allenarti") : L("Start training", "Inizia ad allenarti")}
           <span aria-hidden="true" style={{ display:"inline-block", transition:"transform 0.2s",
                  transform: hover === 1 ? "translateX(4px)" : "none" }}>{"\u2192"}</span>
         </button>
@@ -1395,7 +1436,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
             onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(0)}
             style={{ ...ctaStyle(colT, { kind:"ghost", wide:true, dark:darkMode }), marginTop:"0.6rem",
                      background: hover === 2 ? `${col}14` : (darkMode ? "transparent" : "#fffdf8") }}>
-            {going ? "Straight back into " : "Straight into "}{m.short || m.name}
+            {going ? L("Straight back into ", "Torna dritto in ") : L("Straight into ", "Dritto in ")}{chName(m, m.n, true) || m.name}
           </button>
         )}
         {/* SAID BEFORE THE PRESS, NOT DISCOVERED AFTER IT. The questions are
@@ -1404,7 +1445,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
         {asks && (
           <div style={{ marginTop:"0.7rem", fontSize:"0.98rem", lineHeight:1.5, color:ink2, textAlign:"center",
                         textWrap:"balance" }}>
-            Three questions on the way in, so the order is yours.
+            {L("Three questions on the way in, so the order is yours.", "Tre domande all'ingresso, così l'ordine è il tuo.")}
           </div>
         )}
       </div>
@@ -1556,12 +1597,12 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.18em",
                     textTransform:"uppercase", color:textSafe(sand, darkMode), fontWeight:800,
                     marginBottom:"0.55rem" }}>
-        Under the hood
+        {L("Under the hood", "Sotto il cofano")}
       </div>
       <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.9rem,5.4vw,2.15rem)",
                     fontWeight:700, color:ink, letterSpacing:"-0.018em", lineHeight:1.1,
                     marginBottom:"0.6rem" }}>
-        How training works
+        {L("How training works", "Come funziona l'allenamento")}
       </div>
       {/* The standfirst of the section, set like one: the serif, a size up
           from body, full ink. The three nouns in it wear the three colours
@@ -1574,12 +1615,18 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
           time two screens later makes it decoration. */}
       <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.24rem,4.2vw,1.42rem)",
                     color:ink, marginBottom:"1.7rem", maxWidth:"52ch", lineHeight:1.52 }}>
-        Three things run behind every chapter you open, and they are not three scores. The{" "}
+        {L(<>Three things run behind every chapter you open, and they are not three scores. The{" "}
         <strong style={{ color:warmT, fontWeight:700 }}>coach</strong> watches, the{" "}
         <strong style={{ color:sageT, fontWeight:700 }}>rating</strong> measures what you can do
         today, and a{" "}
         <strong style={{ color:textSafe(rank.color, darkMode), fontWeight:700 }}>rank</strong> is
-        only a name for where the rating has got to.
+        only a name for where the rating has got to.</>,
+        <>Dietro ogni capitolo che apri lavorano tre cose, e non sono tre punteggi. Il{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>coach</strong> osserva, il{" "}
+        <strong style={{ color:sageT, fontWeight:700 }}>rating</strong> misura cosa sai fare
+        oggi, e il{" "}
+        <strong style={{ color:textSafe(rank.color, darkMode), fontWeight:700 }}>grado</strong> è
+        solo il nome di dove è arrivato il rating.</>)}
       </div>
       <div style={{ display:"flex", gap:"1.1rem", flexWrap:"wrap" }}>
         {/* The row follows the sentence above it: the voice, the
@@ -1588,35 +1635,48 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
             so the three are told apart before a word of any of them is
             read, and the only one that is not a warm colour is the only one
             of the three that is a number. */}
-        <InfoCard icon="🎓" accent={warm} n="The coach" title="Pi, your coach" dark={darkMode}
+        <InfoCard icon="🎓" accent={warm} n={L("The coach", "Il coach")} title={L("Pi, your coach", "Pi, il tuo coach")} dark={darkMode}
           card={card} bdr={bdr} ink={ink} ink2={ink2}
-          lead={<>A companion, <strong style={{ color:warmT }}>not a marker</strong>.</>}
+          lead={L(<>A companion, <strong style={{ color:warmT }}>not a marker</strong>.</>,
+                  <>Un compagno, <strong style={{ color:warmT }}>non un correttore</strong>.</>)}
           beats={[
-            <>A hint when you stall.</>,
-            <>A worked explanation when you ask for one.</>,
-            <>Silence while you are flowing.</>,
+            L(<>A hint when you stall.</>, <>Un indizio quando ti blocchi.</>),
+            L(<>A worked explanation when you ask for one.</>, <>Una spiegazione svolta quando la chiedi.</>),
+            L(<>Silence while you are flowing.</>, <>Silenzio mentre fili liscio.</>),
           ]}
-          kicker={<>Never grades you, never lectures, and not above saying so when the same
+          kicker={L(<>Never grades you, never lectures, and not above saying so when the same
             mistake turns up a <strong style={{ color:warmT }}>third time</strong>. Mostly he is
             there to point at the good part, which is the whole difference between a subject you
-            get through and one you fall for.</>}/>
+            get through and one you fall for.</>,
+            <>Non ti dà voti, non ti fa la predica, e non si trattiene dal dirtelo quando lo stesso
+            errore torna per la <strong style={{ color:warmT }}>terza volta</strong>. Soprattutto
+            è lì per indicarti la parte bella, che è tutta la differenza fra una materia che
+            sopporti e una di cui ti innamori.</>)}/>
 
         {/* The swing is not a flat +32 either way. It depends on the
             question's own rating and on how many answers the skill already
             has, and a symmetric move only happens when the two ratings are
             level, so the beats describe the match rather than quoting a
             fixed number. */}
-        <InfoCard icon="🎯" accent={sage} n="Your rating" title="One rating per skill" dark={darkMode}
+        <InfoCard icon="🎯" accent={sage} n={L("Your rating", "Il tuo rating")} title={L("One rating per skill", "Un rating per ogni abilità")} dark={darkMode}
           card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.06}
-          lead={<>It goes <strong style={{ color:sageT }}>down as well as up</strong>.</>}
+          lead={L(<>It goes <strong style={{ color:sageT }}>down as well as up</strong>.</>,
+                  <>Scende <strong style={{ color:sageT }}>come sale</strong>.</>)}
           beats={[
-            <>Every skill starts at <strong style={{ color:ink }}>1000</strong>, and every practice
+            L(<>Every skill starts at <strong style={{ color:ink }}>1000</strong>, and every practice
               question carries a rating of its own, so answering one is a match against it.</>,
-            <>Beat something above your level and the number{" "}
+              <>Ogni abilità parte da <strong style={{ color:ink }}>1000</strong>, e ogni domanda di
+              pratica ha un rating suo, quindi rispondere è una partita contro di lei.</>),
+            L(<>Beat something above your level and the number{" "}
               <strong style={{ color:ink }}>jumps</strong>. Lose to something below it and it falls
               just as hard.</>,
-            <>Beat what you were always going to beat and it barely moves, because that proved
+              <>Batti qualcosa sopra il tuo livello e il numero{" "}
+              <strong style={{ color:ink }}>salta</strong>. Perdi contro qualcosa sotto e scende
+              altrettanto forte.</>),
+            L(<>Beat what you were always going to beat and it barely moves, because that proved
               very little.</>,
+              <>Batti quello che avresti battuto comunque e si muove appena, perché hai dimostrato
+              molto poco.</>),
           ]}
           />
 
@@ -1630,24 +1690,37 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
             else rather than by a separate career-points total that only
             ever climbed, so it is genuinely one system and, like a real
             rating, it can dip on a rough day rather than only climb. */}
-        <InfoCard icon={rank.icon} accent={rank.color} n="Your rank" title={rank.name} dark={darkMode}
+        <InfoCard icon={rank.icon} accent={rank.color} n={L("Your rank", "Il tuo grado")} title={rank.name} dark={darkMode}
           card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.12}
           lead={next
-            ? <><strong style={{ color:textSafe(rank.color, darkMode) }}>Nine ranks</strong>, First
-              Principles up to Grandmaster.</>
-            : <><strong style={{ color:textSafe(rank.color, darkMode) }}>Grandmaster</strong>, the
-              top of the scale.</>}
+            ? L(<><strong style={{ color:textSafe(rank.color, darkMode) }}>Nine ranks</strong>, First
+              Principles up to Grandmaster.</>,
+              <><strong style={{ color:textSafe(rank.color, darkMode) }}>Nove gradi</strong>, da First
+              Principles a Grandmaster.</>)
+            : L(<><strong style={{ color:textSafe(rank.color, darkMode) }}>Grandmaster</strong>, the
+              top of the scale.</>,
+              <><strong style={{ color:textSafe(rank.color, darkMode) }}>Grandmaster</strong>, il
+              gradino più alto.</>)}
           beats={next
-            ? [<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
-               <>You are at <strong style={{ color:ink }}>{rank.name}</strong> now,{" "}
+            ? [L(<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
+                 <>Ognuno è una soglia sul rating qui sotto, quindi un grado non è mai un secondo punteggio.</>),
+               L(<>You are at <strong style={{ color:ink }}>{rank.name}</strong> now,{" "}
                  <strong style={{ color:ink }}>{into}</strong> points into the{" "}
                  <strong style={{ color:ink }}>{span}</strong> that reach{" "}
-                 <strong style={{ color:ink }}>{next.name}</strong>.</>]
-            : [<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
-               <>There is no tenth rank.</>]}
-          kicker={<>It can go backwards. A rank you hold is a rating you are{" "}
+                 <strong style={{ color:ink }}>{next.name}</strong>.</>,
+                 <>Adesso sei <strong style={{ color:ink }}>{rank.name}</strong>,{" "}
+                 a <strong style={{ color:ink }}>{into}</strong> punti dei{" "}
+                 <strong style={{ color:ink }}>{span}</strong> che portano a{" "}
+                 <strong style={{ color:ink }}>{next.name}</strong>.</>)]
+            : [L(<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
+                 <>Ognuno è una soglia sul rating qui sotto, quindi un grado non è mai un secondo punteggio.</>),
+               L(<>There is no tenth rank.</>, <>Un decimo grado non esiste.</>)]}
+          kicker={L(<>It can go backwards. A rank you hold is a rating you are{" "}
             <strong style={{ color:textSafe(rank.color, darkMode) }}>still holding</strong>, not a
-            badge you were handed once.</>}/>
+            badge you were handed once.</>,
+            <>Può tornare indietro. Un grado che hai è un rating che{" "}
+            <strong style={{ color:textSafe(rank.color, darkMode) }}>stai ancora tenendo</strong>, non
+            una medaglia ricevuta una volta per tutte.</>)}/>
       </div>
     </div>
   )
@@ -2749,6 +2822,72 @@ const CLOSERS = [
   "Your move.",
 ]
 
+// ── PI IN ITALIAN ────────────────────────────────────────────────────────────
+const PI_HOOKS_IT = {
+  1:  "Ogni tiro che hai sbagliato ha disegnato una parabola perfetta. Il problema non è mai stata la curva. La tua mira non è nel programma.",
+  2:  "Nessun ponte è mai stato costruito forte esattamente quanto basta. Nemmeno la tua sedia. Quel margine in più è un segno di minore.",
+  3:  "Il tuo telefono sta risolvendo quattro equazioni con quattro satelliti in questo momento, solo per trovare il tuo divano. Prego.",
+  4:  "Nessuno troverà mai la formula per il quinto grado. L'hanno dimostrato due ventenni, quindi puoi smettere di cercarla.",
+  5:  "Un distributore automatico, una ricetta, un correttore ortografico: un ingresso, un'uscita, nessuna scusa. L'idea più pignola della matematica.",
+  6:  "Somma infiniti numeri e ottieni un numero normale. I greci si sono rifiutati di crederci per duemila anni.",
+  7:  "L'analisi poggia su un punto che niente raggiunge mai. È stata usata per duecento anni prima che qualcuno sapesse dire cosa significasse.",
+  8:  "Il suono, la luce e il tuo wifi sono un punto che gira su una circonferenza. Hai guardato un cerchio di profilo per tutta la vita.",
+  9:  "Cartesio ebbe l'idea guardando una mosca attraversare il soffitto, a letto. Il miglior lavoro mai fatto da sdraiati.",
+  10: "I logaritmi un tempo restituirono agli astronomi anni di vita. Tu ottieni lo stesso da un tasto, senza nemmeno un grazie.",
+  11: "Un lucchetto a combinazione non usa una combinazione. Su quelle rotelle l'ordine conta, quindi il nome sulla scatola è sbagliato.",
+  12: "Nel 1990 una giornalista risolse giusto il problema delle tre porte, e mille dottori di ricerca le scrissero per correggerla. Anche tu l'avresti fatto.",
+  13: "Per tre secoli hanno chiamato \u221a\u22121 impossibile, e poi l'hanno usato lo stesso. In questo momento tiene in piedi il segnale del tuo telefono.",
+  14: "Per duemila anni si è provato a dimostrare il quinto postulato di Euclide. Hanno fallito tutti, e quel fallimento fa funzionare l'universo.",
+  15: "I numeri primi sembrano del tutto casuali. La tua banca scommette i tuoi soldi che nessuno ne trovi lo schema. Dormi sereno.",
+  16: "Il tasso che ti propongono non è mai quello che paghi. È legale, è stampato, e contano sul fatto che tu non controlli.",
+  17: "I matematici litigarono così aspramente su una curva da soprannominarla l'Elena dei geometri. Qualche amicizia non è sopravvissuta.",
+  18: "Moltiplica due frecce nello spazio e ne salta fuori una terza di lato. Ogni vite che hai mai girato lo sapeva già.",
+  19: "Ippaso dimostrò che \u221a2 non è una frazione, e si dice che la sua scuola lo gettò in mare. La matematica si è calmata. Un po'.",
+  20: "Quattro teorici dei numeri professionisti passarono sei ore su un problema delle olimpiadi senza risolverlo. Ci riuscì un ragazzino.",
+  21: "Newton e Leibniz sono arrivati qui per primi, dipende a chi chiedi, e hanno passato la vita a litigare su chi l'avesse pubblicato prima.",
+  22: "Archimede trovò l'area sotto una curva affettandola, con duemila anni di anticipo, e un soldato romano lo uccise a metà disegno.",
+}
+const WONDER_IT = [
+  "Prendi due numeri interi a caso. La probabilità che non abbiano fattori in comune è sei su pi greco al quadrato. Nessuno si aspetta pi greco vicino a una domanda così.",
+  "Dai mezzo giro a una striscia di carta e unisci le estremità. Adesso ha un solo lato e un solo bordo. Tagliala a metà per il lungo e non si divide: diventa un unico anello più lungo.",
+  "Un foglio di carta piegato quarantadue volte arriverebbe alla Luna. È solo raddoppiare, con pazienza.",
+  "Ventitré persone in una stanza, e probabilmente due compiono gli anni lo stesso giorno. Ventitré. Ancora non ci credo del tutto.",
+  "Lo zero è arrivato migliaia di anni dopo l'addizione. Si è contato, commerciato e costruito per moltissimo tempo senza.",
+  "Eulero continuò a lavorare per diciassette anni dopo essere diventato cieco. Lo faceva a mente, e produceva di più.",
+  "La strada più breve fra due città è una curva. Il dritto è un'idea locale.",
+  "Nessuno ha mai trovato una formula che ti dia i numeri primi. Duemila anni di ricerca, e la ricerca ha costruito mezza teoria dei numeri.",
+  "I numeri pari sono esattamente tanti quanti tutti i numeri. Accoppiali uno a uno e nessuna delle due parti finisce mai.",
+  "Una tavoletta d'argilla del 1800 avanti Cristo ha già Pitagora giusto. L'inglese di mille anni fa va tradotto. Quella no.",
+  "La luce prende la strada più veloce, non la più corta. Scrivilo come equazione e la legge della rifrazione arriva gratis.",
+  "Quattro colori bastano per qualsiasi carta geografica mai disegnata. La dimostrazione ha avuto bisogno di un computer, e i matematici ne hanno discusso per anni.",
+  "I modi di mettere in fila quindici persone sono più dei secondi passati da quando sono state costruite le piramidi.",
+  "Un'ape costruisce esagoni perché è il modo più economico di piastrellare un pavimento. Nessuno l'ha detto all'ape, e noi ci abbiamo messo fino al 1999 per dimostrare che aveva ragione.",
+  "Si racconta che Gauss avesse nove anni quando il maestro fece sommare alla classe tutti i numeri fino a cento. Lui ci mise pochi secondi, e il maestro non si riprese mai del tutto.",
+  "Esiste un numero così grande che scriverlo per intero non entrerebbe nell'universo, e qualcuno l'ha usato in una dimostrazione vera.",
+  "Ramanujan era un impiegato di Madras che spedì i suoi quaderni a Cambridge. Per dimostrare parte di quello che c'era dentro ci sono voluti cinquant'anni, e su una parte si lavora ancora.",
+  "Ogni numero pari mai controllato è la somma di due primi. Nessuno è riuscito a dimostrare che debba esserlo. La domanda ha quasi trecento anni.",
+  "Non puoi pettinare liscia una palla pelosa. C'è sempre una scriminatura da qualche parte, ed è un teorema, non un'opinione.",
+  "Metti tredici carte coperte e indovina l'ordine. Una possibilità su sei miliardi. Ora ricordati che un mazzo intero ne ha cinquantadue.",
+  "I greci hanno dimostrato che non esiste un primo più grande di tutti, e la dimostrazione è lunga quattro righe. In duemilatrecento anni nessuno ha avuto bisogno di migliorarla.",
+  "La probabilità nasce da due francesi che si scrivevano lettere su un problema di gioco d'azzardo. Tutta l'origine è questa.",
+  "Una carta del mondo non può essere piatta e fedele allo stesso tempo. Ogni carta che hai visto mente su qualcosa, e non ha scelta.",
+]
+function piScriptIt(visits, Ln, pick) {
+  const I = t => markItalian(t)
+  if (visits <= 1) {
+    return [
+      Ln(I("Oh. È arrivato davvero qualcuno.")),
+      Ln(I("Bene. Sono Pi. Vivo qui dentro.")),
+      Ln(I("Il mio lavoro è la domanda scomoda, dieci secondi dopo che pensi di aver capito."), "thinking"),
+      Ln(I("Dai, scegli un capitolo. Io sono qui, segretamente entusiasta delle parabole."), "correct"),
+    ]
+  }
+  const hello = pick("it_hello", ["Ancora tu. Bene.", "Bentornato.", "Eccoti di nuovo.", "Ciao di nuovo.", "Sei tornato. Lo sapevo."])
+  const fact = pick("it_fact", [...WONDER_IT, ...Object.values(PI_HOOKS_IT)])
+  const close = pick("it_close", ["Forza.", "Scegli qualcosa.", "Io sono qui.", "Vai pure.", "Tocca a te."])
+  return [Ln(I(hello)), Ln(I(fact), "thinking"), Ln(I(close), "correct")]
+}
+
 export function buildPiScript() {
   // The visit record. A gap shorter than a minute is the same arrival seen
   // twice, which happens on a reload and happens in development every time
@@ -2771,10 +2910,18 @@ export function buildPiScript() {
   // expression never changes across four sentences is reading an
   // autocue: the raised eyebrow belongs on the awkward-question line and
   // nowhere else.
-  const L = (t, m = "idle") => ({ t, m })
+  const Ln = (t, m = "idle") => ({ t, m })
   // A body that is about the reader's own record, as against a remark about
   // nothing. Only the first kind is worth spending a one-line visit on.
   const news = (lines) => ({ lines, news: true })
+
+  // IN ITALIAN, A SHORTER PI FOR NOW. His full script below reads the
+  // reader's record (streaks, rusty skills, beliefs) in thirty pools of
+  // English lines, and those are being translated a stage at a time. Until
+  // they are, an Italian reader gets the first meeting whole, and on later
+  // visits a hello, one of his facts, and a closing word, all in Italian:
+  // a short Pi in one language rather than a long one in two.
+  if (isIt()) return piScriptIt(visits, Ln, pick)
 
   // ── the first meeting, once ever ──────────────────────────────────────
   // Four lines rather than three, and each shorter than the three were.
@@ -2783,11 +2930,11 @@ export function buildPiScript() {
   // somebody you let keep talking.
   if (visits <= 1) {
     return [
-      L("Oh. Somebody actually came."),
-      L("Right. I’m Pi. I live in here."),
-      L("My job is the awkward question, ten seconds after you think you have got it.",
+      Ln("Oh. Somebody actually came."),
+      Ln("Right. I’m Pi. I live in here."),
+      Ln("My job is the awkward question, ten seconds after you think you have got it.",
         "thinking"),
-      L("Go on, pick a chapter. I will be here, quietly delighted about parabolas.",
+      Ln("Go on, pick a chapter. I will be here, quietly delighted about parabolas.",
         "correct"),
     ]
   }
@@ -2830,7 +2977,7 @@ export function buildPiScript() {
   const days = gapH != null ? Math.floor(gapH / 24) : null
 
   if (visits === 2) {
-    say.push(L(pick("second", [
+    say.push(Ln(pick("second", [
       "You came back. I was not certain you would.",
       "Twice. That is a pattern, statistically.",
       "You came back. Most people look once.",
@@ -2839,7 +2986,7 @@ export function buildPiScript() {
       "Twice is the hard one. After this it gets easy.",
     ])))
   } else if (gapH != null && gapH < 3) {
-    say.push(L(pick("sameday", [
+    say.push(Ln(pick("sameday", [
       "Twice in one day. Something has got into you.",
       "Back already. I have not moved.",
       "You again, same day. I approve and I am slightly alarmed.",
@@ -2856,7 +3003,7 @@ export function buildPiScript() {
     // short sentence, and the interesting thing follows underneath: a
     // reader who has been gone a fortnight needs a reason to stay, and
     // the reason is never the arithmetic of their absence.
-    say.push(L(pick("long", [
+    say.push(Ln(pick("long", [
       "Well. Look who it is.",
       "There you are. Nothing in here expired.",
       "You are back. Thinking does not expire, it only goes stiff.",
@@ -2865,7 +3012,7 @@ export function buildPiScript() {
       "There you are. Start anywhere, it all comes back faster than you expect.",
     ]), "thinking"))
   } else if (days != null && days >= 5) {
-    say.push(L(pick("gap", [
+    say.push(Ln(pick("gap", [
       "There you are.",
       "Hello again. The parabolas held up fine.",
       "Back. Whatever you were stuck on, it waited.",
@@ -2874,7 +3021,7 @@ export function buildPiScript() {
       "Hello. Pick something small and the rest wakes up on its own.",
     ])))
   } else if (hour >= 23 || hour < 5) {
-    say.push(L(pick("late", [
+    say.push(Ln(pick("late", [
       "You are up late. So am I, technically.",
       "This is a strange hour to want algebra. I like you.",
       "Late. I will keep my voice down.",
@@ -2882,7 +3029,7 @@ export function buildPiScript() {
       "Everyone else is asleep. Nothing here will rush you.",
     ])))
   } else if (hour < 8) {
-    say.push(L(pick("early", [
+    say.push(Ln(pick("early", [
       "Early. I respect it. I am not fully awake either.",
       "Before eight. Whatever you are doing with your life, it is working.",
       "This early the head is clear. Use it on something that needs it.",
@@ -2890,7 +3037,7 @@ export function buildPiScript() {
     ])))
   } else if (streak >= 3) {
     openerTookStreak = true
-    say.push(L(pick("streakopen", [
+    say.push(Ln(pick("streakopen", [
       "Day " + streak + " in a row. I notice these things.",
       "You keep turning up. I like that in a person.",
       "Again today. The ones who come back are the ones it works for.",
@@ -2899,7 +3046,7 @@ export function buildPiScript() {
     ]), "correct"))
   } else {
     const [line, face] = pick("open", OPENERS.map(o => o.join("\u0000"))).split("\u0000")
-    say.push(L(line, face))
+    say.push(Ln(line, face))
   }
 
   // ── the one true thing ────────────────────────────────────────────────
@@ -2952,7 +3099,7 @@ export function buildPiScript() {
       // the emptiness of the record. The short line still goes first,
       // because it is the one that sounds like a person, and then he
       // names one astonishing thing and where it lives.
-      const open = L(pick("fresh", [
+      const open = Ln(pick("fresh", [
         "Nothing opened yet. Start with whichever name annoys you most.",
         "Blank record. Enjoy it, it does not last.",
         "Clean slate. Open anything and I will start having opinions.",
@@ -2967,8 +3114,8 @@ export function buildPiScript() {
       // replaces rather than the line it follows. Four sentences on an
       // ordinary visit is the introduction all over again.
       const m = pool[Math.floor(Math.random() * pool.length)]
-      return news([L(PI_HOOKS[m.n], "thinking"),
-        L(pick("freshwhere", [
+      return news([Ln(PI_HOOKS[m.n], "thinking"),
+        Ln(pick("freshwhere", [
           "That one is " + m.name + ".",
           m.name + ", chapter " + m.n + ".",
           "It is all in " + m.name + ".",
@@ -2977,7 +3124,7 @@ export function buildPiScript() {
     }
     // the two that outrank everything, because they are time-sensitive
     if (nearlyM) {
-      return news(L(pick("nearly", [
+      return news(Ln(pick("nearly", [
         "One right answer and an old mistake of yours is gone for good. Go on.",
         "You are one question away. This is the satisfying bit, do not stop here.",
         "Something on your map is wobbling. One push.",
@@ -2987,14 +3134,14 @@ export function buildPiScript() {
     }
     if (stubbornM) {
       return news([
-        L(pick("stubborn", [
+        Ln(pick("stubborn", [
           "Same trap, third time. We are going to fix this today.",
           "One idea keeps catching you, and I keep watching it happen.",
           "There is a thought you keep reaching for. It is a lovely thought. It is wrong.",
           "You have a habit. Named habits are much easier to break.",
           "Watch this one today. I will be insufferable about it if you get it.",
         ]), "wrong"),
-        L("You still think: " + stubbornM.you, "thinking"),
+        Ln("You still think: " + stubbornM.you, "thinking"),
       ])
     }
 
@@ -3025,15 +3172,15 @@ export function buildPiScript() {
       const lab = skillLabel(r.skillId)
       const h = hookFor(r.skillId)
       if (h) {
-        const out = [L(h, "thinking")]
-        if (budget >= 2) out.push(L(pick("rustywhere", [
+        const out = [Ln(h, "thinking")]
+        if (budget >= 2) out.push(Ln(pick("rustywhere", [
           "That is " + lab + ", and you have not been back in a while.",
           lab + " holds that one, and it has not changed a line since you left.",
           "All of that is sitting in " + lab + ", waiting.",
         ]), "challenge"))
         return out
       }
-      return [L(pick("rusty", [
+      return [Ln(pick("rusty", [
         lab + " has not changed a line since you last looked. Relearning is far quicker than learning was, which feels like cheating and is not.",
         "Nothing in " + lab + " has moved. The only thing that went rusty is the route back to it.",
         lab + ", and the second time through a proof is a different experience from the first.",
@@ -3043,15 +3190,15 @@ export function buildPiScript() {
       const lab = skillLabel(weak.skillId)
       const h = hookFor(weak.skillId)
       if (h) {
-        const out = [L(h, "thinking")]
-        if (budget >= 2) out.push(L(pick("weakwhere", [
+        const out = [Ln(h, "thinking")]
+        if (budget >= 2) out.push(Ln(pick("weakwhere", [
           "That is " + lab + ", the one that keeps catching you. Which is the reason to go.",
           lab + ", and the thing you keep missing is the thing it is built around.",
           "It lives in " + lab + ". You and it have unfinished business.",
         ]), "challenge"))
         return out
       }
-      return [L(pick("weak", [
+      return [Ln(pick("weak", [
         lab + " is the one that trips you, which is exactly why it is worth today.",
         "The skill you get wrong most is the one with the most left to give. Right now that is " + lab + ".",
         lab + ", and getting it wrong repeatedly is how everyone who can do it learned.",
@@ -3065,13 +3212,13 @@ export function buildPiScript() {
     const unopened = MODULES.filter(m => PI_HOOKS[m.n] && !getModuleStats(m.n).visited)
     if (unopened.length) options.push(["hook", () => {
       const m = unopened[Math.floor(Math.random() * unopened.length)]
-      const out = [L(PI_HOOKS[m.n], "thinking")]
+      const out = [Ln(PI_HOOKS[m.n], "thinking")]
       // NOT ONE OF THESE IS AN ATTENDANCE NOTE. Two of them used to end
       // "and you have not opened it" and "still shut", which turns the
       // sentence after a genuinely good fact back into a remark about
       // the reader's record. The fact is the point; this line only says
       // where it lives.
-      if (budget >= 2) out.push(L(pick("hookwhere", [
+      if (budget >= 2) out.push(Ln(pick("hookwhere", [
         "That one is " + m.name + ", chapter " + m.n + ".",
         m.name + ". That is where it lives.",
         "It is sitting in " + m.name + ", waiting.",
@@ -3081,7 +3228,7 @@ export function buildPiScript() {
       return out
     }])
     if (vis > 0 && done === 0) options.push(["unfinished", () =>
-      L(pick("unfinished", [
+      Ln(pick("unfinished", [
         vis + (vis === 1 ? " chapter open and unfinished. Go and give it an ending." : " chapters open and not one finished. Pick a favourite."),
         "You are superb at starting things. Finishing, we are working on.",
         "Plenty opened, nothing closed. One of them deserves an ending today.",
@@ -3089,7 +3236,7 @@ export function buildPiScript() {
         "Pick the one you liked most and take it all the way.",
       ]))])
     if (streak >= 3 && !openerTookStreak) options.push(["streak", () =>
-      L(pick("streak", [
+      Ln(pick("streak", [
         "Day " + streak + ". Most people quit at four. Just saying.",
         streak + " days running. I am keeping count, obviously.",
         "Day " + streak + " and still here. Do not look down.",
@@ -3099,7 +3246,7 @@ export function buildPiScript() {
     // A remark about the thinking itself is always an option, so Pi is not
     // forced to comment on the record every single visit.
     if ((skIds.length || vis > 0) && budget >= 2)
-      options.push(["thought", () => L(pick("wonder", WONDER), "thinking")])
+      options.push(["thought", () => Ln(pick("wonder", WONDER), "thinking")])
 
     // Nothing true to say about the record: he greets you and stops, which
     // is what a person does. He does not invent an observation to fill the
@@ -3139,8 +3286,8 @@ export function buildPiScript() {
   // speaking and four is where it starts reading as a script.
   if (budget >= 2 && !bodyRanLong) {
     const r = Math.random()
-    if (r < 0.34 && !bodyWasThought) say.push(L(pick("wonder", WONDER), "thinking"))
-    else if (r < 0.62) say.push(L(pick("close", CLOSERS)))
+    if (r < 0.34 && !bodyWasThought) say.push(Ln(pick("wonder", WONDER), "thinking"))
+    else if (r < 0.62) say.push(Ln(pick("close", CLOSERS)))
   }
   return say
 }
@@ -3235,12 +3382,12 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)",
                       letterSpacing:"0.18em", textTransform:"uppercase", color:sageT,
                       fontWeight:800, marginBottom:"0.6rem" }}>
-          In my own words
+          {L("In my own words", "Con parole mie")}
         </div>
         <h2 style={{ margin:0, fontFamily:"'Fraunces',serif", color:ink, fontWeight:500,
                       fontSize:"clamp(2rem,6vw,2.65rem)", lineHeight:1.08,
                       letterSpacing:"-0.025em" }}>
-          Why I built this
+          {L("Why I built this", "Perché l'ho creato")}
         </h2>
       </div>
 
@@ -3275,7 +3422,7 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
             sport comparison that follows is explained rather than asserted,
             because the analogy is the interesting part and it was being
             used as a figure of speech. */}
-        I have loved mathematics since I was a child, and I have never been able to
+        {L(<>I have loved mathematics since I was a child, and I have never been able to
         explain why in a way that sounds reasonable to anybody else. The closest I
         get is this.{" "}
         <strong style={{ color:ink, fontWeight:700 }}>When I am really inside a problem,
@@ -3283,28 +3430,47 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         simply not there any more. There is one thing in front of me and no room for
         anything else, and that silence is the cleanest thing I know. It is one of the
         very few places where I have ever been{" "}
-        <strong style={{ color:warmT, fontWeight:700 }}>completely present</strong>.
+        <strong style={{ color:warmT, fontWeight:700 }}>completely present</strong>.</>,
+        <>Amo la matematica da quando ero bambino, e non sono mai riuscito a spiegare
+        perché in un modo che sembri ragionevole a qualcun altro. La cosa più vicina che
+        riesco a dire è questa.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>Quando sono davvero dentro un
+        problema, il mondo si zittisce.</strong> Tutto quello che avevo in testa un minuto
+        prima semplicemente non c'è più. C'è una cosa davanti a me e nessuno spazio per
+        altro, e quel silenzio è la cosa più pulita che conosco. È uno dei pochissimi posti
+        in cui sono mai stato{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>completamente presente</strong>.</>)}
       </p>
 
       <p style={PP}>
-        Sport does the same thing to me, and I am fairly sure it is for the same reason.
+        {L(<>Sport does the same thing to me, and I am fairly sure it is for the same reason.
         Not that you cannot do either with your head somewhere else. You can. You can
         play a whole match half absent, and you can push a proof around a page while
         thinking about something entirely different. Nothing stops you.{" "}
         <strong style={{ color:ink, fontWeight:700 }}>You just get nothing back for
         it.</strong> They are two of the few things that pay you only if you are all the
-        way inside them. What they pay is the only reason anybody keeps doing either.
+        way inside them. What they pay is the only reason anybody keeps doing either.</>,
+        <>Lo sport mi fa lo stesso effetto, e sono abbastanza sicuro che sia per lo stesso
+        motivo. Non che non si possano fare tutti e due con la testa altrove. Si può. Puoi
+        giocare una partita intera mezzo assente, e puoi spingere una dimostrazione su e
+        giù per una pagina pensando a tutt'altro. Niente te lo impedisce.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>Solo che non ti restituiscono
+        niente.</strong> Sono due delle poche cose che ti ripagano solo se ci sei dentro
+        del tutto. Quello che ripagano è l'unico motivo per cui qualcuno continua a farle.</>)}
       </p>
 
       <p style={PP}>
-        And both are built the same way.
+        {L(<>And both are built the same way.
         Nobody ever got better by watching. You repeat the same movement until your hands
         know it, and then you walk into a match where nothing happens the way you
-        rehearsed it, and that is the part that actually makes you good.
+        rehearsed it, and that is the part that actually makes you good.</>,
+        <>E sono costruite allo stesso modo. Nessuno è mai migliorato guardando. Ripeti lo
+        stesso movimento finché le mani non lo conoscono, e poi entri in una partita dove
+        niente va come l'avevi provato, ed è quella la parte che ti rende bravo davvero.</>)}
       </p>
 
       <p style={PP}>
-        The place where I met it in its most alive form was{" "}
+        {L(<>The place where I met it in its most alive form was{" "}
         <strong style={{ color:warmT, fontWeight:700 }}>math olympiads</strong>, and it is
         also where I hit the wall. I would sit in front of a problem I could feel was
         beautiful, go around it for an hour, get close enough to almost taste the answer,
@@ -3316,23 +3482,47 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         <strong style={{ color:ink, fontWeight:700 }}>what to do when you
         do not know</strong>. How to stay in front of a problem that is not giving way,
         keep thinking instead of reaching for a formula, and let the route out come from
-        my own reasoning.
+        my own reasoning.</>,
+        <>Il posto dove l'ho incontrata nella sua forma più viva sono state le{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>olimpiadi di matematica</strong>, ed
+        è anche lì che ho sbattuto contro il muro. Mi sedevo davanti a un problema che
+        sentivo bellissimo, ci giravo intorno per un'ora, arrivavo così vicino da sentire
+        quasi il sapore della risposta, e non ci arrivavo lo stesso.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>Non erano le ore.</strong> Le ore le
+        avevo messe. E non era che la matematica fosse fuori dalla mia portata: ogni pezzo
+        aveva perfettamente senso nel momento in cui qualcuno mi mostrava la via d'ingresso.
+        Mancava l'unica cosa che nessuno mi aveva mai insegnato:{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>cosa fare quando non
+        sai</strong>. Come restare davanti a un problema che non cede, continuare a pensare
+        invece di cercare una formula, e lasciare che la via d'uscita venga dal mio
+        ragionamento.</>)}
       </p>
 
       <p style={PP}>
-        That is what this is built around. Not a bigger pile of formulas, but the kind of
+        {L(<>That is what this is built around. Not a bigger pile of formulas, but the kind of
         thinking that starts exactly where the formulas run out. You meet a problem you
         have never seen, one that nothing you were taught covers, and instead of closing
         the book you begin: you try something, you watch what it does, you notice, you
         follow a hunch, and you build the way through yourself.{" "}
         <strong style={{ color:sageT, fontWeight:700 }}>It will probably not be the way
         anybody else found</strong>, and that is the best part of the whole thing. It is
-        also the only part that has ever really mattered to me.
+        also the only part that has ever really mattered to me.</>,
+        <>È intorno a questo che è costruito tutto. Non un mucchio più grande di formule, ma
+        il tipo di pensiero che comincia esattamente dove le formule finiscono. Incontri un
+        problema che non hai mai visto, che niente di quello che ti hanno insegnato copre, e
+        invece di chiudere il libro cominci: provi qualcosa, guardi cosa fa, noti, segui
+        un'intuizione, e ti costruisci la strada da solo.{" "}
+        <strong style={{ color:sageT, fontWeight:700 }}>Probabilmente non sarà la strada
+        che ha trovato qualcun altro</strong>, ed è la parte più bella di tutto. È anche
+        l'unica che per me abbia mai contato davvero.</>)}
       </p>
 
       <p style={{ ...PP, margin:0 }}>
-        So I built what I needed and could not find anywhere. I wish somebody had built it
-        for me back then. Nobody did, so this is my attempt at it for whoever comes next.
+        {L(<>So I built what I needed and could not find anywhere. I wish somebody had built it
+        for me back then. Nobody did, so this is my attempt at it for whoever comes next.</>,
+        <>Così ho costruito quello di cui avevo bisogno e che non trovavo da nessuna parte.
+        Avrei voluto che qualcuno l'avesse costruito per me allora. Nessuno l'ha fatto,
+        quindi questo è il mio tentativo, per chi viene dopo.</>)}
       </p>
 
       {/* The letter used to end on a line about the next person who falls in
@@ -3374,9 +3564,9 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
 // Each one sends its own tagged message through the same endpoint as the
 // textarea, so nothing needs a second backend.
 const REACTIONS = [
-  { emoji:"🌱", label:"Still rough, lots to improve" },
-  { emoji:"🙂", label:"Good idea, could be better" },
-  { emoji:"🤩", label:"Love it, genuinely impressed" },
+  { emoji:"🌱", label:"Still rough, lots to improve", it:"Ancora grezzo, tanto da migliorare" },
+  { emoji:"🙂", label:"Good idea, could be better", it:"Bella idea, si può fare meglio" },
+  { emoji:"🤩", label:"Love it, genuinely impressed", it:"Mi piace, davvero colpito" },
 ]
 
 function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
@@ -3480,12 +3670,12 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.9rem",
                       letterSpacing:"0.18em", textTransform:"uppercase", color:sandT,
                       fontWeight:800, marginBottom:"0.6rem" }}>
-          Before you go
+          {L("Before you go", "Prima di andare")}
         </div>
         <h2 style={{ margin:0, fontFamily:"'Fraunces',serif", color:ink, fontWeight:500,
                       fontSize:"clamp(2rem,6vw,2.65rem)", lineHeight:1.08,
                       letterSpacing:"-0.025em" }}>
-          Tell me the truth
+          {L("Tell me the truth", "Dimmi la verità")}
         </h2>
       </div>
 
@@ -3514,24 +3704,32 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
       <div style={{ maxWidth:"64ch", marginBottom:"1.6rem" }}>
         <p style={{ margin:"0 0 1rem", fontFamily:"'Fraunces',serif", fontSize:"1.26rem",
                     color:ink, lineHeight:1.68 }}>
-          I built this alone, and I have been looking at the same screens for months. By now,
+          {L(<>I built this alone, and I have been looking at the same screens for months. By now,
           whatever is confusing here, or clumsy, or quietly broken, is exactly the part I have
-          stopped being able to see.
+          stopped being able to see.</>,
+          <>L'ho costruito da solo, e guardo le stesse schermate da mesi. Ormai quello che qui è
+          confuso, goffo, o rotto senza far rumore è proprio la parte che non riesco più a
+          vedere.</>)}
         </p>
         <p style={{ margin:0, fontFamily:"'Fraunces',serif", fontSize:"1.26rem",
                     color:ink, lineHeight:1.68 }}>
-          <b style={{ color:ink, fontWeight:700 }}>You have just seen it for the first
+          {L(<><b style={{ color:ink, fontWeight:700 }}>You have just seen it for the first
           time.</b> That is the one view of this I will never get back. So if something felt
           wrong while you were here, or slow, or just not worth the time, tell me. One line is
           plenty. It comes straight to me, I read all of it myself, and it decides what I work
-          on next.
+          on next.</>,
+          <><b style={{ color:ink, fontWeight:700 }}>Tu l'hai appena visto per la prima
+          volta.</b> È l'unico sguardo su tutto questo che io non avrò mai più. Quindi se qualcosa
+          ti è sembrato sbagliato mentre eri qui, o lento, o semplicemente non valeva il tempo,
+          dimmelo. Basta una riga. Arriva dritta a me, la leggo tutta io, e decide su cosa lavoro
+          dopo.</>)}
         </p>
       </div>
 
       {textSent ? (
         <div style={{ display:"flex", alignItems:"center", gap:"0.7rem" }}>
           <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"1.05rem", color:sageT }}>
-Got it. That is the part I cannot get any other way.
+{L("Got it. That is the part I cannot get any other way.", "Ricevuto. È la parte che non posso avere in nessun altro modo.")}
           </div>
         </div>
       ) : (
@@ -3543,7 +3741,7 @@ Got it. That is the part I cannot get any other way.
             <div style={{ display:"flex", alignItems:"center", gap:"0.7rem", marginBottom:"1.4rem" }}>
               <div style={{ fontSize:"1.6rem", lineHeight:1 }}>{pickedReaction?.emoji}</div>
               <div style={{ fontFamily:"'Fraunces',serif", fontStyle:"italic", fontSize:"1.05rem", color:sageT }}>
-                Noted. Thank you for the two seconds.
+                {L("Noted. Thank you for the two seconds.", "Annotato. Grazie per i due secondi.")}
               </div>
             </div>
           ) : (
@@ -3555,11 +3753,11 @@ Got it. That is the part I cannot get any other way.
               <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", letterSpacing:"0.08em",
                             textTransform:"uppercase", color:ink, fontWeight:700,
                             marginBottom:"0.2rem" }}>
-                No time to write?
+                {L("No time to write?", "Non hai tempo di scrivere?")}
               </div>
               <div style={{ fontSize:"1.14rem", color:ink, lineHeight:1.5, marginBottom:"0.9rem" }}>
-                Then tap whichever one is closest to true. Two seconds, and it still tells me
-                something.
+                {L("Then tap whichever one is closest to true. Two seconds, and it still tells me something.",
+                   "Allora tocca quella più vicina al vero. Due secondi, e mi dice comunque qualcosa.")}
               </div>
               {/* Each reaction gets its own colour, so the row reads as a
                   scale from rough to great rather than as three identical
@@ -3587,7 +3785,7 @@ Got it. That is the part I cannot get any other way.
                           it. */}
                       <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.12rem", fontWeight:700,
                                     color:textSafe(rc, darkMode), lineHeight:1.3 }}>
-                        {r.label}
+                        {L(r.label, r.it)}
                       </div>
                     </motion.button>
                   )
@@ -3600,7 +3798,7 @@ Got it. That is the part I cannot get any other way.
             <div style={{ flex:1, height:1, background:bdr }}/>
             <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.88rem)", letterSpacing:"0.08em",
                           textTransform:"uppercase", color:ink2 }}>
-              or say it properly
+              {L("or say it properly", "oppure dillo per bene")}
             </div>
             <div style={{ flex:1, height:1, background:bdr }}/>
           </div>
@@ -3615,8 +3813,8 @@ Got it. That is the part I cannot get any other way.
                 stays exactly as it was. */}
             <input type="text" value={contactInfo} onChange={e => setContactInfo(e.target.value)}
               onFocus={() => setContactFocused(true)} onBlur={() => setContactFocused(false)}
-              aria-label="Your name or email, optional"
-              placeholder="Your name or email (optional)"
+              aria-label={L("Your name or email, optional", "Il tuo nome o la tua email, facoltativi")}
+              placeholder={L("Your name or email (optional)", "Il tuo nome o la tua email (facoltativi)")}
               style={{ width:"100%", boxSizing:"border-box", fontFamily:"inherit", fontSize:"1.02rem",
                        color:ink, background:card, border:`1.5px solid ${contactFocused ? warm : bdr}`, borderRadius:12,
                        padding:"0.7rem 1rem", marginBottom:"0.7rem", outline:"none",
@@ -3626,8 +3824,8 @@ Got it. That is the part I cannot get any other way.
                        boxShadow: contactFocused ? `0 0 0 3px ${warm}1c` : "none", transition:"border-color 0.15s, box-shadow 0.15s" }}/>
             <textarea value={text} onChange={e => setText(e.target.value)}
               onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-              aria-label="What worked, what did not, what you wish was here instead"
-              placeholder="What worked, what didn’t, what you wish was here instead"
+              aria-label={L("What worked, what did not, what you wish was here instead", "Cosa ha funzionato, cosa no, cosa vorresti trovare qui")}
+              placeholder={L("What worked, what didn’t, what you wish was here instead", "Cosa ha funzionato, cosa no, cosa vorresti trovare qui")}
               rows={4}
               style={{ width:"100%", boxSizing:"border-box", fontFamily:"inherit", fontSize:"1.15rem",
                        color:ink, background:card, border:`1.5px solid ${focused ? warm : bdr}`, borderRadius:14,
@@ -3659,18 +3857,18 @@ Got it. That is the part I cannot get any other way.
                 {/* The reader does not know whose inbox this is, and the
                     paragraph above already says the message comes straight
                     through. A submit button only has to name the act. */}
-                {status === "sending" ? "Sending…" : "Send it →"}
+                {status === "sending" ? L("Sending…", "Invio…") : L("Send it →", "Invia →")}
               </motion.button>
               {status === "unconfigured" && (
                 <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:ink2 }}>
                   {/* Only reachable if FEEDBACK_ENDPOINT above is blank. A reader
                       is never told a constant name or a file to go and look in. */}
-                  The form isn’t taking messages right now. Sorry about that.
+                  {L("The form isn’t taking messages right now. Sorry about that.", "Il modulo in questo momento non accetta messaggi. Mi dispiace.")}
                 </div>
               )}
               {status === "error" && (
                 <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.95rem", color:warmT }}>
-                  Something went wrong sending that. Try again in a bit.
+                  {L("Something went wrong sending that. Try again in a bit.", "Qualcosa è andato storto nell'invio. Riprova tra poco.")}
                 </div>
               )}
             </div>
@@ -3866,7 +4064,7 @@ function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter, next }) 
                                        : "0 12px 32px rgba(60,40,20,0.14), 0 2px 6px rgba(60,40,20,0.06)" }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between",
                         gap:"0.8rem", paddingLeft:12 }}>
-          <button type="button" aria-label="Back to the top of the page"
+          <button type="button" aria-label={L("Back to the top of the page", "Torna in cima alla pagina")}
             onClick={() => { try { window.scrollTo({ top:0, behavior:glide() }) } catch { window.scrollTo(0, 0) } }}
             style={{ background:"none", border:"none", padding:0, minHeight:44, cursor:"pointer",
                      display:"inline-flex", alignItems:"center", gap:"0.16em" }}>
@@ -3898,11 +4096,11 @@ function LandingBar({ ink, bdr, warmT, sageT, darkMode, known, onEnter, next }) 
             whileHover={{ y:-1 }} whileTap={{ scale:0.97 }}
             style={{ ...ctaStyle(warmT, { size:"sm", dark:darkMode }), minHeight:44,
                      whiteSpace:"nowrap" }}>
-            {known ? "Back to training \u2192" : "Start training \u2192"}
+            {known ? L("Back to training \u2192", "Torna ad allenarti \u2192") : L("Start training \u2192", "Inizia ad allenarti \u2192")}
           </motion.button>
           </div>
           {secs.length > 1 && (
-            <nav aria-label="Sections of this page" ref={stripRef}
+            <nav aria-label={L("Sections of this page", "Sezioni di questa pagina")} ref={stripRef}
               style={{ display:"flex", gap:"0.35rem", overflowX:"auto", scrollbarWidth:"none",
                        margin:"6px -6px -6px", padding:"6px 10px 9px",
                        borderTop:`1px solid ${darkMode ? "rgba(255,255,255,0.07)" : "rgba(40,30,20,0.07)"}` }}>
@@ -4087,9 +4285,9 @@ function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
           background: darkMode ? `${warm}14` : `${warm}0d`,
           border:`1px solid ${warm}26`, borderRadius:14,
           padding:"0.9rem 1.05rem" }}>
-          {[["causa", "the reason", ink],
-            ["caus\u2011", "the stem", warmT],
-            ["Kaus", "the name", sageT]].map(([word, label, col], i, all) => (
+          {[["causa", L("the reason", "la ragione"), ink],
+            ["caus\u2011", L("the stem", "la radice"), warmT],
+            ["Kaus", L("the name", "il nome"), sageT]].map(([word, label, col], i, all) => (
             <div key={word} className="kaus-ety-step" style={{ display:"flex" }}>
               <div>
                 <div style={{ fontFamily:MONO, fontSize:"clamp(1.3rem,4.6vw,1.6rem)",
@@ -4113,16 +4311,24 @@ function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
         </div>
 
         <p style={P}>
-          Latin’s <em>c</em> was always a <em>k</em>. It softened centuries later, and only
+          {L(<>Latin’s <em>c</em> was always a <em>k</em>. It softened centuries later, and only
           in front of an <em>e</em> or an <em>i</em>, and this word has neither: Italian
           still says <em>causa</em>, English still says <em>cause</em>.{" "}
           <strong style={{ color:ink, fontWeight:700 }}>Kaus is that word with its ending
-          taken off, written the way it was always said out loud.</strong>
+          taken off, written the way it was always said out loud.</strong></>,
+          <>La <em>c</em> latina era sempre una <em>k</em>. Si è addolcita secoli dopo, e solo
+          davanti a una <em>e</em> o a una <em>i</em>, e questa parola non ha né l'una né
+          l'altra: l'italiano dice ancora <em>causa</em>, l'inglese ancora <em>cause</em>.{" "}
+          <strong style={{ color:ink, fontWeight:700 }}>Kaus è quella parola senza la sua
+          desinenza, scritta come si è sempre pronunciata.</strong></>)}
         </p>
         <p style={{ ...P, marginBottom:"1.1rem" }}>
-          And <em>causa</em> never meant only the reason. In a Roman court it was{" "}
+          {L(<>And <em>causa</em> never meant only the reason. In a Roman court it was{" "}
           <strong style={{ color:ink, fontWeight:700 }}>the case itself</strong>: the claim,
-          the evidence, the thing somebody had to stand up and prove.
+          the evidence, the thing somebody had to stand up and prove.</>,
+          <>E <em>causa</em> non ha mai voluto dire solo la ragione. In un tribunale romano era{" "}
+          <strong style={{ color:ink, fontWeight:700 }}>la causa stessa</strong>: l'accusa,
+          le prove, la cosa che qualcuno doveva alzarsi a dimostrare.</>)}
         </p>
 
         {/* THE LAST SENTENCE WAS THE POINT AND IT WAS THE TAIL OF A
@@ -4143,7 +4349,7 @@ function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
           <span style={{ fontFamily:SERIF, fontWeight:700, color:sageT,
                          fontSize:"clamp(1.24rem, 4.2vw, 1.5rem)", lineHeight:1.3,
                          letterSpacing:"-0.018em" }}>
-            It names the reason, and it keeps the case.
+            {L("It names the reason, and it keeps the case.", "Dà un nome alla ragione, e tiene la causa.")}
           </span>
         </div>
       </div>
@@ -4196,26 +4402,33 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
   const SENSES = [
     { col:warmT, tint:warm,
       glyph:<KausMark color={warmT} size={1.3} style={{ transform:"rotate(180deg)" }} />,
-      head:<>the reason behind what you did</>,
-      gloss:<>not the mistake.{" "}
+      head:L(<>the reason behind what you did</>, <>la ragione dietro quello che hai fatto</>),
+      gloss:L(<>not the mistake.{" "}
         <b style={{ color:ink, fontWeight:700 }}>the rule you were following when you made
-        it.</b></>,
-      ex:<>you did not slip twice. you had a kaus.</> },
+        it.</b></>, <>non l'errore.{" "}
+        <b style={{ color:ink, fontWeight:700 }}>la regola che seguivi quando l'hai
+        fatto.</b></>),
+      ex:L(<>you did not slip twice. you had a kaus.</>, <>non sei scivolato due volte. avevi una kaus.</>) },
     { col:sandT, tint:sand, glyph:<GlyphScales c={sandT} />,
-      head:<>the trial that proves it</>,
-      gloss:<>Rome used one word for both, and they were right:{" "}
+      head:L(<>the trial that proves it</>, <>il processo che la dimostra</>),
+      gloss:L(<>Rome used one word for both, and they were right:{" "}
         <b style={{ color:ink, fontWeight:700 }}>a reason nobody can prove is only an
-        opinion.</b></>,
-      ex:<>no kaus, no conviction.</> },
+        opinion.</b></>, <>Roma usava una parola sola per tutte e due, e aveva ragione:{" "}
+        <b style={{ color:ink, fontWeight:700 }}>una ragione che nessuno sa dimostrare è
+        solo un'opinione.</b></>),
+      ex:L(<>no kaus, no conviction.</>, <>niente kaus, niente condanna.</>) },
     { col:sageT, tint:sage, glyph:<KausMark color={sageT} size={1.3} />,
-      head:<>therefore</>,
-      gloss:<>the sign mathematics puts in front of the line that everything above has
+      head:L(<>therefore</>, <>quindi</>),
+      gloss:L(<>the sign mathematics puts in front of the line that everything above has
         just proved. <b style={{ color:sageT, fontWeight:700 }}>Turn it over and it means{" "}
         <i style={{ fontStyle:"italic" }}>because</i>.</b> That is the badge on the first
-        entry.</>,
+        entry.</>, <>il segno che la matematica mette davanti alla riga che tutto quello che
+        sta sopra ha appena dimostrato. <b style={{ color:sageT, fontWeight:700 }}>Capovolgilo
+        e vuol dire{" "}<i style={{ fontStyle:"italic" }}>perché</i>.</b> È il simbolo della
+        prima voce.</>),
       ex:<span style={{ display:"flex", alignItems:"center", gap:"0.45rem",
                         flexWrap:"wrap" }}>
-            a kaus <KausMark color={sageT} size={1.05} /> an answer.
+            {L("a kaus", "una kaus")} <KausMark color={sageT} size={1.05} /> {L("an answer.", "una risposta.")}
           </span> },
   ]
 
@@ -4257,7 +4470,7 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
             <span style={{ fontFamily:MONO, fontSize:"clamp(0.95rem,2.9vw,1.06rem)",
                            color:warmT }}>|kaʊs|</span>
             <span style={{ fontFamily:SERIF, fontStyle:"italic", color:ink2,
-                           fontSize:"clamp(1rem,3vw,1.12rem)" }}>noun</span>
+                           fontSize:"clamp(1rem,3vw,1.12rem)" }}>{L("noun", "sostantivo")}</span>
           </div>
 
           {/* Three senses, set the way a dictionary sets senses: a numeral
@@ -4358,11 +4571,15 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
           <div style={{ fontFamily:SERIF, fontWeight:700, color:ink,
                         fontSize:"clamp(1.34rem,4.5vw,1.76rem)", lineHeight:1.34,
                         letterSpacing:"-0.016em" }}>
-            From here you stop asking{" "}
+            {L(<>From here you stop asking{" "}
             <span style={{ color:warmT, fontWeight:800 }}>what you got
             wrong</span>. You start asking{" "}
             <span style={{ color:sageT, fontWeight:800 }}>what the kaus
-            was</span>.
+            was</span>.</>, <>Da qui smetti di chiederti{" "}
+            <span style={{ color:warmT, fontWeight:800 }}>cosa hai
+            sbagliato</span>. Inizi a chiederti{" "}
+            <span style={{ color:sageT, fontWeight:800 }}>qual era la
+            kaus</span>.</>)}
           </div>
         </div>
       </motion.div>
@@ -5071,16 +5288,16 @@ function PartRail({ parts, ink, bdr, card, warmT, sageT, sandT, darkMode,
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"0.92rem", fontWeight:800,
                       letterSpacing:"0.22em", textTransform:"uppercase", color:sandT,
                       marginBottom:"0.55rem" }}>
-          Four parts
+          {L("Four parts", "Quattro parti")}
         </div>
         <div style={{ fontFamily:"'Fraunces',serif",
                       fontSize:"clamp(1.52rem, 4.8vw, 2.05rem)", fontWeight:700,
                       color:ink, lineHeight:1.22, letterSpacing:"-0.022em",
                       maxWidth:860, marginBottom:"1.2rem" }}>
-          <span style={{ color:sageT, fontWeight:800 }}>Where you are</span>,{" "}
-          <span style={{ color:warmT, fontWeight:800 }}>where you train</span>,{" "}
-          <span style={{ color:sandT, fontWeight:800 }}>where it counts</span>, and{" "}
-          <span style={{ color:sageT, fontWeight:800 }}>why any of it exists</span>.
+          <span style={{ color:sageT, fontWeight:800 }}>{L("Where you are", "Dove sei")}</span>,{" "}
+          <span style={{ color:warmT, fontWeight:800 }}>{L("where you train", "dove ti alleni")}</span>,{" "}
+          <span style={{ color:sandT, fontWeight:800 }}>{L("where it counts", "dove conta")}</span>{L(", and", " e")}{" "}
+          <span style={{ color:sageT, fontWeight:800 }}>{L("why any of it exists", "perché esiste tutto questo")}</span>.
         </div>
 
         <div className="kaus-doors"
@@ -5617,7 +5834,7 @@ function PageFooter({ ink2, bdr, warm, darkMode }) {
             footer is the other end of the page and the natural place for a
             name, so it carries the word. It costs one span and it is true. */}
         <span style={{ fontWeight:500, color:warmT, letterSpacing:"0.1em" }}>KAUS</span>
-        <span>&copy; 2026 Simone Urciuoli. All rights reserved.</span>
+        <span>&copy; 2026 Simone Urciuoli. {L("All rights reserved.", "Tutti i diritti riservati.")}</span>
       </div>
     </footer>
   )
@@ -6054,16 +6271,22 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
     // Each is one sentence now, the four are built the same way so they
     // read as a set, and the phrase that carries the claim is set in the
     // part's own colour at full weight.
-    { id:"you",   n:"01", name:"Your mathematical mind", short:"Your mind",   col:sage, colT:sageT,
-      blurb:<>The shape your answers make, the ideas that <b style={{ color:sageT, fontWeight:800 }}>keep
-        catching you</b>, and how much of the map is already yours.</> },
-    { id:"gym",   n:"02", name:"The training ground",    short:"Training",    col:warm, colT:warmT,
-      blurb:<>Twenty-two chapters. The <b style={{ color:warmT, fontWeight:800 }}>problem lands in your
-        hands first</b>, and the formula arrives after.</> },
-    { id:"cross", n:"03", name:"The real match",         short:"The match",   col:sand, colT:sandT,
-      blurb:<>Questions from anywhere you point it, with <b style={{ color:sandT, fontWeight:800 }}>nothing
-        above them</b> telling you which tool to reach for.</> },
-    { id:"about", n:"04", name:"The kaus of Kaus",       short:"The kaus",    col:sage, colT:sageT,
+    { id:"you",   n:"01", name:L("Your mathematical mind", "La tua mente matematica"), short:L("Your mind", "La tua mente"),   col:sage, colT:sageT,
+      blurb:L(<>The shape your answers make, the ideas that <b style={{ color:sageT, fontWeight:800 }}>keep
+        catching you</b>, and how much of the map is already yours.</>,
+        <>La forma delle tue risposte, le idee che <b style={{ color:sageT, fontWeight:800 }}>continuano
+        a fregarti</b>, e quanta parte della mappa è già tua.</>) },
+    { id:"gym",   n:"02", name:L("The training ground", "Il campo di allenamento"),    short:L("Training", "Allenamento"),    col:warm, colT:warmT,
+      blurb:L(<>Twenty-two chapters. The <b style={{ color:warmT, fontWeight:800 }}>problem lands in your
+        hands first</b>, and the formula arrives after.</>,
+        <>Ventidue capitoli. Il <b style={{ color:warmT, fontWeight:800 }}>problema ti arriva in mano
+        per primo</b>, e la formula dopo.</>) },
+    { id:"cross", n:"03", name:L("The real match", "La partita vera"),         short:L("The match", "La partita"),   col:sand, colT:sandT,
+      blurb:L(<>Questions from anywhere you point it, with <b style={{ color:sandT, fontWeight:800 }}>nothing
+        above them</b> telling you which tool to reach for.</>,
+        <>Domande da dove vuoi tu, senza <b style={{ color:sandT, fontWeight:800 }}>niente sopra</b>{" "}
+        che ti dica quale strumento usare.</>) },
+    { id:"about", n:"04", name:L("The kaus of Kaus", "La kaus di Kaus"),       short:L("The kaus", "La kaus"),    col:sage, colT:sageT,
       // IT USED TO SAY THAT THIS WAS THE ONE PART ABOUT ME RATHER THAN
       // ABOUT YOU, which is the one thing about this section that gives a
       // reader no reason at all to open it. Simone: "non ha senso, e
@@ -6071,8 +6294,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       // sezione ci stanno tante cose interessanti che vale la pena
       // menzionare". There are two of them: why the thing was built at
       // all, and the only place on the site where the reader answers back.
-      blurb:<>Why this was built, in full, and the one place here where
-        you <b style={{ color:sageT, fontWeight:800 }}>get to answer back</b>.</> },
+      blurb:L(<>Why this was built, in full, and the one place here where
+        you <b style={{ color:sageT, fontWeight:800 }}>get to answer back</b>.</>,
+        <>Perché è nato tutto questo, per intero, e l'unico posto qui dove{" "}
+        <b style={{ color:sageT, fontWeight:800 }}>puoi rispondere tu</b>.</>) },
   ]
   // ── WHERE THE FOUR DOORS GO, NOW THAT THE PARTS LIVE IN TWO PLACES ────────
   // On the front page the four doors used to scroll down the same page. Three
@@ -6434,7 +6659,12 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
             {/* The name is the literal opening line of this column, left
                 aligned with everything under it, rather than a centred
                 banner sitting above both columns. */}
-            <KausName warm={warm} sage={sage} darkMode={darkMode}/>
+            {/* The name, and beside it the one control that changes the
+                language of everything under it. */}
+            <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:"1rem" }}>
+              <KausName warm={warm} sage={sage} darkMode={darkMode}/>
+              <LangSwitch dark={darkMode} hue={textSafe(sage, darkMode)} style={{ marginTop:"0.9rem", flexShrink:0 }}/>
+            </div>
 
             {/* The promise, directly under the name, before anything else is
                 claimed. It is built as a contrast, so it is set as one: the
@@ -6484,7 +6714,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                          // 1.3 the first paragraph of the case touched it.
                          color:ink, lineHeight:1.05, margin:"0 0 2rem" }}>
               <span style={{ display:"block", color:ink2, fontSize:"0.82em",
-                             letterSpacing:"-0.015em" }}>Every mathematician</span>
+                             letterSpacing:"-0.015em" }}>{L("Every mathematician", "Ogni matematico")}</span>
               {/* The second line runs the palette across itself, warm at the
                   start and sage at the finish, the same two colours the track
                   underneath runs between, so the words and the drawing are one
@@ -6509,7 +6739,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                   // word turns pale. Measured on screen: "athl" dropped two
                   // steps of contrast against the paper.
                   WebkitTextFillColor:"transparent" }}>
-                  is an athlete
+                  {L("is an athlete", "è un atleta")}
                 </span>
                 <TrackRule warm={warm} sage={sage} sand={sand} dark={darkMode}/>
               </span>
@@ -6543,15 +6773,19 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 the fade on what comes after it, which is what a fade is
                 for. */}
             <FoldOnPhone ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-              more="The case for all this" sec="The case" height={300}>
+              more="The case for all this" sec={L("The case", "Il manifesto")} height={300}>
             <motion.p initial={{ opacity:0, y:12, x:-8 }} animate={{ opacity:1, y:0, x:0 }}
               transition={{ duration:0.5, delay:0.45, ease:"easeOut" }}
               style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7, marginBottom:"0.9rem" }}>
-              Football players train every day: sprints, technique, tactics.
+              {L(<>Football players train every day: sprints, technique, tactics.
               Tennis players hit a thousand forehands before they ever play a point that
               counts.{" "}
               <strong style={{ color:ink, fontWeight:700 }}>Mathematicians are no
-              different.</strong>
+              different.</strong></>,
+              <>I calciatori si allenano ogni giorno: scatti, tecnica, tattica. I tennisti
+              tirano mille dritti prima di giocare un punto che conta.{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>I matematici non sono
+              diversi.</strong></>)}
             </motion.p>
 
 
@@ -6589,7 +6823,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 cursor:"default" }}>
               <p style={{ fontSize:"1.32rem", fontWeight:500, color:ink, lineHeight:1.62,
                           margin:0 }}>
-                Somewhere along the way, mathematics stopped being explained and started
+                {L(<>Somewhere along the way, mathematics stopped being explained and started
                 being issued: a formula to memorise, and directly beneath it the exercise
                 built so that formula drops straight in. You can fill a whole page that way
                 and still not know where the formula came from, how it actually works, or
@@ -6602,7 +6836,22 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 things that merely happen around you.{" "}
                 <strong style={{ color:ink, fontWeight:700 }}>You start seeing why they
                 happen</strong>, including the hundred you use every day without ever
-                noticing they were mathematics at all.
+                noticing they were mathematics at all.</>,
+                <>A un certo punto la matematica ha smesso di essere spiegata e ha cominciato
+                a essere consegnata: una formula da imparare a memoria e, subito sotto,
+                l'esercizio costruito apposta perché quella formula ci entri dritta. Puoi
+                riempire una pagina intera così e non sapere ancora da dove arriva la formula,
+                come funziona davvero, o quando smette di funzionare. Non c'è da stupirsi se
+                sembra astratta, lontana, tecnica.{" "}
+                <em style={{ fontStyle:"italic", fontWeight:700 }}>Non lo è.</em>{" "}
+                È{" "}
+                <strong style={{ color:warmT, fontWeight:700 }}>la lingua che l'universo
+                parla davvero</strong>: un ponte che regge, l'orbita di un pianeta, gli
+                interessi che crescono in silenzio sul tuo conto. Conoscila abbastanza bene e
+                quelle cose smettono di succederti semplicemente intorno.{" "}
+                <strong style={{ color:ink, fontWeight:700 }}>Inizi a vedere perché
+                succedono</strong>, comprese le cento che usi ogni giorno senza esserti mai
+                accorto che erano matematica.</>)}
               </p>
             </motion.div>
             </FoldOnPhone>
@@ -6611,14 +6860,22 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               transition={{ duration:0.5, delay:0.78, ease:"easeOut" }}
               style={{ fontSize:"1.22rem", fontWeight:500, color:ink, lineHeight:1.7,
                 marginBottom:"1.3rem", marginLeft:"0.9rem" }}>
-              Nobody ever got stronger watching someone else lift, and nobody ever walked
+              {L(<>Nobody ever got stronger watching someone else lift, and nobody ever walked
               into a gym already strong. It takes drills, repetition, and the part school
               always skips:{" "}
               <strong style={{ color:ink, fontWeight:700 }}>real matches</strong>. Which is
               the whole aim here: not a larger pile of formulas, but the reasoning that lets
               you walk into a problem{" "}
               <strong style={{ color:ink, fontWeight:700 }}>you have never seen, with no
-              formula for it</strong>, and work your way to one.
+              formula for it</strong>, and work your way to one.</>,
+              <>Nessuno è mai diventato più forte guardando un altro sollevare pesi, e nessuno
+              è mai entrato in palestra già forte. Servono esercizi, ripetizione, e la parte
+              che la scuola salta sempre:{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>le partite vere</strong>. Ed è
+              tutto lo scopo di questo posto: non un mucchio più grande di formule, ma il
+              ragionamento che ti fa entrare in un problema{" "}
+              <strong style={{ color:ink, fontWeight:700 }}>che non hai mai visto, senza una
+              formula pronta</strong>, e arrivarci da solo.</>)}
             </motion.p>
 
             {/* AND NOW THE MECHANISM, WHICH IS WHAT THE PARAGRAPHS ABOVE
@@ -6676,14 +6933,22 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                     phrase the opening essay uses, so a reader arriving from
                     there meets the promise in the same words as the
                     complaint. */}
-                <span style={{ color:ink }}>Here the formula comes{" "}
+                {L(<><span style={{ color:ink }}>Here the formula comes{" "}
                   <span style={{ color:warmT, fontWeight:700 }}>last</span>.</span>
                 <br/>
                 <span style={{ color:ink }}>First comes the problem it was invented
                 for</span>, and the room to work it out yourself. A wrong answer is not
                 marked and moved past:{" "}
                 <span style={{ color:sageT, fontWeight:700 }}>you are shown the idea of
-                yours that produced it</span>.
+                yours that produced it</span>.</>,
+                <><span style={{ color:ink }}>Qui la formula arriva{" "}
+                  <span style={{ color:warmT, fontWeight:700 }}>per ultima</span>.</span>
+                <br/>
+                <span style={{ color:ink }}>Prima viene il problema per cui è stata
+                inventata</span>, e lo spazio per risolverlo da solo. Una risposta sbagliata
+                non viene segnata e lasciata lì:{" "}
+                <span style={{ color:sageT, fontWeight:700 }}>ti viene mostrata l'idea tua
+                che l'ha prodotta</span>.</>)}
               </p>
             </motion.div>
             {/* THE WAY BACK TO THE OPENING, AND IT IS NOT A DOOR ANYBODY HAS
@@ -6841,9 +7106,9 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       <PiArrival lines={piScript} dark={darkMode}/>
       {landing && (
         <LandingBar ink={ink} bdr={bdr} warmT={warmT} sageT={sageT} darkMode={darkMode}
-          known={knowsYou || visited > 0}
+          known={visited > 0}
           next={(knowsYou || visited > 0) && upNext.kind !== "mastered"
-            ? { name: upNext.mod.short || upNext.mod.name, color: textSafe(upNext.mod.color || warmT, darkMode),
+            ? { name: chName(upNext.mod, upNext.mod.n, true) || upNext.mod.name, color: textSafe(upNext.mod.color || warmT, darkMode),
                 onOpen: () => openModule(upNext.mod.n) } : null}
           onEnter={() => onEnterTraining && onEnterTraining()}/>
       )}
@@ -6868,7 +7133,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           round itself, and the front page is read top to bottom. */}
       {landing && (
       <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-        more="All four of them" sec="Four parts" height={400}>
+        more="All four of them" sec={L("Four parts", "Quattro parti")} height={400}>
         <PartRail parts={PARTS} nav={false} onPart={onLandingDoor} ink={ink} bdr={bdr} card={card}
           warmT={warmT} sageT={sageT} sandT={sandT} darkMode={darkMode}/>
       </FoldOnPhone>
@@ -6896,7 +7161,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           The button on the record card in the hero jumps straight to the
           grid for anybody who does not want the tour. */}
       {landing && (
-      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things" sec="How it works" height={560}>
+      <FoldOnPhone className="hs-explain" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The three things" sec={L("How it works", "Come funziona")} height={560}>
         <HowItWorks darkMode={darkMode} ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} sand={sand}/>
       </FoldOnPhone>
       )}
@@ -7707,10 +7972,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           three explanations, so a reader who came back to do some work
           meets the work first. On a desktop the class does nothing and the
           page reads in the order it is written. */}
-      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" sec="The word" height={240}>
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="The whole word" sec={L("The word", "La parola")} height={240}>
         <KausLexicon ink={ink} ink2={ink2} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
-      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it" sec="Why I built it">
+      <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode} more="Read why I built it" sec={L("Why I built it", "Perché l'ho creato")}>
         <AboutSection ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
 
@@ -7726,7 +7991,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
           in. Its heading and the reason it exists stay in view; the form is
           one press away, and on a wide screen nothing changes. */}
       <FoldOnPhone className="hs-tail" ink={ink} ink2={ink2} bdr={bdr} card={card} darkMode={darkMode}
-        more="Write to me" sec="Write to me" height={330}>
+        more="Write to me" sec={L("Write to me", "Scrivimi")} height={330}>
         <FeedbackCard ink={ink} ink2={ink2} bdr={bdr} card={card} warm={warm} sand={sand} sage={sage} darkMode={darkMode}/>
       </FoldOnPhone>
       </>)}

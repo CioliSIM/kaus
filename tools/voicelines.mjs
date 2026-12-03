@@ -74,7 +74,7 @@ const PATS = {
   message: { re: () => /\bmessage=\{?"((?:[^"\\]|\\.){10,300})"/g },
   pool:    { re: () => /^\s{2,}"((?:[^"\\]|\\.){25,300})"[,\s}\])]*$/gm },
   // L("..."), the arrival script's own constructor
-  L:       { re: () => /\bL\(\s*"((?:[^"\\]|\\.){4,300})"/g, min: 4 },
+  L:       { re: () => /\bLn\(\s*"((?:[^"\\]|\\.){4,300})"/g, min: 4 },
   // ["...", "idle"] and friends: a line with the face he says it with
   mood:    { re: () => /\[\s*"((?:[^"\\]|\\.){4,300})",\s*"(?:idle|thinking|correct|wrong|proud|surprised|sly|warm)"/g,
              min: 4 },
@@ -192,10 +192,65 @@ function attrStrings(src) {
   return out
 }
 
+// ── TWO LANGUAGES IN THE SOURCE, ONE SET OF RECORDINGS ───────────────────
+// The way in is translated (see lang.js): a string that used to be written
+// "Go on" is now L("Go on", "Avanti"), and a table of lines is followed by
+// its *_IT twin. The recordings are English, so the source is read the way
+// it was before the Italian arrived: every L(...) or tr(...) whose first
+// argument is a plain string collapses to that string, and every table
+// whose name ends in _IT is dropped. Without this the Italian would be
+// queued for an English voice, and the English lines now wrapped in L()
+// would lose the shape the patterns below look for.
+function skipString(src, i) {
+  const q = src[i]; let j = i + 1
+  while (j < src.length && src[j] !== q) { if (src[j] === "\\") j++; j++ }
+  return j + 1
+}
+function closeOf(src, i) {
+  // i is at an opening bracket; returns the index just past its match
+  const open = src[i], close = { "(": ")", "[": "]", "{": "}" }[open]
+  let depth = 0
+  while (i < src.length) {
+    const c = src[i]
+    if (c === '"' || c === "'" || c === "`") { i = skipString(src, i); continue }
+    if (c === "/" && src[i + 1] === "/") { const j = src.indexOf("\n", i); i = j < 0 ? src.length : j; continue }
+    if (c === "/" && src[i + 1] === "*") { const j = src.indexOf("*/", i); i = j < 0 ? src.length : j + 2; continue }
+    if (c === open) depth++
+    else if (c === close) { depth--; if (depth === 0) return i + 1 }
+    i++
+  }
+  return src.length
+}
+function englishOnly(src) {
+  // drop the Italian tables
+  for (;;) {
+    const m = /\bconst\s+\w+_IT\s*=\s*([\[{])/.exec(src)
+    if (!m) break
+    const start = m.index, b = m.index + m[0].length - 1
+    src = src.slice(0, start) + src.slice(closeOf(src, b))
+  }
+  // collapse L("en", it) and tr("en", it) to "en"
+  const re = /(^|[^\w.])(?:L|tr)\(\s*"/g
+  let out = "", last = 0, m
+  while ((m = re.exec(src))) {
+    const callStart = m.index + m[1].length
+    const paren = src.indexOf("(", callStart)
+    const strStart = src.indexOf('"', paren)
+    const strEnd = skipString(src, strStart)
+    const after = src.slice(strEnd).match(/^\s*,/)
+    if (!after) continue
+    const end = closeOf(src, paren)
+    out += src.slice(last, callStart) + src.slice(strStart, strEnd)
+    last = end
+    re.lastIndex = end
+  }
+  return out + src.slice(last)
+}
+
 const lines = new Map()
 for (const { file: rel, pat } of SOURCES) {
   let src
-  try { src = readFileSync(path.join(ROOT, rel), "utf8") } catch { continue }
+  try { src = englishOnly(readFileSync(path.join(ROOT, rel), "utf8")) } catch { continue }
   // the brace scanner runs on every source file: it is about where a line is
   // handed over, not about how the file happens to be written
   for (const body of attrStrings(src)) {

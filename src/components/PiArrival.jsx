@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { L as tr, isIt, markItalian } from "./lang"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
 import Coach, { estimateSpeechMs, useVoiceOn, setVoiceOn, useAudioBlocked, useAudioNeedsGesture, stopSpeaking, QuietOffer } from "./Coach"
@@ -258,6 +259,41 @@ const AFTERTHOUGHTS = [
 ]
 
 // From here on he has noticed.
+// The same three pools in Italian. Chosen at the moment they are used, so
+// the switch applies at once.
+const QUIPS_IT = [
+  "Sono ancora qui.",
+  "Non so ancora niente di te. Apri un capitolo e la cosa cambia in fretta.",
+  "Chiedimi qualcosa dentro un capitolo. Qui fuori sono più che altro decorativo.",
+  "Di solito mi bastano sei domande per dare un nome a qualcosa che credi e che non è vero.",
+  "Qui dentro puoi sbagliare. È tutto il senso di questo posto.",
+  "Quasi tutto quello che c'è in giro ti dice che la risposta era sbagliata. Io ti dico cosa ha fatto sembrare giusta quella sbagliata.",
+  "Niente di quello che fai qui esce dal tuo browser. Né le risposte, né gli errori, niente.",
+  "I capitoli sono più giù. Non ho impegni, aspetto.",
+  "Apri qualsiasi cosa. Al massimo perdi quattro minuti.",
+  "È gratis e non c'è niente a cui iscriversi. Ho controllato due volte, insospettiva anche me.",
+  "Scorri come qualcuno che sta decidendo. Decidi.",
+  "Ventidue porte là sotto e non ho idea di quale sia la tua.",
+  "Sono più bravo di quanto sembri. Certo, sembro un pi greco in tuta.",
+]
+const AFTERTHOUGHTS_IT = [
+  "Un'ultima cosa e poi ti lascio in pace. I capitoli sono più giù.",
+  "Stai ancora leggendo, vedo. Smetto di ronzarti intorno.",
+  "Prenditi il tuo tempo. Io ne ho in abbondanza.",
+  "Se cerchi quello che tutti trovano difficile, è Limiti. Capitolo sette.",
+  "Qualunque cosa scegli per prima, avrò qualcosa da dire su come hai risposto. È una promessa e un avvertimento.",
+  "Hai letto più di questa pagina di quanto la gente legga di qualsiasi cosa. Dai, allora.",
+  "Nessuna fretta. La matematica è qui da duemila anni, regge.",
+]
+const POKED_IT = [
+  "Adesso mi stai solo premendo.",
+  "Continua pure. Non ho nessun posto dove andare.",
+  "È la maggiore attenzione che ricevo da una settimana.",
+  "Potrei andare avanti tutto il giorno. Dovrò farlo, se continui così.",
+  "Bene. Uno di noi due dovrebbe mettersi a lavorare.",
+]
+const pool = (en, it) => (isIt() ? it.map(markItalian) : en)
+
 const POKED = [
   "You are just pressing me now.",
   "Keep going. I have nowhere to be.",
@@ -628,7 +664,7 @@ export default function PiArrival({ lines = [], dark = false }) {
     if (phase !== "rest" || said || thought.current) return
     const t = setTimeout(() => {
       thought.current = true
-      setQuip(AFTERTHOUGHTS[Math.floor(Math.random() * AFTERTHOUGHTS.length)])
+      { const A = pool(AFTERTHOUGHTS, AFTERTHOUGHTS_IT); setQuip(A[Math.floor(Math.random() * A.length)]) }
     }, 70000 + Math.random() * 40000)
     return () => clearTimeout(t)
   }, [phase, said])
@@ -663,8 +699,8 @@ export default function PiArrival({ lines = [], dark = false }) {
       <motion.button onClick={() => { pokes.current = 0; setPhase("rest") }}
         initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
         whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.94 }}
-        aria-label="Bring Pi back"
-        title="Bring Pi back"
+        aria-label={tr("Bring Pi back", "Richiama Pi")}
+        title={tr("Bring Pi back", "Richiama Pi")}
         style={{ position: "fixed", right: narrow ? 12 : 22, bottom: narrow ? 12 : 18,
                  zIndex: 140, width: 38, height: 38, borderRadius: 999, cursor: "pointer",
                  border: `1.5px solid ${warmC}55`, background: cardC, color: warmC,
@@ -726,7 +762,8 @@ export default function PiArrival({ lines = [], dark = false }) {
     }
     if (!done) { setTyped(said); return }
     const n = pokes.current++
-    setQuip(n < QUIPS.length ? QUIPS[n] : POKED[(n - QUIPS.length) % POKED.length])
+    { const Q = pool(QUIPS, QUIPS_IT), K = pool(POKED, POKED_IT)
+      setQuip(n < Q.length ? Q[n] : K[(n - Q.length) % K.length]) }
   }
 
   const ink = inkC, card = cardC, warm = warmC
@@ -885,7 +922,7 @@ export default function PiArrival({ lines = [], dark = false }) {
                       <path d="M3.6 9.4h3.1L11.4 5.4a0.6 0.6 0 0 1 1 0.46v12.3a0.6 0.6 0 0 1-1 0.46L6.7 14.6H3.6a0.9 0.9 0 0 1-0.9-0.9v-3.4a0.9 0.9 0 0 1 0.9-0.9z" fill="#fffdf8"/>
                       <path d="M15.6 9.3a3.9 3.9 0 0 1 0 5.4M18.4 6.9a7.6 7.6 0 0 1 0 10.2" stroke="#fffdf8" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
                     </svg>
-                    Tap to hear Pi
+                    {tr("Tap to hear Pi", "Tocca per sentire Pi")}
                   </motion.span>
                 )}
                 {/* The same mute switch as everywhere else in the app, in
@@ -905,8 +942,8 @@ export default function PiArrival({ lines = [], dark = false }) {
                     clearTimeout(quietTimer.current)
                     quietTimer.current = setTimeout(() => setQuietOffer(false), 6000)
                   }}
-                  aria-label={voice ? "Stop this line" : "Let Pi speak"}
-                  title={voice ? "Stop this line." : "Let Pi speak"}
+                  aria-label={voice ? tr("Stop this line", "Ferma questa frase") : tr("Let Pi speak", "Fai parlare Pi")}
+                  title={voice ? tr("Stop this line.", "Ferma questa frase.") : tr("Let Pi speak", "Fai parlare Pi")}
                   style={{ marginLeft: "auto", background: "none", border: "none",
                            // Forty measured 39 at 360 and the floor is 44.
                            width: 44, height: 44, margin: "-11px 0 -11px auto", padding: 0,
@@ -928,8 +965,8 @@ export default function PiArrival({ lines = [], dark = false }) {
                     two controls that act on Pi are one pair. The corner
                     button below takes over once he has stopped talking,
                     because then there is no header to put it in. */}
-                <button onClick={() => setPhase("gone")} aria-label="Send Pi away"
-                  title="Send Pi away"
+                <button onClick={() => setPhase("gone")} aria-label={tr("Send Pi away", "Manda via Pi")}
+                  title={tr("Send Pi away", "Manda via Pi")}
                   style={{ background: "none", border: "none",
                            width: 44, height: 44, margin: "-11px -10px -11px 0", padding: 0,
                            display: "inline-flex", alignItems: "center", justifyContent: "center",
@@ -981,8 +1018,8 @@ export default function PiArrival({ lines = [], dark = false }) {
           their mind a minute later had nothing to press until they opened
           a chapter. The crossed mark sits in the corner for exactly as
           long as the voice is off, and one tap brings him back. */}
-      {!voice && <button onClick={() => setVoiceOn(true)} aria-label="Let Pi speak"
-        title="Let Pi speak"
+      {!voice && <button onClick={() => setVoiceOn(true)} aria-label={tr("Let Pi speak", "Fai parlare Pi")}
+        title={tr("Let Pi speak", "Fai parlare Pi")}
         style={{ position: "absolute", top: -24, right: 21, width: 44, height: 44,
                  border: "none", background: "transparent", padding: 0,
                  cursor: "pointer", pointerEvents: "auto",
@@ -995,7 +1032,7 @@ export default function PiArrival({ lines = [], dark = false }) {
           {"\u266a\u0338"}
         </span>
       </button>}
-      {!said && <button onClick={() => setPhase("gone")} aria-label="Send Pi away"
+      {!said && <button onClick={() => setPhase("gone")} aria-label={tr("Send Pi away", "Manda via Pi")}
         style={{ position: "absolute", top: -24, right: -23, width: 44, height: 44,
                  border: "none", background: "transparent", padding: 0,
                  cursor: "pointer", pointerEvents: "auto",

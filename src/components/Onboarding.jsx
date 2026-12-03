@@ -11,6 +11,7 @@ import Glyph from "./glyphs"
 // `getRecommendation` from here still resolves.
 import { getRecommendation, getSeason } from "./recommend"
 import { glide } from "./pageTop"
+import { L, chName, catName } from "./lang"
 export { getRecommendation }
 
 const SERIF = "'Fraunces',serif"
@@ -72,191 +73,188 @@ const P = (dark) => ({
 // the limit, which placed with the derivative and is the same chapter; and
 // the integral, because a reader who cannot integrate by parts and can
 // differentiate a product stops at the derivative anyway.
-const LADDER = [
-  { ask: "solve for x", expr: "3x − 7 = 11", cat: "Algebra", name: "the linear equation",
-    steps: [{ do: "Add 7 to both sides", get: "3x = 18" },
-            { do: "Divide both sides by 3", get: "x = 6" }],
-    idea: "An equation is a balance. Anything you do to one side you do to the other, and that single rule is the whole of it." },
-
-  { ask: "factorise", expr: "x² − 5x + 6", cat: "Algebra", name: "the factorisation",
-    steps: [{ do: "Find two numbers that multiply to 6 and add to −5", get: "−2 and −3" },
-            { do: "Put them into the brackets", get: "(x − 2)(x − 3)" }],
-    idea: "Factoring is the expression read backwards. You are asking what was multiplied out in order to produce it." },
-
-  { ask: "give all three values", expr: "sin 30°,  cos 60°,  tan 45°", cat: "Geometry",
-    name: "the three trigonometric values",
-    steps: [{ do: "Cut an equilateral triangle in half: the short side is half the long one",
-              get: "sin 30° = ½,   cos 60° = ½" },
-            { do: "In a right triangle with two equal sides, opposite equals adjacent",
-              get: "tan 45° = 1" }],
-    idea: "The first two match because 30° and 60° are the two acute angles of one triangle, read from either end of it." },
-
-  { ask: "solve for x", expr: "log₂ x + log₂(x − 2) = 3", cat: "Analysis",
-    name: "the logarithm equation",
-    steps: [{ do: "A sum of logs is the log of the product", get: "log₂(x(x − 2)) = 3" },
-            { do: "Undo the logarithm", get: "x(x − 2) = 8" },
-            { do: "Solve, and keep only the root a logarithm accepts", get: "x = 4" }],
-    idea: "The quadratic also offers x = −2, and a logarithm has nothing to say about a negative number, so that root is not a solution of this." },
-
-  { ask: "find the derivative of", expr: "x · sin x", cat: "Analysis", name: "the derivative",
-    steps: [{ do: "Differentiate the first, keep the second", get: "1 · sin x" },
-            { do: "Keep the first, differentiate the second", get: "x · cos x" },
-            { do: "Add the two", get: "sin x + x cos x" }],
-    idea: "Two things are changing at once, so the answer has to be two terms. The product rule is that sentence written in symbols." },
-
-  { ask: "prove it, for every whole n", expr: "n³ − n is a multiple of 6",
-    cat: "Foundations", name: "the proof",
-    steps: [{ do: "Factor it", get: "n(n − 1)(n + 1)" },
-            { do: "Those are three consecutive whole numbers, so one of them is a multiple of 3",
-              get: "the product carries a 3", word: true },
-            { do: "At least one of any two consecutive numbers is even",
-              get: "it carries a 2 as well, so it carries 6", word: true }],
-    idea: "No case checking and no induction. The factorisation does all of the work, which is what a good proof usually looks like." },
-]
-
+// THE WORDS OF THE THREE QUESTIONS, IN THE READER'S LANGUAGE.
+// Rebuilt at the top of every render of Onboarding (see buildTexts below),
+// so pressing the language switch redraws the questions in Italian without
+// any of the components underneath having to know there are two languages.
+// The long notes that explained each of these choices (why six rungs and not
+// nine, why disciplines and not weaknesses, why four reasons in four
+// colours, what the reader who clears the ladder gets) are in this file's
+// history from before the Italian; the Italian follows the same decisions.
+let LADDER, RUNG_SAY, FIELDS, FIELD_SAY, GOALS, GOAL_SAY, TOP, GOAL_CLAUSE, QUESTIONS
 // index = the first rung the reader could NOT do. "all" = they cleared it.
-// One per rung, and the levels the season is actually built from are these
-// four: a rung that places nowhere new has no business being on the ladder.
 const RUNG_LEVEL = ["arithmetic", "algebra", "algebra", "precalculus",
                     "calculus", "calculus"]
 
-const RUNG_SAY = {
-  arithmetic: "Good, and I mean that. Everything above the line you pointed at is now something you get to build, instead of something you were supposed to have absorbed.",
-  algebra:    "So the algebra is yours and the ground under calculus is not there yet. That is a short climb. Almost everybody who says they are bad at mathematics is standing within a step of where you are.",
-  precalculus:"You are one chapter from calculus. What is missing is not ability, it is two ideas nobody slowed down for.",
-  calculus:   "Then the machinery is yours. What is left is the part that is actually hard, which happens to be the part that is actually worth doing.",
-  // The ninth rung is the only one on the ladder that is not a technique, and
-  // stopping there is the most common shape of a strong school mathematician:
-  // every method available, and never once asked to argue for anything.
-  proof:      "That is the most interesting place on this ladder to stop. You can run every piece of machinery on it, and you have never been asked to argue. That is the half of the subject school leaves out, and it is the half this project is mostly about.",
-  all:        "Then technique is not what you need from me. You get problems you cannot do yet instead, which is a different job and a better one.",
-}
+function buildTexts() {
+LADDER = [
+  { ask: L("solve for x", "risolvi in x"), expr: "3x − 7 = 11", cat: "Algebra", name: L("the linear equation", "l'equazione lineare"),
+    steps: [{ do: L("Add 7 to both sides", "Aggiungi 7 a entrambi i lati"), get: "3x = 18" },
+            { do: L("Divide both sides by 3", "Dividi entrambi i lati per 3"), get: "x = 6" }],
+    idea: L("An equation is a balance. Anything you do to one side you do to the other, and that single rule is the whole of it.",
+            "Un'equazione è una bilancia. Quello che fai a un lato lo fai anche all'altro, e quella regola è tutto.") },
 
-// ── THE SIX DISCIPLINES ─────────────────────────────────────────────────────
-// This replaces "which area feels hardest to you". Weakness was the wrong
-// axis: it assumes the reason to open a chapter is that something is wrong
-// with you, and it made the one real answer unsayable, which is wanting to go
-// back through something you can already do and own it properly this time.
-// Four options also left eight chapters unreachable, because counting, chance
-// and the applied ones had no name to be chosen by.
-//
-// Each line says what is inside rather than what the area is called. Nobody
-// has ever wanted "Discrete". People want primes and chance.
-const FIELDS = [
-  { id: "algebra", cat: "Algebra", name: "Algebra", icon: "⚡",
-    line: "Equations, polynomials, the complex plane. Where a symbol starts doing the work for you." },
-  { id: "analysis", cat: "Analysis", name: "Analysis", icon: "📈",
-    line: "Functions, limits, derivatives, integrals. The mathematics of anything that changes." },
-  { id: "geometry", cat: "Geometry", name: "Geometry", icon: "📏",
-    line: "Triangles, circles, waves, space. The half of it you can see." },
-  { id: "discrete", cat: "Discrete", name: "Counting and chance", icon: "🎲",
-    line: "Arrangements, probability, primes. Small whole things that behave far stranger than they look." },
-  { id: "applied", cat: "Applied", name: "Mathematics with money in it", icon: "💵",
-    line: "Interest, growth, present value. The arithmetic every contract is written in." },
-  { id: "foundations", cat: "Foundations", name: "Proof and olympiad", icon: "🏆",
-    line: "Induction, contradiction, invariants. Where you stop computing and start arguing." },
+  { ask: L("factorise", "scomponi"), expr: "x² − 5x + 6", cat: "Algebra", name: L("the factorisation", "la scomposizione"),
+    steps: [{ do: L("Find two numbers that multiply to 6 and add to −5", "Trova due numeri che moltiplicati danno 6 e sommati danno −5"), get: L("−2 and −3", "−2 e −3") },
+            { do: L("Put them into the brackets", "Mettili nelle parentesi"), get: "(x − 2)(x − 3)" }],
+    idea: L("Factoring is the expression read backwards. You are asking what was multiplied out in order to produce it.",
+            "Scomporre è leggere l'espressione al contrario. Ti chiedi cosa è stato moltiplicato per ottenerla.") },
+
+  { ask: L("give all three values", "dai tutti e tre i valori"), expr: "sin 30°,  cos 60°,  tan 45°", cat: "Geometry",
+    name: L("the three trigonometric values", "i tre valori trigonometrici"),
+    steps: [{ do: L("Cut an equilateral triangle in half: the short side is half the long one",
+                    "Taglia a metà un triangolo equilatero: il lato corto è metà di quello lungo"),
+              get: "sin 30° = ½,   cos 60° = ½" },
+            { do: L("In a right triangle with two equal sides, opposite equals adjacent",
+                    "In un triangolo rettangolo con due lati uguali, l'opposto è uguale all'adiacente"),
+              get: "tan 45° = 1" }],
+    idea: L("The first two match because 30° and 60° are the two acute angles of one triangle, read from either end of it.",
+            "I primi due coincidono perché 30° e 60° sono i due angoli acuti dello stesso triangolo, letti dai due estremi.") },
+
+  { ask: L("solve for x", "risolvi in x"), expr: "log₂ x + log₂(x − 2) = 3", cat: "Analysis",
+    name: L("the logarithm equation", "l'equazione logaritmica"),
+    steps: [{ do: L("A sum of logs is the log of the product", "Una somma di logaritmi è il logaritmo del prodotto"), get: "log₂(x(x − 2)) = 3" },
+            { do: L("Undo the logarithm", "Togli il logaritmo"), get: "x(x − 2) = 8" },
+            { do: L("Solve, and keep only the root a logarithm accepts", "Risolvi, e tieni solo la radice che il logaritmo accetta"), get: "x = 4" }],
+    idea: L("The quadratic also offers x = −2, and a logarithm has nothing to say about a negative number, so that root is not a solution of this.",
+            "L'equazione di secondo grado dà anche x = −2, ma il logaritmo di un numero negativo non esiste, quindi quella radice qui non è una soluzione.") },
+
+  { ask: L("find the derivative of", "trova la derivata di"), expr: "x · sin x", cat: "Analysis", name: L("the derivative", "la derivata"),
+    steps: [{ do: L("Differentiate the first, keep the second", "Deriva il primo, tieni il secondo"), get: "1 · sin x" },
+            { do: L("Keep the first, differentiate the second", "Tieni il primo, deriva il secondo"), get: "x · cos x" },
+            { do: L("Add the two", "Somma i due"), get: "sin x + x cos x" }],
+    idea: L("Two things are changing at once, so the answer has to be two terms. The product rule is that sentence written in symbols.",
+            "Cambiano due cose insieme, quindi la risposta deve avere due termini. La regola del prodotto è questa frase scritta in simboli.") },
+
+  { ask: L("prove it, for every whole n", "dimostralo, per ogni intero n"), expr: L("n³ − n is a multiple of 6", "n³ − n è multiplo di 6"),
+    cat: "Foundations", name: L("the proof", "la dimostrazione"),
+    steps: [{ do: L("Factor it", "Scomponilo"), get: "n(n − 1)(n + 1)" },
+            { do: L("Those are three consecutive whole numbers, so one of them is a multiple of 3",
+                    "Sono tre interi consecutivi, quindi uno di loro è multiplo di 3"),
+              get: L("the product carries a 3", "il prodotto contiene un 3"), word: true },
+            { do: L("At least one of any two consecutive numbers is even", "Di due numeri consecutivi almeno uno è pari"),
+              get: L("it carries a 2 as well, so it carries 6", "contiene anche un 2, quindi contiene 6"), word: true }],
+    idea: L("No case checking and no induction. The factorisation does all of the work, which is what a good proof usually looks like.",
+            "Niente casi da controllare e niente induzione. Fa tutto la scomposizione, ed è così che di solito appare una bella dimostrazione.") },
 ]
 
-const FIELD_SAY = {
-  algebra:     "Then algebra goes first, and we do it as the subject it is rather than as the warm up for something else.",
-  analysis:    "Then analysis goes first. You are going to meet the derivative as one idea, with every rule falling out of it.",
-  geometry:    "Then geometry goes first. Seeing the picture is a skill and not a gift, and it is the one that carries furthest into everything else.",
-  discrete:    "Then counting and chance go first. Fair warning: this is where your intuition is wrong most often, and finding that out is the enjoyable part.",
-  applied:     "Then we start where the mathematics has consequences. Everything in here is something somebody can get wrong at your expense.",
-  foundations: "Then proof goes first. That is the line where computing stops being arithmetic and starts being mathematics.",
+RUNG_SAY = {
+  arithmetic: L("Good, and I mean that. Everything above the line you pointed at is now something you get to build, instead of something you were supposed to have absorbed.",
+                "Bene, e lo dico sul serio. Tutto quello che sta sopra la riga che hai indicato adesso è qualcosa che costruisci, invece di qualcosa che avresti dovuto assorbire."),
+  algebra:    L("So the algebra is yours and the ground under calculus is not there yet. That is a short climb. Almost everybody who says they are bad at mathematics is standing within a step of where you are.",
+                "Quindi l'algebra è tua e il terreno sotto l'analisi non c'è ancora. È una salita breve. Quasi tutti quelli che dicono di essere negati per la matematica sono a un passo da dove sei tu."),
+  precalculus:L("You are one chapter from calculus. What is missing is not ability, it is two ideas nobody slowed down for.",
+                "Sei a un capitolo dall'analisi. Non ti manca la capacità, ti mancano due idee su cui nessuno si è fermato."),
+  calculus:   L("Then the machinery is yours. What is left is the part that is actually hard, which happens to be the part that is actually worth doing.",
+                "Allora gli strumenti sono tuoi. Resta la parte davvero difficile, che è anche la parte che vale davvero la pena fare."),
+  proof:      L("That is the most interesting place on this ladder to stop. You can run every piece of machinery on it, and you have never been asked to argue. That is the half of the subject school leaves out, and it is the half this project is mostly about.",
+                "È il punto più interessante della scala in cui fermarsi. Sai usare ogni strumento, e nessuno ti ha mai chiesto di argomentare. È la metà della materia che la scuola lascia fuori, ed è quella di cui parla soprattutto questo progetto."),
+  all:        L("Then technique is not what you need from me. You get problems you cannot do yet instead, which is a different job and a better one.",
+                "Allora la tecnica non è quello che ti serve da me. Ti do problemi che non sai ancora fare, che è un lavoro diverso e migliore."),
 }
 
-// ── WHAT FOR ────────────────────────────────────────────────────────────────
-// Four answers that each genuinely reshape the order, written as a person
-// would say them. The earlier set read like a form: "understand deeply",
-// "prepare for an exam". Nobody has ever said "I want to understand deeply"
-// out loud.
-// FOUR REASONS, FOUR COLOURS. They were one colour, the coach's, on the
-// argument that the six disciplines own the six hues and these are four
-// versions of one thing. Simone, on the screen that produced: they are all
-// the same, same colour, same lettering, nothing tells them apart and
-// nothing makes you want to read them. He is right; the reason a reader
-// gives is the most personal answer of the three and it was the most
-// uniform screen. So each reason has a hue of its own, picked away from the
-// six discipline colours so nothing here reads as "geometry" or "money":
-// teal, berry, a deep red and indigo. `em` is the part of the note that is
-// the actual consequence, and it is the part set in that colour.
-const GOALS = [
-  { id: "understand", icon: "🔍", hue: "#23716b", em: "strict order",
-    label: "I want to be able to derive it, not remember it",
-    does: "strict order, nothing before the thing it stands on" },
-  { id: "exam", icon: "📅", hue: "#9a3f68", em: "breadth first",
-    label: "Something is coming and I have to be ready for it",
-    does: "breadth first, one of every area before a second of anything" },
-  { id: "olympiad", icon: "⚔️", hue: "#b4442c", em: "competitions",
-    label: "I want to sit in front of a problem I cannot do, and win",
-    does: "the standard run, then the chapters competitions are made of" },
-  { id: "curious", icon: "🧭", hue: "#4a4f9e", em: "least like school",
-    label: "Nothing is coming. I want to see what is in here",
-    does: "we open on the chapters that look least like school" },
+FIELDS = [
+  { id: "algebra", cat: "Algebra", name: L("Algebra", "Algebra"), icon: "⚡",
+    line: L("Equations, polynomials, the complex plane. Where a symbol starts doing the work for you.",
+            "Equazioni, polinomi, il piano complesso. Dove un simbolo inizia a lavorare per te.") },
+  { id: "analysis", cat: "Analysis", name: L("Analysis", "Analisi"), icon: "📈",
+    line: L("Functions, limits, derivatives, integrals. The mathematics of anything that changes.",
+            "Funzioni, limiti, derivate, integrali. La matematica di tutto ciò che cambia.") },
+  { id: "geometry", cat: "Geometry", name: L("Geometry", "Geometria"), icon: "📏",
+    line: L("Triangles, circles, waves, space. The half of it you can see.",
+            "Triangoli, cerchi, onde, spazio. La metà che si vede.") },
+  { id: "discrete", cat: "Discrete", name: L("Counting and chance", "Contare e probabilità"), icon: "🎲",
+    line: L("Arrangements, probability, primes. Small whole things that behave far stranger than they look.",
+            "Disposizioni, probabilità, numeri primi. Piccoli numeri interi che si comportano in modo molto più strano di quanto sembri.") },
+  { id: "applied", cat: "Applied", name: L("Mathematics with money in it", "La matematica dei soldi"), icon: "💵",
+    line: L("Interest, growth, present value. The arithmetic every contract is written in.",
+            "Interessi, crescita, valore attuale. L'aritmetica in cui è scritto ogni contratto.") },
+  { id: "foundations", cat: "Foundations", name: L("Proof and olympiad", "Dimostrazioni e olimpiadi"), icon: "🏆",
+    line: L("Induction, contradiction, invariants. Where you stop computing and start arguing.",
+            "Induzione, assurdo, invarianti. Dove smetti di calcolare e inizi ad argomentare.") },
 ]
 
-const GOAL_SAY = {
-  understand: "Then we go in order and we do not skip a single derivation. You will end up able to rebuild every formula you meet, which is the only version of knowing one.",
-  exam:       "Then we cover ground, and I will be honest with you about the areas you would rather walk past.",
-  olympiad:   "Then expect to be stuck, often. Being stuck is the sport, and I am not going to rescue you early.",
-  curious:    "Good. Of the four reasons people give me, that is the only one that never runs out.",
+FIELD_SAY = {
+  algebra:     L("Then algebra goes first, and we do it as the subject it is rather than as the warm up for something else.",
+                 "Allora si parte dall'algebra, e la facciamo come la materia che è, non come il riscaldamento per qualcos'altro."),
+  analysis:    L("Then analysis goes first. You are going to meet the derivative as one idea, with every rule falling out of it.",
+                 "Allora si parte dall'analisi. Incontrerai la derivata come un'idea sola, e ogni regola ne verrà fuori da sé."),
+  geometry:    L("Then geometry goes first. Seeing the picture is a skill and not a gift, and it is the one that carries furthest into everything else.",
+                 "Allora si parte dalla geometria. Vedere la figura è un'abilità, non un dono, ed è quella che ti porti più lontano in tutto il resto."),
+  discrete:    L("Then counting and chance go first. Fair warning: this is where your intuition is wrong most often, and finding that out is the enjoyable part.",
+                 "Allora si parte da conteggi e probabilità. Ti avverto: è qui che l'intuito sbaglia più spesso, e scoprirlo è la parte divertente."),
+  applied:     L("Then we start where the mathematics has consequences. Everything in here is something somebody can get wrong at your expense.",
+                 "Allora partiamo da dove la matematica ha conseguenze. Qui dentro tutto è qualcosa che qualcuno può sbagliare a tue spese."),
+  foundations: L("Then proof goes first. That is the line where computing stops being arithmetic and starts being mathematics.",
+                 "Allora si parte dalle dimostrazioni. È il confine dove calcolare smette di essere aritmetica e diventa matematica."),
 }
 
-// WHAT THE READER WHO CLEARED THE LADDER GETS.
-// Everybody who stops somewhere is handed the line they stopped on, worked.
-// Somebody who clears every rung was handed nothing at all, which made the one
-// honest answer on the screen the only one with no reward attached to it. So
-// they get the opposite of a solution: a statement that is easy to read, hard
-// to prove, and sitting in a chapter of theirs. It is not explained on
-// purpose. Telling them how it goes would be taking the one thing they came
-// for.
-const TOP = {
+GOALS = [
+  { id: "understand", icon: "🔍", hue: "#23716b", em: L("strict order", "ordine rigoroso"),
+    label: L("I want to be able to derive it, not remember it", "Voglio saperlo ricavare, non ricordarlo"),
+    does: L("strict order, nothing before the thing it stands on", "ordine rigoroso, niente prima di ciò su cui si regge") },
+  { id: "exam", icon: "📅", hue: "#9a3f68", em: L("breadth first", "prima l'ampiezza"),
+    label: L("Something is coming and I have to be ready for it", "Sta arrivando qualcosa e devo essere pronto"),
+    does: L("breadth first, one of every area before a second of anything", "prima l'ampiezza, uno per ogni area prima di un secondo di qualsiasi cosa") },
+  { id: "olympiad", icon: "⚔️", hue: "#b4442c", em: L("competitions", "le gare"),
+    label: L("I want to sit in front of a problem I cannot do, and win", "Voglio trovarmi davanti a un problema che non so fare, e vincere"),
+    does: L("the standard run, then the chapters competitions are made of", "il percorso classico, poi i capitoli di cui sono fatte le gare") },
+  { id: "curious", icon: "🧭", hue: "#4a4f9e", em: L("least like school", "meno scolastici"),
+    label: L("Nothing is coming. I want to see what is in here", "Non sta arrivando niente. Voglio vedere cosa c'è qui dentro"),
+    does: L("we open on the chapters that look least like school", "si parte dai capitoli meno scolastici") },
+]
+
+GOAL_SAY = {
+  understand: L("Then we go in order and we do not skip a single derivation. You will end up able to rebuild every formula you meet, which is the only version of knowing one.",
+                "Allora andiamo in ordine e non saltiamo nemmeno un passaggio. Alla fine saprai ricostruire ogni formula che incontri, che è l'unico modo di conoscerne una."),
+  exam:       L("Then we cover ground, and I will be honest with you about the areas you would rather walk past.",
+                "Allora copriamo terreno, e sarò sincero con te sulle parti che preferiresti saltare."),
+  olympiad:   L("Then expect to be stuck, often. Being stuck is the sport, and I am not going to rescue you early.",
+                "Allora aspettati di bloccarti, spesso. Bloccarsi è lo sport, e non verrò a salvarti in anticipo."),
+  curious:    L("Good. Of the four reasons people give me, that is the only one that never runs out.",
+                "Bene. Delle quattro ragioni che mi danno, è l'unica che non si esaurisce mai."),
+}
+
+TOP = {
   cat: "Foundations",
-  ask: "then here is the one I would have asked next",
-  expr: "among any six people, three all know each other, or three are all strangers",
-  nudge: "Pick one of the six. Of the other five, at least three are all known to that person, or all unknown to them. Keep going from there.",
-  home: "That is the pigeonhole principle doing more work than it looks capable of, and it is waiting for you in Olympiad Mathematics.",
+  ask: L("then here is the one I would have asked next", "allora ecco quella che ti avrei chiesto dopo"),
+  expr: L("among any six people, three all know each other, or three are all strangers",
+          "fra sei persone qualsiasi, tre si conoscono tutte fra loro, oppure tre sono tutte sconosciute fra loro"),
+  nudge: L("Pick one of the six. Of the other five, at least three are all known to that person, or all unknown to them. Keep going from there.",
+           "Prendine una delle sei. Delle altre cinque, almeno tre la conoscono tutte, oppure nessuna delle tre la conosce. Continua da lì."),
+  home: L("That is the pigeonhole principle doing more work than it looks capable of, and it is waiting for you in Olympiad Mathematics.",
+          "È il principio dei cassetti che fa più lavoro di quanto sembri capace, e ti aspetta in Matematica olimpica."),
 }
 
-// The three answers, said back in one sentence at the end. A plan that
-// never names what it was built from reads as a plan the screen had ready
-// before the reader arrived.
-const GOAL_CLAUSE = {
-  understand: "you would rather derive it than remember it",
-  exam:       "something is coming that you have to be ready for",
-  olympiad:   "you want to beat problems you cannot beat yet",
-  curious:    "you are simply here to look",
+GOAL_CLAUSE = {
+  understand: L("you would rather derive it than remember it", "preferisci ricavarla che ricordarla"),
+  exam:       L("something is coming that you have to be ready for", "sta arrivando qualcosa per cui devi essere pronto"),
+  olympiad:   L("you want to beat problems you cannot beat yet", "vuoi battere problemi che ancora non sai battere"),
+  curious:    L("you are simply here to look", "sei qui semplicemente per guardare"),
 }
 
-// ── THE THREE QUESTIONS ─────────────────────────────────────────────────────
-// HE READS THE QUESTION FIRST, AND THAT IS NOT A LONGER SENTENCE.
-// Simone, listening to these on his phone: the coach does not read the title,
-// which holds the question, which is the most important thing on the screen.
-// He is right, and it is worse than an omission: a reader who is listening
-// rather than reading heard a remark about an unnamed question.
-// The fix is PiSays with `then`, which speaks two sentences as two: the title
-// and then the note, each looked up on its own, so each keeps its own
-// recording. Joining them into one string would have been the obvious thing
-// and is the one thing that cannot work here, because a file name is derived
-// from the words: "A B" has no recording even when A and B both do. The
-// comment above PiSays in Coach.jsx has the measurement that proved it.
-const QUESTIONS = [
-  { kicker: "Where it stops",
-    title: "Where does it stop being easy?",
-    sub: "Easiest first. Tap the first one you could not do today.",
-    pi: "Do not be generous with yourself here. If I place you too high you will spend a week quietly lost, and that would be my fault rather than yours." },
-  { kicker: "What you want",
-    title: "What do you most want to get properly good at?",
-    sub: "Not where you are weakest. Where you want to end up.",
-    pi: "You are allowed to choose something you can already do. Wanting to go back and own it properly is a better reason than not knowing it." },
-  { kicker: "What for",
-    title: "And what are you training for?",
-    sub: "Same chapters either way. What changes is the road through them.",
-    pi: "There is no ambitious answer here and no modest one. There is only the true one, and it is the only one I can plan around." },
+QUESTIONS = [
+  { kicker: L("Where it stops", "Dove si ferma"),
+    title: L("Where does it stop being easy?", "Dove smette di essere facile?"),
+    sub: L("Easiest first. Tap the first one you could not do today.", "Dalla più facile. Tocca la prima che oggi non sapresti fare."),
+    pi: L("Do not be generous with yourself here. If I place you too high you will spend a week quietly lost, and that would be my fault rather than yours.",
+          "Non essere generoso con te stesso qui. Se ti metto troppo in alto passerai una settimana perso in silenzio, e sarebbe colpa mia, non tua.") },
+  { kicker: L("What you want", "Cosa vuoi"),
+    title: L("What do you most want to get properly good at?", "In cosa vuoi diventare bravo davvero?"),
+    sub: L("Not where you are weakest. Where you want to end up.", "Non dove sei più debole. Dove vuoi arrivare."),
+    pi: L("You are allowed to choose something you can already do. Wanting to go back and own it properly is a better reason than not knowing it.",
+          "Puoi scegliere anche qualcosa che sai già fare. Volerci tornare per farlo tuo davvero è una ragione migliore del non saperlo.") },
+  { kicker: L("What for", "Per cosa"),
+    title: L("And what are you training for?", "E per cosa ti stai allenando?"),
+    sub: L("Same chapters either way. What changes is the road through them.", "I capitoli sono gli stessi. Cambia la strada per attraversarli."),
+    pi: L("There is no ambitious answer here and no modest one. There is only the true one, and it is the only one I can plan around.",
+          "Qui non c'è una risposta ambiziosa né una modesta. C'è solo quella vera, ed è l'unica su cui posso costruire un piano.") },
 ]
+}
+buildTexts()
 
 export default function Onboarding({ dark, onDone, pending, onSkip }) {
+  buildTexts()
   const pal = P(dark)
   const warmT = textSafe(pal.warm, dark)
   const sageT = textSafe(pal.sage, dark)
@@ -1007,7 +1005,7 @@ function Ladder({ T, hover, setHover, onPick }) {
         </span>
         <span style={{ fontFamily: SERIF, fontSize: "1.16rem", fontWeight: 600,
                        color: hover === "all" ? sageT : pal.ink }}>
-          I could do all six
+          {L("I could do all six", "Le saprei fare tutte e sei")}
         </span>
       </button>
     </div>
@@ -1225,7 +1223,7 @@ function Reaction({ T, react, step, onGo }) {
                                // AT" left "AT" alone on a second line.
                                letterSpacing: "0.1em", textTransform: "uppercase",
                                fontWeight: 600, color: cat, lineHeight: 1.3 }}>
-                  {react.top ? "Nothing on that ladder stopped you" : "The one you pointed at"}
+                  {react.top ? L("Nothing on that ladder stopped you", "Niente su quella scala ti ha fermato") : L("The one you pointed at", "Quella che hai indicato")}
                 </span>
                 <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)",
                                letterSpacing: "0.12em", textTransform: "uppercase",
@@ -1252,7 +1250,7 @@ function Reaction({ T, react, step, onGo }) {
                             background: `${cat}0f`,
                             borderStyle: "solid", borderWidth: 1, borderColor: `${cat}2e`,
                             borderLeftWidth: 3, borderLeftColor: cat }}>
-                <Lbl col={cat}>One nudge, and no more than one</Lbl>
+                <Lbl col={cat}>{L("One nudge, and no more than one", "Un indizio, e non più di uno")}</Lbl>
                 <p style={{ margin: 0, fontSize: "1.08rem", color: pal.ink,
                             lineHeight: 1.65 }}>
                   {r.nudge}
@@ -1273,7 +1271,7 @@ function Reaction({ T, react, step, onGo }) {
                   taps ago. Each step says what you do on the left of the
                   rail and what you are left with underneath it, and the last
                   node is filled because that one is the arrival. */}
-              <Lbl col={cat}>How it goes</Lbl>
+              <Lbl col={cat}>{L("How it goes", "Come si fa")}</Lbl>
               <div style={{ marginBottom: "1.5rem" }}>
                 {r.steps.map((st, i) => {
                   const last = i === r.steps.length - 1
@@ -1342,7 +1340,7 @@ function Reaction({ T, react, step, onGo }) {
                             background: `${cat}0f`,
                             borderStyle: "solid", borderWidth: 1, borderColor: `${cat}2e`,
                             borderLeftWidth: 3, borderLeftColor: cat }}>
-                <Lbl col={cat}>Why it is that</Lbl>
+                <Lbl col={cat}>{L("Why it is that", "Perché è così")}</Lbl>
                 <p style={{ margin: 0, fontSize: "1.06rem", color: pal.ink,
                             lineHeight: 1.65 }}>
                   {r.idea}
@@ -1361,7 +1359,7 @@ function Reaction({ T, react, step, onGo }) {
           is the only thing on the screen to press. */}
       <div className="onb-go" style={{ marginTop: "2rem" }}>
         <Btn T={T} tone="warm" onClick={onGo}>
-          {step === 2 ? "Show me the season" : "Go on"}
+          {step === 2 ? L("Show me the season", "Mostrami la stagione") : L("Go on", "Avanti")}
         </Btn>
       </div>
     </motion.div>
@@ -1378,6 +1376,10 @@ function Lbl({ col, children }) {
   )
 }
 
+// Where the reader stopped, with the Italian article it needs after "fermato".
+const IT_AT = ["all'equazione lineare", "alla scomposizione", "ai tre valori trigonometrici",
+               "all'equazione logaritmica", "alla derivata", "alla dimostrazione"]
+
 // ── the season ──────────────────────────────────────────────────────────────
 function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
   const { pal, warmT, sageT, sandT } = T
@@ -1389,9 +1391,9 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
   const skills = season.modules.reduce((t, n) => t + (CHAPTER_SIZE[n] || 0), 0)
   const fields = new Set(season.modules.map(n => (CHAPTERS[n] || {}).cat).filter(Boolean)).size
   const stats = [
-    { k: "chapters", n: season.modules.length, col: sageT, raw: pal.sage },
-    { k: "skills to earn", n: skills, col: sandT, raw: pal.sand },
-    { k: "of the six disciplines", n: fields, col: warmT, raw: pal.warm },
+    { k: L("chapters", "capitoli"), n: season.modules.length, col: sageT, raw: pal.sage },
+    { k: L("skills to earn", "abilità da conquistare"), n: skills, col: sandT, raw: pal.sand },
+    { k: L("of the six disciplines", "delle sei discipline"), n: fields, col: warmT, raw: pal.warm },
   ]
 
   // WHERE THE OPENING CAME FROM, SAID OUT LOUD.
@@ -1399,21 +1401,27 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
   // mentioned it, so the one question that took the most thought was the
   // one with no visible consequence anywhere in the result.
   const fromLadder = rung === "all"
-    ? "Nothing on the ladder stopped you, so the opening starts at the deep end."
+    ? L("Nothing on the ladder stopped you, so the opening starts at the deep end.",
+        "Niente sulla scala ti ha fermato, quindi l'apertura parte dal fondo.")
     : typeof rung === "number"
-      ? `You stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}, and that is what sets the opening.`
+      ? L(`You stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}, and that is what sets the opening.`,
+          `Ti sei fermato ${IT_AT[rung] || "alla riga che hai indicato"}, ed è questo che decide l'apertura.`)
       : null
   const fieldName = (FIELDS.find(f => f.id === field) || {}).name
   const back = [
-    rung === "all" ? "nothing on that ladder stopped you"
-                   : `you stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}`,
-    fieldName ? `you want ${fieldName.toLowerCase()}` : null,
+    rung === "all" ? L("nothing on that ladder stopped you", "niente su quella scala ti ha fermato")
+                   : L(`you stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}`,
+                       `ti sei fermato ${IT_AT[rung] || "alla riga che hai indicato"}`),
+    fieldName ? L(`you want ${fieldName.toLowerCase()}`, `hai scelto ${fieldName.toLowerCase()}`) : null,
     GOAL_CLAUSE[goal] || null,
   ].filter(Boolean)
-  const CLOSING_SAID = "That is your season. Nothing in it is locked, and I am in every chapter of it with you."
+  const CLOSING_SAID = L("That is your season. Nothing in it is locked, and I am in every chapter of it with you.",
+                         "Questa è la tua stagione. Niente è bloccato, e io sono con te in ogni capitolo.")
   const closing = back.length === 3
-    ? `So: ${back[0]}, ${back[1]}, and ${back[2]}. This is what those three add up to. Nothing in it is locked, and I am in every chapter of it with you.`
-    : "Nothing in here is locked and nothing is a wall. This is the road I would take, and I am in every chapter of it with you."
+    ? L(`So: ${back[0]}, ${back[1]}, and ${back[2]}. This is what those three add up to. Nothing in it is locked, and I am in every chapter of it with you.`,
+        `Quindi: ${back[0]}, ${back[1]}, e ${back[2]}. Ecco cosa danno queste tre cose insieme. Niente è bloccato, e io sono con te in ogni capitolo.`)
+    : L("Nothing in here is locked and nothing is a wall. This is the road I would take, and I am in every chapter of it with you.",
+        "Qui dentro niente è bloccato e niente è un muro. Questa è la strada che prenderei io, e sono con te in ogni capitolo.")
 
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
@@ -1421,15 +1429,16 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
       <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.22em",
                     textTransform: "uppercase", color: sandT, fontWeight: 600,
                     marginBottom: "0.9rem" }}>
-        Your season
+        {L("Your season", "La tua stagione")}
       </div>
       <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.95rem,6.6vw,2.6rem)",
                    fontWeight: 400, color: pal.ink, lineHeight: 1.14,
                    letterSpacing: "-0.03em", margin: "0 0 0.85rem", textWrap: "balance" }}>
-        {season.modules.length === 8 ? "Eight" : season.modules.length} chapters, and{" "}
-        <span style={{ color: warmT, fontStyle: "italic",
-                       whiteSpace: "nowrap" }}>{matchMeta.name}</span>{" "}
-        at the end of them.
+        {L(<>{season.modules.length === 8 ? "Eight" : season.modules.length} chapters, and{" "}
+          <span style={{ color: warmT, fontStyle: "italic", whiteSpace: "nowrap" }}>{matchMeta.name}</span>{" "}
+          at the end of them.</>,
+          <>{season.modules.length === 8 ? "Otto" : season.modules.length} capitoli, e alla fine{" "}
+          <span style={{ color: warmT, fontStyle: "italic" }}>{chName(matchMeta, match)}</span>.</>)}
       </h2>
       {/* TWO PARAGRAPHS, NOT ONE. This is the payoff of the three taps and
           it was arriving as a single eight-line block on a phone, which is
@@ -1441,8 +1450,10 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
       </p>
       <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
                   lineHeight: 1.7, margin: "0 0 1.5rem", maxWidth: "38rem" }}>
-        {weakLine ? `And ${weakLine}. ` : ""}The other fourteen stay open the whole
-        time; this is the order I would take them in, not a gate.
+        {L(<>{weakLine ? `And ${weakLine}. ` : ""}The other fourteen stay open the whole
+        time; this is the order I would take them in, not a gate.</>,
+          <>{weakLine ? `E ${weakLine}. ` : ""}Gli altri quattordici restano aperti tutto il
+        tempo: questo è l'ordine in cui li prenderei io, non un cancello.</>)}
       </p>
 
       {/* THREE FACTS, COUNTED RATHER THAN CLAIMED.
@@ -1466,11 +1477,11 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
         ))}
       </div>
 
-      <Block label="The opening" note="three that start where you stopped"
+      <Block label={L("The opening", "L'apertura")} note={L("three that start where you stopped", "tre che partono da dove ti sei fermato")}
              col={sageT} T={T} ns={opening} start={0} />
-      <Block label="The build" note="four that stand on the opening"
+      <Block label={L("The build", "La costruzione")} note={L("four that stand on the opening", "quattro che poggiano sull'apertura")}
              col={sandT} T={T} ns={build} start={opening.length} />
-      <Block label="The match" note="what the other seven are for"
+      <Block label={L("The match", "La partita")} note={L("what the other seven are for", "lo scopo degli altri sette")}
              col={warmT} T={T} ns={[match]} start={opening.length + build.length} big />
 
       {/* A PLAN WITH NO END CONDITION IS A LIST WITH A FULL STOP.
@@ -1480,9 +1491,12 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
       <p style={{ margin: "-1.1rem 0 2.1rem", paddingLeft: "0.1rem",
                   fontSize: "1.04rem", color: pal.ink2, lineHeight: 1.7,
                   maxWidth: "36rem" }}>
-        The season is over the day you can open{" "}
+        {L(<>The season is over the day you can open{" "}
         <b style={{ color: warmT, fontWeight: 700 }}>{matchMeta.name}</b>{" "}
-        and not be out of your depth.
+        and not be out of your depth.</>,
+          <>La stagione finisce il giorno in cui apri{" "}
+        <b style={{ color: warmT, fontWeight: 700 }}>{chName(matchMeta, match)}</b>{" "}
+        e non ti senti fuori dalla tua portata.</>)}
       </p>
 
       {/* The one thing that is reachable tonight. A season with no first move
@@ -1499,13 +1513,15 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
         <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.2em",
                       textTransform: "uppercase", color: warmT, fontWeight: 600,
                       marginBottom: "0.6rem" }}>
-          Tonight
+          {L("Tonight", "Stasera")}
         </div>
         <p style={{ margin: 0, fontFamily: SERIF, fontWeight: 400,
                     fontSize: "clamp(1.18rem,4vw,1.4rem)", color: pal.ink,
                     lineHeight: 1.45, letterSpacing: "-0.015em" }}>
-          Open <b style={{ fontWeight: 700 }}>{firstMeta.name}</b> and reach the end
-          of it. One sitting, and the first target is done.
+          {L(<>Open <b style={{ fontWeight: 700 }}>{firstMeta.name}</b> and reach the end
+          of it. One sitting, and the first target is done.</>,
+             <>Apri <b style={{ fontWeight: 700 }}>{chName(firstMeta, first)}</b> e arriva fino
+          in fondo. Una sessione, e il primo obiettivo è fatto.</>)}
         </p>
       </div>
 
@@ -1517,20 +1533,22 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
       <PiPanel T={T} mood="challenge" size={62} wait text={closing}
         say={back.length === 3 ? CLOSING_SAID : null} />
 
-      {/* TWO DOORS, THE SAME SIZE, IN TWO COLOURS.
-          It was one filled button, one outlined button and an underlined
-          link, which is three weights for what are really two choices.
-          Simone asked for two equal doors, and the only thing that separates
-          them now is which colour they are. */}
-      <div style={{ display: "grid", gap: "0.8rem", marginTop: "2.2rem",
-                    gridAutoRows: "1fr",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(min(17rem, 100%), 1fr))" }}>
-        <Btn T={T} tone="warm" wide onClick={() => onStart(first)}>
-          Start with {firstMeta.name}
+      {/* ONE DOOR, AND IT LEADS HOME. There were two, "Start with X" and
+          "Take me to the chapters", and both dropped a reader who had been
+          on the site for two minutes into the middle of the training. Simone:
+          after the introduction, send them to the home page first, so they
+          can read, and from there one button takes them to the chapters. */}
+      <div style={{ marginTop: "2.2rem", display: "grid" }}>
+        <Btn T={T} tone="warm" wide onClick={() => onStart(null)}>
+          {L("Go to the home page", "Vai alla home")}
         </Btn>
-        <Btn T={T} tone="sage" wide onClick={() => onStart(null)}>
-          Take me to the chapters
-        </Btn>
+        <p style={{ margin: "0.8rem 0 0", textAlign: "center", color: pal.ink2,
+                    fontSize: "1rem", lineHeight: 1.55 }}>
+          {L(<>Your season is waiting there, and one button opens{" "}
+          <b style={{ color: pal.ink, fontWeight: 700 }}>{firstMeta.name}</b>.</>,
+             <>La tua stagione ti aspetta lì, e un pulsante apre{" "}
+          <b style={{ color: pal.ink, fontWeight: 700 }}>{chName(firstMeta, first)}</b>.</>)}
+        </p>
       </div>
       <div style={{ marginTop: "1.2rem", display: "flex", justifyContent: "center",
                     gap: "1.4rem", flexWrap: "wrap" }}>
@@ -1539,7 +1557,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
                    fontSize: "0.98rem", cursor: "pointer", textDecoration: "underline",
                    textUnderlineOffset: "3px", fontFamily: "inherit",
                    minHeight: 46, padding: "0.5rem 0.6rem" }}>
-          Change an answer
+          {L("Change an answer", "Cambia una risposta")}
         </button>
       </div>
       {pendingMeta && (
@@ -1549,7 +1567,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
                      fontSize: "0.98rem", cursor: "pointer", textDecoration: "underline",
                      textUnderlineOffset: "3px", fontFamily: "inherit",
                      minHeight: 46, padding: "0.5rem 0.6rem" }}>
-            Or open {pendingMeta.name}, the one you pressed
+            {L(<>Or open {pendingMeta.name}, the one you pressed</>, <>Oppure apri {chName(pendingMeta, pending)}, quello che avevi scelto</>)}
           </button>
         </div>
       )}
@@ -1618,12 +1636,12 @@ function Block({ label, note, col, T, ns, big, start = 0 }) {
                                fontSize: big ? "clamp(1.4rem,4.6vw,1.62rem)" : "1.16rem",
                                fontWeight: 600, color: pal.ink, lineHeight: 1.28,
                                letterSpacing: "-0.015em" }}>
-                  {m.name}
+                  {chName(m, n)}
                 </span>
                 <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)",
                                letterSpacing: "0.13em", textTransform: "uppercase",
                                fontWeight: 600, color: c, marginTop: "0.3rem" }}>
-                  {String(n).padStart(2, "0")} &middot; {m.cat}
+                  {String(n).padStart(2, "0")} &middot; {catName(m.cat)}
                 </span>
               </span>
 
