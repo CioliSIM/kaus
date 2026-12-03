@@ -109,14 +109,13 @@ function cards() {
     eyebrow: L("What it costs", "Quanto costa"),
     title: L(["Nothing, and there is ", { em: "no account" }, "."],
              ["Niente, e ", { em: "nessun account" }, "."]),
-    body: L(["Three questions, and I will tell you ", { em: "which chapter to open first" }, "."],
-            ["Tre domande, e ti dico ", { em: "da quale capitolo partire" }, "."]),
+    body: L(["Two questions, and I will tell you ", { em: "which chapter to open first" }, "."],
+            ["Due domande, e ti dico ", { em: "da quale capitolo partire" }, "."]),
     questions: [
       [L("Where it stops", "Dove si ferma"), PAL.warm],
-      [L("What you want", "Cosa vuoi"), PAL.sage],
-      [L("What for", "Per cosa"), PAL.sand],
+      [L("What for", "Per cosa"), PAL.sage],
     ],
-    cta: L("Answer the three questions", "Rispondi alle tre domande"),
+    cta: L("Answer the two questions", "Rispondi alle due domande"),
   },
   ]
 }

@@ -298,6 +298,18 @@ function englishOnly(src) {
   return out + src.slice(last)
 }
 
+// The same cut Coach.jsx makes before a long line goes to the voice.
+function spokenHook(text) {
+  const t = String(text).replace(/\s+/g, " ").trim()
+  if (t.length <= 200) return t
+  const parts = t.match(/[^.!?]+[.!?]+|[^.!?]+$/g)
+  if (!parts || parts.length < 2) return t.slice(0, 240)
+  const first = parts[0].trim()
+  const ask = parts.slice(1).map(x => x.trim()).find(x => /\?$/.test(x))
+  const out = ask ? `${first} ${ask}` : first
+  return out.length > 300 ? first : out
+}
+
 const lines = new Map()
 for (const { file: rel, pat } of SOURCES) {
   let src
@@ -343,6 +355,17 @@ for (const { file: rel, pat } of SOURCES) {
       const said = speakable(raw.replace(/\\"/g, '"'))
       if (said.length < min) continue
       if (!lines.has(said)) lines.set(said, { key: voiceKey(said), text: said, from: rel })
+      // A LONG LINE IS SPOKEN AS ITS HOOK. Coach hands a block over 200
+      // characters to the voice as its first sentence and its question
+      // (spokenHook in Coach.jsx), so the recording it looks for is the
+      // hook's, and only the whole line was ever on this list. Pi then sat
+      // silent on exactly the longest replies until the speaker was pressed,
+      // which plays the whole line. Both are listed now.
+      const hooked = spokenHook(raw.replace(/\\"/g, '"'))
+      if (hooked !== raw.replace(/\s+/g, " ").trim()) {
+        const h = speakable(hooked)
+        if (h.length >= min && !lines.has(h)) lines.set(h, { key: voiceKey(h), text: h, from: "hook" })
+      }
     }
   }
 }

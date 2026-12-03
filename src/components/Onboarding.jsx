@@ -2,8 +2,10 @@ import { useState, useRef, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import Coach, { PiSays, SpeakThis } from "./Coach"
 import { saveProfile } from "./useProgress"
-import { CHAPTERS, CAT_COLOR, CHAPTER_SIZE } from "./skillChapters"
+import { CHAPTERS, CAT_COLOR } from "./skillChapters"
 import { textSafe } from "./PlayCard"
+import { whiteOn } from "./textSafe"
+import { HOOKS, HOOKS_IT } from "./chapterHooks"
 import Glyph from "./glyphs"
 
 // The recommendation engine and its tables live in recommend.js: Home needs
@@ -81,7 +83,7 @@ const P = (dark) => ({
 // nine, why disciplines and not weaknesses, why four reasons in four
 // colours, what the reader who clears the ladder gets) are in this file's
 // history from before the Italian; the Italian follows the same decisions.
-let LADDER, RUNG_SAY, FIELDS, FIELD_SAY, GOALS, GOAL_SAY, TOP, GOAL_CLAUSE, QUESTIONS
+let LADDER, RUNG_SAY, GOALS, GOAL_SAY, TOP, QUESTIONS
 // index = the first rung the reader could NOT do. "all" = they cleared it.
 const RUNG_LEVEL = ["arithmetic", "algebra", "algebra", "precalculus",
                     "calculus", "calculus"]
@@ -153,42 +155,6 @@ RUNG_SAY = {
                 "Allora la tecnica non è quello che ti serve da me. Ti do problemi che non sai ancora fare, che è un lavoro diverso e migliore."),
 }
 
-FIELDS = [
-  { id: "algebra", cat: "Algebra", name: L("Algebra", "Algebra"), icon: "⚡",
-    line: L("Equations, polynomials, the complex plane. Where a symbol starts doing the work for you.",
-            "Equazioni, polinomi, il piano complesso. Dove un simbolo inizia a lavorare per te.") },
-  { id: "analysis", cat: "Analysis", name: L("Analysis", "Analisi"), icon: "📈",
-    line: L("Functions, limits, derivatives, integrals. The mathematics of anything that changes.",
-            "Funzioni, limiti, derivate, integrali. La matematica di tutto ciò che cambia.") },
-  { id: "geometry", cat: "Geometry", name: L("Geometry", "Geometria"), icon: "📏",
-    line: L("Triangles, circles, waves, space. The half of it you can see.",
-            "Triangoli, cerchi, onde, spazio. La metà che si vede.") },
-  { id: "discrete", cat: "Discrete", name: L("Counting and chance", "Contare e probabilità"), icon: "🎲",
-    line: L("Arrangements, probability, primes. Small whole things that behave far stranger than they look.",
-            "Disposizioni, probabilità, numeri primi. Piccoli numeri interi che si comportano in modo molto più strano di quanto sembri.") },
-  { id: "applied", cat: "Applied", name: L("Mathematics with money in it", "La matematica dei soldi"), icon: "💵",
-    line: L("Interest, growth, present value. The arithmetic every contract is written in.",
-            "Interessi, crescita, valore attuale. L'aritmetica in cui è scritto ogni contratto.") },
-  { id: "foundations", cat: "Foundations", name: L("Proof and olympiad", "Dimostrazioni e olimpiadi"), icon: "🏆",
-    line: L("Induction, contradiction, invariants. Where you stop computing and start arguing.",
-            "Induzione, assurdo, invarianti. Dove smetti di calcolare e inizi ad argomentare.") },
-]
-
-FIELD_SAY = {
-  algebra:     L("Then algebra goes first, and we do it as the subject it is rather than as the warm up for something else.",
-                 "Allora si parte dall'algebra, e la facciamo come la materia che è, non come il riscaldamento per qualcos'altro."),
-  analysis:    L("Then analysis goes first. You are going to meet the derivative as one idea, with every rule falling out of it.",
-                 "Allora si parte dall'analisi. Incontrerai la derivata come un'idea sola, e ogni regola ne verrà fuori da sé."),
-  geometry:    L("Then geometry goes first. Seeing the picture is a skill and not a gift, and it is the one that carries furthest into everything else.",
-                 "Allora si parte dalla geometria. Vedere la figura è un'abilità, non un dono, ed è quella che ti porti più lontano in tutto il resto."),
-  discrete:    L("Then counting and chance go first. Fair warning: this is where your intuition is wrong most often, and finding that out is the enjoyable part.",
-                 "Allora si parte da conteggi e probabilità. Ti avverto: è qui che l'intuito sbaglia più spesso, e scoprirlo è la parte divertente."),
-  applied:     L("Then we start where the mathematics has consequences. Everything in here is something somebody can get wrong at your expense.",
-                 "Allora partiamo da dove la matematica ha conseguenze. Qui dentro tutto è qualcosa che qualcuno può sbagliare a tue spese."),
-  foundations: L("Then proof goes first. That is the line where computing stops being arithmetic and starts being mathematics.",
-                 "Allora si parte dalle dimostrazioni. È il confine dove calcolare smette di essere aritmetica e diventa matematica."),
-}
-
 GOALS = [
   { id: "understand", icon: "🔍", hue: "#23716b", em: L("strict order", "ordine rigoroso"),
     label: L("I want to be able to derive it, not remember it", "Voglio saperlo ricavare, non ricordarlo"),
@@ -226,24 +192,12 @@ TOP = {
           "È il principio dei cassetti che fa più lavoro di quanto sembri capace, e ti aspetta in Matematica olimpica."),
 }
 
-GOAL_CLAUSE = {
-  understand: L("you would rather derive it than remember it", "preferisci ricavarla che ricordarla"),
-  exam:       L("something is coming that you have to be ready for", "sta arrivando qualcosa per cui devi essere pronto"),
-  olympiad:   L("you want to beat problems you cannot beat yet", "vuoi battere problemi che ancora non sai battere"),
-  curious:    L("you are simply here to look", "sei qui semplicemente per guardare"),
-}
-
 QUESTIONS = [
   { kicker: L("Where it stops", "Dove si ferma"),
     title: L("Where does it stop being easy?", "Dove smette di essere facile?"),
     sub: L("Easiest first. Tap the first one you could not do today.", "Dalla più facile. Tocca la prima che oggi non sapresti fare."),
     pi: L("Do not be generous with yourself here. If I place you too high you will spend a week quietly lost, and that would be my fault rather than yours.",
           "Non essere generoso con te stesso qui. Se ti metto troppo in alto passerai una settimana perso in silenzio, e sarebbe colpa mia, non tua.") },
-  { kicker: L("What you want", "Cosa vuoi"),
-    title: L("What do you most want to get properly good at?", "In cosa vuoi diventare bravo davvero?"),
-    sub: L("Not where you are weakest. Where you want to end up.", "Non dove sei più debole. Dove vuoi arrivare."),
-    pi: L("You are allowed to choose something you can already do. Wanting to go back and own it properly is a better reason than not knowing it.",
-          "Puoi scegliere anche qualcosa che sai già fare. Volerci tornare per farlo tuo davvero è una ragione migliore del non saperlo.") },
   { kicker: L("What for", "Per cosa"),
     title: L("And what are you training for?", "E per cosa ti stai allenando?"),
     sub: L("Same chapters either way. What changes is the road through them.", "I capitoli sono gli stessi. Cambia la strada per attraversarli."),
@@ -272,14 +226,13 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
   // The way out has not gone anywhere, it moved onto the questions
   // themselves, which is where somebody actually changes their mind.
   const [open, setOpen] = useState(true)
-  const [step, setStep] = useState(0)       // 0,1,2 = the three, 3 = the season
+  const [step, setStep] = useState(0)       // 0,1 = the two questions, 2 = where to start
   // One press, one step. The ref is set synchronously so a second press
   // cannot slip in before React has rendered the step the first one asked
   // for; the effect releases it once that step is on screen.
   const moving = useRef(false)
   useEffect(() => { moving.current = false }, [step])
   const [rung, setRung] = useState(null)    // index, or "all"
-  const [field, setField] = useState(null)
   const [goal, setGoal] = useState(null)
   const [hover, setHover] = useState(null)
   // Set the moment an answer lands, cleared by "Go on". While it is set the
@@ -303,8 +256,8 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
 
   const level = rung === "all" ? "calculus"
               : typeof rung === "number" ? RUNG_LEVEL[rung] : null
-  const profile = { level, goal, weak: field, rung: rung === "all" ? "all" : rung }
-  const season = step === 3 && level && field && goal ? getSeason(profile) : null
+  const profile = { level, goal, weak: null, rung: rung === "all" ? "all" : rung }
+  const season = step === 2 && level && goal ? getSeason(profile) : null
 
   function answer(kind, v) {
     if (kind === 0) {
@@ -315,8 +268,6 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
                      : RUNG_SAY[RUNG_LEVEL[v]],
                  rung: v === "all" ? null : v,
                  top: v === "all" })
-    } else if (kind === 1) {
-      setField(v); setReact({ says: FIELD_SAY[v], mood: "exploring" })
     } else {
       setGoal(v); setReact({ says: GOAL_SAY[v], mood: "challenge" })
     }
@@ -331,7 +282,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
     if (moving.current) return
     moving.current = true
     setReact(null)
-    setStep(s => Math.min(3, s + 1))
+    setStep(s => Math.min(2, s + 1))
   }
   // There WAS an undo on the reaction screen, "that was a mis-tap, let me
   // pick again". It went: a reader who has just been handed a worked
@@ -411,7 +362,7 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
     )
   }
 
-  const q = QUESTIONS[Math.min(step, 2)]
+  const q = QUESTIONS[Math.min(step, 1)]
 
   return (
     <div className="onb-wrap" style={{ maxWidth: 720, margin: "0 auto" }}>
@@ -489,24 +440,14 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           </motion.div>
         )}
 
+        {/* THE SECOND QUESTION IS GONE. It asked which of six disciplines
+            the reader most wanted to get good at, six cards of small print
+            about areas they had not seen yet. Simone: useless and boring,
+            what they want to see they will find for themselves, it makes no
+            sense to make them decide now. Two questions, then the start. */}
         {!react && step === 1 && (
-          <motion.div key="field" {...slide}>
-            <Head q={{ ...q, mood: "exploring" }} i={1} T={T} />
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem",
-                          marginTop: "1.7rem" }}>
-              {FIELDS.map((f, i) => (
-                <Choice key={f.id} i={i} T={T}
-                  col={textSafe(CAT_COLOR[f.cat] || pal.warm, dark)}
-                  glyph={f.id} onClick={() => answer(1, f.id)}
-                  label={f.name} note={f.line} />
-              ))}
-            </div>
-          </motion.div>
-        )}
-
-        {!react && step === 2 && (
           <motion.div key="goal" {...slide}>
-            <Head q={{ ...q, mood: "challenge" }} i={2} T={T} />
+            <Head q={{ ...q, mood: "challenge" }} i={1} T={T} />
             <div className="onb-goals" style={{ marginTop: "1.7rem" }}>
               {/* See GOALS for why there are four colours here now. */}
               {GOALS.map((g, i) => (
@@ -517,9 +458,9 @@ export default function Onboarding({ dark, onDone, pending, onSkip }) {
           </motion.div>
         )}
 
-        {!react && step === 3 && season && (
+        {!react && step === 2 && season && (
           <Season key="season" season={season} T={T} pending={pending} onStart={finish}
-            rung={rung} field={field} goal={goal} onRedo={() => { setStep(0); setHover(null) }} />
+            onRedo={() => { setStep(0); setHover(null) }} />
         )}
       </AnimatePresence>
 
@@ -752,7 +693,7 @@ function Progress({ step, T }) {
   const { pal, warmT, sageT } = T
   return (
     <div className="onb-prog" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-      {[0, 1, 2].map(i => (
+      {[0, 1].map(i => (
         <div key={i} style={{ height: 4, flex: 1, borderRadius: 3,
           background: i < step ? sageT : i === step ? warmT : pal.bdr,
           opacity: i > step ? 0.5 : 1, transition: "background 0.3s" }} />
@@ -767,7 +708,7 @@ function Progress({ step, T }) {
             takes, and a stopwatch at the top of the screen turns three
             questions about the reader into a task to get through. The bars
             say how many there are, which is the part that is true. */}
-        {`${Math.min(step + 1, 3)} / 3`}
+        {`${Math.min(step + 1, 2)} / 2`}
       </span>
     </div>
   )
@@ -1022,72 +963,6 @@ function Ladder({ T, hover, setHover, onPick }) {
 // and the mark is drawn in the paper, which is why those six headers read
 // from across the room. The same treatment here, plus the one thing a row
 // that opens something should always have: an arrow saying so.
-function Choice({ i, T, col, label, note, onClick, icon, glyph, mono }) {
-  const { pal, dark } = T
-  const [on, setOn] = useState(false)
-  return (
-    <motion.button
-      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: i * 0.05 }}
-      whileTap={{ scale: 0.985 }}
-      onMouseEnter={() => setOn(true)} onMouseLeave={() => setOn(false)}
-      onFocus={() => setOn(true)} onBlur={() => setOn(false)}
-      onClick={onClick}
-      style={{ background: on ? `${col}14` : pal.card,
-               borderStyle: "solid",
-               borderTopWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
-               borderTopColor: on ? col : `${col}3d`,
-               borderRightColor: on ? col : `${col}3d`,
-               borderBottomColor: on ? col : `${col}3d`,
-               borderLeftWidth: 4, borderLeftColor: col,
-               borderRadius: 16, padding: "1.05rem 1.1rem 1.05rem 1.15rem",
-               textAlign: "left", cursor: "pointer", minHeight: 76, width: "100%",
-               display: "flex", alignItems: "center", gap: "0.95rem",
-               boxShadow: on ? `0 8px 22px ${col}24` : `0 4px 14px ${pal.ink}0a`,
-               transform: on ? "translateX(4px)" : "none",
-               transition: "background 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s" }}>
-      {(glyph || icon) && (
-        <span aria-hidden="true"
-              style={{ fontSize: "1.4rem", flexShrink: 0, width: "2.9rem", height: "2.9rem",
-                       borderRadius: 14, background: col,
-                       boxShadow: `0 3px 10px ${col}45`,
-                       display: "grid", placeItems: "center" }}>
-          {glyph ? <Glyph id={glyph} col="#fffdf8" size={26} /> : icon}
-        </span>
-      )}
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontFamily: SERIF,
-                       fontSize: "clamp(1.14rem,3.9vw,1.28rem)", fontWeight: 600,
-                       color: pal.ink, lineHeight: 1.3, marginBottom: "0.3rem",
-                       letterSpacing: "-0.015em" }}>
-          {label}
-        </span>
-        {/* THE MECHANISM IS NOT A HEADLINE. On the third question all four
-            of these notes are two or three lines long and all four were set
-            in the accent colour, so the screen came out as four orange
-            paragraphs under four orange discs. The arrow keeps the colour,
-            which is what ties the note to the card; the words it introduces
-            are a note, so they are set like one. */}
-        <span style={{ display: "block",
-                       fontFamily: mono ? MONO : "inherit",
-                       fontSize: mono ? "max(12.4px, 0.8rem)" : "0.98rem",
-                       letterSpacing: mono ? "0.03em" : "0",
-                       color: pal.ink2, lineHeight: 1.52 }}>
-          {mono ? <><span style={{ color: col, fontWeight: 700 }}>&rarr;</span> {note}</> : note}
-        </span>
-      </span>
-      {/* It is a door. Nothing on these cards said so, and the one on the
-          ladder before it did not need to because a rung is a rung. */}
-      <span aria-hidden="true"
-            style={{ flexShrink: 0, fontFamily: MONO, fontSize: "1.1rem", fontWeight: 700,
-                     color: col, opacity: on ? 1 : 0.55,
-                     transform: on ? "translateX(2px)" : "none",
-                     transition: "opacity 0.15s, transform 0.15s" }}>
-        &rarr;
-      </span>
-    </motion.button>
-  )
-}
 
 // ── one reason, as a card of its own ────────────────────────────────────────
 // A card per reason in that reason's colour: a cap along the top, the mark
@@ -1182,25 +1057,28 @@ function Reaction({ T, react, step, onGo }) {
     return () => clearTimeout(t)
   }, [r, react, onGo])
   const cat = r ? textSafe(CAT_COLOR[r.cat] || pal.warm, dark) : null
+  const rawCat = r ? (CAT_COLOR[r.cat] || pal.warm) : null
   return (
     <motion.div {...slide} role="status" aria-live="polite">
-      <PiPanel T={T} mood={react.mood} text={react.says} size={70} big />
+      {/* The whole reply is said, not its first sentence: the long ones
+          were cut to a hook nobody had recorded, and Pi sat silent until
+          the speaker was pressed. */}
+      <PiPanel T={T} mood={react.mood} text={react.says} say={react.says} size={70} big />
 
       {r && (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35 }}
-          style={{ marginTop: "1.7rem", borderRadius: 20, background: pal.card,
-                   borderStyle: "solid", borderWidth: 1.5, borderColor: `${cat}3d`,
+          style={{ marginTop: "1.7rem", borderRadius: 24, background: pal.card,
+                   borderStyle: "solid", borderWidth: 1.5, borderColor: `${cat}4d`,
                    overflow: "hidden",
-                   boxShadow: `0 10px 30px ${pal.ink}0a` }}>
+                   boxShadow: `0 14px 38px ${cat}1f, 0 2px 6px ${pal.ink}0a` }}>
 
           {/* THE FACE OF THE CARD. The question, set the way the ladder set
               it, so the reader recognises the thing they just pointed at
               rather than reading it again from scratch. */}
-          <div style={{ padding: "1.25rem 1.45rem 1.35rem",
-                        background: `linear-gradient(135deg, ${cat}1f 0%, ${cat}0d 55%, ${cat}05 100%)`,
-                        borderBottomStyle: "solid", borderBottomWidth: 1,
-                        borderBottomColor: `${cat}2e` }}>
+          <div style={{ padding: "1.35rem 1.45rem 1.45rem",
+                        background: `linear-gradient(140deg, ${whiteOn(rawCat)} 0%, ${rawCat} 100%)`,
+                        color: "#fffdf8" }}>
             {/* THE MARK, FILLED, AS THE THING THE EYE LANDS ON. The card
                 opened with two lines of small brown capitals and a pale
                 outlined pill, which is three labels and no object. Simone:
@@ -1212,33 +1090,36 @@ function Reaction({ T, react, step, onGo }) {
             <div style={{ display: "flex", alignItems: "center", gap: "0.75rem",
                           marginBottom: "0.85rem" }}>
               <span aria-hidden="true"
-                    style={{ width: "2.6rem", height: "2.6rem", borderRadius: 13, flexShrink: 0,
-                             background: cat, display: "grid", placeItems: "center",
+                    style={{ width: "3rem", height: "3rem", borderRadius: 15, flexShrink: 0,
+                             background: "#fffdf8", display: "grid", placeItems: "center",
                              boxShadow: `0 3px 10px ${cat}45` }}>
-                <Glyph id={String(r.cat).toLowerCase()} col="#fffdf8" size={24} />
+                <Glyph id={String(r.cat).toLowerCase()} col={whiteOn(rawCat)} size={28} />
               </span>
               <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)",
+                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.9rem)",
                                // 0.1em, not 0.16: at 320 "THE ONE YOU POINTED
                                // AT" left "AT" alone on a second line.
                                letterSpacing: "0.1em", textTransform: "uppercase",
-                               fontWeight: 600, color: cat, lineHeight: 1.3 }}>
+                               fontWeight: 800, color: "#fffdf8", lineHeight: 1.3 }}>
                   {react.top ? L("Nothing on that ladder stopped you", "Niente su quella scala ti ha fermato") : L("The one you pointed at", "Quella che hai indicato")}
                 </span>
-                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)",
+                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.84rem)",
                                letterSpacing: "0.12em", textTransform: "uppercase",
-                               fontWeight: 600, color: pal.ink2, marginTop: "0.15rem" }}>
+                               fontWeight: 700, color: "#fffdf8", opacity: 0.85, marginTop: "0.2rem" }}>
                   {catName(r.cat)}
                 </span>
               </span>
             </div>
-            <div style={{ fontFamily: MONO, fontSize: "0.9rem", letterSpacing: "0.1em",
-                          textTransform: "uppercase", fontWeight: 600, color: cat,
-                          marginBottom: "0.45rem" }}>
+            <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: "clamp(1.1rem,3.8vw,1.22rem)",
+                          fontWeight: 500, color: "#fffdf8", marginBottom: "0.55rem" }}>
               {r.ask}
             </div>
-            <div style={{ fontFamily: MONO, fontSize: "clamp(1.18rem,4.2vw,1.5rem)",
-                          color: pal.ink, lineHeight: 1.4 }}>
+            {/* The line itself on its own white slip, the thing the eye
+                lands on before anything is explained. */}
+            <div style={{ fontFamily: MONO, fontSize: "clamp(1.3rem,4.8vw,1.68rem)", fontWeight: 600,
+                          color: pal.ink, lineHeight: 1.4, background: pal.card,
+                          borderRadius: 14, padding: "0.7rem 1rem",
+                          boxShadow: "0 6px 18px #0000002e" }}>
               {r.expr}
             </div>
           </div>
@@ -1251,12 +1132,12 @@ function Reaction({ T, react, step, onGo }) {
                             borderStyle: "solid", borderWidth: 1, borderColor: `${cat}2e`,
                             borderLeftWidth: 3, borderLeftColor: cat }}>
                 <Lbl col={cat}>{L("One nudge, and no more than one", "Un indizio, e non più di uno")}</Lbl>
-                <p style={{ margin: 0, fontSize: "1.08rem", color: pal.ink,
+                <p style={{ margin: 0, fontSize: "clamp(1.1rem,3.7vw,1.18rem)", color: pal.ink,
                             lineHeight: 1.65 }}>
                   {r.nudge}
                 </p>
               </div>
-              <p style={{ margin: 0, fontSize: "1.04rem", color: pal.ink2,
+              <p style={{ margin: 0, fontSize: "clamp(1.08rem,3.6vw,1.15rem)", color: pal.ink,
                           lineHeight: 1.7 }}>
                 {r.home}
               </p>
@@ -1283,10 +1164,10 @@ function Reaction({ T, react, step, onGo }) {
                                  flexDirection: "column", alignItems: "center" }}>
                         <span style={{ flex: "0 0 0.35rem", width: 2,
                                        background: i ? `${cat}59` : "transparent" }} />
-                        <span style={{ width: 24, height: 24, borderRadius: "50%",
+                        <span style={{ width: 30, height: 30, borderRadius: "50%",
                                        flexShrink: 0, display: "flex",
                                        alignItems: "center", justifyContent: "center",
-                                       fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", fontWeight: 600,
+                                       fontFamily: MONO, fontSize: "max(12.4px, 0.92rem)", fontWeight: 800,
                                        borderStyle: "solid", borderWidth: 1.5,
                                        borderColor: cat,
                                        background: last ? cat : `${cat}16`,
@@ -1298,17 +1179,17 @@ function Reaction({ T, react, step, onGo }) {
                       </span>
                       <span style={{ flex: 1, minWidth: 0,
                                      padding: last ? "0.1rem 0 0" : "0.1rem 0 1.05rem" }}>
-                        <span style={{ display: "block", fontSize: "1.04rem",
-                                       color: pal.ink, lineHeight: 1.6,
-                                       marginBottom: "0.4rem" }}>
+                        <span style={{ display: "block", fontSize: "clamp(1.1rem,3.7vw,1.18rem)",
+                                       fontWeight: 500, color: pal.ink, lineHeight: 1.55,
+                                       marginBottom: "0.45rem" }}>
                           {st.do}
                         </span>
                         <span style={{ display: "inline-block",
                                        fontFamily: st.word ? SERIF : MONO,
                                        fontStyle: st.word ? "italic" : "normal",
                                        fontWeight: st.word ? 500 : 400,
-                                       fontSize: last ? "clamp(1.1rem,3.9vw,1.3rem)"
-                                                      : "clamp(0.98rem,3.4vw,1.1rem)",
+                                       fontSize: last ? "clamp(1.24rem,4.4vw,1.46rem)"
+                                                      : "clamp(1.08rem,3.8vw,1.22rem)",
                                        color: pal.ink, lineHeight: 1.45,
                                        // THE MATHEMATICS WEARS THE COLOUR.
                                        // Every step but the last put what you
@@ -1336,12 +1217,12 @@ function Reaction({ T, react, step, onGo }) {
                   project's own voice for a line somebody should act on is a
                   tinted block with a rail down its left edge. Full ink, at
                   reading size. */}
-              <div style={{ borderRadius: 14, padding: "0.85rem 1rem 0.9rem",
-                            background: `${cat}0f`,
-                            borderStyle: "solid", borderWidth: 1, borderColor: `${cat}2e`,
-                            borderLeftWidth: 3, borderLeftColor: cat }}>
+              <div style={{ borderRadius: 16, padding: "1rem 1.1rem 1.05rem",
+                            background: `linear-gradient(120deg, ${cat}1c 0%, ${cat}0a 100%)`,
+                            borderStyle: "solid", borderWidth: 1, borderColor: `${cat}33`,
+                            borderLeftWidth: 4, borderLeftColor: cat }}>
                 <Lbl col={cat}>{L("Why it is that", "Perché è così")}</Lbl>
-                <p style={{ margin: 0, fontSize: "1.06rem", color: pal.ink,
+                <p style={{ margin: 0, fontSize: "clamp(1.1rem,3.7vw,1.18rem)", color: pal.ink,
                             lineHeight: 1.65 }}>
                   {r.idea}
                 </p>
@@ -1359,7 +1240,7 @@ function Reaction({ T, react, step, onGo }) {
           is the only thing on the screen to press. */}
       <div className="onb-go" style={{ marginTop: "2rem" }}>
         <Btn T={T} tone="warm" onClick={onGo}>
-          {step === 2 ? L("Show me the season", "Mostrami la stagione") : L("Go on", "Avanti")}
+          {step === 1 ? L("Show me where to start", "Mostrami da dove partire") : L("Go on", "Avanti")}
         </Btn>
       </div>
     </motion.div>
@@ -1368,189 +1249,104 @@ function Reaction({ T, react, step, onGo }) {
 
 function Lbl({ col, children }) {
   return (
-    <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.16em",
-                  textTransform: "uppercase", fontWeight: 600, color: col,
-                  marginBottom: "0.45rem" }}>
+    <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.16em",
+                  textTransform: "uppercase", fontWeight: 800, color: col,
+                  marginBottom: "0.55rem" }}>
       {children}
     </div>
   )
 }
 
-// Where the reader stopped, with the Italian article it needs after "fermato".
-const IT_AT = ["all'equazione lineare", "alla scomposizione", "ai tre valori trigonometrici",
-               "all'equazione logaritmica", "alla derivata", "alla dimostrazione"]
-
-// ── the season ──────────────────────────────────────────────────────────────
-function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
-  const { pal, warmT, sageT, sandT } = T
-  const { opening, build, match, first, order, weakLine } = season
-  const matchMeta = CHAPTERS[match] || { name: "", short: "", cat: "Foundations", icon: "" }
-  const firstMeta = CHAPTERS[first] || { name: "", short: "", cat: "Algebra", icon: "" }
+// ── where to start ──────────────────────────────────────────────────────────
+// THE SEASON WAS A PAGE OF READING AT THE END OF A MINUTE OF TAPPING.
+// A headline, two paragraphs explaining how the answers had been weighed,
+// three counted facts, eight chapters in three labelled blocks, an end
+// condition, a "Tonight" card and a closing word from Pi. Simone: nobody
+// reads it, they get bored, take it out, the coach is the one who guides
+// them; show one thing, simple, clear and beautiful, the chapter to start
+// from today, chosen from what they can do and from the chapters most likely
+// to win them over (getSeason puts that one first). The season itself is
+// still built and saved: it drives what the home and the training ground
+// suggest next, it just is not read out here.
+function Season({ season, T, pending, onStart, onRedo }) {
+  const { pal } = T
+  const first = season.first
+  const m = CHAPTERS[first] || { name: "", cat: "Algebra", icon: "" }
+  const hue = CAT_COLOR[m.cat] || pal.warm
+  const deep = whiteOn(hue)
+  const name = chName(m, first)
+  const hook = L(HOOKS[first], HOOKS_IT[first])
   const pendingMeta = pending && pending !== first ? CHAPTERS[pending] : null
-
-  const skills = season.modules.reduce((t, n) => t + (CHAPTER_SIZE[n] || 0), 0)
-  const fields = new Set(season.modules.map(n => (CHAPTERS[n] || {}).cat).filter(Boolean)).size
-  const stats = [
-    { k: L("chapters", "capitoli"), n: season.modules.length, col: sageT, raw: pal.sage },
-    { k: L("skills to earn", "abilità da conquistare"), n: skills, col: sandT, raw: pal.sand },
-    { k: L("of the six disciplines", "delle sei discipline"), n: fields, col: warmT, raw: pal.warm },
-  ]
-
-  // WHERE THE OPENING CAME FROM, SAID OUT LOUD.
-  // The ladder decides the first three chapters and the season never
-  // mentioned it, so the one question that took the most thought was the
-  // one with no visible consequence anywhere in the result.
-  const fromLadder = rung === "all"
-    ? L("Nothing on the ladder stopped you, so the opening starts at the deep end.",
-        "Niente sulla scala ti ha fermato, quindi l'apertura parte dal fondo.")
-    : typeof rung === "number"
-      ? L(`You stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}, and that is what sets the opening.`,
-          `Ti sei fermato ${IT_AT[rung] || "alla riga che hai indicato"}, ed è questo che decide l'apertura.`)
-      : null
-  const fieldName = (FIELDS.find(f => f.id === field) || {}).name
-  const back = [
-    rung === "all" ? L("nothing on that ladder stopped you", "niente su quella scala ti ha fermato")
-                   : L(`you stopped at ${(LADDER[rung] || {}).name || "the line you pointed at"}`,
-                       `ti sei fermato ${IT_AT[rung] || "alla riga che hai indicato"}`),
-    fieldName ? L(`you want ${fieldName.toLowerCase()}`, `hai scelto ${fieldName.toLowerCase()}`) : null,
-    GOAL_CLAUSE[goal] || null,
-  ].filter(Boolean)
-  const CLOSING_SAID = L("That is your season. Nothing in it is locked, and I am in every chapter of it with you.",
-                         "Questa è la tua stagione. Niente è bloccato, e io sono con te in ogni capitolo.")
-  const closing = back.length === 3
-    ? L(`So: ${back[0]}, ${back[1]}, and ${back[2]}. This is what those three add up to. Nothing in it is locked, and I am in every chapter of it with you.`,
-        `Quindi: ${back[0]}, ${back[1]}, e ${back[2]}. Ecco cosa danno queste tre cose insieme. Niente è bloccato, e io sono con te in ogni capitolo.`)
-    : L("Nothing in here is locked and nothing is a wall. This is the road I would take, and I am in every chapter of it with you.",
-        "Qui dentro niente è bloccato e niente è un muro. Questa è la strada che prenderei io, e sono con te in ogni capitolo.")
-
+  const SAID = L("That is all I needed. From what you told me, this is where I would start today.",
+                 "Mi basta questo. Da quello che mi hai detto, oggi partirei da qui.")
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}>
-      <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.22em",
-                    textTransform: "uppercase", color: sandT, fontWeight: 600,
-                    marginBottom: "0.9rem" }}>
-        {L("Your season", "La tua stagione")}
-      </div>
-      <h2 style={{ fontFamily: SERIF, fontSize: "clamp(1.95rem,6.6vw,2.6rem)",
-                   fontWeight: 400, color: pal.ink, lineHeight: 1.14,
-                   letterSpacing: "-0.03em", margin: "0 0 0.85rem", textWrap: "balance" }}>
-        {L(<>{season.modules.length === 8 ? "Eight" : season.modules.length} chapters, and{" "}
-          <span style={{ color: warmT, fontStyle: "italic", whiteSpace: "nowrap" }}>{matchMeta.name}</span>{" "}
-          at the end of them.</>,
-          <>{season.modules.length === 8 ? "Otto" : season.modules.length} capitoli, e alla fine{" "}
-          <span style={{ color: warmT, fontStyle: "italic" }}>{chName(matchMeta, match)}</span>.</>)}
-      </h2>
-      {/* TWO PARAGRAPHS, NOT ONE. This is the payoff of the three taps and
-          it was arriving as a single eight-line block on a phone, which is
-          the shape a reader skips. The break falls where the subject
-          changes: what the answers decided, and then what they did not. */}
-      <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
-                  lineHeight: 1.7, margin: "0 0 0.85rem", maxWidth: "38rem" }}>
-        {fromLadder ? `${fromLadder} ` : ""}{order}
-      </p>
-      <p style={{ fontSize: "clamp(1.06rem,3.5vw,1.16rem)", color: pal.ink2,
-                  lineHeight: 1.7, margin: "0 0 1.5rem", maxWidth: "38rem" }}>
-        {L(<>{weakLine ? `And ${weakLine}. ` : ""}The other fourteen stay open the whole
-        time; this is the order I would take them in, not a gate.</>,
-          <>{weakLine ? `E ${weakLine}. ` : ""}Gli altri quattordici restano aperti tutto il
-        tempo: questo è l'ordine in cui li prenderei io, non un cancello.</>)}
-      </p>
+      <PiPanel T={T} mood="correct" size={62} text={SAID} big />
 
-      {/* THREE FACTS, COUNTED RATHER THAN CLAIMED.
-          A plan that says only "eight chapters" is a number the reader cannot
-          weigh. How many skills it actually contains and how much of the
-          catalogue it crosses are both known exactly, so they are printed:
-          a season you can size is a season you can decide about. */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.55rem",
-                    marginBottom: "2.2rem" }}>
-        {stats.map(st => (
-          <span key={st.k}
-            style={{ display: "inline-flex", alignItems: "baseline", gap: "0.42rem",
-                     fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.1em",
-                     textTransform: "uppercase", fontWeight: 600,
-                     color: st.col, background: `${st.raw}14`,
-                     borderStyle: "solid", borderWidth: 1, borderColor: `${st.raw}33`,
-                     borderRadius: 999, padding: "0.5rem 0.9rem" }}>
-            <b style={{ fontSize: "0.92rem", fontWeight: 700 }}>{st.n}</b>
-            {st.k}
-          </span>
-        ))}
-      </div>
-
-      <Block label={L("The opening", "L'apertura")} note={L("three that start where you stopped", "tre che partono da dove ti sei fermato")}
-             col={sageT} T={T} ns={opening} start={0} />
-      <Block label={L("The build", "La costruzione")} note={L("four that stand on the opening", "quattro che poggiano sull'apertura")}
-             col={sandT} T={T} ns={build} start={opening.length} />
-      <Block label={L("The match", "La partita")} note={L("what the other seven are for", "lo scopo degli altri sette")}
-             col={warmT} T={T} ns={[match]} start={opening.length + build.length} big />
-
-      {/* A PLAN WITH NO END CONDITION IS A LIST WITH A FULL STOP.
-          The season said where to start and what order to go in and never
-          said how anybody would know they had arrived, which is the one
-          thing that turns eight chapters into a season. */}
-      <p style={{ margin: "-1.1rem 0 2.1rem", paddingLeft: "0.1rem",
-                  fontSize: "1.04rem", color: pal.ink2, lineHeight: 1.7,
-                  maxWidth: "36rem" }}>
-        {L(<>The season is over the day you can open{" "}
-        <b style={{ color: warmT, fontWeight: 700 }}>{matchMeta.name}</b>{" "}
-        and not be out of your depth.</>,
-          <>La stagione finisce il giorno in cui apri{" "}
-        <b style={{ color: warmT, fontWeight: 700 }}>{chName(matchMeta, match)}</b>{" "}
-        e non ti senti fuori dalla tua portata.</>)}
-      </p>
-
-      {/* The one thing that is reachable tonight. A season with no first move
-          is a wish, and the gap between a plan and a first session is where
-          almost every plan dies. */}
-      <div style={{ borderStyle: "solid",
-                    borderTopWidth: 1.5, borderRightWidth: 1.5, borderBottomWidth: 1.5,
-                    borderTopColor: pal.bdr, borderRightColor: pal.bdr,
-                    borderBottomColor: pal.bdr,
-                    borderLeftWidth: 5, borderLeftColor: warmT,
-                    borderRadius: 18,
-                    background: `linear-gradient(100deg, ${pal.warm}18 0%, ${pal.warm}08 60%, ${pal.warm}00 100%)`,
-                    padding: "1.3rem 1.45rem", margin: "0.6rem 0 2rem" }}>
-        <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.86rem)", letterSpacing: "0.2em",
-                      textTransform: "uppercase", color: warmT, fontWeight: 600,
-                      marginBottom: "0.6rem" }}>
-          {L("Tonight", "Stasera")}
+      {/* THE ONE CHAPTER, AS AN OBJECT WORTH PRESSING. Drawn in its own
+          discipline's colour, the way its card is drawn on the training
+          ground, with the line that makes somebody want to open it. */}
+      <motion.div initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ delay: 0.25, duration: 0.45, ease: [0.22, 0.61, 0.36, 1] }}
+        style={{ position: "relative", overflow: "hidden", marginTop: "1.7rem", borderRadius: 26,
+                 background: `linear-gradient(140deg, ${deep} 0%, ${hue} 100%)`,
+                 boxShadow: `0 18px 44px ${hue}40, 0 2px 6px ${hue}2a`,
+                 padding: "1.6rem 1.5rem 1.7rem", color: "#fffdf8" }}>
+        <span aria-hidden="true"
+              style={{ position: "absolute", right: -30, top: -40, width: 200, height: 200,
+                       borderRadius: "50%", background: "radial-gradient(circle, #ffffff33, #ffffff00 70%)",
+                       pointerEvents: "none" }} />
+        <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.2em",
+                      textTransform: "uppercase", fontWeight: 800, opacity: 0.92,
+                      marginBottom: "1rem" }}>
+          {L("Start here today", "Per oggi parti da qui")}
         </div>
-        <p style={{ margin: 0, fontFamily: SERIF, fontWeight: 400,
-                    fontSize: "clamp(1.18rem,4vw,1.4rem)", color: pal.ink,
-                    lineHeight: 1.45, letterSpacing: "-0.015em" }}>
-          {L(<>Open <b style={{ fontWeight: 700 }}>{firstMeta.name}</b> and reach the end
-          of it. One sitting, and the first target is done.</>,
-             <>Apri <b style={{ fontWeight: 700 }}>{chName(firstMeta, first)}</b> e arriva fino
-          in fondo. Una sessione, e il primo obiettivo è fatto.</>)}
-        </p>
-      </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
+          <span aria-hidden="true"
+                style={{ width: 64, height: 64, borderRadius: 20, flexShrink: 0, display: "grid",
+                         placeItems: "center", fontSize: "2.1rem",
+                         background: "#fffdf8", boxShadow: "0 6px 16px #00000026" }}>
+            {m.icon}
+          </span>
+          <span style={{ minWidth: 0 }}>
+            <span style={{ display: "block", fontFamily: SERIF, fontWeight: 600,
+                           fontSize: "clamp(1.7rem,6.4vw,2.3rem)", lineHeight: 1.08,
+                           letterSpacing: "-0.025em" }}>
+              {name}
+            </span>
+            <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)",
+                           letterSpacing: "0.14em", textTransform: "uppercase", fontWeight: 700,
+                           opacity: 0.9, marginTop: "0.35rem" }}>
+              {L("Chapter", "Capitolo")} {first} · {catName(m.cat)}
+            </span>
+          </span>
+        </div>
+        {hook && (
+          <p className="onb-hook"
+             style={{ margin: 0, fontSize: "clamp(1.14rem,3.9vw,1.3rem)", lineHeight: 1.55,
+                      fontWeight: 400, color: "#fffdf8" }}>
+            {hook}
+          </p>
+        )}
+      </motion.div>
+      <style>{`.onb-hook strong { font-weight: 700; color: #fffdf8;
+        background: linear-gradient(transparent 62%, #ffffff40 62%); }`}</style>
 
-      {/* SAID, NOT ONLY SHOWN. The line on screen is built from the
-          reader's three answers, so there is no recording of it and it was
-          the one silent line of the whole flow, holding the voice for six
-          seconds into the training ground behind it. What he SAYS is the
-          part of it that is the same for everybody, which is recorded. */}
-      <PiPanel T={T} mood="challenge" size={62} wait text={closing}
-        say={back.length === 3 ? CLOSING_SAID : null} />
-
-      {/* ONE DOOR, AND IT LEADS HOME. There were two, "Start with X" and
-          "Take me to the chapters", and both dropped a reader who had been
-          on the site for two minutes into the middle of the training. Simone:
-          after the introduction, send them to the home page first, so they
-          can read, and from there one button takes them to the chapters. */}
-      <div style={{ marginTop: "2.2rem", display: "grid" }}>
+      {/* ONE DOOR, AND IT LEADS HOME. Simone: after the questions, the home
+          page first, so they can look around, and from there one button
+          opens the chapter. */}
+      <div className="onb-go" style={{ marginTop: "1.8rem", display: "grid" }}>
         <Btn T={T} tone="warm" wide onClick={() => onStart(null)}>
           {L("Go to the home page", "Vai alla home")}
         </Btn>
         <p style={{ margin: "0.8rem 0 0", textAlign: "center", color: pal.ink2,
-                    fontSize: "1rem", lineHeight: 1.55 }}>
-          {L(<>Your season is waiting there, and one button opens{" "}
-          <b style={{ color: pal.ink, fontWeight: 700 }}>{firstMeta.name}</b>.</>,
-             <>La tua stagione ti aspetta lì, e un pulsante apre{" "}
-          <b style={{ color: pal.ink, fontWeight: 700 }}>{chName(firstMeta, first)}</b>.</>)}
+                    fontSize: "1.02rem", lineHeight: 1.55 }}>
+          {L(<><b style={{ color: pal.ink, fontWeight: 700 }}>{name}</b> is waiting for you there, one tap away.</>,
+             <><b style={{ color: pal.ink, fontWeight: 700 }}>{name}</b> ti aspetta lì, a un tocco di distanza.</>)}
         </p>
       </div>
-      <div style={{ marginTop: "1.2rem", display: "flex", justifyContent: "center",
+      <div style={{ marginTop: "1rem", display: "flex", justifyContent: "center",
                     gap: "1.4rem", flexWrap: "wrap" }}>
         <button onClick={onRedo}
           style={{ background: "none", border: "none", color: pal.ink2,
@@ -1559,9 +1355,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
                    minHeight: 46, padding: "0.5rem 0.6rem" }}>
           {L("Change an answer", "Cambia una risposta")}
         </button>
-      </div>
-      {pendingMeta && (
-        <div style={{ marginTop: "0.2rem", textAlign: "center" }}>
+        {pendingMeta && (
           <button onClick={() => onStart(pending)}
             style={{ background: "none", border: "none", color: pal.ink2,
                      fontSize: "0.98rem", cursor: "pointer", textDecoration: "underline",
@@ -1569,90 +1363,8 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
                      minHeight: 46, padding: "0.5rem 0.6rem" }}>
             {L(<>Or open {pendingMeta.name}, the one you pressed</>, <>Oppure apri {chName(pendingMeta, pending)}, quello che avevi scelto</>)}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </motion.div>
-  )
-}
-
-function Block({ label, note, col, T, ns, big, start = 0 }) {
-  const { pal, dark } = T
-  return (
-    <div style={{ marginBottom: big ? "2.1rem" : "1.8rem" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "0.7rem",
-                    marginBottom: "0.85rem", flexWrap: "wrap" }}>
-        <span style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.88rem)", letterSpacing: "0.17em",
-                       textTransform: "uppercase", color: col, fontWeight: 600 }}>
-          {label}
-        </span>
-        <span aria-hidden="true"
-              style={{ height: 2, width: "1.5rem", background: col, opacity: 0.6,
-                       borderRadius: 2 }} />
-        <span style={{ fontSize: "0.98rem", color: pal.ink2 }}>{note}</span>
-      </div>
-
-      {/* One column, not a grid. Two columns put chapter three under chapter
-          one and left a hole beside it, and more than that: a plan read left
-          to right and then wrapped does not say in which order the chapters
-          come, which is the only thing a plan is for. */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
-        {ns.map((n, i) => {
-          const m = CHAPTERS[n]
-          if (!m) return null
-          const c = textSafe(CAT_COLOR[m.cat] || "#8b5e3c", dark)
-          return (
-            <motion.div key={n}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.06 * i }}
-              style={{ display: "flex", alignItems: "center", gap: "1rem",
-                       background: big
-                         ? `linear-gradient(100deg, ${pal.warm}1c 0%, ${pal.warm}0a 65%, ${pal.warm}00 100%)`
-                         : pal.card,
-                       borderStyle: "solid",
-                       borderTopWidth: 1, borderRightWidth: 1, borderBottomWidth: 1,
-                       borderTopColor: pal.bdr, borderRightColor: pal.bdr,
-                       borderBottomColor: pal.bdr,
-                       borderLeftWidth: 5, borderLeftColor: c,
-                       borderRadius: 15, padding: big ? "1.4rem 1.35rem" : "1rem 1.1rem" }}>
-
-              {/* The position in the season, not the chapter number. Those are
-                  two different numbers and the card carries both: this one
-                  says when, the mono line underneath says which.
-                  Outlined rather than filled: a filled node puts white on
-                  sand and white on warm at ten pixels, which measures 2.6:1
-                  and 3.9:1, and a number nobody can read is not a number. */}
-              <span aria-hidden="true"
-                style={{ width: big ? 42 : 32, height: big ? 42 : 32, borderRadius: "50%",
-                         flexShrink: 0, display: "flex", alignItems: "center",
-                         justifyContent: "center", color: col,
-                         borderStyle: "solid", borderWidth: 1.5, borderColor: col,
-                         background: `${col}16`, fontWeight: 600,
-                         fontFamily: MONO, fontSize: big ? "1rem" : "0.88rem" }}>
-                {big ? "⚑" : start + i + 1}
-              </span>
-
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "block", fontFamily: SERIF,
-                               fontSize: big ? "clamp(1.4rem,4.6vw,1.62rem)" : "1.16rem",
-                               fontWeight: 600, color: pal.ink, lineHeight: 1.28,
-                               letterSpacing: "-0.015em" }}>
-                  {chName(m, n)}
-                </span>
-                <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)",
-                               letterSpacing: "0.13em", textTransform: "uppercase",
-                               fontWeight: 600, color: c, marginTop: "0.3rem" }}>
-                  {String(n).padStart(2, "0")} &middot; {catName(m.cat)}
-                </span>
-              </span>
-
-              <span aria-hidden="true"
-                    style={{ fontSize: big ? "2rem" : "1.35rem", flexShrink: 0 }}>
-                {m.icon}
-              </span>
-            </motion.div>
-          )
-        })}
-      </div>
-    </div>
   )
 }

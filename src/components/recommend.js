@@ -187,9 +187,27 @@ const DEPTH = {
   19:7, 20:8,
 }
 
+// HOW WELL A CHAPTER OPENS, best first. The questions end on one chapter
+// to start with, and Simone wants that first one to win the reader over:
+// of the three the engine puts in the opening, all at the right depth, the
+// one that leads with the strongest surprise goes first.
+const APPEAL = [12, 5, 8, 11, 13, 21, 6, 15, 14, 20, 22, 1, 7, 17, 9, 10, 18, 19, 4, 2, 3, 16]
+const appeal = n => { const i = APPEAL.indexOf(n); return i < 0 ? APPEAL.length : i }
+
 export function getSeason(profile) {
   const rec = getRecommendation(profile)
-  const mods = rec.modules
+  const engine = rec.modules
+  // The opening is the first three after the match is taken out; whichever
+  // of those opens best moves to the very front, everything else keeps its
+  // place, so the season and its first chapter cannot disagree.
+  const pre = (() => {
+    const d = n => DEPTH[n] || 0
+    let m = engine[engine.length - 1], b = -1
+    engine.slice(1).forEach(n => { if (d(n) >= b) { b = d(n); m = n } })
+    return engine.filter(n => n !== m).slice(0, 3)
+  })()
+  const lead = [...pre].sort((a, b) => appeal(a) - appeal(b))[0]
+  const mods = lead != null ? [lead, ...engine.filter(n => n !== lead)] : engine
   const weak = IS_WEAK[profile && profile.weak] ? profile.weak : null
 
   // The deepest chapter present, and the latest of them on a tie, so a set
