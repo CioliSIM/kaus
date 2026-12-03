@@ -132,3 +132,34 @@ export function chName(meta, n, short = false) {
 export function catName(cat) {
   return current === "it" && CAT_IT[cat] ? CAT_IT[cat] : cat
 }
+
+// ── HOW FAR EACH CHAPTER HAS COME ────────────────────────────────────────
+// What is translated, chapter by chapter, so a screen can say so honestly:
+// `practice` the questions and the beliefs, `learn` all the slides, and
+// `slides` how many of the slides from the start are done while `learn` is
+// still false. A chapter missing here is still English inside.
+export const IT_READY = {
+  1: { practice: true, learn: true },
+  2: { practice: true, learn: true },
+  3: { practice: true, learn: false, slides: 3 },
+  4: { practice: true, learn: false },
+  5: { practice: true, learn: false },
+  6: { practice: true, learn: false },
+  7: { practice: true, learn: false },
+  8: { practice: true, learn: false },
+  9: { practice: true, learn: false },
+  10: { practice: true, learn: false },
+  11: { practice: true, learn: false },
+  12: { practice: true, learn: false },
+  13: { practice: true, learn: false },
+  14: { practice: true, learn: false },
+  15: { practice: true, learn: false },
+  16: { practice: true, learn: false },
+  17: { practice: true, learn: false },
+  18: { practice: true, learn: false },
+  19: { practice: true, learn: false },
+  20: { practice: true, learn: false },
+  21: { practice: true, learn: false },
+  22: { practice: true, learn: false },
+}
+export function chapterItalian(n) { return IT_READY[n] || { practice: false, learn: false } }

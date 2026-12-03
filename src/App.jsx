@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, Suspense } from "react"
-import { L } from "./components/lang"
+import { L, chapterItalian } from "./components/lang"
 import { motion, AnimatePresence, MotionConfig } from "framer-motion"
 // ── What the first load carries ─────────────────────────────────────────────
 // Home is the screen this app opens on, so it is imported for real. Every
@@ -130,13 +130,22 @@ function trainedHere() {
 // after it, and a first visit deserves the same thing the second screen
 // gets. The dots are drawn inline rather than imported so that this costs
 // nothing and cannot itself be waiting on a file.
-function NotYetItalian({ dark }) {
+function NotYetItalian({ dark, n }) {
+  const ready = n ? chapterItalian(n) : null
+  if (ready && ready.practice && ready.learn) return null
+  const say = ready && ready.practice
+    ? (ready.slides
+        ? (ready.slides === 1
+          ? "In questo capitolo le domande e la prima slide sono già in italiano; le altre le stiamo traducendo."
+          : `In questo capitolo le domande e le prime ${ready.slides} slide sono già in italiano; le altre le stiamo traducendo.`)
+        : "In questo capitolo le domande sono già in italiano; le slide le stiamo traducendo.")
+    : "Questa parte è ancora in inglese: la stiamo traducendo a tappe."
   return (
     <div role="note" style={{ display:"flex", alignItems:"center", justifyContent:"center", flexWrap:"wrap",
                               gap:"0.6rem 1rem", padding:"0.55rem 1rem", textAlign:"center",
                               background: dark ? "#1d1a15" : "#f3ece0", borderBottom:`1px solid ${dark ? "#3a342b" : "#e2d8c8"}`,
                               color: dark ? "#d8cfc2" : "#4a4540", fontSize:"0.95rem", lineHeight:1.4 }}>
-      <span>Questa parte è ancora in inglese: la stiamo traducendo a tappe.</span>
+      <span>{say}</span>
       <LangSwitch dark={dark} hue={dark ? "#7fa88f" : "#2d5a4e"} compact />
     </div>
   )
@@ -733,7 +742,7 @@ export default function App() {
           that is still English is told so, once, at its top, with the
           switch beside it, instead of wondering whether the button broke. */}
       {lang === "it" && ["module", "claim", "repair"].includes(screen) && (
-        <NotYetItalian dark={darkMode} />
+        <NotYetItalian dark={darkMode} n={screen === "module" ? currentModule : null} />
       )}
       <Suspense key={lang} fallback={<ScreenLoading dark={darkMode}/>}>
       <AnimatePresence mode="wait">

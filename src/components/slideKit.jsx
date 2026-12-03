@@ -173,7 +173,8 @@ export function StatRow({ items, accent, dark, cols, style }) {
 //
 // One load-bearing phrase per upshot is marked with <Hi>, so the sentence
 // has a place for the eye to land instead of being an even wall of serif.
-export function Upshot({ accent, dark, ink, label = "so that is what just happened", children, style }) {
+export function Upshot({ accent, dark, ink, label, children, style }) {
+  if (label == null) label = L("so that is what just happened", "ecco cosa è appena successo")
   const col = accent || "#6030c0"
   const fg = ink || (dark ? "#e8e0d4" : "#1a1814")
   return (

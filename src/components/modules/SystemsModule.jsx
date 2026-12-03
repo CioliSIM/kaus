@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, createContext, useContext } from "react"
+import { L as tr } from "../lang"
 import { scrollPageToTop } from "../pageTop"
 import { Seam, useFigK, figPx } from "../slideKit"
 import { motion, AnimatePresence } from "framer-motion"
@@ -74,13 +75,14 @@ function SysCountdown({ dark, pal }) {
   const sx = x => 24 + (x + 1) / 7 * 204
   const sy = y => 144 - (y + 2) / 10 * 128
   const FRAMES = [
-    { n: 0, shape: "a whole plane", col: pal.ink2,
-      says: <>Every pair <b style={{color:pal.ink}}>(x, y)</b> is still allowed.</> },
-    { n: 1, shape: "a line", col: pal.warm,
-      says: <>One equation, and most of the grid is gone. Choose x and y is{" "}
-        <b style={{color:TXT(pal.warm, dark)}}>forced</b>.</> },
-    { n: 2, shape: "a point", col: pal.sand,
-      says: <>Nothing left to choose. One pair satisfies both at once.</> },
+    { n: 0, shape: tr("a whole plane", "un piano intero"), col: pal.ink2,
+      says: tr(<>Every pair <b style={{color:pal.ink}}>(x, y)</b> is still allowed.</>, <>Ogni coppia <b style={{color:pal.ink}}>(x, y)</b> è ancora permessa.</>) },
+    { n: 1, shape: tr("a line", "una retta"), col: pal.warm,
+      says: tr(<>One equation, and most of the grid is gone. Choose x and y is{" "}
+        <b style={{color:TXT(pal.warm, dark)}}>forced</b>.</>, <>Un'equazione, e quasi tutta la griglia è sparita. Scegli x e y è{" "}
+        <b style={{color:TXT(pal.warm, dark)}}>obbligata</b>.</>) },
+    { n: 2, shape: tr("a point", "un punto"), col: pal.sand,
+      says: tr(<>Nothing left to choose. One pair satisfies both at once.</>, <>Non resta niente da scegliere. Una sola coppia le soddisfa entrambe insieme.</>) },
   ]
   return (
     <div style={{display:"grid",gap:"0.7rem",marginBottom:"0.4rem",
@@ -92,15 +94,15 @@ function SysCountdown({ dark, pal }) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"max(12.4px, 0.86rem)",fontWeight:800,
             letterSpacing:"0.08em",textTransform:"uppercase",color:TXT(f.col, dark),
             marginBottom:"0.4rem"}}>
-            {f.n} {f.n === 1 ? "equation" : "equations"} · {f.shape}
+            {f.n} {f.n === 1 ? tr("equation", "equazione") : tr("equations", "equazioni")} · {f.shape}
           </div>
           <svg viewBox="0 0 240 160" width="100%" role="img"
             style={{display:"block"}}
             aria-label={f.n === 0
-              ? "An empty grid with every square shaded: every pair of numbers is still allowed."
+              ? tr("An empty grid with every square shaded: every pair of numbers is still allowed.", "Una griglia vuota con ogni quadretto colorato: ogni coppia di numeri è ancora permessa.")
               : f.n === 1
-                ? "The same grid with one straight line across it: only the pairs on that line are allowed."
-                : "The same grid with two lines crossing at one marked point, the only pair on both."}>
+                ? tr("The same grid with one straight line across it: only the pairs on that line are allowed.", "La stessa griglia attraversata da una retta: sono permesse solo le coppie su quella retta.")
+                : tr("The same grid with two lines crossing at one marked point, the only pair on both.", "La stessa griglia con due rette che si incrociano in un punto segnato, l'unica coppia che sta su entrambe.")}>
             {f.n === 0 && (
               <rect x={24} y={16} width={204} height={128} rx={6}
                 fill={pal.sage} fillOpacity={dark ? 0.2 : 0.13}/>
@@ -130,7 +132,7 @@ function SysCountdown({ dark, pal }) {
           </svg>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",
             color:pal.ink2,textAlign:"center",marginTop:"0.35rem",minHeight:"1.4em"}}>
-            {f.n >= 1 ? "2x + y = 7" : "\u00a0"}{f.n >= 2 ? " and x \u2212 y = 2" : ""}
+            {f.n >= 1 ? "2x + y = 7" : "\u00a0"}{f.n >= 2 ? tr(" and x \u2212 y = 2", " e x \u2212 y = 2") : ""}
           </div>
           <div style={{fontSize:"1.15rem",color:pal.ink,lineHeight:1.5,marginTop:"0.35rem"}}>
             {f.says}
@@ -230,7 +232,7 @@ function WrongNote({ dark, children, top = false }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr("where it went", "dove è andata storta")}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
@@ -280,7 +282,7 @@ function Takeaway({ dark, children, col }) {
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
           letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
-          the one thing to keep
+          {tr("the one thing to keep", "l'unica cosa da tenere")}
         </div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
@@ -321,7 +323,7 @@ function Next({ dark, onClick, label }) {
       style={{ display:"block", margin:"0.6rem auto 0", padding:"0.72rem 2.1rem",
                background:pal.warmF, border:"none", borderRadius:12,
                color:"#fff", fontSize:"1.2rem", fontWeight:700, cursor:"pointer" }}>
-      {label || "Continue →"}
+      {label || tr("Continue →", "Continua →")}
     </motion.button>
   )
 }
@@ -418,7 +420,7 @@ function ExBeats({dark,accent,beats=[]}){
   </div>
 }
 
-export function ExNote({ dark, children, accent, label="One more thing" }) {
+export function ExNote({ dark, children, accent, label=tr("One more thing", "Ancora una cosa") }) {
   const pal = P(dark)
   const col = accent || pal.warm
   return (
@@ -507,7 +509,7 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
             animate={{rotate:[0,-12,10,-6,0]}}
             transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
             style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
-          Give me a hint
+          {tr("Give me a hint", "Dammi un suggerimento")}
         </motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -528,7 +530,7 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>{tr("Hint", "Suggerimento")}</span>
             </div>
             <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
@@ -779,7 +781,9 @@ function randomVariant(arr, ref) {
   const out = bag.left.shift()
   bag.last = out
   if (ref) ref.current = arr.indexOf(out)
-  return out
+  const it = VARIANT_IT.get(arr)
+  const twin = it && it[arr.indexOf(out)]
+  return twin ? tr(out, twin) : out
 }
 
 // Two pools, because one line cannot cover both kinds of question this module
@@ -840,6 +844,53 @@ const READ_CORRECT = [
   "That one. You asked what the equations are, not what to do with them.",
 ]
 
+// The same pools in Italian, line for line. randomVariant draws the English
+// line (one memory for both languages) and hands back its Italian twin.
+const METHOD_CORRECT_IT = [
+  "Eccola. Sei andato sulla mossa che cancella davvero qualcosa.",
+  "Sì. Hai letto il sistema prima di afferrare un metodo, e l'abilità è soprattutto questa.",
+  "Esatto. Le equazioni lo lasciavano capire e tu l'hai colto.",
+  "Questa è la scorciatoia, vista invece che macinata.",
+  "Giusto. Una scelta così ti risparmia tre righe di algebra.",
+  "Due equazioni, una mossa pulita. Il trucco è questo.",
+  "Adesso leggi i coefficienti, non tiri a indovinarli.",
+  "Giusto. Il metodo che tiene la pagina in numeri interi è quasi sempre quello da prendere.",
+  "Sì. Hai scelto la mossa che toglie una variabile, non quella che conosci meglio.",
+  "Corretto, ed è il sistema che ti ha detto quale. Di solito lo fa.",
+]
+const METHOD_WRONG_IT = [
+  "No. Guarda di nuovo che cosa ti permettono di fare quei coefficienti. Sono tutto l'indizio.",
+  "Non quella. C'è qualcosa già isolato, o già pronto a cancellarsi?",
+  "No. Due equazioni sono due vincoli, quindi chiediti che cosa vieta ciascuna invece di che cosa dice.",
+  "Vicino. Una delle altre mosse si adatta a questa coppia meglio della tua.",
+  "No. Segui che cosa fa quella scelta a x e a y separatamente. Una mossa che ne sistema una e rovina l'altra non è una mossa.",
+  "Non è quella. Rimetti in fila i coefficienti prima di scegliere.",
+  "No. Quale variabile sparisce se sommi semplicemente le due equazioni così come sono?",
+  "Non quella. Chiediti quale mossa non ha bisogno di divisioni, perché è quella per cui la pagina ti ringrazia.",
+  "Vicino. Di' per che cosa dovresti moltiplicare, e poi chiediti se ti conviene.",
+]
+const READ_CORRECT_IT = [
+  "Letto, non indovinato. La differenza è questa.",
+  "Sì. Hai guardato quello che avevi davvero davanti.",
+  "Esatto. Era già sulla pagina, aspettava solo di essere notato.",
+  "Giusto, e ci sei arrivato senza risolvere niente.",
+  "È questo, e l'hai preso dai numeri invece che da una regola.",
+  "Corretto. Il sistema l'aveva già detto, ad alta voce, prima che cominciasse qualunque metodo.",
+  "Sì. Lì non si è calcolato niente, che è il tipo di risposta giusta più economico.",
+  "Giusto. Due rette su una griglia possono incontrarsi solo in pochi modi, e tu sapevi quale.",
+  "Questa. Ti sei chiesto che cosa sono le equazioni, non che cosa farci.",
+]
+const READ_WRONG_IT = [
+  "No. Torna a quello che c'è scritto e rileggilo prima di decidere che cosa vuol dire.",
+  "Non quella. Qualcosa che è già sulla pagina la esclude.",
+  "No. Di' ad alta voce che cos'è davvero ogni numero che hai davanti, poi scegli di nuovo.",
+  "Vicino, ma una riga che hai già accettato rende impossibile questa.",
+  "No. Rileggi la domanda e di' esattamente che cosa chiede.",
+  "Non è quella. Descrivi con parole tue la cosa di cui parla la domanda, poi scegli di nuovo.",
+  "No. Controlla che cosa chiede davvero la domanda prima di controllare i conti.",
+  "Vicino. La premessa sopra le opzioni lavora più di quanto sembri.",
+]
+
 const READ_WRONG = [
   "No. Go back to what is written and read it again before deciding what it means.",
   "Not that. Something already on the page rules it out.",
@@ -850,6 +901,10 @@ const READ_WRONG = [
   "No. Check what the question is actually asking before you check your arithmetic.",
   "Close. The setup above the options is doing more work than it looks like.",
 ]
+const VARIANT_IT = new Map([
+  [METHOD_CORRECT, METHOD_CORRECT_IT], [METHOD_WRONG, METHOD_WRONG_IT],
+  [READ_CORRECT, READ_CORRECT_IT], [READ_WRONG, READ_WRONG_IT],
+])
 
 
 
@@ -865,7 +920,7 @@ const READ_WRONG = [
 // wrong for genuinely different reasons can answer the one that was picked
 // instead of saying one thing to everybody. Entries may be left empty, and
 // anything missing falls back to `wrongNote`.
-function MCQCard({given,  dark, topic="Check the idea", flavour, bridge, prompt, options, correct, explanation, takeaway, hint, wrongNote, wrongNotes, onDone, accent, pool="read", coachTip, slide, correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef }) {
+function MCQCard({given,  dark, topic=tr("Check the idea", "Verifica l'idea"), flavour, bridge, prompt, options, correct, explanation, takeaway, hint, wrongNote, wrongNotes, onDone, accent, pool="read", coachTip, slide, correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef }) {
   const pal = P(dark)
   const [picked, setPicked] = useState(null)
   // What the slide's verdict is built from. Refs, not state: none of this is
@@ -1073,7 +1128,7 @@ function MCQCard({given,  dark, topic="Check the idea", flavour, bridge, prompt,
                 border:`2px solid ${solved?pal.sage:"#A32D2D"}`,
                 boxShadow: solved ? "0 6px 22px rgba(45,90,78,0.18)" : "0 6px 22px rgba(163,45,45,0.15)" }}>
               <div style={{ marginBottom:"0.7rem" }}>
-                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? "Correct" : "Not quite")} size={36} showBubble={true} autoSpeak dark={dark}/>
+                <Coach mood={solved?"correct":"wrong"} message={reaction || (solved ? tr("Correct", "Giusto") : tr("Not quite", "Non proprio"))} size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               {/* A labelled reasoning header separates this block from the
                   reaction above it, and the scoped `.mcq-explain` rule gives
@@ -1103,7 +1158,7 @@ function MCQCard({given,  dark, topic="Check the idea", flavour, bridge, prompt,
                     {(wrongNotes && picked !== null && wrongNotes[shuffled[picked]]) || wrongNote}
                   </WrongNote>
                   <div style={{ fontSize:"1.2rem", color:pal.ink, lineHeight:1.75 }}>
-                    Card is still open. Go again.
+                    {tr("Card is still open. Go again.", "La scheda è ancora aperta. Riprova.")}
                   </div>
                 </>
               )}
@@ -1265,7 +1320,7 @@ function StageMark({ dark, children, accent }) {
 // The three attempts used to be printed as three finished rows. Simone's
 // standing objection to pages of finished text applies to finished tables
 // too: the reader watches somebody else do the only interesting thing on
-// the screen. One button, and they do the search themselves — each press
+// the screen. One button, and they do the search themselves, each press
 // swaps one adult for a kid and prices the group again, which is exactly
 // the move the whole chapter later replaces with algebra.
 function TicketWalk({ dark }) {
@@ -1284,12 +1339,12 @@ function TicketWalk({ dark }) {
               style={{display:"flex",alignItems:"baseline",gap:"0.5rem",flexWrap:"wrap",
                 fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                 color:ok?TXT(pal.sand, dark):pal.ink2,fontWeight:ok?800:500}}>
-              <span>{7 - i} adult{7 - i === 1 ? "" : "s"}, {i} kid{i === 1 ? "" : "s"}</span>
+              <span>{tr(<>{7 - i} adult{7 - i === 1 ? "" : "s"}, {i} kid{i === 1 ? "" : "s"}</>, <>{7 - i} {7 - i === 1 ? "adulto" : "adulti"}, {i} {i === 1 ? "bambino" : "bambini"}</>)}</span>
               <span aria-hidden="true">→</span>
-              <span>€{c}</span>
+              <span>{tr(<>€{c}</>, <>{c} €</>)}</span>
               <span style={{fontFamily:"'Inter',sans-serif",fontSize:"1.03rem",
                 fontWeight:ok?700:400,color:ok?TXT(pal.sand, dark):pal.ink2}}>
-                {ok ? "✓ that is the one" : c > 62 ? "too much" : "too little"}
+                {ok ? tr("✓ that is the one", "✓ è questo") : c > 62 ? tr("too much", "troppo") : tr("too little", "troppo poco")}
               </span>
             </motion.div>
           )
@@ -1302,7 +1357,7 @@ function TicketWalk({ dark }) {
           background:hit ? "transparent" : (dark?`${pal.sand}1e`:`${pal.sand}10`),
           color:TXT(pal.sand, dark),fontFamily:"'DM Mono',monospace",
           fontSize:"1.12rem",fontWeight:800}}>
-        {k === 0 ? "Price a group of seven →" : hit ? "↺ Start again" : "Swap one adult for a kid →"}
+        {k === 0 ? tr("Price a group of seven →", "Fai il conto di un gruppo di sette →") : hit ? tr("↺ Start again", "↺ Ricomincia") : tr("Swap one adult for a kid →", "Scambia un adulto con un bambino →")}
       </motion.button>
     </div>
   )
@@ -1347,7 +1402,7 @@ function Slide0({next, dark}) {
         about". */}
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Two roads, going their own way: watch where they’re forced to agree." },
+        text:tr("Two roads, going their own way: watch where they’re forced to agree.", "Due strade, ognuna per conto suo: guarda dove sono costrette a mettersi d'accordo.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} style={{marginBottom:"1rem"}}>
@@ -1355,8 +1410,8 @@ function Slide0({next, dark}) {
           this file does, rather than saying where the reader is in the
           module. It is deliberately not the next slide's own eyebrow, which
           sits one screen away. */}
-      <SectionTitle dark={dark} eyebrow="Systems of equations" accent={pal.warm}>
-        What even is a system of equations?
+      <SectionTitle dark={dark} eyebrow={tr("Systems of equations", "Sistemi di equazioni")} accent={pal.warm}>
+        {tr("What even is a system of equations?", "Ma che cos'è, poi, un sistema di equazioni?")}
       </SectionTitle>
     </motion.div>
 
@@ -1370,16 +1425,16 @@ function Slide0({next, dark}) {
         padding:"0.6rem 1.1rem",display:"flex",
         justifyContent:"space-between",alignItems:"center",gap:"0.8rem",flexWrap:"wrap"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-          color:"rgba(255,255,255,0.92)"}}>two roads, one crossing</div>
+          color:"rgba(255,255,255,0.92)"}}>{tr("two roads, one crossing", "due strade, un incrocio")}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-          color:"#fff"}}>both true at once</div>
+          color:"#fff"}}>{tr("both true at once", "entrambe vere insieme")}</div>
       </div>
       <div style={{padding:"0.9rem 0.9rem 0.6rem"}}>
       {/* Two roads meeting. What only the map has is the shape of the claim: two separate lines, each going its
           own way, and exactly one place where a point lies on both at once.
           That place is the solution, and this is the slide where the word
           first means something. */}
-      <svg ref={mapRef} role="img" aria-label="A map with two roads running across it, one labelled 2x + y = 7 and the other x minus y = 2, each coming in from a different corner. The two roads meet at one place, marked by a gold dot with a ring pulsing out of it and captioned: both true, right here."
+      <svg ref={mapRef} role="img" aria-label={tr("A map with two roads running across it, one labelled 2x + y = 7 and the other x minus y = 2, each coming in from a different corner. The two roads meet at one place, marked by a gold dot with a ring pulsing out of it and captioned: both true, right here.", "Una mappa attraversata da due strade, una con la scritta 2x + y = 7 e l'altra x meno y = 2, ciascuna che arriva da un angolo diverso. Le due strade si incontrano in un solo posto, segnato da un punto dorato con un anello che pulsa e la didascalia: entrambe vere, proprio qui.")}
         viewBox="0 0 320 220" style={{width:"100%",height:"auto",display:"block"}}>
         <motion.path d={`M ${roadA.x1} ${roadA.y1} L ${roadA.x2} ${roadA.y2}`}
           fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
@@ -1453,7 +1508,7 @@ function Slide0({next, dark}) {
         <motion.text {...figHalo(pal.card, 3)}
           x={314} y={182} textAnchor="end" fontFamily="'DM Mono',monospace" fontSize={MAPFS}
           fontWeight="700" fill={TXT(pal.sand, dark)}
-          initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.2}}>both true, right here</motion.text>
+          initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1.2}}>{tr("both true, right here", "entrambe vere, proprio qui")}</motion.text>
       </svg>
       </div>
     </motion.div>
@@ -1489,7 +1544,7 @@ function Slide0({next, dark}) {
         background: dark?`${pal.warm}14`:`${pal.warm}09`}}>
         <div style={{padding:"1.1rem 1.2rem 1.2rem"}}>
           <div style={{display:"flex",gap:"0.6rem",flexWrap:"wrap",marginBottom:"0.9rem"}}>
-            {[["7","tickets"],["€62","on the receipt"]].map(([n,w])=>(
+            {[["7",tr("tickets", "biglietti")],[tr("€62", "62 €"),tr("on the receipt", "sullo scontrino")]].map(([n,w])=>(
               <div key={w} style={{flex:"1 1 130px",borderRadius:12,padding:"0.7rem 0.9rem",
                 background: dark?"rgba(0,0,0,0.25)":"#fff",
                 border:`2px solid ${pal.warm}55`, textAlign:"center"}}>
@@ -1503,20 +1558,26 @@ function Slide0({next, dark}) {
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,4.8vw,1.7rem)",
             fontWeight:700,color:pal.ink,lineHeight:1.35,marginBottom:"0.4rem"}}>
-            How many of them were kids?
+            {tr("How many of them were kids?", "Quanti di loro erano bambini?")}
           </div>
           <div style={{fontSize:"1.16rem",color:pal.ink,lineHeight:1.6}}>
-            Adults pay €10, kids pay €6. Seven tickets could be any mix and €62 could
-            be any mix, but only one group of seven costs exactly €62. Go and find it.
+            {tr(<>Adults pay €10, kids pay €6. Seven tickets could be any mix and €62 could
+            be any mix, but only one group of seven costs exactly €62. Go and find it.</>,
+            <>Gli adulti pagano 10 €, i bambini 6 €. Sette biglietti potrebbero essere qualunque combinazione e 62 €
+            pure, ma un solo gruppo di sette costa esattamente 62 €. Vai a trovarlo.</>)}
           </div>
         </div>
       </div>
       <TicketWalk dark={dark}/>
       <p style={{fontSize:"1.3rem",lineHeight:1.65,color:pal.ink,margin:"0.9rem 0 0"}}>
-        That was a system of equations, solved without writing a single x: two facts about the
+        {tr(<>That was a system of equations, solved without writing a single x: two facts about the
         same unknown thing, both true at once, and the answer is the one case that survives
         both. The two roads above are the same picture drawn instead of counted, and they
-        cross where one pair keeps both facts.
+        cross where one pair keeps both facts.</>,
+        <>Questo era un sistema di equazioni, risolto senza scrivere una sola x: due fatti sulla
+        stessa cosa sconosciuta, entrambi veri insieme, e la risposta è l'unico caso che sopravvive
+        a tutti e due. Le due strade qui sopra sono lo stesso quadro, disegnato invece che contato,
+        e si incrociano dove una coppia rispetta entrambi i fatti.</>)}
       </p>
     </motion.div>
     {/* The definition is the thing the slide exists to deliver, and it
@@ -1528,7 +1589,7 @@ function Slide0({next, dark}) {
       style={{textAlign:"center",marginBottom:"1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
         color:pal.ink,lineHeight:1.25,letterSpacing:"-0.02em"}}>
-        Several truths,<br/><span style={{color:pal.sandT}}>all at the same time.</span>
+        {tr("Several truths,", "Più verità,")}<br/><span style={{color:pal.sandT}}>{tr("all at the same time.", "tutte nello stesso momento.")}</span>
       </div>
       {/* "Several truths, all at the same time" and "not one condition,
           several, all of them at once" are the same sentence, one under the
@@ -1547,8 +1608,10 @@ function Slide0({next, dark}) {
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
         color:pal.ink,lineHeight:1.4,marginBottom:"0.9rem"}}>
-        Every equation you add <span style={{color:pal.sageT}}>costs the unknowns one freedom,</span>{" "}
-        as long as it says something the ones before it did not.
+        {tr(<>Every equation you add <span style={{color:pal.sageT}}>costs the unknowns one freedom,</span>{" "}
+        as long as it says something the ones before it did not.</>,
+        <>Ogni equazione che aggiungi <span style={{color:pal.sageT}}>toglie alle incognite una libertà,</span>{" "}
+        purché dica qualcosa che quelle prima non dicevano.</>)}
       </div>
       {/* THE COUNTDOWN IS SHOWN, NOT CLICKED. There was a button here
           marked "Add an equation" that cycled the same frame through three
@@ -1595,32 +1658,36 @@ function Slide0({next, dark}) {
           picture. The doubled-equation question is the second step, and it
           arrives once the countdown is something the reader has used. */}
       <div style={{marginTop:"0.95rem",marginLeft:"-1.2rem",marginRight:"-1.2rem"}}>
-        <MCQCard dark={dark} topic="Reading the countdown" flavour="predict" accent={pal.warm}
-          coachTip="Nothing to solve. Put any number you like in for x and ask whether you still get a say in y."
-          prompt={<>The middle frame. One equation, <b>2x + y = 7</b>, and the whole plane has
+        <MCQCard dark={dark} topic={tr("Reading the countdown", "Leggere il conto alla rovescia")} flavour="predict" accent={pal.warm}
+          coachTip={tr("Nothing to solve. Put any number you like in for x and ask whether you still get a say in y.", "Niente da risolvere. Metti al posto di x il numero che vuoi e chiediti se su y hai ancora voce in capitolo.")}
+          prompt={tr(<>The middle frame. One equation, <b>2x + y = 7</b>, and the whole plane has
             come down to a line.
             <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
               How much freedom is left?
-            </span></>}
+            </span></>, <>Il riquadro centrale. Un'equazione, <b>2x + y = 7</b>, e tutto il piano si è
+            ridotto a una retta.
+            <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
+              Quanta libertà resta?
+            </span></>)}
           options={[
-            "One: choose x, and y has no say left",
-            "None: x and y are both decided",
-            "Two, the same as before: one equation decides nothing",
+            tr("One: choose x, and y has no say left", "Una: scegli x, e su y non hai più voce"),
+            tr("None: x and y are both decided", "Nessuna: x e y sono entrambe decise"),
+            tr("Two, the same as before: one equation decides nothing", "Due, come prima: un'equazione non decide niente"),
           ]} correct={0}
-          hint="Set x = 1. The equation becomes 2 + y = 7. Is there still a choice to make about y?"
+          hint={tr("Set x = 1. The equation becomes 2 + y = 7. Is there still a choice to make about y?", "Poni x = 1. L'equazione diventa 2 + y = 7. C'è ancora una scelta da fare su y?")}
           wrongNotes={[
             null,
-            "Try x = 1 and then x = 2. Both work, and they give different y. If two different pairs survive, nothing has been pinned down yet, and a line is exactly a set of pairs rather than one pair.",
-            "Before the equation, every square on the grid was allowed. After it, only the pairs on one line are. That is a long way from deciding nothing, and it is the point of the countdown.",
+            tr("Try x = 1 and then x = 2. Both work, and they give different y. If two different pairs survive, nothing has been pinned down yet, and a line is exactly a set of pairs rather than one pair.", "Prova x = 1 e poi x = 2. Funzionano entrambe, e danno y diverse. Se sopravvivono due coppie diverse non si è ancora fissato niente, e una retta è proprio un insieme di coppie e non una coppia sola."),
+            tr("Before the equation, every square on the grid was allowed. After it, only the pairs on one line are. That is a long way from deciding nothing, and it is the point of the countdown.", "Prima dell'equazione ogni quadretto della griglia era permesso. Dopo, lo sono solo le coppie su una retta. È molto lontano dal non decidere niente, ed è il senso del conto alla rovescia."),
           ]}
           explanation={<>
             <ExSteps dark={dark} accent={pal.warm} steps={[
-              <>Choose x first. Say x = 1, and the equation turns into 2 + y = 7, so y has to be 5. No say in it.</>,
-              <>Choose x = 2 instead and y has to be 3. Still no say, and a different pair.</>,
-              <>So one of the two choices survives and the other is spent. <strong>Two unknowns, one equation, one freedom left</strong>, which is the line you are looking at.</>,
+              tr(<>Choose x first. Say x = 1, and the equation turns into 2 + y = 7, so y has to be 5. No say in it.</>, <>Scegli prima x. Diciamo x = 1, e l'equazione diventa 2 + y = 7, quindi y deve essere 5. Nessuna voce in capitolo.</>),
+              tr(<>Choose x = 2 instead and y has to be 3. Still no say, and a different pair.</>, <>Scegli invece x = 2 e y deve essere 3. Ancora nessuna voce, e una coppia diversa.</>),
+              tr(<>So one of the two choices survives and the other is spent. <strong>Two unknowns, one equation, one freedom left</strong>, which is the line you are looking at.</>, <>Quindi una delle due scelte sopravvive e l'altra è spesa. <strong>Due incognite, un'equazione, una libertà rimasta</strong>, che è la retta che stai guardando.</>),
             ]}/>
           </>}
-          takeaway={<>An equation does not decide your unknowns, it decides how many of them you still get to choose.</>}
+          takeaway={tr(<>An equation does not decide your unknowns, it decides how many of them you still get to choose.</>, <>Un'equazione non decide le tue incognite, decide quante di loro puoi ancora scegliere.</>)}
           onDone={()=>setFreedomDone(true)}/>
       </div>
 
@@ -1639,19 +1706,27 @@ function Slide0({next, dark}) {
           they are stated here as the consequence of the question rather
           than as a rule arriving out of nowhere. */}
       <div style={{marginTop:"0.9rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-        One equation left one freedom standing, which is the line you just kept. A second one
+        {tr(<>One equation left one freedom standing, which is the line you just kept. A second one
         takes that freedom away and pins the pair to a point, but only if it actually rules
         something out: an equation that is the first one doubled forbids nothing new, and the
         line survives it. What counts is how many different{" "}
-        <b style={{color:pal.sageT}}>conditions</b> you hold, not how many lines are written.
+        <b style={{color:pal.sageT}}>conditions</b> you hold, not how many lines are written.</>,
+        <>Un'equazione ha lasciato in piedi una libertà, che è la retta che hai appena tenuto. Una
+        seconda toglie quella libertà e fissa la coppia in un punto, ma solo se esclude davvero
+        qualcosa: un'equazione che è la prima raddoppiata non vieta niente di nuovo, e la retta le
+        sopravvive. Quello che conta è quante{" "}
+        <b style={{color:pal.sageT}}>condizioni</b> diverse tieni, non quante rette sono scritte.</>)}
       </div>
       <div style={{marginTop:"0.55rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-        And once a point is pinned, anything you add can only do one of two things: agree with
+        {tr(<>And once a point is pinned, anything you add can only do one of two things: agree with
         it and say nothing new, or <b style={{color:pal.warmT}}>disagree</b> with it and leave
-        nothing standing at all.
+        nothing standing at all.</>,
+        <>E una volta fissato un punto, qualunque cosa aggiungi può fare solo una di due cose:
+        essere d'accordo e non dire niente di nuovo, o <b style={{color:pal.warmT}}>non essere d'accordo</b>
+        e non lasciare in piedi niente.</>)}
       </div>
       <div style={{marginTop:"0.55rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7}}>
-        Every outcome in this chapter is that same countdown, ending one of those three ways.
+        {tr("Every outcome in this chapter is that same countdown, ending one of those three ways.", "Ogni esito di questo capitolo è lo stesso conto alla rovescia, che finisce in uno di questi tre modi.")}
       </div>
       </>}
     </motion.div>
@@ -1661,7 +1736,7 @@ function Slide0({next, dark}) {
         contents page in the middle of a lesson. The chapter can just get
         on with it. */}
     {freedomDone && <>
-      <Next dark={dark} onClick={next} label="Four satellites, one you →"/>
+      <Next dark={dark} onClick={next} label={tr("Four satellites, one you →", "Quattro satelliti, un solo te →")}/>
     </>}
   </>
 }
@@ -1832,19 +1907,19 @@ function Slide1({next, dark}) {
   // actually allows. What separates them is what they cost, which is the
   // point the block underneath makes.
   const methods = [
-    { key:"guess", label:"I moved x until the second equation stopped complaining", icon:"🎲",
-      title:"Trial and error, and it worked",
-      reveal:"It worked for two reasons, and neither of them is the method: the crossing happened to land on a whole number, and the dial had only eight places to stop. Take either away and the walk has nothing to recommend it." },
-    { key:"read", label:"I read the two equations and worked out which x had to be right", icon:"🎯",
-      title:"You did algebra and did not call it that",
-      reveal:"Then you did in your head what substitution and elimination do on paper: you used one equation against the other instead of testing pairs against both. That move does not care whether the answer is a whole number, which is exactly why it is the one worth learning." },
+    { key:"guess", label:tr("I moved x until the second equation stopped complaining", "Ho mosso x finché la seconda equazione ha smesso di protestare"), icon:"🎲",
+      title:tr("Trial and error, and it worked", "Tentativi, e ha funzionato"),
+      reveal:tr("It worked for two reasons, and neither of them is the method: the crossing happened to land on a whole number, and the dial had only eight places to stop. Take either away and the walk has nothing to recommend it.", "Ha funzionato per due motivi, e nessuno dei due è il metodo: l'incrocio è capitato su un numero intero, e il selettore aveva solo otto posti in cui fermarsi. Togline uno qualsiasi e andare per tentativi non ha più niente per raccomandarsi.") },
+    { key:"read", label:tr("I read the two equations and worked out which x had to be right", "Ho letto le due equazioni e ho capito quale x doveva essere quella giusta"), icon:"🎯",
+      title:tr("You did algebra and did not call it that", "Hai fatto algebra senza chiamarla così"),
+      reveal:tr("Then you did in your head what substitution and elimination do on paper: you used one equation against the other instead of testing pairs against both. That move does not care whether the answer is a whole number, which is exactly why it is the one worth learning.", "Allora hai fatto a mente quello che sostituzione ed eliminazione fanno sulla carta: hai usato un'equazione contro l'altra invece di provare coppie su entrambe. A quella mossa non importa se la risposta è un numero intero, ed è proprio per questo che è quella che vale la pena imparare.") },
   ]
 
   return <>
     {/* One sentence, and it points at what to do. */}
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Find where the two lines agree, and you’ve found your position." },
+        text:tr("Find where the two lines agree, and you’ve found your position.", "Trova dove le due rette vanno d'accordo, e hai trovato la tua posizione.") },
     ]}/>
     {(
       <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{duration:0.4}}>
@@ -1869,11 +1944,11 @@ function Slide1({next, dark}) {
                 in on the last slide, where the fourth satellite pays for
                 the cheap clock. */}
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-              letterSpacing:"0.16em",textTransform:"uppercase",color:pal.warmT}}>One equation too many</div>
+              letterSpacing:"0.16em",textTransform:"uppercase",color:pal.warmT}}>{tr("One equation too many", "Un'equazione di troppo")}</div>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
             fontWeight:800,color:pal.warmT,lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.6rem"}}>
-            Your GPS has no idea<br/>where you are.
+            {tr("Your GPS has no idea", "Il tuo GPS non ha idea")}<br/>{tr("where you are.", "di dove ti trovi.")}
           </div>
           {/* THE THREAD LINE IS GONE, and with it the tallest text block in
               the chapter. Five pieces of prose stood here in a row, with
@@ -1899,15 +1974,19 @@ function Slide1({next, dark}) {
               the count looks wrong, told it is not a slip, and left with
               it. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85,marginBottom:"0.7rem"}}>
-            It knows one thing about you: your <strong>distance from four satellites</strong>.
+            {tr(<>It knows one thing about you: your <strong>distance from four satellites</strong>.
             That is four equations, one per satellite, and your position in space is only{" "}
             <strong style={{color:pal.sageT}}>three numbers</strong>. By the rule you just met,
-            that is one equation too many. That is not a slip. Hold on to it.
+            that is one equation too many. That is not a slip. Hold on to it.</>,
+            <>Sa una sola cosa di te: la tua <strong>distanza da quattro satelliti</strong>.
+            Sono quattro equazioni, una per satellite, e la tua posizione nello spazio è fatta solo di{" "}
+            <strong style={{color:pal.sageT}}>tre numeri</strong>. Per la regola che hai appena visto,
+            è un'equazione di troppo. Non è una svista. Tienilo a mente.</>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
             color:pal.sandT,fontWeight:700,lineHeight:1.4,marginBottom:"0.7rem",
             borderLeft:`4px solid ${pal.sand}`,paddingLeft:"0.8rem"}}>
-            You are the one point<br/>that keeps all four true at once.
+            {tr("You are the one point", "Tu sei l'unico punto")}<br/>{tr("that keeps all four true at once.", "che le rende vere tutte e quattro insieme.")}
           </div>
           {/* "TWO LINES CROSSING ON PAPER. SAME IDEA, DIFFERENT SCALE" came
               out of here. The two crossing lines are the figure further down
@@ -1915,12 +1994,14 @@ function Slide1({next, dark}) {
               pull quote above already says what the comparison was for. What
               is left is the one detail nobody expects. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-            And it throws that answer away and works the whole thing out again a second later,
-            for as long as you leave the map open.
+            {tr(<>And it throws that answer away and works the whole thing out again a second later,
+            for as long as you leave the map open.</>,
+            <>E butta via quella risposta e rifà tutto il calcolo un secondo dopo, per tutto il
+            tempo che lasci aperta la mappa.</>)}
           </div>
         </motion.div>
 
-        <StageMark dark={dark} accent={pal.sand}>Find it by eye</StageMark>
+        <StageMark dark={dark} accent={pal.sand}>{tr("Find it by eye", "Trovalo a occhio")}</StageMark>
 
         {/* Stage directions are wasted words here. The question the slide
             actually asks is set at size, with a two word pill under it and
@@ -1931,10 +2012,10 @@ function Slide1({next, dark}) {
           style={{textAlign:"center",marginBottom:"0.7rem"}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
             color:pal.ink,lineHeight:1.4}}>
-            Where do these two cross?
+            {tr("Where do these two cross?", "Dove si incrociano queste due?")}
           </div>
           <CuePill dark={dark} col={pal.warm} glyph="✥" kind="down" style={{marginTop:"0.6rem"}}
-            done={guess0Locked} doneLabel="Guess locked">Drag the pin</CuePill>
+            done={guess0Locked} doneLabel={tr("Guess locked", "Ipotesi bloccata")}>{tr("Drag the pin", "Trascina la puntina")}</CuePill>
         </motion.div>
 
         {/* Graph: user drags a pin to predict the crossing point */}
@@ -1950,8 +2031,8 @@ function Slide1({next, dark}) {
             // the reader is here to move. The label therefore carries both
             // halves, the figure first and what to do with it second.
             aria-label={guess0Locked
-              ? `Two lines crossing on a grid, with the crossing you committed to marked at x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}, and the true crossing beside it.`
-              : `Two lines on a grid, crossing at one point, with your marker at x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}. Use the arrow keys to move it, shift for a whole square.`}
+              ? tr(`Two lines crossing on a grid, with the crossing you committed to marked at x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}, and the true crossing beside it.`, `Due rette che si incrociano su una griglia, con l'incrocio che hai scelto segnato in x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}, e l'incrocio vero accanto.`)
+              : tr(`Two lines on a grid, crossing at one point, with your marker at x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}. Use the arrow keys to move it, shift for a whole square.`, `Due rette su una griglia che si incrociano in un punto, con il tuo segnaposto in x ${((guess0.x-OX0)/U0).toFixed(1)}, y ${((OY0-guess0.y)/U0).toFixed(1)}. Usa le frecce per spostarlo, con maiuscolo di un quadretto intero.`)}
             onKeyDown={guessKey}
             onPointerDown={e=>{ if(guess0Locked) return; e.currentTarget.setPointerCapture(e.pointerId); setDragging0(true); moveGuess0(e) }}
             onPointerMove={e=>{ if(dragging0) moveGuess0(e) }}
@@ -1992,7 +2073,7 @@ function Slide1({next, dark}) {
               <motion.text
                 initial={{opacity:0}} animate={{opacity:1}}
                 x={trueX0} y={trueY0-20} fontSize={13} textAnchor="middle"
-                fontFamily="DM Mono" fill={TXT(pal.sand, dark)} fontWeight="bold">you are here</motion.text>
+                fontFamily="DM Mono" fill={TXT(pal.sand, dark)} fontWeight="bold">{tr("you are here", "sei qui")}</motion.text>
             </>}
 
             {/* A soft halo breathes under the pin until it is first moved, so
@@ -2018,7 +2099,7 @@ function Slide1({next, dark}) {
             style={{width:"100%",padding:"0.95rem",background:pal.warmF,border:"none",
               borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,
               cursor:"pointer",boxShadow:`0 6px 24px ${pal.warm}55`}}>
-            Lock in my guess →
+            {tr("Lock in my guess →", "Blocca la mia ipotesi →")}
           </motion.button>
         ) : (
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
@@ -2028,17 +2109,21 @@ function Slide1({next, dark}) {
               fontSize:"1.12rem",color:pal.ink,lineHeight:1.8}}>
               <div style={{marginBottom:"0.6rem"}}>
                 <Coach mood={guess0Good?"correct":"wrong"}
-                  message={guess0Good?"Right on the crossing.":"Close. The real one is the gold dot."}
+                  message={guess0Good?tr("Right on the crossing.", "Proprio sull'incrocio."):tr("Close. The real one is the gold dot.", "Vicino. Quello vero è il punto dorato.")}
                   size={36} showBubble={true} autoSpeak dark={dark}/>
               </div>
               <div style={{fontSize:"1.2rem",lineHeight:1.8}}>
                 {guess0Good
-                  ? <>That single point is the only spot that satisfies both lines at once.
+                  ? tr(<>That single point is the only spot that satisfies both lines at once.
                       It’s exactly what your GPS is hunting for, just with two more
-                      dimensions and two more satellites.</>
-                  : <>Your GPS can’t eyeball it either:{" "}
+                      dimensions and two more satellites.</>, <>Quel punto è l'unico posto che soddisfa entrambe le rette insieme.
+                      È esattamente quello che cerca il tuo GPS, solo con due dimensioni
+                      e due satelliti in più.</>)
+                  : tr(<>Your GPS can’t eyeball it either:{" "}
                       <strong>it solves the two equations exactly</strong>,
-                      the same way you’re about to.</>}
+                      the same way you’re about to.</>, <>Nemmeno il tuo GPS può trovarlo a occhio:{" "}
+                      <strong>risolve le due equazioni esattamente</strong>,
+                      nello stesso modo in cui stai per farlo tu.</>)}
               </div>
             </div>
           </motion.div>
@@ -2048,12 +2133,12 @@ function Slide1({next, dark}) {
 
     {phase>=1&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <StageMark dark={dark} accent={pal.warm}>One equation alone</StageMark>
+        <StageMark dark={dark} accent={pal.warm}>{tr("One equation alone", "Un'equazione da sola")}</StageMark>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
           fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.7rem"}}>
-          Why does this system<br/>
-          <em style={{color:pal.warmT}}>have exactly one solution?</em>
+          {tr("Why does this system", "Perché questo sistema")}<br/>
+          <em style={{color:pal.warmT}}>{tr("have exactly one solution?", "ha esattamente una soluzione?")}</em>
         </div>
 
         <SystemCard dark={dark} eq1="2x + y = 7" eq2="x − y = 2"/>
@@ -2089,12 +2174,14 @@ function Slide1({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sageT, dark),
             marginBottom:"0.5rem"}}>
-            run equation (1) yourself
+            {tr("run equation (1) yourself", "fai girare tu l'equazione (1)")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,5.4vw,1.5rem)",
             fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.85rem"}}>
-            One equation is not a fact about two numbers. It is a{" "}
-            <span style={{color:pal.sageT}}>machine that turns x into y</span>.
+            {tr(<>One equation is not a fact about two numbers. It is a{" "}
+            <span style={{color:pal.sageT}}>machine that turns x into y</span>.</>,
+            <>Un'equazione non è un fatto su due numeri. È una{" "}
+            <span style={{color:pal.sageT}}>macchina che trasforma x in y</span>.</>)}
           </div>
 
           <div style={{display:"flex",alignItems:"center",gap:"0.8rem",marginBottom:"0.75rem"}}>
@@ -2103,7 +2190,7 @@ function Slide1({next, dark}) {
               x = <span style={{color:pal.warmT}}>{num(mX)}</span>
             </span>
             <DragGauge value={mX} min={-1} max={6} step={1} color={pal.warm} dark={dark}
-              ariaLabel="x, the value you are feeding the equation"
+              ariaLabel={tr("x, the value you are feeding the equation", "x, il valore che dai in pasto all'equazione")}
               valueText={`x = ${say(mX,0)}`}
               onChange={v=>{ setMX(v); setMTried(t=>{ const n=new Set(t); n.add(v); return n }) }}/>
           </div>
@@ -2120,7 +2207,7 @@ function Slide1({next, dark}) {
                 style={{display:"inline-block",color:pal.sageT,fontWeight:900}}>{num(mY)}</motion.span>
             </div>
             <div style={{marginTop:"0.3rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.5}}>
-              You picked x. You did not get to pick y.
+              {tr("You picked x. You did not get to pick y.", "Hai scelto x. Non hai potuto scegliere y.")}
             </div>
           </div>
 
@@ -2138,14 +2225,14 @@ function Slide1({next, dark}) {
             ))}
             {mTried.size < 3 && (
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-                color:pal.ink2,fontWeight:700}}>…try a few more</span>
+                color:pal.ink2,fontWeight:700}}>{tr("…try a few more", "…provane qualcun altro")}</span>
             )}
           </div>
         </div>
 
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem",marginBottom:"0.9rem"}}>
-          <MCQCard dark={dark} topic="What one equation settles" flavour="predict"
-            coachTip="Look at the pairs you made, not at the arithmetic that made them. Every one of them keeps equation (1) true."
+          <MCQCard dark={dark} topic={tr("What one equation settles", "Che cosa decide un'equazione")} flavour="predict"
+            coachTip={tr("Look at the pairs you made, not at the arithmetic that made them. Every one of them keeps equation (1) true.", "Guarda le coppie che hai costruito, non i conti che le hanno prodotte. Ognuna di loro tiene vera l'equazione (1).")}
             given={<div>
               {/* THE EQUATION THE QUESTION IS ABOUT. It was printed at the
                   top of the slide and the question named it as "equation
@@ -2162,7 +2249,7 @@ function Slide1({next, dark}) {
               </div>
               <div style={{fontSize:"1.12rem",color:pal.ink2,lineHeight:1.5,
                 marginBottom:"0.45rem"}}>
-                and the pairs you just made from it:
+                {tr("and the pairs you just made from it:", "e le coppie che hai appena costruito con lei:")}
               </div>
               <div style={{display:"flex",flexWrap:"wrap",gap:"0.4rem"}}>
                 {[0,1,2,3].map(v=>(
@@ -2177,34 +2264,37 @@ function Slide1({next, dark}) {
                   color:pal.ink2,fontWeight:800,alignSelf:"center"}}>…</span>
               </div>
             </div>}
-            prompt={<>So what does <strong>2x + y = 7</strong>, on its own, actually settle?</>}
+            prompt={tr(<>So what does <strong>2x + y = 7</strong>, on its own, actually settle?</>, <>Allora, che cosa decide davvero <strong>2x + y = 7</strong>, da sola?</>)}
             options={[
-              "Nothing alone, but it ties them: fix either one and the other follows",
-              "It settles x and y both, once the arithmetic is done properly",
-              "It settles neither, and the pairs you made were only approximations",
-              "It settles y, since y is the one the machine hands back",
+              tr("Nothing alone, but it ties them: fix either one and the other follows", "Niente da sola, ma le lega: fissane una e l'altra segue"),
+              tr("It settles x and y both, once the arithmetic is done properly", "Decide sia x sia y, una volta fatti bene i conti"),
+              tr("It settles neither, and the pairs you made were only approximations", "Non decide nessuna delle due, e le coppie che hai costruito erano solo approssimazioni"),
+              tr("It settles y, since y is the one the machine hands back", "Decide y, dato che y è quella che la macchina restituisce"),
             ]}
             wrongNotes={[
               null,
-              "Both would mean one pair and only one. You built several pairs that all worked, and that is the test: an equation that settled both would have refused every pair but one.",
-              "They were exact, not approximate. Put any of them back in and the two sides come out equal to the last digit. What the equation does not do is pick which pair.",
-              "The machine hands y back because you handed it an x first. Give it a different x and it hands back a different y, so neither of the two is settled on its own.",
+              tr("Both would mean one pair and only one. You built several pairs that all worked, and that is the test: an equation that settled both would have refused every pair but one.", "Entrambe vorrebbe dire una coppia e una sola. Hai costruito diverse coppie che funzionavano tutte, ed è questa la prova: un'equazione che le decidesse entrambe avrebbe rifiutato ogni coppia tranne una."),
+              tr("They were exact, not approximate. Put any of them back in and the two sides come out equal to the last digit. What the equation does not do is pick which pair.", "Erano esatte, non approssimate. Rimettine dentro una qualsiasi e i due membri vengono uguali fino all'ultima cifra. Quello che l'equazione non fa è scegliere quale coppia."),
+              tr("The machine hands y back because you handed it an x first. Give it a different x and it hands back a different y, so neither of the two is settled on its own.", "La macchina restituisce y perché prima le hai dato una x. Dalle una x diversa e restituisce una y diversa, quindi nessuna delle due è decisa da sola."),
             ]} correct={0}
-            hint="You chose a different x every time and the machine never once refused. Ask what it DID refuse you."
-            wrongNote="Count what you were free to do. You picked any x you liked and the machine never objected, so x is not settled. But the moment you picked, y was decided for you, so y is not free either. Neither is pinned, and yet they are not independent."
+            hint={tr("You chose a different x every time and the machine never once refused. Ask what it DID refuse you.", "Hai scelto ogni volta una x diversa e la macchina non ha mai rifiutato. Chiediti che cosa invece ti HA rifiutato.")}
+            wrongNote={tr("Count what you were free to do. You picked any x you liked and the machine never objected, so x is not settled. But the moment you picked, y was decided for you, so y is not free either. Neither is pinned, and yet they are not independent.", "Conta che cosa eri libero di fare. Hai scelto qualunque x volessi e la macchina non ha mai obiettato, quindi x non è decisa. Ma nel momento in cui hai scelto, y è stata decisa per te, quindi nemmeno y è libera. Nessuna delle due è fissata, eppure non sono indipendenti.")}
             explanation={<>
               <ExSteps dark={dark} accent={pal.sage} steps={[
-                <>Every x you tried was allowed, so the equation does not fix x.</>,
-                <>Every one of them came back with exactly one y, so it does not leave y free either.</>,
-                <>What it fixes is the <strong>relationship</strong>: one freedom spent, one left. That is a line, and every point on it is a solution.</>,
+                tr(<>Every x you tried was allowed, so the equation does not fix x.</>, <>Ogni x che hai provato era permessa, quindi l'equazione non fissa x.</>),
+                tr(<>Every one of them came back with exactly one y, so it does not leave y free either.</>, <>Ognuna è tornata con esattamente una y, quindi non lascia libera nemmeno y.</>),
+                tr(<>What it fixes is the <strong>relationship</strong>: one freedom spent, one left. That is a line, and every point on it is a solution.</>, <>Quello che fissa è la <strong>relazione</strong>: una libertà spesa, una rimasta. Questa è una retta, e ogni suo punto è una soluzione.</>),
               ]}/>
-              <ExNote dark={dark} accent={pal.sage} label="Which is why one equation is never enough">
-                A second equation is a second machine with its own opinion about which y goes
+              <ExNote dark={dark} accent={pal.sage} label={tr("Which is why one equation is never enough", "Ecco perché un'equazione non basta mai")}>
+                {tr(<>A second equation is a second machine with its own opinion about which y goes
                 with which x. The pair they agree on is the only place both are satisfied, and
-                finding it is the whole of this chapter.
+                finding it is the whole of this chapter.</>,
+                <>Una seconda equazione è una seconda macchina con la sua opinione su quale y vada
+                con quale x. La coppia su cui sono d'accordo è l'unico posto in cui sono soddisfatte entrambe,
+                e trovarla è tutto questo capitolo.</>)}
               </ExNote>
             </>}
-            takeaway={<>One linear equation in two unknowns pins neither of them. It spends one freedom and leaves one, which is exactly what a line is.</>}
+            takeaway={tr(<>One linear equation in two unknowns pins neither of them. It spends one freedom and leaves one, which is exactly what a line is.</>, <>Un'equazione lineare in due incognite non ne fissa nessuna. Spende una libertà e ne lascia una, che è esattamente ciò che è una retta.</>)}
             onDone={()=>setYStepDone(true)}/>
         </div>
       </motion.div>
@@ -2221,27 +2311,31 @@ function Slide1({next, dark}) {
         closes at exactly one x. */}
     {phase>=2&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <StageMark dark={dark} accent={pal.sage}>Both at once</StageMark>
+        <StageMark dark={dark} accent={pal.sage}>{tr("Both at once", "Entrambe insieme")}</StageMark>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:700,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.55rem"}}>
-          (1) let you choose.<br/>
-          <em style={{color:pal.warmT}}>(2) will not.</em>
+          {tr("(1) let you choose.", "La (1) ti ha lasciato scegliere.")}<br/>
+          <em style={{color:pal.warmT}}>{tr("(2) will not.", "La (2) no.")}</em>
         </div>
 
         <SystemCard dark={dark} eq1="2x + y = 7" eq2="x − y = 2"/>
 
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          Both equations are machines, and they disagree. Feed the same x to each and they hand
+          {tr(<>Both equations are machines, and they disagree. Feed the same x to each and they hand
           back two different y values. <b style={{color:pal.warmT}}>Close that gap</b> and you
           have solved the system, because that is the one place both are telling the truth at
-          once.
+          once.</>,
+          <>Entrambe le equazioni sono macchine, e non sono d'accordo. Dai la stessa x a tutte e due e
+          restituiscono due valori di y diversi. <b style={{color:pal.warmT}}>Chiudi quella distanza</b> e
+          hai risolto il sistema, perché quello è l'unico posto in cui dicono la verità tutte e due
+          insieme.</>)}
         </div>
 
         <div style={{background:dark?"#0e0c08":"#faf7f2",borderRadius:16,
           border:`2px solid ${huntOk?pal.sage:pal.warm}`,padding:"0.8rem 0.9rem 1rem",
           marginBottom:"0.9rem",transition:"border-color 0.3s"}}>
           <svg role="img" viewBox="0 0 300 210"
-            aria-label={`Two lines on a grid. At x equals ${say(huntX,0)}, equation one gives y equals ${say(hY1,0)} and equation two gives y equals ${say(hY2,0)}, ${huntOk?"which are the same, so the two dots have met and the gap is closed":`a gap of ${say(Math.abs(hY1-hY2),0)} between them`}.`}
+            aria-label={tr(`Two lines on a grid. At x equals ${say(huntX,0)}, equation one gives y equals ${say(hY1,0)} and equation two gives y equals ${say(hY2,0)}, ${huntOk?"which are the same, so the two dots have met and the gap is closed":`a gap of ${say(Math.abs(hY1-hY2),0)} between them`}.`, `Due rette su una griglia. Con x uguale a ${say(huntX,0)}, l'equazione uno dà y uguale a ${say(hY1,0)} e l'equazione due dà y uguale a ${say(hY2,0)}, ${huntOk?"che sono uguali, quindi i due punti si sono incontrati e la distanza è chiusa":`con una distanza di ${say(Math.abs(hY1-hY2),0)} tra loro`}.`)}
             style={{width:"100%",height:"auto",display:"block"}}>
             {/* grid */}
             {[-2,-1,1,2,3,4,5,6].map(v=>(
@@ -2296,7 +2390,7 @@ function Slide1({next, dark}) {
               x = <span style={{color:pal.warmT}}>{num(huntX)}</span>
             </span>
             <DragGauge value={huntX} min={-1} max={6} step={1} color={pal.warm} dark={dark}
-              ariaLabel="x, the value being tried" valueText={`x = ${say(huntX,0)}`}
+              ariaLabel={tr("x, the value being tried", "x, il valore che stai provando")} valueText={`x = ${say(huntX,0)}`}
               disabled={huntFound}
               onChange={v=>{ if(huntFound) return; triedRef.current.add(v); setHuntX(v) }}/>
           </div>
@@ -2306,19 +2400,19 @@ function Slide1({next, dark}) {
           <div style={{display:"flex",alignItems:"center",gap:"0.5rem",flexWrap:"wrap",
             fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.02rem,3.9vw,1.2rem)",
             fontWeight:800,lineHeight:1.6}}>
-            <span style={{color:TXT(pal.warmT, dark)}}>(1) gives y = {num(hY1)}</span>
+            <span style={{color:TXT(pal.warmT, dark)}}>{tr("(1) gives", "(1) dà")} y = {num(hY1)}</span>
             <span style={{color:pal.ink2}}>·</span>
-            <span style={{color:TXT(pal.sageT, dark)}}>(2) wants y = {num(hY2)}</span>
+            <span style={{color:TXT(pal.sageT, dark)}}>{tr("(2) wants", "(2) vuole")} y = {num(hY2)}</span>
             <span style={{color:pal.ink2}}>·</span>
             <span style={{color:TXT(huntOk?pal.sageT:"#A32D2D", dark)}}>
-              {huntOk ? "gap 0, they agree" : `gap ${Math.abs(hY1-hY2)}`}
+              {huntOk ? tr("gap 0, they agree", "distanza 0, sono d'accordo") : tr(`gap ${Math.abs(hY1-hY2)}`, `distanza ${Math.abs(hY1-hY2)}`)}
             </span>
           </div>
           {!huntFound && (
             <div style={{marginTop:"0.45rem",fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6}}>
               {hY1 > hY2
-                ? "The orange dot is above the green one. Move x to the right."
-                : "The orange dot is below the green one. Move x to the left."}
+                ? tr("The orange dot is above the green one. Move x to the right.", "Il punto arancione è sopra quello verde. Sposta x verso destra.")
+                : tr("The orange dot is below the green one. Move x to the left.", "Il punto arancione è sotto quello verde. Sposta x verso sinistra.")}
             </div>
           )}
         </div>
@@ -2333,10 +2427,14 @@ function Slide1({next, dark}) {
             <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
               background:dark?"rgba(45,90,78,0.12)":"rgba(45,90,78,0.1)",
               border:`2px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-              The two dots met, which is the two lines crossing. And it happens{" "}
+              {tr(<>The two dots met, which is the two lines crossing. And it happens{" "}
               <b style={{color:pal.sageT}}>once</b>: the gap was shrinking steadily the whole way
               in and it keeps right on going afterwards, so it can only pass through zero at one
-              x. That is why a pair of crossing lines has one solution and not two.
+              x. That is why a pair of crossing lines has one solution and not two.</>,
+              <>I due punti si sono incontrati, cioè le due rette si incrociano. E succede{" "}
+              <b style={{color:pal.sageT}}>una volta sola</b>: la distanza si riduceva in modo costante per tutto
+              il tragitto e continua allo stesso modo dopo, quindi può passare per lo zero in una sola
+              x. Ecco perché una coppia di rette che si incrociano ha una soluzione e non due.</>)}
             </div>
           </motion.div>
         )}
@@ -2359,14 +2457,14 @@ function Slide1({next, dark}) {
         is simply the one you picked, and it can be changed. */}
     {phase>=3&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
-        <StageMark dark={dark} accent={pal.sand}>What that cost</StageMark>
+        <StageMark dark={dark} accent={pal.sand}>{tr("What that cost", "Quanto ti è costato")}</StageMark>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
           color:pal.ink,lineHeight:1.45,textAlign:"center",marginBottom:"0.3rem"}}>
-          How did you get there?
+          {tr("How did you get there?", "Come ci sei arrivato?")}
         </div>
         <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7,textAlign:"center",
           marginBottom:"0.9rem"}}>
-          Both answers are honest. They cost very different amounts.
+          {tr("Both answers are honest. They cost very different amounts.", "Entrambe le risposte sono oneste. Costano quantità molto diverse.")}
         </div>
         {methods.map(({key,label,icon})=>{
           const picked = howMethod===key
@@ -2412,10 +2510,10 @@ function Slide1({next, dark}) {
           <div style={{display:"grid",
             gridTemplateColumns:"repeat(auto-fit,minmax(min(140px, 100%), 1fr))",gap:"0.55rem"}}>
             {[
-              {k:"you", n:String(triedRef.current.size), lab:"x values you tried",
+              {k:"you", n:String(triedRef.current.size), lab:tr("x values you tried", "valori di x che hai provato"),
                col:pal.warm, colT:pal.warmT},
-              {k:"dial", n:"8", lab:"the dial offered", col:pal.sand, colT:pal.sandT},
-              {k:"real", n:"∞", lab:"x could have been", col:pal.ink2, colT:pal.ink2},
+              {k:"dial", n:"8", lab:tr("the dial offered", "offerti dal selettore"), col:pal.sand, colT:pal.sandT},
+              {k:"real", n:"∞", lab:tr("x could have been", "valori che x poteva avere"), col:pal.ink2, colT:pal.ink2},
             ].map(({k,n,lab,col,colT})=>(
               <div key={k} style={{borderRadius:12,padding:"0.6rem 0.5rem",textAlign:"center",
                 minWidth:0,border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -2430,9 +2528,12 @@ function Slide1({next, dark}) {
           {/* THE REASON THE CHAPTER CONTINUES. Said with a number the reader
               can check against their own screen. */}
           <div style={{marginTop:"0.85rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-            The dial only ever offered you eight whole numbers, and the answer happened to be one
+            {tr(<>The dial only ever offered you eight whole numbers, and the answer happened to be one
             of them. Change the 7 to an 8 and the crossing moves to{" "}
-            <b style={{color:pal.warmT}}>x = 10/3</b>, which no dial would have handed you.
+            <b style={{color:pal.warmT}}>x = 10/3</b>, which no dial would have handed you.</>,
+            <>Il selettore ti ha sempre offerto solo otto numeri interi, e la risposta per caso era uno
+            di quelli. Cambia il 7 in un 8 e l'incrocio si sposta in{" "}
+            <b style={{color:pal.warmT}}>x = 10/3</b>, che nessun selettore ti avrebbe dato.</>)}{" "}
             {/* "and then it never works again" is not true, and the same
                 overstatement was in Polynomials. Guessing does not break:
                 a finer dial, or halving the gap, reaches 10/3 eventually.
@@ -2441,10 +2542,14 @@ function Slide1({next, dark}) {
                 sells the method better anyway. Simone, on the version of
                 this in Polynomials: "ponendo così tante regole
                 inutilmente limiti e confondi l'utente." */}
-            Walking works right up until the answer stops being a number you would think to
+            {tr(<>Walking works right up until the answer stops being a number you would think to
             try. Nothing breaks: a finer dial would still get there in the end. It simply
             stops being a way to <b style={{color:pal.warmT}}>find</b> an answer and becomes a
-            way to check one you already have, which is what the rest of this chapter is for.
+            way to check one you already have, which is what the rest of this chapter is for.</>,
+            <>Andare a tentativi funziona finché la risposta non smette di essere un numero che ti verrebbe
+            in mente di provare. Non si rompe niente: un selettore più fine ci arriverebbe comunque, prima o poi.
+            Semplicemente smette di essere un modo per <b style={{color:pal.warmT}}>trovare</b> una risposta e diventa
+            un modo per controllarne una che hai già, ed è a questo che serve il resto del capitolo.</>)}
           </div>
         </div>
 
@@ -2456,20 +2561,24 @@ function Slide1({next, dark}) {
           border:`2.5px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.75rem)",
             fontWeight:800,color:pal.ink,lineHeight:1.4,letterSpacing:"-0.015em"}}>
-            Every equation is a line.<br/>
-            Every system is one question:{" "}
-            <span style={{color:pal.sandT}}>where do they cross?</span>
+            {tr("Every equation is a line.", "Ogni equazione è una retta.")}<br/>
+            {tr("Every system is one question:", "Ogni sistema è una sola domanda:")}{" "}
+            <span style={{color:pal.sandT}}>{tr("where do they cross?", "dove si incrociano?")}</span>
           </div>
           <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-            The rest of this chapter is about getting to that crossing{" "}
+            {tr(<>The rest of this chapter is about getting to that crossing{" "}
             <b style={{color:pal.sandT}}>without walking</b>: two moves that take you straight
             there, whatever the numbers are, and one more that tells you in advance whether a
-            crossing exists at all.
+            crossing exists at all.</>,
+            <>Il resto del capitolo parla di come arrivare a quell'incrocio{" "}
+            <b style={{color:pal.sandT}}>senza andare a tentativi</b>: due mosse che ti portano dritto
+            lì, qualunque siano i numeri, e un'altra che ti dice in anticipo se un incrocio
+            esiste davvero.</>)}
           </div>
         </div>
 
-        <LevelBadge dark={dark} label="System = find the crossing point"/>
-        <Next dark={dark} onClick={next} label="Make a letter disappear →"/>
+        <LevelBadge dark={dark} label={tr("System = find the crossing point", "Sistema = trova il punto d'incrocio")}/>
+        <Next dark={dark} onClick={next} label={tr("Make a letter disappear →", "Fai sparire una lettera →")}/>
       </motion.div>
     )}
 
@@ -2516,7 +2625,7 @@ function BalanceScale({ left, right, dark }) {
       {/* The scale is the argument, not an illustration of it: a true
           equation is a scale that stays level, and the reader is watching
           whether it tips. */}
-      <svg ref={figRef} role="img" aria-label={`A balance scale. The left pan carries ${lv} and the right pan carries ${rv}, so the beam ${balanced ? "stays level" : rv > lv ? "tips to the right" : "tips to the left"}.`}
+      <svg ref={figRef} role="img" aria-label={tr(`A balance scale. The left pan carries ${lv} and the right pan carries ${rv}, so the beam ${balanced ? "stays level" : rv > lv ? "tips to the right" : "tips to the left"}.`, `Una bilancia a due piatti. Il piatto sinistro porta ${lv} e quello destro porta ${rv}, quindi il giogo ${balanced ? "resta in equilibrio" : rv > lv ? "pende a destra" : "pende a sinistra"}.`)}
         viewBox="0 0 300 206" style={{width:"100%",maxWidth:340,height:"auto",display:"block"}}>
         {/* plinth, column, pivot */}
         <rect x={108} y={188} width={84} height={8} rx={4} fill={pal.ink2} opacity={0.85}/>
@@ -2582,7 +2691,7 @@ function BalanceScale({ left, right, dark }) {
       </svg>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
         letterSpacing:"0.04em",color:TXT(col, dark),marginTop:"0.2rem"}}>
-        {balanced ? "⚖️ still level" : "⚠ it tips: not equal any more"}
+        {balanced ? tr("⚖️ still level", "⚖️ ancora in equilibrio") : tr("⚠ it tips: not equal any more", "⚠ pende: non sono più uguali")}
       </div>
     </div>
   )
@@ -2629,11 +2738,11 @@ function BalanceWhy({ dark }) {
           color:"rgba(255,255,255,0.92)"}}>
           {/* The opening pans already carry weight, so the idle prompt asks
               for the two moves rather than for weight that is on there. */}
-          {triedBoth&&triedLeft ? "both moves tried" : triedBoth||triedLeft ? "now try the other one" : "try both moves"}
+          {triedBoth&&triedLeft ? tr("both moves tried", "provate entrambe le mosse") : triedBoth||triedLeft ? tr("now try the other one", "ora prova l'altra") : tr("try both moves", "prova entrambe le mosse")}
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           color:"#fff"}}>
-          {triedBoth&&triedLeft ? "✓" : mode==="both" ? "both sides" : "left only"}
+          {triedBoth&&triedLeft ? "✓" : mode==="both" ? tr("both sides", "entrambi i lati") : tr("left only", "solo a sinistra")}
         </div>
       </div>
       <div className="kaus-cardx" style={{padding:"1rem 1.1rem"}}>
@@ -2653,7 +2762,7 @@ function BalanceWhy({ dark }) {
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:600,
           color:pal.ink,marginTop:"0.45rem",lineHeight:1.45}}>
-          Is adding to an equation even allowed?
+          {tr("Is adding to an equation even allowed?", "Aggiungere qualcosa a un'equazione è permesso?")}
         </div>
         {/* A playground has to say what it proves, not just what to press.
             One line does it: name what to watch, the pans, and what the
@@ -2662,11 +2771,13 @@ function BalanceWhy({ dark }) {
             have been felt. */}
         <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginTop:"0.5rem",
           maxWidth:440,marginLeft:"auto",marginRight:"auto",textAlign:"left"}}>
-          Watch the <b style={{color:pal.ink}}>pans</b>, not the numbers. Only one of these two
-          moves leaves the scale level, and that one is the only one algebra lets you do.
+          {tr(<>Watch the <b style={{color:pal.ink}}>pans</b>, not the numbers. Only one of these two
+          moves leaves the scale level, and that one is the only one algebra lets you do.</>,
+          <>Guarda i <b style={{color:pal.ink}}>piatti</b>, non i numeri. Solo una di queste due
+          mosse lascia la bilancia in equilibrio, ed è l'unica che l'algebra ti lascia fare.</>)}
         </div>
         <CuePill dark={dark} col={pal.sage} style={{marginTop:"0.55rem"}}
-          done={discovered} doneLabel="Both tried">Add weight</CuePill>
+          done={discovered} doneLabel={tr("Both tried", "Provate entrambe")}>{tr("Add weight", "Aggiungi peso")}</CuePill>
       </div>
 
       <BalanceScale left={{base:5, add:amt}} right={{base:5, add:mode==="both"?amt:0}} dark={dark}/>
@@ -2679,7 +2790,7 @@ function BalanceWhy({ dark }) {
             border:`1.5px solid ${pal.sage}`,
             background:mode==="both"?pal.sageF:"transparent",
             color:TXT(mode==="both"?"#fff":pal.sageT, dark)}}>
-          add to both sides
+          {tr("add to both sides", "aggiungi a entrambi i lati")}
         </motion.button>
         <motion.button whileHover={{scale:1.04}} whileTap={{scale:0.96}}
           onClick={()=>changeMode("left")}
@@ -2688,7 +2799,7 @@ function BalanceWhy({ dark }) {
             border:`1.5px solid ${pal.warm}`,
             background:mode==="left"?pal.warmF:"transparent",
             color:TXT(mode==="left"?"#fff":pal.warmT, dark)}}>
-          add to left only
+          {tr("add to left only", "aggiungi solo a sinistra")}
         </motion.button>
       </div>
 
@@ -2696,7 +2807,7 @@ function BalanceWhy({ dark }) {
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
           color:TXT(mode==="both"?pal.sageT:pal.warmT, dark),flexShrink:0,minWidth:"2.4rem"}}>+{amt}</span>
         <DragGauge value={amt} min={0} max={6} step={1}
-          ariaLabel="how much is added to the pan" valueText={`plus ${amt}`}
+          ariaLabel={tr("how much is added to the pan", "quanto si aggiunge al piatto")} valueText={tr(`plus ${amt}`, `più ${amt}`)}
           onChange={v=>changeAmt(v)}
           color={mode==="both"?pal.sage:pal.warm} dark={dark}/>
       </div>
@@ -2712,13 +2823,17 @@ function BalanceWhy({ dark }) {
                 restated and the conclusion. */}
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
               color:pal.sageT,lineHeight:1.45,marginBottom:"0.5rem"}}>
-              Same amount both sides, still balanced.<br/>Different amounts, it tips.
+              {tr("Same amount both sides, still balanced.", "Stessa quantità da entrambi i lati, ancora in equilibrio.")}<br/>{tr("Different amounts, it tips.", "Quantità diverse, pende.")}
             </div>
             <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.8}}>
-              That’s the whole licence for adding two equations. (1) says <em>2x+y</em> and{" "}
+              {tr(<>That’s the whole licence for adding two equations. (1) says <em>2x+y</em> and{" "}
               <em>7</em> are equal; (2) says <em>x−y</em> and <em>2</em> are equal. Adding (2)'s
               left side to (1)'s left, and (2)'s right to (1)'s right, puts equal amounts on both
-              pans of a balanced scale. It can’t tip.
+              pans of a balanced scale. It can’t tip.</>,
+              <>È questo tutto il permesso per sommare due equazioni. La (1) dice che <em>2x+y</em> e{" "}
+              <em>7</em> sono uguali; la (2) dice che <em>x−y</em> e <em>2</em> sono uguali. Aggiungere il primo
+              membro della (2) a quello della (1), e il secondo della (2) al secondo della (1), mette quantità uguali
+              su entrambi i piatti di una bilancia in equilibrio. Non può pendere.</>)}
             </div>
           </motion.div>
         )}
@@ -2764,10 +2879,10 @@ function Slide2({next, dark}) {
     {/* One sentence, and it names the move. */}
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Two moves look identical written down. Only one of them survives the scale below." },
+        text:tr("Two moves look identical written down. Only one of them survives the scale below.", "Due mosse sembrano identiche scritte sulla carta. Solo una delle due sopravvive alla bilancia qui sotto.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="Elimination">Make a variable disappear.</SectionTitle>
+      <SectionTitle dark={dark} accent={pal.warm} eyebrow={tr("Elimination", "Eliminazione")}>{tr("Make a variable disappear.", "Fai sparire una variabile.")}</SectionTitle>
     </motion.div>
       {/* THE THREAD: opens from what the last slide left behind. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.24rem,4vw,1.34rem)",
@@ -2776,9 +2891,12 @@ function Slide2({next, dark}) {
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        You found the crossing by dragging a pin until it looked right. That is reading, not
+        {tr(<>You found the crossing by dragging a pin until it looked right. That is reading, not
         solving, and it stops working the moment the answer is not a whole number. Here is the
-        move that never needs the picture.
+        move that never needs the picture.</>,
+        <>Hai trovato l'incrocio trascinando una puntina finché sembrava giusto. Questo è leggere, non
+        risolvere, e smette di funzionare appena la risposta non è un numero intero. Ecco la
+        mossa che non ha mai bisogno del disegno.</>)}
       </div>
 
     {/* THE ARGUMENT WAS THREE CARDS ON A LADDER WITH "SO" PRINTED BETWEEN
@@ -2796,16 +2914,23 @@ function Slide2({next, dark}) {
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,4.8vw,1.68rem)",
         fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
         marginBottom:"0.6rem"}}>
-        Why you are allowed to do this at all
+        {tr("Why you are allowed to do this at all", "Perché ti è permesso farlo")}
       </div>
       <div style={{fontSize:"1.26rem",color:pal.ink,lineHeight:1.65}}>
-        At the crossing both equations are <b style={{color:pal.warmT}}>true at once</b>, which
+        {tr(<>At the crossing both equations are <b style={{color:pal.warmT}}>true at once</b>, which
         is what being the crossing means. So anything you build out of the pair, by adding
         them, subtracting them or scaling one first, is{" "}
         <b style={{color:pal.sageT}}>true at that same point</b>, because it is made of two
         statements that are already true there. And of everything you could build out of those
         two, one is <b style={{color:TXT(pal.sandT, dark)}}>far easier to read</b> than either
-        of the ones you started with.
+        of the ones you started with.</>,
+        <>Nell'incrocio entrambe le equazioni sono <b style={{color:pal.warmT}}>vere insieme</b>, ed è
+        questo che vuol dire essere l'incrocio. Quindi qualunque cosa costruisci con la coppia, sommandole,
+        sottraendole o moltiplicandone prima una, è{" "}
+        <b style={{color:pal.sageT}}>vera nello stesso punto</b>, perché è fatta di due
+        affermazioni che lì sono già vere. E di tutto quello che potresti costruire con quelle
+        due, una è <b style={{color:TXT(pal.sandT, dark)}}>molto più facile da leggere</b> di
+        entrambe quelle da cui sei partito.</>)}
       </div>
     </div>
 
@@ -2852,43 +2977,46 @@ function Slide2({next, dark}) {
             allowed to exist at all, which is the one point a reader can get
             wrong for years without noticing: option B is exactly the doubt,
             and it is the reason the three beats above exist. */}
-        <MCQCard dark={dark} topic="What adding buys you" flavour="predict" accent={pal.warm}
+        <MCQCard dark={dark} topic={tr("What adding buys you", "Che cosa ti dà sommare")} flavour="predict" accent={pal.warm}
           pool="method"
           given={<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
             lineHeight:1.45,letterSpacing:"-0.01em"}}>
             <div style={{color:pal.warmT}}>(1) 2x + y = 7</div>
             <div style={{color:pal.sageT}}>(2) x − y = 2</div>
           </div>}
-          coachTip="Nothing needs solving. The whole question is what you are holding after you add, and whether you are allowed to hold it."
+          coachTip={tr("Nothing needs solving. The whole question is what you are holding after you add, and whether you are allowed to hold it.", "Non c'è niente da risolvere. Tutta la domanda è che cosa hai in mano dopo aver sommato, e se ti è permesso tenerlo.")}
           /* The y-column cue used to ride in on `bridge`, which this call
              site can never show: a prompt with its own set-up wins, and
              `setup = promptSetup || bridge` then never reads the bridge. */
-          prompt={<>Look at the y-column before anything else: one equation carries{" "}
+          prompt={tr(<>Look at the y-column before anything else: one equation carries{" "}
             <strong>+y</strong> and the other carries <strong>−y</strong>. Add the two
             equations exactly as they stand, left to left and right to right. What have you
-            got?</>}
+            got?</>, <>Guarda la colonna di y prima di tutto: un'equazione ha{" "}
+            <strong>+y</strong> e l'altra ha <strong>−y</strong>. Somma le due
+            equazioni esattamente come sono, primo membro con primo membro e secondo con secondo.
+            Che cosa ottieni?</>)}
           options={[
-            "A new equation with no y in it, and it is still true at the crossing",
-            "A new equation with no y in it, but there is no reason it still passes through the crossing",
-            "An equation with 2y in it, because the minus sign belongs to the 2",
-            "Nothing usable until both equations have been multiplied by something first",
+            tr("A new equation with no y in it, and it is still true at the crossing", "Una nuova equazione senza y, ed è ancora vera nell'incrocio"),
+            tr("A new equation with no y in it, but there is no reason it still passes through the crossing", "Una nuova equazione senza y, ma non c'è motivo che passi ancora per l'incrocio"),
+            tr("An equation with 2y in it, because the minus sign belongs to the 2", "Un'equazione con 2y, perché il segno meno appartiene al 2"),
+            tr("Nothing usable until both equations have been multiplied by something first", "Niente di utilizzabile finché entrambe le equazioni non sono state moltiplicate prima per qualcosa"),
           ]}
           wrongNotes={[
             null,
-            "The crossing is the one point where BOTH equations are already true, so anything you build by adding them is true there too. That is not a hope, it is the reason the method is allowed.",
-            "The minus belongs to the whole term, not to the 2. One row carries +y and the other carries −y, so adding them leaves 0y, which is no y at all.",
-            "Multiplying is for when the two y-coefficients do not already cancel. Here one is +1 and the other is −1, so the work has been done for you.",
+            tr("The crossing is the one point where BOTH equations are already true, so anything you build by adding them is true there too. That is not a hope, it is the reason the method is allowed.", "L'incrocio è l'unico punto in cui ENTRAMBE le equazioni sono già vere, quindi qualunque cosa costruisci sommandole è vera anche lì. Non è una speranza, è il motivo per cui il metodo è permesso."),
+            tr("The minus belongs to the whole term, not to the 2. One row carries +y and the other carries −y, so adding them leaves 0y, which is no y at all.", "Il meno appartiene a tutto il termine, non al 2. Una riga ha +y e l'altra −y, quindi sommandole resta 0y, cioè nessuna y."),
+            tr("Multiplying is for when the two y-coefficients do not already cancel. Here one is +1 and the other is −1, so the work has been done for you.", "Moltiplicare serve quando i due coefficienti di y non si cancellano già. Qui uno è +1 e l'altro −1, quindi il lavoro è già fatto per te."),
           ]} correct={0}
-          hint="Two things to settle, in this order. First what happens to the y-column. Then whether the crossing point still satisfies the line you have just built, given that it satisfied both of the lines you built it from."
-          wrongNote="The y disappears, that part is easy to see. The part worth holding on to is why the result is still trustworthy: at the crossing, (1) is true and (2) is true, so anything you make by adding them is true there as well. You have not invented a new constraint, you have combined two you already had."
+          hint={tr("Two things to settle, in this order. First what happens to the y-column. Then whether the crossing point still satisfies the line you have just built, given that it satisfied both of the lines you built it from.", "Due cose da decidere, in quest'ordine. Prima che cosa succede alla colonna di y. Poi se il punto d'incrocio soddisfa ancora la retta che hai appena costruito, dato che soddisfaceva entrambe le rette con cui l'hai costruita.")}
+          wrongNote={tr("The y disappears, that part is easy to see. The part worth holding on to is why the result is still trustworthy: at the crossing, (1) is true and (2) is true, so anything you make by adding them is true there as well. You have not invented a new constraint, you have combined two you already had.", "La y sparisce, questa parte si vede facilmente. La parte da tenere stretta è perché il risultato è ancora affidabile: nell'incrocio la (1) è vera e la (2) è vera, quindi qualunque cosa ottieni sommandole è vera anche lì. Non hai inventato un vincolo nuovo, ne hai combinati due che avevi già.")}
           explanation={<>
             <ExSteps dark={dark} accent={pal.warm} steps={[
-              <>+y and −y are already opposites, so the y-column adds to nothing and the new line carries only x: <strong>3x = 9</strong>.</>,
-              <>At the crossing, (1) holds and (2) holds. Add two true statements and what comes out is true, so the crossing satisfies the new line too.</>,
-              <>Which means the new line has <strong>not</strong> thrown the answer away. It passes through exactly the same point, with one unknown fewer to carry.</>,
+              tr(<>+y and −y are already opposites, so the y-column adds to nothing and the new line carries only x: <strong>3x = 9</strong>.</>, <>+y e −y sono già opposti, quindi la colonna di y somma a niente e la nuova retta ha solo x: <strong>3x = 9</strong>.</>),
+              tr(<>At the crossing, (1) holds and (2) holds. Add two true statements and what comes out is true, so the crossing satisfies the new line too.</>, <>Nell'incrocio valgono la (1) e la (2). Somma due affermazioni vere e quello che esce è vero, quindi l'incrocio soddisfa anche la nuova retta.</>),
+              tr(<>Which means the new line has <strong>not</strong> thrown the answer away. It passes through exactly the same point, with one unknown fewer to carry.</>, <>Il che vuol dire che la nuova retta <strong>non</strong> ha buttato via la risposta. Passa esattamente per lo stesso punto, con un'incognita in meno da portarsi dietro.</>),
             ]}/>
           </>}
-          takeaway={<>Combining two equations never loses the crossing, because the crossing is the one place where both of them are already true.</>}
+          takeaway={tr(<>Combining two equations never loses the crossing, because the crossing is the one place where both of them are already true.</>, <>Combinare due equazioni non perde mai l'incrocio, perché l'incrocio è l'unico posto in cui sono già vere tutte e due.</>)}
           onDone={()=>setMCalled(true)}/>
 
         {mCalled && (<>
@@ -2910,7 +3038,7 @@ function Slide2({next, dark}) {
     {mCalled && (
       <MoreHere dark={dark} accent={pal.sage} done={phase>=2}
         onClick={()=>{setOpenCancel(true);playSound("tick")}}>
-        Show me the cancellation
+        {tr("Show me the cancellation", "Fammi vedere la cancellazione")}
       </MoreHere>
     )}
 
@@ -2975,8 +3103,10 @@ function Slide2({next, dark}) {
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
           border:`1.5px solid ${pal.sage}44`,fontSize:"1.2rem",
           color:pal.ink,lineHeight:1.8}}>
-          <strong style={{color:pal.sageT}}>y cancelled itself out.</strong>{" "}
-          +y and −y came to zero. One equation, one unknown left: go.
+          {tr(<><strong style={{color:pal.sageT}}>y cancelled itself out.</strong>{" "}
+          +y and −y came to zero. One equation, one unknown left: go.</>,
+          <><strong style={{color:pal.sageT}}>La y si è cancellata da sola.</strong>{" "}
+          +y e −y hanno fatto zero. Un'equazione, un'incognita rimasta: vai.</>)}
         </div>
 
         {/* FIVE BLOCKS TO SAY ONE THING. This was a heading, two cards and
@@ -2997,13 +3127,16 @@ function Slide2({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,
             marginBottom:"0.45rem"}}>
-            what you actually did
+            {tr("what you actually did", "cosa hai fatto davvero")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.45}}>
-            Adding the two equations gives a <b style={{color:pal.sandT}}>third line through the
+            {tr(<>Adding the two equations gives a <b style={{color:pal.sandT}}>third line through the
             same crossing</b>, and you chose the one with no y in it. A line with no y stands
-            straight up, so it says what x is and nothing else.
+            straight up, so it says what x is and nothing else.</>,
+            <>Sommare le due equazioni dà una <b style={{color:pal.sandT}}>terza retta per lo
+            stesso incrocio</b>, e tu hai scelto quella senza y. Una retta senza y sta
+            dritta in verticale, quindi dice quanto vale x e nient'altro.</>)}
           </div>
           {/* THE THIRD TELLING OF ONE FACT. That combining the two loses
               nothing is argued once in the explanation above, stated again
@@ -3030,9 +3163,9 @@ function Slide2({next, dark}) {
         <div style={{display:"flex",flexDirection:"column",gap:"0.6rem",marginBottom:"0.9rem"}}>
           {[
             {col:pal.sage, line:"3x = 9   →   x = 3",
-             why:<>The vertical member has one unknown in it and nothing left to decide. Engineering the cancellation was the whole job; everything after it is one division.</>},
+             why:tr(<>The vertical member has one unknown in it and nothing left to decide. Engineering the cancellation was the whole job; everything after it is one division.</>, <>La retta verticale ha una sola incognita e niente più da decidere. Costruire la cancellazione era tutto il lavoro; tutto quello che viene dopo è una divisione.</>)},
             {col:pal.warm, line:"2(3) + y = 7   →   y = 1",
-             why:<>Put x back into (1) and y falls out the same way. Put it into (2) instead and you get <b style={{color:pal.sageT}}>3 − y = 2</b>, which says y = 1 as well. The two equations agreeing is the check you get for free, and a disagreement here would mean a slip further back.</>},
+             why:tr(<>Put x back into (1) and y falls out the same way. Put it into (2) instead and you get <b style={{color:pal.sageT}}>3 − y = 2</b>, which says y = 1 as well. The two equations agreeing is the check you get for free, and a disagreement here would mean a slip further back.</>, <>Rimetti x nella (1) e y viene fuori allo stesso modo. Mettila invece nella (2) e ottieni <b style={{color:pal.sageT}}>3 − y = 2</b>, che dice anche lei y = 1. Che le due equazioni vadano d'accordo è il controllo che ottieni gratis, e un disaccordo qui vorrebbe dire una svista più indietro.</>)},
           ].map(({col,line,why},i)=>(
             <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
               transition={{delay:0.1+i*0.18}}
@@ -3064,17 +3197,21 @@ function Slide2({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.14em",textTransform:"uppercase",
             color:pal.warmT,marginBottom:"0.5rem",textAlign:"center"}}>
-            elimination
+            {tr("elimination", "eliminazione")}
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-            You added the two equations exactly as they stood, and the y went on its own. That
+            {tr(<>You added the two equations exactly as they stood, and the y went on its own. That
             is elimination in one line:{" "}
             <strong>get the two y-terms to cancel, then read the answer off.</strong> Here they
-            already did.
+            already did.</>,
+            <>Hai sommato le due equazioni esattamente come stavano, e la y se n'è andata da sola. Questa
+            è l'eliminazione in una riga:{" "}
+            <strong>fai cancellare i due termini in y, poi leggi la risposta.</strong> Qui si
+            cancellavano già.</>)}
           </div>
         </div>
-        <LevelBadge dark={dark} label="Elimination: cancel a letter · solve"/>
-        <Next dark={dark} onClick={next} label="What if nothing cancels? →"/>
+        <LevelBadge dark={dark} label={tr("Elimination: cancel a letter · solve", "Eliminazione: cancella una lettera · risolvi")}/>
+        <Next dark={dark} onClick={next} label={tr("What if nothing cancels? →", "E se non si cancella niente? →")}/>
       </motion.div>
     )}
   </>
@@ -6571,13 +6708,13 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>Where two truths are<br/>forced to agree.</>}
-        blurb={<>Seven cinema tickets and a receipt for €62. Neither fact tells you anything on its own, and together they leave exactly one group of people standing. <strong style={{color:pal.warmT}}>Finding the one case that survives every condition at once is the entire skill</strong>, and a GPS fix is that same move, run several times a second.</>}/>
+        title={tr(<>Where two truths are<br/>forced to agree.</>, <>Dove due verità sono<br/>costrette ad andare d'accordo.</>)}
+        blurb={tr(<>Seven cinema tickets and a receipt for €62. Neither fact tells you anything on its own, and together they leave exactly one group of people standing. <strong style={{color:pal.warmT}}>Finding the one case that survives every condition at once is the entire skill</strong>, and a GPS fix is that same move, run several times a second.</>, <>Sette biglietti del cinema e uno scontrino da 62 €. Nessuno dei due fatti ti dice niente da solo, e insieme lasciano in piedi esattamente un gruppo di persone. <strong style={{color:pal.warmT}}>Trovare l'unico caso che sopravvive a tutte le condizioni insieme è tutta l'abilità</strong>, e un GPS che ti localizza fa la stessa mossa, diverse volte al secondo.</>)}/>
 
 
 <ChapterDoors n={3} dark={darkMode} pal={pal}
-        learnDesc={"Two ways to make a letter leave the page, the two ways a system can break, and a solver you can poke."}
-        practiceDesc={"Two hints for the moments where you know the method and not the move."}
+        learnDesc={tr("Two ways to make a letter leave the page, the two ways a system can break, and a solver you can poke.", "Due modi per far uscire una lettera dalla pagina, i due modi in cui un sistema può rompersi, e un risolutore da stuzzicare.")}
+        practiceDesc={tr("Two hints for the moments where you know the method and not the move.", "Due suggerimenti per i momenti in cui conosci il metodo ma non la mossa.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
       {/* THE FOUR CHIPS THAT STOOD HERE were already the best version of
@@ -6616,7 +6753,7 @@ export default function SystemsModule({sent,mode,darkMode,onComplete,onGoToPract
             textTransform:"uppercase", cursor:"pointer", minHeight:40,
             display:"flex", alignItems:"center", gap:"0.45rem",
             boxShadow:`0 2px 8px ${pal.warm}14`, transition:"box-shadow 0.2s" }}>
-          <span aria-hidden="true" style={{ fontSize:"0.93rem" }}>←</span> Previous
+          <span aria-hidden="true" style={{ fontSize:"0.93rem" }}>←</span> {tr("Previous", "Indietro")}
         </motion.button>
         {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace

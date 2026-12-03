@@ -1,3 +1,4 @@
+import { italianWorld } from "./beliefsIt"
 // beliefWorld.js — where a named mistake would cost you something real.
 //
 // WHY THIS FILE EXISTS.
@@ -986,5 +987,5 @@ export const BELIEF_WORLD = {
 export function worldFor(id) {
   if (!id) return null
   const v = BELIEF_WORLD[id]
-  return typeof v === "string" && v.length ? v : null
+  return typeof v === "string" && v.length ? italianWorld(id, v) : null
 }

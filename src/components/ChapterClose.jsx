@@ -158,6 +158,98 @@ const CLOSE = {
   },
 }
 
+// The last word in Italian, for every chapter.
+const CLOSE_IT = {
+  1: {
+    line: "Adesso puoi guardare tre numeri e dire cosa farà una curva prima ancora di disegnarla.",
+    pi: "Quattromila anni di persone che ci hanno lavorato, dalle tavolette d'argilla alla formula che hai appena ricostruito, e tutto sta in una riga. Quello che mi piace è che una parabola non ti può mentire. Cambia un coefficiente e non ha scelta su cosa succede dopo.",
+  },
+  2: {
+    line: "Adesso una risposta può essere un intero tratto della retta, e sai dire esattamente dove si ferma.",
+    pi: "La parte difficile qui non è mai stata l'algebra. Era tenere a mente da che parte stavi mentre i segni si muovevano sotto di te, e la tabella dei segni che hai costruito da ora in poi fa quella contabilità per te, per quanto brutta diventi l'espressione.",
+  },
+  3: {
+    line: "Due equazioni insieme, e sai far dire loro quello che nessuna delle due sa da sola.",
+    pi: "Quattro distanze e nessuna mappa: è tutto quello che ha il tuo telefono, e c'è un solo posto sulla Terra che le rispetta tutte e quattro insieme. Lo calcola diverse volte al secondo. La stessa mossa che hai appena imparato, numeri più piccoli, più pazienza.",
+  },
+  4: {
+    line: "Adesso un polinomio si legge come un volto: il grado, il termine principale, le radici, e sai cosa farà prima di disegnare un punto.",
+    pi: "Un processore non sa calcolare un seno. Sa sommare e sa moltiplicare e non sa fare nient'altro, quindi ogni seno che hai mai visto su uno schermo era un polinomio travestito molto bene. Adesso sai come si fa il travestimento.",
+  },
+  5: {
+    line: "Dammi una regola qualsiasi e sai dire cosa farà, cosa rifiuterà, e che forma disegna.",
+    pi: "La parola funzione ha solo trecento anni o giù di lì, e i matematici di allora litigarono per decenni sul fatto che una curva disegnata a mano libera contasse come funzione. Ciò che chiuse la questione è la richiesta sotto cui hai lavorato per tutto il capitolo: dire esattamente che cosa entra, ed esattamente che cosa può uscire.",
+  },
+  6: {
+    line: "Il millesimo termine adesso lo chiedi, non vai a prenderlo.",
+    pi: "Gauss aveva nove anni quando capì come sommare cento numeri senza sommarli, e la gente racconta ancora quella storia perché l'idea è davvero buona. La parte che dovrebbe metterti un po' a disagio è sommare all'infinito e arrivare a un numero finito. A me lo fa ancora.",
+  },
+  7: {
+    line: "Sai dire esattamente che cosa succede in un posto a cui niente arriva mai.",
+    pi: "Ci sono voluti circa due secoli di discussioni perché la matematica lo rendesse preciso, e tutta l'analisi poggia su questo. Quello che trovo bello è quanto sia modesto. Mai il valore nel punto, solo ciò su cui sono d'accordo tutti i vicini.",
+  },
+  8: {
+    line: "Un angolo qualsiasi, e sai dove ti porta, senza tabelle e senza tirare a indovinare.",
+    pi: "Quello che mi piace di questo capitolo è quanto poco hai dovuto ricordare alla fine. Due triangoli e una circonferenza hanno portato tutto il capitolo, e ogni identità che hai incontrato è uscita da loro invece di esserti consegnata.",
+  },
+  9: {
+    line: "Le domande su una forma adesso trovano risposta senza che la forma venga mai disegnata con precisione.",
+    pi: "Cartesio lo pubblicò nel 1637 come appendice a un libro su come pensare, quasi come un ripensamento. È ancora la mossa che permette a un computer di sapere qualcosa di una forma, e tu l'hai appena usata senza nessun compasso nei paraggi.",
+  },
+  10: {
+    line: "Una grandezza che supera il milione di milioni adesso si legge, e non ti fa sobbalzare.",
+    pi: "Nepero passò vent'anni a costruire tavole perché nessuno dovesse mai più fare una lunga moltiplicazione. La stessa idea è il motivo per cui una casella di ricerca non rallenta mentre i dati crescono. La crescita, letta al contrario, ed è tutto ciò che è sempre stata.",
+  },
+  11: {
+    line: "Contare ha smesso di essere una cosa che si fa uno alla volta.",
+    pi: "Mescola bene un mazzo e l'ordine che hai in mano quasi certamente non è mai esistito prima, nelle mani di nessuno, mai. Quello che mi piace di questo capitolo è che è l'unico posto in cui essere attenti batte essere ingegnosi, ogni singola volta.",
+  },
+  12: {
+    line: "Puoi non essere d'accordo con il tuo istinto sul caso, e vincere la discussione.",
+    pi: "Il tuo istinto sbaglia regolarmente sull'incertezza, e anche il mio. Ogni simbolo di quel capitolo esiste perché qualcuno è stato sorpreso male e si è rifiutato di lasciar perdere. Sapere quali domande ingannano la gente è la maggior parte dell'abilità.",
+  },
+  13: {
+    line: "Un numero può portare una direzione, e moltiplicare può far girare le cose.",
+    pi: "La gente ha usato la radice quadrata di meno uno per trecento anni sostenendo che non esistesse, perché continuava a restituire risposte giuste su cose reali. Immaginario è il nome peggiore della matematica, e in questo momento sta facendo funzionare il segnale del tuo telefono.",
+  },
+  14: {
+    line: "Un tuo ragionamento, e vale per ogni triangolo che ci sarà mai.",
+    pi: "Qui non si è misurato niente, ed è questo che lo rende permanente. Un risultato dimostrato così non migliora quando migliorano gli strumenti. Ciò che hai chiuso oggi era chiuso esattamente nello stesso senso ventitré secoli fa, e da allora non si è mosso.",
+  },
+  15: {
+    line: "I numeri più semplici che esistano si rivelano quelli che custodiscono ancora segreti.",
+    pi: "La gente ha studiato i primi per duemila anni senza nessun uso in mente, e poi sono arrivate le banche. Pura curiosità, che per caso regge tutta internet. Lo trovo più bello di qualunque applicazione qualcuno abbia mai progettato apposta.",
+  },
+  16: {
+    line: "Una promessa di denaro adesso ha un prezzo, e sai leggere che cosa ti sta davvero addebitando la clausola in piccolo.",
+    pi: "Ogni prodotto di quel capitolo è una sola frase con un nome diverso sulla scatola: un euro adesso non è un euro dopo. Una volta che sai dare tu un prezzo a quella differenza, le clausole in piccolo smettono di essere qualcosa che ti succede.",
+  },
+  17: {
+    line: "Curve che nessuna equazione in x e y potrebbe mai contenere sono tue da descrivere.",
+    pi: "Bernoulli pose il problema della discesa più veloce nel 1696 come sfida pubblica ai migliori matematici d'Europa. La risposta non è la linea retta, e adesso hai conosciuto la curva che vince.",
+  },
+  18: {
+    line: "Niente nello spazio deve essere disegnato perché tu ci possa lavorare.",
+    pi: "La stessa aritmetica funziona in quattro dimensioni e in quattrocento, dove nessuno può disegnare niente, e non si accorge della differenza. Ogni ombreggiatura di ogni videogioco a cui hai giocato è un prodotto scalare che qualcuno ha scritto una volta.",
+  },
+  19: {
+    line: "Sai chiudere un'affermazione che nessuno ti ha mostrato come chiudere.",
+    pi: "E poi c'è l'altra metà, che è dove finisce questo capitolo. Gödel mostrò che nessun sistema consistente abbastanza forte da fare aritmetica può dimostrare ogni verità su di essa. Aveva ventiquattro anni. È la cosa più bella che qualcuno abbia mai fatto, per me.",
+  },
+  20: {
+    line: "Un problema che si rifiuta di dire che cos'è non ti impedisce più di cominciare.",
+    pi: "È tutto lo sport, ed è la parte a cui la scuola non arriva mai. La mossa non è mai calcolare di più, è trovare la cosa che non può cambiare qualunque cosa tu faccia. Una volta che ne hai viste un po', cominci a vederle ovunque.",
+  },
+  21: {
+    line: "Quasi qualunque espressione, e sai scrivere quanto velocemente sta cambiando.",
+    pi: "Newton e Leibniz ci arrivarono a pochi anni l'uno dall'altro e poi passarono decenni a litigare su chi fosse stato il primo, il che ti dice quanto sembrasse un tesoro trovato. Tutto ciò che si muove sta facendo questo in silenzio.",
+  },
+  22: {
+    line: "Sai sommare infinite cose infinitamente piccole e ottenere una risposta esatta.",
+    pi: "Non ha nessun diritto di funzionare. Archimede passò la vita sul suo bordo, e poi si scoprì che era la derivazione fatta al contrario, cosa che nessuno aveva previsto. Di tutto ciò che c'è in questo posto, è quella che mostrerei per prima a qualcuno.",
+  },
+}
+
 export function hasChapterClose(n) { return !!CLOSE[n] }
 
 // THE PORTRAIT COSTS 110 PIXELS OF COLUMN. Measured at 390: with the
@@ -227,7 +319,7 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
         fontSize: "clamp(1.95rem,6.4vw,2.85rem)",
         fontWeight: 700, color: ink, lineHeight: 1.1, letterSpacing: "-0.026em",
         margin: "0 0 1.9rem", textWrap: "balance" }}>
-        {c.line}
+        {L(c.line, CLOSE_IT[n]?.line)}
       </motion.h2>
 
       {/* The coach says the second part out loud, in his own voice, because
@@ -249,11 +341,11 @@ export default function ChapterClose({ n, dark = false, accent, onPractice, onAg
             ? `linear-gradient(100deg, ${warm}1c, ${warm}00 78%)`
             : `linear-gradient(100deg, ${warm}14, ${warm}00 78%)` }}>
           <PiSays dark={dark} size={54} mark={narrow} markCol={warmT}
-            mood="celebrate" id={`close-${n}`} text={c.pi}>
+            mood="celebrate" id={`close-${n}`} text={L(c.pi, CLOSE_IT[n]?.pi)}>
             <span style={{ display: "block", fontFamily: SERIF,
               fontSize: "clamp(1.16rem,4vw,1.38rem)", fontWeight: 600,
               color: ink, lineHeight: 1.52, letterSpacing: "-0.012em" }}>
-              {c.pi}
+              {L(c.pi, CLOSE_IT[n]?.pi)}
             </span>
           </PiSays>
         </div>

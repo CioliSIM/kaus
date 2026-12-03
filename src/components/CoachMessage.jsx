@@ -94,7 +94,7 @@ const WRONG_TOPIC_TAGS = [
 // The same tags in Italian, index for index.
 const CORRECT_TOPIC_TAGS_IT = [
   (t) => `${t}. Questa adesso è tua, e il capire è il tipo di cosa che resta.`,
-  (t) => `${t} sta attecchendo, ed è così che un metodo diventa piano piano un istinto.`,
+  (t) => `${t}: sta attecchendo, ed è così che un metodo diventa piano piano un istinto.`,
   (t) => `${t}: non ti ha neanche rallentato.`,
   (t) => `${t}, che regge su domande diverse, l'unica prova che conta.`,
   (t) => `${t}: frega quasi tutti una volta, e con te il suo turno l'ha avuto.`,
@@ -103,7 +103,7 @@ const WRONG_TOPIC_TAGS_IT = [
   (t) => `${t}: si recupera rifacendone una, non rileggendone tre.`,
   (t) => `${t}, che è un'abilità e non un fatto, quindi torna con l'uso.`,
   (t) => `${t}: vale un secondo passaggio finché la versione sbagliata è ancora calda.`,
-  (t) => `${t} è dove chi legge con attenzione supera chi va veloce.`,
+  (t) => `${t}: è qui che chi legge con attenzione supera chi va veloce.`,
   (t) => `${t}: l'errore che c'è dentro è più interessante della risposta.`,
 ]
 // A tag is drawn in English, so the draw keeps one memory, and said in the

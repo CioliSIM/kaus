@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useId, useCallback, createContext, useContext } from "react"
+import { L as tr } from "../lang"
 import { scrollPageToTop, scrollElementToTop } from "../pageTop"
 import { motion, AnimatePresence } from "framer-motion"
 import { piSilence, claimCoachOverlay, releaseCoachOverlay } from "../CoachOverlay"
@@ -162,7 +163,7 @@ function WrongNote({ dark, children, top = false }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{tr("where it went", "dove è andata storta")}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
         overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
@@ -315,7 +316,7 @@ function MCQ(props){
 // but nothing draws them any more: the banner and the pill they fed are
 // gone. `bridge` is rendered, as the set-up Pi speaks when the prompt
 // carries none of its own.
-function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,wrongNote,wrongNotes,dark,onAnswer,topic="Check the idea",accent,coachTip,bridge,flavour,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
+function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hint,wrongNote,wrongNotes,dark,onAnswer,topic=tr("Check the idea", "Verifica l'idea"),accent,coachTip,bridge,flavour,correctMsgRef:sharedCorrectRef,wrongMsgRef:sharedWrongRef}){
   const pal=P(dark)
   const col=accent||pal.sand
   const [sel,setSel]=useState(null)
@@ -484,7 +485,7 @@ function MCQInner({given, onHintOpen, q,options,correct,explanation,takeaway,hin
           {/* Coach's own enlarged Bubble sub-component carries the header,
               and sits on its own row above the full-width explanation instead
               of squeezed beside a tiny avatar. */}
-          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?"Correct":"Not quite")} size={36} showBubble autoSpeak dark={dark}/>
+          <Coach mood={ok?"correct":"wrong"} message={reaction || (ok?tr("Correct", "Giusto"):tr("Not quite", "Non proprio"))} size={36} showBubble autoSpeak dark={dark}/>
           {/* THE WORKING LEADS AND THE POINT CLOSES. These were the other way
               round: the general statement first, then the numbers that make
               it true. A reader who has just answered a question about
@@ -555,7 +556,11 @@ function randomVariant(arr, ref) {
   const out = bag.left.shift()
   bag.last = out
   if (ref) ref.current = arr.indexOf(out)
-  return out
+  const it = VARIANT_IT.get(arr)
+  const twin = it && it[arr.indexOf(out)]
+  if (!twin) return out
+  if (typeof out === "function") return x => tr(out(x), twin(x))
+  return tr(out, twin)
 }
 
 // Pi's reaction lives INSIDE every question's own feedback box instead of
@@ -605,6 +610,35 @@ const MCQ_WRONG_LINES = [
 
 // The context is shared with every other sound in the app. See audio.js:
 // each file solving the cap on its own is what put the application past it.
+// The same pools in Italian, line for line (randomVariant returns the twin).
+const MCQ_CORRECT_LINES_IT = [
+  "Sì, e ci sei arrivato ragionando, non tirando a indovinare.",
+  "Esatto, e non serviva nient'altro.",
+  "Giusto. È la mossa che apre il resto di questo capitolo.",
+  "Giusto, e non hai sostituito neanche un numero.",
+  "Giusto. Sei andato dove la domanda portava davvero.",
+  "Presa al primo colpo. Quell'istinto è lo scopo di questo capitolo.",
+  "Sì. Una disequazione è una domanda su un tratto della retta, e hai risposto sul tratto.",
+  "Giusto. Il verso era tutta la domanda, ed è proprio il verso che la gente perde.",
+  "Giusto, e hai tenuto conto di cosa era permesso invece di cosa faceva comodo.",
+  "Sì. Due espressioni, un confronto, e non hai mai perso quale era quale.",
+  "Quella. Risolvere una disequazione è contabilità dei segni, e i tuoi conti tornano.",
+  "Presa. Lì dentro non c'era nessun trucco, ed è proprio per questo che la trappola funziona con tutti gli altri.",
+]
+const MCQ_WRONG_LINES_IT = [
+  "Non quella. Leggi prima cosa ti viene chiesto davvero. Una disequazione risponde su un tratto della retta, mai su un numero solo.",
+  "No. Rileggi la tua scelta come risposta e chiediti se risponde almeno a questa domanda.",
+  "Non è quella. Ripercorrila un pezzo alla volta. Qui dentro niente richiede un salto.",
+  "No. Torna alla riga sopra le opzioni e prendila alla lettera.",
+  "No. Qualcosa è stato moltiplicato per un numero negativo? È lì che il verso si inverte, ed è l'unico posto in cui può farlo.",
+  "Quasi. Prova la tua scelta su un numero concreto. Una disequazione che fallisce su un solo numero è finita.",
+  "Non quella. Gli estremi sono una decisione a sé, separata dal tratto tra di essi.",
+  "No. Qui la risposta è una regione, non un punto. Quale regione intendevi?",
+  "Non è quella. Prendila una clausola alla volta, perché ogni clausola restringe un po' di più la retta.",
+  "Quasi. Un verso si inverte solo quando qualcosa lo autorizza, quindi vai a cercare cosa ha autorizzato ogni inversione.",
+]
+const VARIANT_IT = new Map([[MCQ_CORRECT_LINES, MCQ_CORRECT_LINES_IT], [MCQ_WRONG_LINES, MCQ_WRONG_LINES_IT]])
+
 function _ac() { return sharedAudioCtx() }
 // One AudioContext for the whole module. A new one per call hits the browser
 // cap after a few dozen sounds, and every sound in the module then dies
@@ -806,17 +840,21 @@ export default function InequalitiesModule({ sent,mode, darkMode, onComplete, on
         </div>
 
         <ChapterTitle dark={darkMode} pal={pal}
-          title={<>The answer is never<br/>one number.</>}
-          blurb={<>An equation hands you the one point where two things are exactly equal, and almost
+          title={tr(<>The answer is never<br/>one number.</>, <>La risposta non è mai<br/>un numero solo.</>)}
+          blurb={tr(<>An equation hands you the one point where two things are exactly equal, and almost
           nothing you ever decide is about that point.{" "}
           <strong style={{color:pal.warmT}}>What you are nearly always after is a whole stretch of the line</strong>:
           every value that still holds. Finding that stretch and showing it is the right one is a
-          different skill, and this is it.</>}/>
+          different skill, and this is it.</>, <>Un'equazione ti consegna l'unico punto in cui due cose sono esattamente uguali, e quasi
+          niente di quello che decidi riguarda quel punto.{" "}
+          <strong style={{color:pal.warmT}}>Quello che cerchi quasi sempre è un tratto intero della retta</strong>:
+          tutti i valori per cui vale ancora. Trovare quel tratto e mostrare che è quello giusto è
+          un'abilità diversa, ed è questa.</>)}/>
 
 
 <ChapterDoors n={2} dark={darkMode} pal={pal}
-          learnDesc={"Where a parabola sits above zero and how a sign table answers it, then the direction, the two awkward cases, and the ones with a fraction in them."}
-          practiceDesc={"Miss one and the next comes down a notch, so a bad start does not bury you."}
+          learnDesc={tr("Where a parabola sits above zero and how a sign table answers it, then the direction, the two awkward cases, and the ones with a fraction in them.", "Dove una parabola sta sopra lo zero e come lo dice una tabella dei segni, poi il verso, i due casi scomodi, e quelle con una frazione dentro.")}
+          practiceDesc={tr("Miss one and the next comes down a notch, so a bad start does not bury you.", "Sbagliane una e la successiva scende di un gradino, così una partenza storta non ti seppellisce.")}
           onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 
         {/* The four application labels that used to stand here, and why
@@ -855,7 +893,7 @@ export default function InequalitiesModule({ sent,mode, darkMode, onComplete, on
             textTransform:"uppercase", cursor:"pointer", minHeight:40,
             display:"flex", alignItems:"center", gap:"0.4rem",
             boxShadow:`0 2px 8px ${pal.warm}14`, transition:"background 0.2s" }}>
-          <span aria-hidden="true" style={{ fontSize:"0.93rem" }}>←</span> Previous
+          <span aria-hidden="true" style={{ fontSize:"0.93rem" }}>←</span> {tr("Previous", "Indietro")}
         </motion.button>
         {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace
@@ -927,7 +965,7 @@ function Next({ dark, onClick, label }) {
                background:pal.warmF, border:"none", borderRadius:12,
                color:"#fff", fontSize:"1.12rem", fontWeight:700, cursor:"pointer",
                boxShadow:"0 3px 10px rgba(200,96,42,0.2)" }}>
-      {label || "Continue →"}
+      {label || tr("Continue →", "Continua →")}
     </motion.button>
   )
 }
@@ -1062,7 +1100,8 @@ export function ExFormula({dark, formula, caption, accent}) {
 // systems and polynomials chapters now do: a bar of the accent down the
 // left edge and the label in that accent, so it reads as an aside in the
 // colour of the thing it is about.
-export function ExNote({dark, children, accent, label="One more thing"}) {
+export function ExNote({dark, children, accent, label}) {
+  if (label == null) label = tr("One more thing", "Ancora una cosa")
   const pal = P(dark)
   const col = accent || pal.warm
   return (
@@ -1151,7 +1190,7 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
             animate={{rotate:[0,-12,10,-6,0]}}
             transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
             style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
-          Give me a hint
+          {tr("Give me a hint", "Dammi un suggerimento")}
         </motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -1172,7 +1211,7 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>{tr("Hint", "Suggerimento")}</span>
             </div>
             <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
@@ -1296,7 +1335,7 @@ function Takeaway({ dark, children, col }) {
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
           letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
-          the one thing to keep
+          {tr("the one thing to keep", "l'unica cosa da tenere")}
         </div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
@@ -1418,7 +1457,7 @@ function IneqSlideContent0({dark, next}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"One word changes the answer from a dot to a whole stretch of road." },
+        text:tr("One word changes the answer from a dot to a whole stretch of road.", "Una parola cambia la risposta da un punto a un intero tratto di strada.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} style={{textAlign:"center",marginBottom:"1.3rem"}}>
@@ -1433,8 +1472,8 @@ function IneqSlideContent0({dark, next}) {
           under it print in full: the equation answers with a dot, the
           inequality answers with a stretch. */}
       <SectionTitle dark={dark} accent={pal.warm} center
-        eyebrow="A dot, or a stretch">
-        An equation. An inequality. Same speed limit.
+        eyebrow={tr("A dot, or a stretch", "Un punto, o un tratto")}>
+        {tr("An equation. An inequality. Same speed limit.", "Un'equazione. Una disequazione. Lo stesso limite di velocità.")}
       </SectionTitle>
     </motion.div>
 
@@ -1473,7 +1512,7 @@ function IneqSlideContent0({dark, next}) {
         <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.55rem"}}>
           <span style={{width:8,height:8,borderRadius:"50%",background:pal.ink2,flexShrink:0}}/>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-            color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.13em"}}>Equation</span>
+            color:pal.ink2,textTransform:"uppercase",letterSpacing:"0.13em"}}>{tr("Equation", "Equazione")}</span>
         </div>
         {/* Each card leads with the QUESTION its tool answers, because that
             is what decides which tool gets reached for. Contrasting two
@@ -1482,7 +1521,8 @@ function IneqSlideContent0({dark, next}) {
             down a value, inequalities describe a limit. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
           fontWeight:600,lineHeight:1.38,marginBottom:"0.75rem"}}>
-          Which value makes this <b style={{color:pal.ink}}>exactly</b> true?
+          {tr(<>Which value makes this <b style={{color:pal.ink}}>exactly</b> true?</>,
+          <>Quale valore la rende <b style={{color:pal.ink}}>esattamente</b> vera?</>)}
         </div>
         {/* The two statements ARE the slide, so each side's line of maths
             reads at hero size, on a strip of its own: a bare line of maths
@@ -1499,7 +1539,7 @@ function IneqSlideContent0({dark, next}) {
               not for the word dot, it is for the emptiness around it: one
               mark on a line that runs on in both directions. That emptiness
               is the whole of the comparison with the card opposite. */}
-          <svg role="img" aria-label="A number line with one solid dot on it, at 70. Everywhere else along the line is bare."
+          <svg role="img" aria-label={tr("A number line with one solid dot on it, at 70. Everywhere else along the line is bare.", "Una retta numerica con un solo punto pieno, in 70. Tutto il resto della retta è vuoto.")}
             viewBox="0 0 220 56" style={{width:"100%",height:"auto",display:"block"}}>
             <line x1="12" y1="28" x2="208" y2="28" stroke={pal.bdr} strokeWidth="4" strokeLinecap="round"/>
             <line x1="140" y1="20" x2="140" y2="36" stroke={pal.bdr} strokeWidth="2" strokeLinecap="round"/>
@@ -1514,8 +1554,8 @@ function IneqSlideContent0({dark, next}) {
         <div style={{borderTop:`1px solid ${pal.bdr}`,marginTop:"0.7rem",paddingTop:"0.6rem",
           display:"flex",alignItems:"baseline",gap:"0.4rem",justifyContent:"center",flexWrap:"wrap"}}>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>The answer is</span>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink}}>a dot</span>
+            letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>{tr("The answer is", "La risposta è")}</span>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.ink}}>{tr("a dot", "un punto")}</span>
         </div>
       </motion.div>
 
@@ -1540,11 +1580,12 @@ function IneqSlideContent0({dark, next}) {
         <div style={{display:"flex",alignItems:"center",gap:"0.45rem",marginBottom:"0.55rem"}}>
           <span style={{width:8,height:8,borderRadius:"50%",background:pal.warm,flexShrink:0}}/>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
-            color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.13em"}}>Inequality</span>
+            color:pal.warmT,textTransform:"uppercase",letterSpacing:"0.13em"}}>{tr("Inequality", "Disequazione")}</span>
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
           fontWeight:600,lineHeight:1.38,marginBottom:"0.75rem"}}>
-          Which values keep this <b style={{color:pal.warmT}}>acceptable</b>?
+          {tr(<>Which values keep this <b style={{color:pal.warmT}}>acceptable</b>?</>,
+          <>Quali valori la mantengono <b style={{color:pal.warmT}}>accettabile</b>?</>)}
         </div>
         <div style={{borderRadius:12,padding:"0.5rem 0.7rem",textAlign:"center",marginBottom:"0.55rem",
           background:dark?`${pal.warm}20`:`${pal.warm}12`,border:`1px solid ${pal.warm}44`}}>
@@ -1557,7 +1598,7 @@ function IneqSlideContent0({dark, next}) {
               the picture does: the boundary is standing inside the stretch,
               not at the edge of it. Worth more here than the shading, which
               the caption under the card already names. */}
-          <svg role="img" aria-label="The same number line, with 70 marked by a solid dot and the whole stretch to the left of it shaded and arrowed, running off the end of the line. The dot is filled in, so 70 itself belongs to the stretch."
+          <svg role="img" aria-label={tr("The same number line, with 70 marked by a solid dot and the whole stretch to the left of it shaded and arrowed, running off the end of the line. The dot is filled in, so 70 itself belongs to the stretch.", "La stessa retta numerica, con 70 segnato da un punto pieno e tutto il tratto alla sua sinistra colorato e con una freccia, che esce dalla fine della retta. Il punto è pieno, quindi 70 stesso appartiene al tratto.")}
             viewBox="0 0 220 56" style={{width:"100%",height:"auto",display:"block"}}>
             <line x1="12" y1="28" x2="208" y2="28" stroke={pal.bdr} strokeWidth="4" strokeLinecap="round"/>
             <line x1="140" y1="20" x2="140" y2="36" stroke={pal.bdr} strokeWidth="2" strokeLinecap="round"/>
@@ -1580,8 +1621,8 @@ function IneqSlideContent0({dark, next}) {
         <div style={{borderTop:`1px solid ${pal.warm}33`,marginTop:"0.7rem",paddingTop:"0.6rem",
           display:"flex",alignItems:"baseline",gap:"0.4rem",justifyContent:"center",flexWrap:"wrap"}}>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-            letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>The answer is</span>
-          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.warmT}}>a stretch</span>
+            letterSpacing:"0.14em",textTransform:"uppercase",color:pal.ink2}}>{tr("The answer is", "La risposta è")}</span>
+          <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,color:pal.warmT}}>{tr("a stretch", "un tratto")}</span>
         </div>
       </motion.div>
     </div>
@@ -1609,9 +1650,9 @@ function IneqSlideContent0({dark, next}) {
         gap:"0.6rem",marginBottom:"1.1rem"}}>
         {[
           {eq:"f(x) = 0", col:pal.ink2, colT:pal.ink2, kind:"dots",
-            what:<>a handful of <b style={{color:pal.ink}}>isolated points</b></>},
+            what:tr(<>a handful of <b style={{color:pal.ink}}>isolated points</b></>, <>una manciata di <b style={{color:pal.ink}}>punti isolati</b></>)},
           {eq:"f(x) > 0", col:pal.warm, colT:pal.warmT, kind:"band",
-            what:<>a whole <b style={{color:pal.warmT}}>region</b> where the sign holds</>},
+            what:tr(<>a whole <b style={{color:pal.warmT}}>region</b> where the sign holds</>, <>un'intera <b style={{color:pal.warmT}}>regione</b> in cui il segno vale</>)},
         ].map(({eq,col,colT,what,kind},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.85rem 0.95rem 0.9rem",textAlign:"center",
             border:`1.5px solid ${col}${dark?"66":"59"}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -1622,8 +1663,8 @@ function IneqSlideContent0({dark, next}) {
                 sentence gets the confirmation without the thing being
                 confirmed, so each one names what is actually on the line. */}
             <svg role="img" aria-label={kind==="dots"
-                ? "A line carrying three separate dots, well apart, with nothing marked between them."
-                : "A line with one unbroken shaded band laid along its middle, every point inside it taken."}
+                ? tr("A line carrying three separate dots, well apart, with nothing marked between them.", "Una retta con tre punti separati, ben distanti, senza niente segnato tra di loro.")
+                : tr("A line with one unbroken shaded band laid along its middle, every point inside it taken.", "Una retta con una sola fascia colorata continua stesa nel mezzo, ogni punto al suo interno preso.")}
               viewBox="0 0 170 22" style={{width:"100%",maxWidth:180,height:"auto",
               display:"block",margin:"0.55rem auto 0.5rem"}}>
               <line x1="8" y1="11" x2="162" y2="11" stroke={pal.bdr} strokeWidth="3" strokeLinecap="round"/>
@@ -1649,8 +1690,10 @@ function IneqSlideContent0({dark, next}) {
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.85rem"}}>
-          Almost nothing real pins down to <span style={{color:pal.ink2}}>one number</span>.{" "}
-          <span style={{color:pal.sageT}}>That is why this chapter exists.</span>
+          {tr(<>Almost nothing real pins down to <span style={{color:pal.ink2}}>one number</span>.{" "}
+          <span style={{color:pal.sageT}}>That is why this chapter exists.</span></>,
+          <>Quasi niente di reale si riduce a <span style={{color:pal.ink2}}>un solo numero</span>.{" "}
+          <span style={{color:pal.sageT}}>È per questo che esiste questo capitolo.</span></>)}
         </div>
         {/* THREE LABELLED ROWS USED TO SIT HERE: 🛡️ margins and
             tolerances, 🚪 where a formula is allowed to run, 🎯 getting
@@ -1673,11 +1716,16 @@ function IneqSlideContent0({dark, next}) {
             do not need the idea explained a second time at length; they need
             one sentence that makes it bite. */}
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
-          Nobody built the last bridge you drove over to hold{" "}
+          {tr(<>Nobody built the last bridge you drove over to hold{" "}
           <i>exactly</i> the weight that was on it that morning. They picked a limit and made
           sure the stress <b style={{color:pal.sageT}}>stays under it for every load it will
           ever see</b>, empty at four in the morning, jammed solid in the rain. The answer
-          that got it built was not a number.
+          that got it built was not a number.</>,
+          <>Nessuno ha costruito l'ultimo ponte su cui sei passato per reggere{" "}
+          <i>esattamente</i> il peso che aveva sopra quella mattina. Hanno scelto un limite e si sono
+          assicurati che lo sforzo <b style={{color:pal.sageT}}>resti sotto quel limite per ogni carico che
+          vedrà mai</b>, vuoto alle quattro del mattino, bloccato nel traffico sotto la pioggia. La risposta
+          che l'ha fatto costruire non era un numero.</>)}
         </div>
       </div>
     </motion.div>
@@ -1697,7 +1745,7 @@ function IneqSlideContent0({dark, next}) {
         not about to read. It sets the stakes of the distinction instead and
         leaves the counting to the card. */}
     <MCQ
-      topic="Which question needs an equation"
+      topic={tr("Which question needs an equation", "Quale domanda ha bisogno di un'equazione")}
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
       flavour="predict"
@@ -1715,21 +1763,23 @@ function IneqSlideContent0({dark, next}) {
               reader has to act on smaller than the prose above it. Simone,
               on this very question: ingrandiscila. It inherits now. */}
           <div style={{fontWeight:700,color:pal.ink,lineHeight:1.35}}>
-          Three of these are settled by an inequality. Which one needs an{" "}
-          <b style={{color:pal.warmT}}>equation</b>?
+          {tr(<>Three of these are settled by an inequality. Which one needs an{" "}
+          <b style={{color:pal.warmT}}>equation</b>?</>,
+          <>Tre di queste si risolvono con una disequazione. Quale ha bisogno di{" "}
+          <b style={{color:pal.warmT}}>un'equazione</b>?</>)}
         </div>
       </>}
       options={[
-        "Find the exact speed at which the car crosses the line",
-        "Decide which batch sizes keep the cost under budget",
-        "Find every temperature at which the reaction stays stable",
-        "Say which lengths of rope are long enough to reach",
+        tr("Find the exact speed at which the car crosses the line", "Trovare la velocità esatta con cui l'auto taglia il traguardo"),
+        tr("Decide which batch sizes keep the cost under budget", "Decidere quali dimensioni del lotto tengono il costo sotto il budget"),
+        tr("Find every temperature at which the reaction stays stable", "Trovare ogni temperatura a cui la reazione resta stabile"),
+        tr("Say which lengths of rope are long enough to reach", "Dire quali lunghezze di corda sono abbastanza lunghe da arrivare"),
       ]}
       wrongNotes={[
         null,
-        "Under budget is a ceiling, and a ceiling is cleared by a whole run of batch sizes rather than by one. Read the answer back as a sentence and it comes out as a range.",
-        "The word doing the work there is every. An answer that is a set of temperatures is an inequality whether or not anybody writes a symbol.",
-        "Long enough is a floor. Any rope longer than that one also reaches, so the answer runs from one length upward instead of stopping at it.",
+        tr("Under budget is a ceiling, and a ceiling is cleared by a whole run of batch sizes rather than by one. Read the answer back as a sentence and it comes out as a range.", "Sotto il budget è un tetto, e un tetto lo rispetta un'intera serie di dimensioni del lotto, non una sola. Rileggi la risposta come frase e viene fuori un intervallo."),
+        tr("The word doing the work there is every. An answer that is a set of temperatures is an inequality whether or not anybody writes a symbol.", "La parola che fa il lavoro lì è ogni. Una risposta che è un insieme di temperature è una disequazione, che qualcuno scriva il simbolo o no."),
+        tr("Long enough is a floor. Any rope longer than that one also reaches, so the answer runs from one length upward instead of stopping at it.", "Abbastanza lunga è un pavimento. Ogni corda più lunga di quella arriva anche lei, quindi la risposta parte da una lunghezza e va verso l'alto invece di fermarsi lì."),
       ]}
       correct={0}
       explanation={<>
@@ -1739,21 +1789,23 @@ function IneqSlideContent0({dark, next}) {
           // a pointer at it. "the speed one" and "the other three" are both
           // pointers, and they also read as sentence fragments starting in
           // lower case.
-          { term:'One number', color:pal.warmT,
-            read:<>is all the speed question wants back, and pinning down one number is exactly
-              what an equation is for.</> },
-          { term:'A whole set', color:pal.sageT,
-            read:<>is what the other three want: a run of batch sizes, a band of temperatures,
-              every rope past a certain length.</> },
+          { term:tr('One number', 'Un numero'), color:pal.warmT,
+            read:tr(<>is all the speed question wants back, and pinning down one number is exactly
+              what an equation is for.</>, <>è tutto quello che vuole la domanda sulla velocità, e fissare un solo numero è esattamente
+              ciò a cui serve un'equazione.</>) },
+          { term:tr('A whole set', 'Un insieme intero'), color:pal.sageT,
+            read:tr(<>is what the other three want: a run of batch sizes, a band of temperatures,
+              every rope past a certain length.</>, <>è quello che vogliono le altre tre: una serie di dimensioni del lotto, una fascia di temperature,
+              ogni corda oltre una certa lunghezza.</>) },
         ]}/>
       </>}
-      takeaway={<>Before reaching for a method, read what the question wants back: a single value, or the set of values that work. The second is an inequality even when nobody writes a symbol.</>}
-      hint="One word in each option decides it. Under, every, long enough: each of those lets more than one answer through the door. One of the four has a word that lets exactly one through. Find that word."
-      wrongNote="Read the one you picked back as an answer. Batch sizes, temperatures and rope lengths all come back as a run of values that work, and a run of values is an inequality. Only one of the four comes back as a single number."
+      takeaway={tr(<>Before reaching for a method, read what the question wants back: a single value, or the set of values that work. The second is an inequality even when nobody writes a symbol.</>, <>Prima di scegliere un metodo, leggi cosa vuole la domanda: un solo valore, o l'insieme dei valori che funzionano. Il secondo è una disequazione anche quando nessuno scrive il simbolo.</>)}
+      hint={tr("One word in each option decides it. Under, every, long enough: each of those lets more than one answer through the door. One of the four has a word that lets exactly one through. Find that word.", "In ogni opzione decide una parola. Sotto, ogni, abbastanza lunga: ciascuna fa passare più di una risposta. Una delle quattro ha una parola che ne fa passare esattamente una. Trova quella parola.")}
+      wrongNote={tr("Read the one you picked back as an answer. Batch sizes, temperatures and rope lengths all come back as a run of values that work, and a run of values is an inequality. Only one of the four comes back as a single number.", "Rileggi quella che hai scelto come risposta. Dimensioni del lotto, temperature e lunghezze di corda tornano tutte come una serie di valori che funzionano, e una serie di valori è una disequazione. Solo una delle quattro torna come un numero solo.")}
       onAnswer={v=>{if(v){setIntroOk(true)}}}
     />
 
-    {introOk&&<Next dark={dark} onClick={next} label="The sign of a product →"/>}
+    {introOk&&<Next dark={dark} onClick={next} label={tr("The sign of a product →", "Il segno di un prodotto →")}/>}
   </>
 }
 
@@ -1867,11 +1919,11 @@ function SignProbe({ dark, onDone }) {
   // is the ink above the line or below it?
   const REGIONS = [
     { a:XMIN, b:-2,   truth:"pos",
-      why:"Put your finger on the curve to the left of −2 and follow it across." },
+      why:tr("Put your finger on the curve to the left of −2 and follow it across.", "Metti il dito sulla curva a sinistra di −2 e seguila.") },
     { a:-2,   b:2,    truth:"neg",
-      why:"Put your finger on the curve between the two gold marks and follow it across." },
+      why:tr("Put your finger on the curve between the two gold marks and follow it across.", "Metti il dito sulla curva tra i due segni dorati e seguila.") },
     { a:2,    b:XMAX, truth:"pos",
-      why:"Put your finger on the curve to the right of 2 and follow it across." },
+      why:tr("Put your finger on the curve to the right of 2 and follow it across.", "Metti il dito sulla curva a destra di 2 e seguila.") },
   ]
   const [calls, setCalls] = useState([null, null, null])
   const [nudge, setNudge] = useState(-1)
@@ -1966,7 +2018,7 @@ function SignProbe({ dark, onDone }) {
 
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem, 5.5vw, 1.85rem)",
         fontWeight:800,color:pal.ink,lineHeight:1.3,marginBottom:"0.3rem"}}>
-        The curve is already drawn. Say where it sits.
+        {tr("The curve is already drawn. Say where it sits.", "La curva è già disegnata. Di' dove sta.")}
       </div>
       {/* Stage direction in prose is wasted on a row that is already drawn
           empty, already cut into three stretches, and already carrying a +
@@ -1979,7 +2031,8 @@ function SignProbe({ dark, onDone }) {
           places cut the line into three stretches, and over each stretch the
           curve stays on one side the whole way. */}
       <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.6,marginBottom:"0.7rem"}}>
-        The curve meets the axis at the two gold marks. Between them it never crosses again, so <b style={{color:pal.sandT,fontWeight:800}}>over each of the three stretches it is on one side the whole way</b>.
+        {tr(<>The curve meets the axis at the two gold marks. Between them it never crosses again, so <b style={{color:pal.sandT,fontWeight:800}}>over each of the three stretches it is on one side the whole way</b>.</>,
+        <>La curva incontra l'asse nei due segni dorati. Tra di essi non lo attraversa più, quindi <b style={{color:pal.sandT,fontWeight:800}}>su ciascuno dei tre tratti sta sempre dalla stessa parte</b>.</>)}
       </div>
       <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginBottom:"0.85rem",
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
@@ -1988,7 +2041,7 @@ function SignProbe({ dark, onDone }) {
         borderRadius:20,padding:"0.42rem 1rem"}}>
         <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
           style={{display:"inline-block"}}>↓</motion.span>
-        Call each stretch
+        {tr("Call each stretch", "Decidi ogni tratto")}
       </div>
 
       {/* This frame holds the six calls, so role="img" is out: it would make
@@ -1997,10 +2050,13 @@ function SignProbe({ dark, onDone }) {
           curve is drawn, the row under it is the reader's to fill, and how
           much of it is filled is the one thing a reader needs to know before
           reaching for the next button. */}
-      <svg ref={figRef} role="group" aria-label={`The curve of x squared minus 4 on a numbered axis, meeting the axis at minus 2 and at 2, with a gold mark at each. Under it one row cut into the three stretches those marks make, for the reader to call the curve above or below the axis on each. It is ${
+      <svg ref={figRef} role="group" aria-label={tr(`The curve of x squared minus 4 on a numbered axis, meeting the axis at minus 2 and at 2, with a gold mark at each. Under it one row cut into the three stretches those marks make, for the reader to call the curve above or below the axis on each. It is ${
           solved?"filled in: above on the left, below in the middle, above on the right"
           :calls.filter(Boolean).length===0?"still empty, waiting for a call on each of the three"
-          :`filled in ${calls.filter(Boolean).length} of 3 stretches so far`}.`}
+          :`filled in ${calls.filter(Boolean).length} of 3 stretches so far`}.`, `La curva di x al quadrato meno 4 su un asse numerato, che incontra l'asse in meno 2 e in 2, con un segno dorato in ciascuno. Sotto, una riga divisa nei tre tratti creati da quei segni, per decidere su ciascuno se la curva sta sopra o sotto l'asse. ${
+          solved?"È completa: sopra a sinistra, sotto in mezzo, sopra a destra"
+          :calls.filter(Boolean).length===0?"È ancora vuota, aspetta una decisione su ciascuno dei tre"
+          :`Finora ${calls.filter(Boolean).length} tratti su 3 decisi`}.`)}
         viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:"auto",display:"block"}}>
         <defs>
           <clipPath id={`pp-${uid}`}>
@@ -2080,7 +2136,7 @@ function SignProbe({ dark, onDone }) {
             margin at both ends and nothing is cut at any width. */}
         <text x={W/2} y={PROD_Y-12} textAnchor="middle" fontFamily="'DM Mono',monospace"
           fontSize={figPx(11.8, figK, 33)}
-          fontWeight="bold" fill={pal.ink}>the curve, over each stretch</text>
+          fontWeight="bold" fill={pal.ink}>{tr("the curve, over each stretch", "la curva, su ogni tratto")}</text>
         <rect x={M} y={PROD_Y} width={W-2*M} height={PROD_H} rx={7}
           fill="none" stroke={pal.bdr} strokeWidth={2}/>
         {REGIONS.map((r,i)=>{
@@ -2118,8 +2174,9 @@ function SignProbe({ dark, onDone }) {
                   <g key={s} onClick={()=>call(i,s)} style={{cursor:"pointer",outlineOffset:2}}
                     role="button" tabIndex={calls[i]?-1:0}
                     aria-disabled={calls[i]?true:undefined}
-                    aria-label={`Call the curve ${s==="pos"?"above the axis":"below the axis"} ${
-                      i===0?"on the stretch left of minus 2":i===1?"on the stretch between minus 2 and 2":"on the stretch right of 2"}`}
+                    aria-label={tr(`Call the curve ${s==="pos"?"above the axis":"below the axis"} ${
+                      i===0?"on the stretch left of minus 2":i===1?"on the stretch between minus 2 and 2":"on the stretch right of 2"}`, `Di' che la curva sta ${s==="pos"?"sopra l'asse":"sotto l'asse"} ${
+                      i===0?"nel tratto a sinistra di meno 2":i===1?"nel tratto tra meno 2 e 2":"nel tratto a destra di 2"}`)}
                     onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();call(i,s)}}}>
                     <rect x={bx-6} y={PROD_Y-8} width={BTN+12} height={PROD_H+16}
                       fill="transparent"/>
@@ -2150,7 +2207,7 @@ function SignProbe({ dark, onDone }) {
             style={{marginTop:"0.8rem",borderRadius:12,padding:"0.7rem 0.9rem",
               borderLeft:`5px solid ${pal.sand}`,background:dark?`${pal.sand}1c`:`${pal.sand}12`,
               fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
-            {REGIONS[nudge].why} <b>Is the ink above the axis there, or below it?</b>
+            {REGIONS[nudge].why} <b>{tr("Is the ink above the axis there, or below it?", "Lì la linea sta sopra l'asse, o sotto?")}</b>
           </motion.div>
         )}
       </AnimatePresence>
@@ -2178,10 +2235,10 @@ function SignProbe({ dark, onDone }) {
             fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
             boxShadow:`0 6px 20px ${pal.warm}44`,
             display:"flex",alignItems:"center",justifyContent:"center",gap:"0.6rem"}}>
-          {phase === "calling" && <>Check it against the curve
+          {phase === "calling" && <>{tr("Check it against the curve", "Confrontalo con la curva")}
             <motion.span animate={{x:[0,6,0]}} transition={{duration:1.4,repeat:Infinity}}
               style={{display:"inline-block",fontSize:"1.3rem"}}>→</motion.span></>}
-          {phase === "running" && <>Checking…</>}
+          {phase === "running" && <>{tr("Checking…", "Controllo…")}</>}
         </motion.button>
       )}
 
@@ -2207,10 +2264,10 @@ function SignProbe({ dark, onDone }) {
               whole point of the slide: at this x the curve has a height, and
               the sign of that height is which side of the axis it is on. */}
           <span style={{display:"inline-flex",alignItems:"center",gap:"0.4rem"}}>
-            <span style={{fontSize:"1.2rem",color:pal.ink}}>height = {num(fv)}</span>
+            <span style={{fontSize:"1.2rem",color:pal.ink}}>{tr("height", "altezza")} = {num(fv)}</span>
             <span style={{fontSize:"1.12rem",padding:"0.18rem 0.75rem",borderRadius:999,
               background:sgnCol(fv),color:"#fff",letterSpacing:"0.05em"}}>
-              {Math.abs(fv) < 0.02 ? "ON THE AXIS" : fv > 0 ? "ABOVE" : "BELOW"}</span>
+              {Math.abs(fv) < 0.02 ? tr("ON THE AXIS", "SULL'ASSE") : fv > 0 ? tr("ABOVE", "SOPRA") : tr("BELOW", "SOTTO")}</span>
           </span>
         </div>
       )}
@@ -2232,7 +2289,7 @@ function IneqSlideContent1({dark, next}) {
           answer this. */}
       <SlideIntro dark={dark} beats={[
         { mood:"challenge", eyebrow:"Coach Pi",
-          text:"You already know how to draw this curve, and that turns out to be the whole method." },
+          text:tr("You already know how to draw this curve, and that turns out to be the whole method.", "Sai già come disegnare questa curva, e si scopre che è tutto il metodo.") },
       ]}/>
       {/* THE SAME CLAIM STOOD HERE THREE TIMES RUNNING. The heading said an
           equation asks where a function is zero and an inequality asks where
@@ -2247,14 +2304,15 @@ function IneqSlideContent1({dark, next}) {
           perche vai a capo male ed e brutto." A heading is one line that
           makes one claim; the aside about the whole chapter is a line of
           its own underneath, where it can be read as an aside. */}
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="The sign of a function">
-        An inequality is a question about{" "}
-        <span style={{color:pal.warmT}}>sign</span>.
+      <SectionTitle dark={dark} accent={pal.warm} eyebrow={tr("The sign of a function", "Il segno di una funzione")}>
+        {tr(<>An inequality is a question about{" "}
+        <span style={{color:pal.warmT}}>sign</span>.</>, <>Una disequazione è una domanda sul{" "}
+        <span style={{color:pal.warmT}}>segno</span>.</>)}
       </SectionTitle>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.06em",color:TXT(pal.sandT, dark),marginTop:"-0.5rem",
         marginBottom:"0.9rem"}}>
-        Nothing else, all chapter.
+        {tr("Nothing else, all chapter.", "Nient'altro, per tutto il capitolo.")}
       </div>
 
       {/* THIS SLIDE NO LONGER OPENS BY SUMMARISING THE LAST ONE.
@@ -2267,10 +2325,14 @@ function IneqSlideContent1({dark, next}) {
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         fontWeight:400,color:pal.ink,lineHeight:1.8,
         marginTop:"0.7rem",marginBottom:"0.85rem"}}>
-        A curve is above the axis, below it, or sitting on it. To get from one side to the
+        {tr(<>A curve is above the axis, below it, or sitting on it. To get from one side to the
         other it has to pass through zero, so the only places the sign can change are the
         places where the curve is <b style={{color:pal.warmT}}>zero</b>, and finding those is
-        the one thing you already know how to do.
+        the one thing you already know how to do.</>,
+        <>Una curva sta sopra l'asse, sotto, oppure ci sta sopra appoggiata. Per passare da una parte
+        all'altra deve passare per lo zero, quindi gli unici punti in cui il segno può cambiare sono
+        quelli in cui la curva vale <b style={{color:pal.warmT}}>zero</b>, e trovarli è
+        l'unica cosa che sai già fare.</>)}
       </div>
 
       {/* THIS CARD USED TO FACTOR THE FUNCTION AND TALK ABOUT BRACKETS.
@@ -2294,13 +2356,16 @@ function IneqSlideContent1({dark, next}) {
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem, 5.6vw, 1.9rem)",
           fontWeight:700,color:pal.warmT,lineHeight:1.25,marginTop:"0.55rem"}}>
-          x² − 4 = 0  →  x = −2  and  x = 2
+          {tr("x² − 4 = 0  →  x = −2  and  x = 2", "x² − 4 = 0  →  x = −2  e  x = 2")}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,marginTop:"0.8rem",
           maxWidth:540,marginLeft:"auto",marginRight:"auto",textAlign:"left"}}>
-          That is an <b>equation</b>, and you already know how to answer one. However you got
+          {tr(<>That is an <b>equation</b>, and you already know how to answer one. However you got
           those two numbers does not matter here. What matters is that they are the only
-          places this curve can change sides.
+          places this curve can change sides.</>,
+          <>Quella è un'<b>equazione</b>, e sai già come rispondere a una di queste. Come hai trovato
+          quei due numeri qui non conta. Conta che sono gli unici
+          punti in cui questa curva può cambiare lato.</>)}
         </div>
       </div>
 
@@ -2318,20 +2383,26 @@ function IneqSlideContent1({dark, next}) {
               of the axis the curve is on over each stretch, and what that
               means for f(x). No factors, no counting of minus signs. */}
           <Upshot dark={dark} accent={pal.sage}>
-            You never tested a value. The curve meets the axis at{" "}
+            {tr(<>You never tested a value. The curve meets the axis at{" "}
             <b>−2</b> and at <b>2</b> and nowhere else, so between two meetings it has
             no way to change sides:{" "}
             <Hi dark={dark} accent={pal.sage}>three stretches was all there was to call</Hi>.
             Above the axis is what f(x) &gt; 0 means, below it is what f(x) &lt; 0 means.
-            Reading the picture was reading the answer.
+            Reading the picture was reading the answer.</>,
+            <>Non hai mai provato un valore. La curva incontra l'asse in{" "}
+            <b>−2</b> e in <b>2</b> e da nessun'altra parte, quindi tra due incontri non ha
+            modo di cambiare lato:{" "}
+            <Hi dark={dark} accent={pal.sage}>c'erano solo tre tratti da decidere</Hi>.
+            Sopra l'asse è ciò che vuol dire f(x) &gt; 0, sotto è ciò che vuol dire f(x) &lt; 0.
+            Leggere il disegno era leggere la risposta.</>)}
           </Upshot>
 
           <div style={{marginBottom:"1rem"}}>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",gap:"0.6rem"}}>
               {[
-                { where:"x < \u22122",     side:"\u2191 above the axis", res:"f(x) > 0", col:pal.sage, colT:pal.sageT },
-                { where:"\u22122 < x < 2", side:"\u2193 below the axis", res:"f(x) < 0", col:neg, colT:neg },
-                { where:"x > 2",            side:"\u2191 above the axis", res:"f(x) > 0", col:pal.sage, colT:pal.sageT },
+                { where:"x < \u22122",     side:tr("\u2191 above the axis", "\u2191 sopra l'asse"), res:"f(x) > 0", col:pal.sage, colT:pal.sageT },
+                { where:"\u22122 < x < 2", side:tr("\u2193 below the axis", "\u2193 sotto l'asse"), res:"f(x) < 0", col:neg, colT:neg },
+                { where:"x > 2",            side:tr("\u2191 above the axis", "\u2191 sopra l'asse"), res:"f(x) > 0", col:pal.sage, colT:pal.sageT },
               ].map(({where,side,res,col,colT})=>(
                 <div key={where} style={{borderRadius:12,padding:"0.85rem 0.9rem",
                   border:`2px solid ${col}`,background:dark?`${col}16`:`${col}0b`}}>
@@ -2352,7 +2423,7 @@ function IneqSlideContent1({dark, next}) {
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(250px, 100%), 1fr))",
             gap:"0.75rem",marginBottom:"1.1rem"}}>
             {[
-              { col:pal.sage, colT:pal.sageT, q:<>x² − 4 &gt; 0</>, ans:<>x &lt; −2 &nbsp;or&nbsp; x &gt; 2</> },
+              { col:pal.sage, colT:pal.sageT, q:<>x² − 4 &gt; 0</>, ans:tr(<>x &lt; −2 &nbsp;or&nbsp; x &gt; 2</>, <>x &lt; −2 &nbsp;oppure&nbsp; x &gt; 2</>) },
               { col:neg,      colT:neg,       q:<>x² − 4 &lt; 0</>, ans:<>−2 &lt; x &lt; 2</> },
             ].map(({col,colT,q,ans},i)=>(
               <div key={i} style={{borderRadius:16,padding:"1rem 1.05rem",
@@ -2367,13 +2438,16 @@ function IneqSlideContent1({dark, next}) {
 
           <div style={{marginBottom:"1.1rem"}}>
             <Takeaway dark={dark} col={pal.sage}>
-              Find where the function is zero, and those points cut the line into stretches.
+              {tr(<>Find where the function is zero, and those points cut the line into stretches.
               The sign cannot change inside a stretch, so one look at the curve settles the
-              whole stretch at once.
+              whole stretch at once.</>,
+              <>Trova dove la funzione vale zero, e quei punti tagliano la retta in tratti.
+              Dentro un tratto il segno non può cambiare, quindi uno sguardo alla curva decide
+              tutto il tratto in un colpo.</>)}
             </Takeaway>
           </div>
 
-          <Next dark={dark} onClick={next} label="Where is it positive? →"/>
+          <Next dark={dark} onClick={next} label={tr("Where is it positive? →", "Dove è positiva? →")}/>
         </motion.div>
       )}
     </>
@@ -2426,11 +2500,12 @@ function IneqSlideContent2({dark, next}) {
     <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Find the two places this one is zero and the question is already answered, with nothing substituted anywhere." },
+        text:tr("Find the two places this one is zero and the question is already answered, with nothing substituted anywhere.", "Trova i due punti in cui questa vale zero e la domanda ha già la risposta, senza sostituire niente da nessuna parte.") },
     ]}/>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="The sign chart">
-        Where is it positive?<br/>
-        <span style={{color:pal.sageT}}>Start from where it is zero.</span>
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow={tr("The sign chart", "La tabella dei segni")}>
+        {tr(<>Where is it positive?<br/>
+        <span style={{color:pal.sageT}}>Start from where it is zero.</span></>, <>Dove è positiva?<br/>
+        <span style={{color:pal.sageT}}>Parti da dove vale zero.</span></>)}
       </SectionTitle>
 
       <div className="kaus-cardx" style={{borderRadius:20,padding:"1.3rem 1.2rem 1.1rem",marginBottom:"1rem",
@@ -2449,7 +2524,7 @@ function IneqSlideContent2({dark, next}) {
             like. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.34rem, 5.2vw, 1.78rem)",
           fontWeight:700,color:pal.sageT,lineHeight:1.25,marginTop:"0.5rem"}}>
-          x² − x − 6 = 0  →  x = −2  and  x = 3
+          {tr("x² − x − 6 = 0  →  x = −2  and  x = 3", "x² − x − 6 = 0  →  x = −2  e  x = 3")}
         </div>
         {/* THIS SLIDE NO LONGER OPENS BY SUMMARISING THE LAST ONE.
             It carried a "thread" line, a house convention of one quiet italic
@@ -2461,14 +2536,18 @@ function IneqSlideContent2({dark, next}) {
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           fontWeight:400,color:pal.ink,lineHeight:1.75,
           marginTop:"0.7rem",marginBottom:"0.85rem",textAlign:"left"}}>
-          Asking where something is zero is asking an <b>equation</b>, and that is the one
+          {tr(<>Asking where something is zero is asking an <b>equation</b>, and that is the one
           question you were taught to answer first. Those two answers are the only places
           this expression can change sign, so they cut the line into stretches and every
-          stretch has a single answer for all of it.
+          stretch has a single answer for all of it.</>,
+          <>Chiedere dove qualcosa vale zero è porre un'<b>equazione</b>, ed è la prima
+          domanda a cui ti hanno insegnato a rispondere. Quelle due risposte sono gli unici punti
+          in cui questa espressione può cambiare segno, quindi tagliano la retta in tratti e ogni
+          tratto ha una sola risposta per tutta la sua lunghezza.</>)}
         </div>
         <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.5rem",
           textAlign:"left"}}>
-          Nothing will be substituted into it. No value gets tested anywhere on this slide.
+          {tr("Nothing will be substituted into it. No value gets tested anywhere on this slide.", "Non ci sostituiremo niente. In questa slide non si prova nessun valore.")}
         </div>
       </div>
 
@@ -2509,20 +2588,21 @@ function IneqSlideContent2({dark, next}) {
           background:dark?"rgba(255,255,255,0.03)":"#fff"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.warm, dark),
-            marginBottom:"0.5rem"}}>before the chart, a guess</div>
+            marginBottom:"0.5rem"}}>{tr("before the chart, a guess", "prima della tabella, un'ipotesi")}</div>
           <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.35rem"}}>
-            It is zero at −2 and at 3, and nowhere else.
+            {tr("It is zero at −2 and at 3, and nowhere else.", "Vale zero in −2 e in 3, e da nessun'altra parte.")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.6rem,6.4vw,1.95rem)",
             fontWeight:800,letterSpacing:"-0.015em",
             color:pal.ink,lineHeight:1.3,marginBottom:"0.8rem"}}>
-            So where is it <span style={{color:TXT(pal.warm, dark)}}>positive</span>?
+            {tr(<>So where is it <span style={{color:TXT(pal.warm, dark)}}>positive</span>?</>,
+            <>Allora dove è <span style={{color:TXT(pal.warm, dark)}}>positiva</span>?</>)}
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
-              {k:"between",t:"Between −2 and 3"},
-              {k:"outside",t:"Outside them both: below −2, and above 3"},
-              {k:"all",t:"Everywhere except at −2 and 3"},
+              {k:"between",t:tr("Between −2 and 3", "Tra −2 e 3")},
+              {k:"outside",t:tr("Outside them both: below −2, and above 3", "Fuori da entrambi: sotto −2, e sopra 3")},
+              {k:"all",t:tr("Everywhere except at −2 and 3", "Ovunque tranne in −2 e 3")},
             ].map(({k,t},i)=>(
               <motion.button key={k} whileHover={{y:-2,boxShadow:`0 7px 18px ${pal.warm}33`}}
                 whileTap={{scale:0.98}}
@@ -2544,7 +2624,7 @@ function IneqSlideContent2({dark, next}) {
             ))}
           </div>
           <div style={{fontSize:"1.14rem",color:pal.ink2,lineHeight:1.6,marginTop:"0.7rem"}}>
-            Nothing has been tested yet. A guess is the right thing to have here.
+            {tr("Nothing has been tested yet. A guess is the right thing to have here.", "Non si è ancora provato niente. Qui un'ipotesi è proprio la cosa giusta da avere.")}
           </div>
         </div>
       ) : (
@@ -2555,14 +2635,18 @@ function IneqSlideContent2({dark, next}) {
               :(guess==="outside"?`${pal.sage}0b`:`${pal.warm}0b`),
             fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
           {guess==="outside"
-            ? <>That is the one. The picture below is where it gets checked, stretch by
-                stretch, with no number substituted anywhere.</>
+            ? tr(<>That is the one. The picture below is where it gets checked, stretch by
+                stretch, with no number substituted anywhere.</>, <>È quella. Il disegno qui sotto è dove si controlla, tratto per
+                tratto, senza sostituire nessun numero.</>)
             : guess==="between"
-            ? <>That is the other common answer. Watch the middle stretch below: between the
+            ? tr(<>That is the other common answer. Watch the middle stretch below: between the
                 two zeros the curve dips under the axis, and under the axis is exactly what
-                being negative means.</>
-            : <>Not everywhere. One of the three stretches below comes out negative, and the
-                picture says which without testing a single value.</>}
+                being negative means.</>, <>È l'altra risposta più comune. Guarda il tratto centrale qui sotto: tra i
+                due zeri la curva scende sotto l'asse, e sotto l'asse è esattamente ciò che
+                vuol dire essere negativa.</>)
+            : tr(<>Not everywhere. One of the three stretches below comes out negative, and the
+                picture says which without testing a single value.</>, <>Non ovunque. Uno dei tre tratti qui sotto viene negativo, e il
+                disegno dice quale senza provare un solo valore.</>)}
         </motion.div>
       )}
 
@@ -2575,13 +2659,19 @@ function IneqSlideContent2({dark, next}) {
           with, so the reader meets the payoff of a figure in one shape
           throughout the chapter. */}
       {guess!==null&&<>
-      <Upshot dark={dark} accent={pal.sage} label="what the picture is saying">
-        The expression is zero at <b>−2</b> and at <b>3</b>, and to get from one side of zero
+      <Upshot dark={dark} accent={pal.sage} label={tr("what the picture is saying", "cosa dice il disegno")}>
+        {tr(<>The expression is zero at <b>−2</b> and at <b>3</b>, and to get from one side of zero
         to the other it has to pass through zero. So those two points are the only places the
         sign can change, they cut the line into{" "}
         <Hi dark={dark} accent={pal.sage}>three stretches</Hi>, and inside a stretch the answer
         cannot change halfway. One look settles a whole stretch, and three looks settle the
-        line.
+        line.</>,
+        <>L'espressione vale zero in <b>−2</b> e in <b>3</b>, e per passare da una parte dello zero
+        all'altra deve passare per lo zero. Quindi quei due punti sono gli unici in cui il
+        segno può cambiare, tagliano la retta in{" "}
+        <Hi dark={dark} accent={pal.sage}>tre tratti</Hi>, e dentro un tratto la risposta
+        non può cambiare a metà. Uno sguardo decide un tratto intero, e tre sguardi decidono la
+        retta.</>)}
       </Upshot>
 
       {/* The rule, stated once the reader has watched it happen rather than
@@ -2594,7 +2684,7 @@ function IneqSlideContent2({dark, next}) {
           <div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.42rem,4.6vw,1.62rem)",
               fontWeight:800,color:pal.ink,lineHeight:1.3,marginBottom:"0.5rem"}}>
-              The whole method, in three moves.
+              {tr("The whole method, in three moves.", "Tutto il metodo, in tre mosse.")}
             </div>
             {/* THIS USED TO BE THE BRACKET RITUAL: factor it, give each
                 bracket its row, give the leading number its own row, multiply
@@ -2620,21 +2710,29 @@ function IneqSlideContent2({dark, next}) {
                 was true and was not the point. */}
             <ol style={{margin:0,paddingLeft:"1.25rem",fontSize:"1.24rem",color:pal.ink,
               lineHeight:1.65,display:"flex",flexDirection:"column",gap:"0.45rem"}}>
-              <li><b style={{color:pal.warmT}}>Ask where it is zero.</b> That is an equation,
-                and you can already answer one.</li>
-              <li><b style={{color:pal.warmT}}>Mark those points on the line.</b> They are the
-                only places the sign can change.</li>
-              <li><b style={{color:pal.warmT}}>Settle one stretch at a time.</b> Inside a
-                stretch, nothing changes.</li>
+              <li>{tr(<><b style={{color:pal.warmT}}>Ask where it is zero.</b> That is an equation,
+                and you can already answer one.</>, <><b style={{color:pal.warmT}}>Chiediti dove vale zero.</b> È un'equazione,
+                e sai già rispondere.</>)}</li>
+              <li>{tr(<><b style={{color:pal.warmT}}>Mark those points on the line.</b> They are the
+                only places the sign can change.</>, <><b style={{color:pal.warmT}}>Segna quei punti sulla retta.</b> Sono gli
+                unici in cui il segno può cambiare.</>)}</li>
+              <li>{tr(<><b style={{color:pal.warmT}}>Settle one stretch at a time.</b> Inside a
+                stretch, nothing changes.</>, <><b style={{color:pal.warmT}}>Decidi un tratto alla volta.</b> Dentro un
+                tratto non cambia niente.</>)}</li>
             </ol>
             <div style={{marginTop:"0.8rem",paddingTop:"0.7rem",
               borderTop:`1.5px dashed ${pal.warm}55`,
               fontSize:"1.22rem",color:pal.ink,lineHeight:1.72}}>
-              And the rule from school, placed: multiplying by a negative flips the sign,
+              {tr(<>And the rule from school, placed: multiplying by a negative flips the sign,
               because it reflects the line through zero and reverses the order of every pair.
               Nothing above needed it. <b style={{color:pal.warmT}}>You only get to use that
               rule while you know the sign of what you are multiplying by, and the moment
-              there is an x in it, you do not.</b>
+              there is an x in it, you do not.</b></>,
+              <>E la regola di scuola, messa al suo posto: moltiplicare per un negativo inverte il verso,
+              perché riflette la retta attorno allo zero e rovescia l'ordine di ogni coppia.
+              Niente qui sopra ne aveva bisogno. <b style={{color:pal.warmT}}>Puoi usare quella
+              regola solo finché conosci il segno di ciò per cui moltiplichi, e nel momento in cui
+              dentro c'è una x, non lo conosci.</b></>)}
             </div>
         </div>
       </motion.div>
@@ -2655,14 +2753,18 @@ function IneqSlideContent2({dark, next}) {
           background:pal.card}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.55rem"}}>
-            the curve, for a second opinion
+            {tr("the curve, for a second opinion", "la curva, per un secondo parere")}
           </div>
           <CurveWitness dark={dark} pal={pal} neg={neg} f={f}/>
           <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.6}}>
-            Above the axis on exactly the two stretches the line above calls{" "}
+            {tr(<>Above the axis on exactly the two stretches the line above calls{" "}
             <b style={{color:pal.sageT}}>above</b>, and under it on exactly the one it calls{" "}
             <b style={{color:TXT(neg, dark)}}>below</b>. The line was never a guess at the
-            picture, it <i>is</i> the picture, with the height left out.
+            picture, it <i>is</i> the picture, with the height left out.</>,
+            <>Sopra l'asse esattamente sui due tratti che la riga qui sopra chiama{" "}
+            <b style={{color:pal.sageT}}>sopra</b>, e sotto esattamente su quello che chiama{" "}
+            <b style={{color:TXT(neg, dark)}}>sotto</b>. La riga non è mai stata un'ipotesi sul
+            disegno, <i>è</i> il disegno, senza l'altezza.</>)}
         </div>
       </motion.div>
       {/* A STRIP SAYING "BOTH READINGS AGREE, ALL THAT IS LEFT IS TO WRITE
@@ -2678,12 +2780,12 @@ function IneqSlideContent2({dark, next}) {
       {/* The question, now that there is something to answer it with. It
           asks the two things the chart does not say out loud. */}
       <MCQ
-        topic="Writing the answer down"
+        topic={tr("Writing the answer down", "Scrivere la risposta")}
         flavour="prove"
         accent={pal.warm}
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
-        coachTip="Every option here agrees with some reading of the picture, so looking again will not separate them. They disagree about two things the picture does not print: how many separate stretches the answer is in, and whether the two zeros themselves belong to it."
+        coachTip={tr("Every option here agrees with some reading of the picture, so looking again will not separate them. They disagree about two things the picture does not print: how many separate stretches the answer is in, and whether the two zeros themselves belong to it.", "Ogni opzione qui va d'accordo con qualche lettura del disegno, quindi riguardarlo non le separa. Non sono d'accordo su due cose che il disegno non stampa: in quanti tratti separati sta la risposta, e se i due zeri ne fanno parte.")}
         q={<>
           {/* THE QUESTION USED TO SHRINK ITSELF. The card that holds an ask
               already sets it at clamp(1.42rem, 3.2vw, 1.8rem), and a wrapper
@@ -2691,23 +2793,27 @@ function IneqSlideContent2({dark, next}) {
               reader has to act on smaller than the prose above it. Simone,
               on this very question: ingrandiscila. It inherits now. */}
           <div style={{fontWeight:700,color:pal.ink,lineHeight:1.35}}>
-            The curve is <b style={{color:pal.sageT}}>above</b>, then{" "}
+            {tr(<>The curve is <b style={{color:pal.sageT}}>above</b>, then{" "}
             <b style={{color:TXT(neg, dark)}}>below</b>, then{" "}
             <b style={{color:pal.sageT}}>above</b>. So which x satisfy{" "}
-            <b style={{color:pal.warmT}}>x² − x − 6 &gt; 0</b>?
+            <b style={{color:pal.warmT}}>x² − x − 6 &gt; 0</b>?</>,
+            <>La curva sta <b style={{color:pal.sageT}}>sopra</b>, poi{" "}
+            <b style={{color:TXT(neg, dark)}}>sotto</b>, poi{" "}
+            <b style={{color:pal.sageT}}>sopra</b>. Quindi quali x soddisfano{" "}
+            <b style={{color:pal.warmT}}>x² − x − 6 &gt; 0</b>?</>)}
           </div>
         </>}
         options={[
-          "x < −2 or x > 3",
-          "x ≤ −2 or x ≥ 3",
+          tr("x < −2 or x > 3", "x < −2 oppure x > 3"),
+          tr("x ≤ −2 or x ≥ 3", "x ≤ −2 oppure x ≥ 3"),
           "−2 < x < 3",
           "x > 3",
         ]}
         wrongNotes={[
           null,
-          "The stretches are right and the ends are not. At x = −2 and at x = 3 the expression is exactly 0, and the symbol asked for strictly above zero.",
-          "That is the middle stretch, the one where the curve is below the axis. It is the answer to x² − x − 6 < 0.",
-          "That is only the right-hand stretch. The curve is above the axis on the left of −2 as well, and that half of the answer is just as real.",
+          tr("The stretches are right and the ends are not. At x = −2 and at x = 3 the expression is exactly 0, and the symbol asked for strictly above zero.", "I tratti sono giusti, gli estremi no. In x = −2 e in x = 3 l'espressione vale esattamente 0, e il simbolo chiedeva strettamente sopra zero."),
+          tr("That is the middle stretch, the one where the curve is below the axis. It is the answer to x² − x − 6 < 0.", "Quello è il tratto centrale, quello in cui la curva sta sotto l'asse. È la risposta a x² − x − 6 < 0."),
+          tr("That is only the right-hand stretch. The curve is above the axis on the left of −2 as well, and that half of the answer is just as real.", "Quello è solo il tratto di destra. La curva sta sopra l'asse anche a sinistra di −2, e quella metà della risposta è altrettanto reale."),
         ]}
         correct={0}
         explanation={<>
@@ -2716,15 +2822,15 @@ function IneqSlideContent2({dark, next}) {
             // phrase or a piece of mathematics set as written. These three
             // were lower-case prose, so each bullet opened looking like a
             // sentence that had lost its first half.
-            { term:'Two stretches', read:'came out positive, not one. An answer is allowed to be in two separate pieces, and here it has to be.', color:pal.sageT },
-            { term:'The two zeros', read:'are where the expression is exactly zero, and zero is not greater than zero, so −2 and 3 stay out.' },
-            { term:'The middle', read:'is the one stretch where the curve dips under the axis, which is what makes it negative there.' },
+            { term:tr('Two stretches', 'Due tratti'), read:tr('came out positive, not one. An answer is allowed to be in two separate pieces, and here it has to be.', 'sono venuti positivi, non uno. Una risposta può stare in due pezzi separati, e qui deve.'), color:pal.sageT },
+            { term:tr('The two zeros', 'I due zeri'), read:tr('are where the expression is exactly zero, and zero is not greater than zero, so −2 and 3 stay out.', 'sono dove l\'espressione vale esattamente zero, e zero non è maggiore di zero, quindi −2 e 3 restano fuori.') },
+            { term:tr('The middle', 'Il centro'), read:tr('is the one stretch where the curve dips under the axis, which is what makes it negative there.', 'è l\'unico tratto in cui la curva scende sotto l\'asse, ed è questo che la rende negativa lì.') },
           ]}/>
         </>}
-        takeaway={<>A solution set can be two separate stretches, and a strict inequality leaves the roots themselves out of it.</>}
-        hint="Count how many separate stretches the curve spends above the axis. Then stand on −2 and on 3 in turn and ask what the expression is worth exactly there, and whether that is greater than zero."
+        takeaway={tr(<>A solution set can be two separate stretches, and a strict inequality leaves the roots themselves out of it.</>, <>Un insieme di soluzioni può essere fatto di due tratti separati, e una disequazione stretta lascia fuori le radici stesse.</>)}
+        hint={tr("Count how many separate stretches the curve spends above the axis. Then stand on −2 and on 3 in turn and ask what the expression is worth exactly there, and whether that is greater than zero.", "Conta su quanti tratti separati la curva sta sopra l'asse. Poi mettiti a turno su −2 e su 3 e chiediti quanto vale lì esattamente l'espressione, e se è maggiore di zero.")}
         dark={dark}
-        wrongNote="Positive means above the axis, so read off the stretches where the curve is above it. There are two of them, and they do not touch."
+        wrongNote={tr("Positive means above the axis, so read off the stretches where the curve is above it. There are two of them, and they do not touch.", "Positiva vuol dire sopra l'asse, quindi leggi i tratti in cui la curva sta sopra. Sono due, e non si toccano.")}
         onAnswer={(right) => { if (right) setSolved(true) }}
   />
 
@@ -2747,7 +2853,7 @@ function IneqSlideContent2({dark, next}) {
           di quadratic inequalities e detto in modo cosi breve non e chiaro
           il concetto, meglio non dirlo proprio". */}
 
-      {solved && <Next dark={dark} onClick={next} label="Which way does it open? →"/>}
+      {solved && <Next dark={dark} onClick={next} label={tr("Which way does it open? →", "Da che parte si apre? →")}/>}
       </>}
     </>
   )
@@ -2788,8 +2894,8 @@ function SignSides({ dark, pal }) {
           background: dark ? "#141210" : "#fffdf8" }}>
           <svg role="img" viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }}
             aria-label={up
-              ? "A parabola opening upward through minus one and two. It is above the axis to the left of minus one and to the right of two, and below the axis in the dip between them, where its lowest point sits."
-              : "The same parabola turned over, opening downward through minus one and two. It is below the axis outside the two crossings and above the axis between them, where its highest point sits."}>
+              ? tr("A parabola opening upward through minus one and two. It is above the axis to the left of minus one and to the right of two, and below the axis in the dip between them, where its lowest point sits.", "Una parabola rivolta verso l'alto che passa per meno uno e due. Sta sopra l'asse a sinistra di meno uno e a destra di due, e sotto l'asse nell'avvallamento tra di essi, dove sta il suo punto più basso.")
+              : tr("The same parabola turned over, opening downward through minus one and two. It is below the axis outside the two crossings and above the axis between them, where its highest point sits.", "La stessa parabola capovolta, rivolta verso il basso, che passa per meno uno e due. Sta sotto l'asse fuori dai due attraversamenti e sopra l'asse tra di essi, dove sta il suo punto più alto.")}>
             {/* the three stretches, painted */}
             {[[X0, -1], [2, X1]].map(([a, b], i) => (
               <rect key={i} x={px(a)} y={10} width={px(b) - px(a)} height={H - 20}
@@ -2818,7 +2924,7 @@ function SignSides({ dark, pal }) {
             <circle cx={px(vx)} cy={py(vy)} r={5.5} fill={up ? POS : NEG}/>
             <text x={px(vx)} y={py(vy) + (up ? 20 : -11)} textAnchor="middle" fontFamily="DM Mono"
               fontSize={12.5} fontWeight={800} fill={TXT(up ? pal.sageT : pal.warmT, dark)}>
-              {up ? "lowest point" : "highest point"}
+              {up ? tr("lowest point", "punto più basso") : tr("highest point", "punto più alto")}
             </text>
 
             {/* the signs */}
@@ -2832,11 +2938,14 @@ function SignSides({ dark, pal }) {
         <div style={{ marginTop: "0.5rem", fontFamily: "'Fraunces',serif", fontSize: "1.2rem",
           color: pal.ink, lineHeight: 1.6 }}>
           {up
-            ? <>Opens up, so its lowest point is in the dip. The only place it can be
+            ? tr(<>Opens up, so its lowest point is in the dip. The only place it can be
                 <b style={{ color: TXT(pal.warmT, dark) }}> below</b> the axis is between the two
-                crossings.</>
-            : <>Turned over, the same point is the highest it reaches. Now the only place it can be
-                <b style={{ color: TXT(pal.sageT, dark) }}> above</b> the axis is between them.</>}
+                crossings.</>, <>Si apre in su, quindi il suo punto più basso è nell'avvallamento. L'unico posto in cui può stare
+                <b style={{ color: TXT(pal.warmT, dark) }}> sotto</b> l'asse è tra i due
+                attraversamenti.</>)
+            : tr(<>Turned over, the same point is the highest it reaches. Now the only place it can be
+                <b style={{ color: TXT(pal.sageT, dark) }}> above</b> the axis is between them.</>, <>Capovolta, lo stesso punto è il più alto che raggiunge. Adesso l'unico posto in cui può stare
+                <b style={{ color: TXT(pal.sageT, dark) }}> sopra</b> l'asse è tra di essi.</>)}
         </div>
       </div>
     )
@@ -2851,9 +2960,12 @@ function SignSides({ dark, pal }) {
       </div>
       <div style={{ marginTop: "0.9rem", fontFamily: "'Fraunces',serif", fontSize: "1.3rem",
         color: pal.ink, lineHeight: 1.7 }}>
-        Same two crossings in both pictures. The sign of <b style={{ color: pal.sandT }}>a</b> only
+        {tr(<>Same two crossings in both pictures. The sign of <b style={{ color: pal.sandT }}>a</b> only
         decides which way up the curve is, and which way up it is decides which stretch is the one
-        it can reach.
+        it can reach.</>,
+        <>Gli stessi due attraversamenti in entrambi i disegni. Il segno di <b style={{ color: pal.sandT }}>a</b> decide
+        solo da che parte è rivolta la curva, e da che parte è rivolta decide quale tratto è quello
+        che può raggiungere.</>)}
       </div>
     </>
   )
@@ -2893,8 +3005,9 @@ function SignBuild({ dark, pal, neg, step }) {
   return (
     <svg role="img" viewBox={`0 0 ${W} ${H}`}
       style={{width:"100%",height:"auto",display:"block",marginBottom:"0.9rem"}}
-      aria-label={`A line with the two zeros, minus 2 and 3, marked on it, cutting it into three stretches.${
-        step>=3?" The curve is above the axis on the left stretch, below it in the middle, and above it again on the right.":""}`}>
+      aria-label={tr(`A line with the two zeros, minus 2 and 3, marked on it, cutting it into three stretches.${
+        step>=3?" The curve is above the axis on the left stretch, below it in the middle, and above it again on the right.":""}`, `Una retta con i due zeri, meno 2 e 3, segnati sopra, che la tagliano in tre tratti.${
+        step>=3?" La curva sta sopra l'asse nel tratto di sinistra, sotto in mezzo, e di nuovo sopra a destra.":""}`)}>
 
       {/* the line, and the only two numbers on it that were earned */}
       <line x1={PL} y1={LINE_Y} x2={PR} y2={LINE_Y} stroke={axis} strokeWidth={3}/>
@@ -2922,8 +3035,8 @@ function SignBuild({ dark, pal, neg, step }) {
           <text x={(px(p.lo)+px(p.hi))/2} y={BAND_Y+59} textAnchor="middle"
             fontFamily="'DM Mono',monospace" fontSize={30} fontWeight="bold" fill="#fff">
             {px(p.hi)-px(p.lo) < 190
-              ? (p.s > 0 ? "↑ above" : "↓ below")
-              : (p.s > 0 ? "↑ above the axis" : "↓ below the axis")}
+              ? (p.s > 0 ? tr("↑ above", "↑ sopra") : tr("↓ below", "↓ sotto"))
+              : (p.s > 0 ? tr("↑ above the axis", "↑ sopra l'asse") : tr("↓ below the axis", "↓ sotto l'asse"))}
           </text>
         </motion.g>
       ))}
@@ -2952,7 +3065,7 @@ function CurveWitness({ dark, pal, neg, f }) {
   }
   return (
     <svg role="img" viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:"auto",display:"block"}}
-      aria-label="The curve on the same axis, above the line left of minus 2 and right of 3, below it in between.">
+      aria-label={tr("The curve on the same axis, above the line left of minus 2 and right of 3, below it in between.", "La curva sullo stesso asse, sopra la linea a sinistra di meno 2 e a destra di 3, sotto in mezzo.")}>
       {PIECES.map((p,i)=>(
         <rect key={i} x={px(p.lo)} y={10} width={px(p.hi)-px(p.lo)} height={H-26}
           fill={p.s>0?pal.sage:neg} opacity={dark?0.14:0.08}/>
@@ -3043,9 +3156,9 @@ function IneqSlideContent3({dark, next}) {
          second one had nothing left to tell them. Pi opens the idea here
          and leaves the asking to the card. */
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Up to here the roots have decided everything. They are about to stop being enough." },
+        text:tr("Up to here the roots have decided everything. They are about to stop being enough.", "Fin qui le radici hanno deciso tutto. Stanno per smettere di bastare.") },
     ]}/>
-      <SectionTitle dark={dark} eyebrow="The missing piece" accent={pal.warm}>Which way does it open?</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("The missing piece", "Il pezzo mancante")} accent={pal.warm}>{tr("Which way does it open?", "Da che parte si apre?")}</SectionTitle>
 
       {/* Stage direction such as "flip the switch below and watch the curve
           flip live" belongs on the switch itself as a pill. What is left
@@ -3059,7 +3172,7 @@ function IneqSlideContent3({dark, next}) {
       <div style={{margin: '8px 0 20px'}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
           color:pal.ink,lineHeight:1.5}}>
-          Two functions, zero at exactly the same two places.
+          {tr("Two functions, zero at exactly the same two places.", "Due funzioni, che valgono zero esattamente negli stessi due punti.")}
         </div>
       </div>
 
@@ -3078,12 +3191,12 @@ function IneqSlideContent3({dark, next}) {
           brackets, and the strip below already names the roots as the thing
           that does not change. It says what the call is FOR instead. */}
       <MCQ
-        topic="Which way does it open"
+        topic={tr("Which way does it open", "Da che parte si apre")}
         flavour="predict"
         accent={pal.sand}
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
-        coachTip="Both readings are reasonable, and one of them is reasonable for a reason that is actually true and still gives the wrong answer. The roots really are the same."
+        coachTip={tr("Both readings are reasonable, and one of them is reasonable for a reason that is actually true and still gives the wrong answer. The roots really are the same.", "Entrambe le letture sono ragionevoli, e una lo è per un motivo davvero vero che però dà la risposta sbagliata. Le radici sono davvero le stesse.")}
         given={<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(250px, 100%), 1fr))',
           gap:'0.7rem'}}>
           {[{k:'plain',c:pal.sage,ct:pal.sageT},
@@ -3110,31 +3223,35 @@ function IneqSlideContent3({dark, next}) {
               reader has to act on smaller than the prose above it. Simone,
               on this very question: ingrandiscila. It inherits now. */}
           <div style={{fontWeight:700,color:pal.ink,lineHeight:1.35}}>
-            Where is each one <b style={{color:pal.sandT}}>above the axis</b>?
+            {tr(<>Where is each one <b style={{color:pal.sandT}}>above the axis</b>?</>,
+            <>Dove sta ciascuna <b style={{color:pal.sandT}}>sopra l'asse</b>?</>)}
           </div>
         </>}
         options={[
-          "In opposite places, because the minus flips every value",
-          "In the same places, because the roots are the same",
+          tr("In opposite places, because the minus flips every value", "In posti opposti, perché il meno capovolge ogni valore"),
+          tr("In the same places, because the roots are the same", "Negli stessi posti, perché le radici sono le stesse"),
         ]}
         wrongNotes={[
           null,
-          "The roots say WHERE the sign changes, not which sign it changes to. Multiplying by −1 keeps every root exactly where it was and turns every value over.",
+          tr("The roots say WHERE the sign changes, not which sign it changes to. Multiplying by −1 keeps every root exactly where it was and turns every value over.", "Le radici dicono DOVE cambia il segno, non in quale segno cambia. Moltiplicare per −1 lascia ogni radice esattamente dov'era e capovolge ogni valore."),
         ]}
         correct={0}
-        hint="Pick any x that is not −1 and not 2, and work out what each of the two expressions gives there. Then ask whether those two numbers can possibly be on the same side of zero."
+        hint={tr("Pick any x that is not −1 and not 2, and work out what each of the two expressions gives there. Then ask whether those two numbers can possibly be on the same side of zero.", "Scegli una x qualsiasi che non sia −1 né 2, e calcola cosa dà lì ciascuna delle due espressioni. Poi chiediti se quei due numeri possono stare dalla stessa parte dello zero.")}
         explanation={<>
           <ExSteps dark={dark} accent={pal.sand} steps={[
-            <>The roots are where <strong>y = 0</strong>, and zero is the one number a minus sign
-              cannot move, so both crossings stay exactly where they were.</>,
-            <>Everywhere else y <strong>does</strong> change sign, and a number that has changed
-              sign cannot still be on the same side of zero as before.</>,
-            <>So the two curves agree at exactly two points and disagree at every other one.{" "}
-              <strong>Not one region survives.</strong></>,
+            tr(<>The roots are where <strong>y = 0</strong>, and zero is the one number a minus sign
+              cannot move, so both crossings stay exactly where they were.</>, <>Le radici sono dove <strong>y = 0</strong>, e zero è l'unico numero che un segno meno
+              non può spostare, quindi entrambi gli attraversamenti restano esattamente dov'erano.</>),
+            tr(<>Everywhere else y <strong>does</strong> change sign, and a number that has changed
+              sign cannot still be on the same side of zero as before.</>, <>Ovunque altrove y <strong>cambia</strong> segno, e un numero che ha cambiato
+              segno non può stare ancora dalla stessa parte dello zero di prima.</>),
+            tr(<>So the two curves agree at exactly two points and disagree at every other one.{" "}
+              <strong>Not one region survives.</strong></>, <>Quindi le due curve sono d'accordo in esattamente due punti e in disaccordo in tutti gli altri.{" "}
+              <strong>Non sopravvive nessuna regione.</strong></>),
           ]}/>
         </>}
-        wrongNote="The trap this slide exists for. The roots really are identical, because they are where y = 0 and a minus sign does nothing to zero. But everywhere else y does change sign, so every region swaps."
-        takeaway={<>Identical roots do not mean identical answers. The roots fix where the sign changes; the sign of <b>a</b> fixes which side of the axis each stretch lands on.</>}
+        wrongNote={tr("The trap this slide exists for. The roots really are identical, because they are where y = 0 and a minus sign does nothing to zero. But everywhere else y does change sign, so every region swaps.", "La trappola per cui esiste questa slide. Le radici sono davvero identiche, perché sono dove y = 0 e un segno meno allo zero non fa niente. Ma ovunque altrove y cambia segno, quindi ogni regione si scambia.")}
+        takeaway={tr(<>Identical roots do not mean identical answers. The roots fix where the sign changes; the sign of <b>a</b> fixes which side of the axis each stretch lands on.</>, <>Radici identiche non vogliono dire risposte identiche. Le radici fissano dove cambia il segno; il segno di <b>a</b> fissa da che parte dell'asse finisce ogni tratto.</>)}
         onAnswer={()=>setCalled(true)}
         dark={dark}
       />
@@ -3162,7 +3279,7 @@ function IneqSlideContent3({dark, next}) {
             curve swapping colours the moment the parabola is turned over.
             That swap is the slide's one claim, and only the picture makes
             it one event rather than three separate readings. */}
-        <svg role="img" aria-label={`A parabola opening ${opensUp?"upward":"downward"} on a horizontal axis, crossing it at minus 1 and at 2, with those two values written in pills below the axis. The three stretches of the axis are shaded in bands behind the curve: ${opensUp?"the outer two on the side the curve is above the axis, the middle one on the side it is below":"the outer two on the side the curve is below the axis, the middle one on the side it is above"}.`}
+        <svg role="img" aria-label={tr(`A parabola opening ${opensUp?"upward":"downward"} on a horizontal axis, crossing it at minus 1 and at 2, with those two values written in pills below the axis. The three stretches of the axis are shaded in bands behind the curve: ${opensUp?"the outer two on the side the curve is above the axis, the middle one on the side it is below":"the outer two on the side the curve is below the axis, the middle one on the side it is above"}.`, `Una parabola rivolta verso ${opensUp?"l'alto":"il basso"} su un asse orizzontale, che lo attraversa in meno 1 e in 2, con quei due valori scritti in etichette sotto l'asse. I tre tratti dell'asse sono colorati a fasce dietro la curva: ${opensUp?"i due esterni dove la curva sta sopra l'asse, quello centrale dove sta sotto":"i due esterni dove la curva sta sotto l'asse, quello centrale dove sta sopra"}.`)}
           viewBox="0 0 640 300" width="100%" style={{display:'block', maxWidth:640, margin:'0 auto'}}>
           <motion.rect initial={{fill:opensUp ? pal.sage : pal.warm}} x={L} y={20} width={rL-L} height={260} animate={{fill: opensUp ? pal.sage : pal.warm}} opacity={dark?0.16:0.12}/>
           <motion.rect initial={{fill:opensUp ? pal.warm : pal.sage}} x={rL} y={20} width={rR-rL} height={260} animate={{fill: opensUp ? pal.warm : pal.sage}} opacity={dark?0.16:0.12}/>
@@ -3194,7 +3311,7 @@ function IneqSlideContent3({dark, next}) {
                         borderRight: i<2 ? `1px solid ${pal.bdr}` : 'none'}}>
                 <div style={{fontSize:'1.2rem', lineHeight:1.1}}>{positive ? '+' : '−'}</div>
                 <div style={{fontSize:'clamp(0.8rem, 2.7vw, 0.95rem)', lineHeight:1.2,
-                  letterSpacing:'0.02em'}}>{positive ? 'positive' : 'negative'}</div>
+                  letterSpacing:'0.02em'}}>{positive ? tr('positive', 'positivo') : tr('negative', 'negativo')}</div>
               </motion.div>
             )
           })}
@@ -3209,7 +3326,7 @@ function IneqSlideContent3({dark, next}) {
             screen reader both understand. */}
         <div onClick={() => choose(!opensUp)}
           role="switch" aria-checked={!opensUp} tabIndex={0}
-          aria-label="Which way the parabola opens"
+          aria-label={tr("Which way the parabola opens", "Da che parte si apre la parabola")}
           onKeyDown={(e)=>{ if(e.key===" "||e.key==="Enter"||e.key==="ArrowLeft"||e.key==="ArrowRight"){
             e.preventDefault(); choose(e.key==="ArrowLeft" ? true : e.key==="ArrowRight" ? false : !opensUp) } }}
           style={{width:300, height:58, borderRadius:28, background:pal.bg2, border:`2px solid ${pal.bdr}`,
@@ -3246,7 +3363,7 @@ function IneqSlideContent3({dark, next}) {
             borderRadius:20,padding:"0.42rem 1rem"}}>
             <motion.span animate={{x:[0,6,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
               style={{display:"inline-block"}}>↔</motion.span>
-            Flip the switch
+            {tr("Flip the switch", "Gira l'interruttore")}
           </div>
         )}
       </div>
@@ -3269,7 +3386,7 @@ function IneqSlideContent3({dark, next}) {
                 disagree means between. That unification is the thing worth
                 teaching, and the 2x2 below shows all four concrete cases
                 collapsing into it. */}
-            <ConceptCard title="Why that happened" dark={dark}>
+            <ConceptCard title={tr("Why that happened", "Perché è successo")} dark={dark}>
               {/* WHAT WAS HERE: a two-card rule (agree, outside; disagree,
                   between) and a four-cell table of a > 0 with > 0 and so on.
                   Simone: "questo sembra una regola da memorizzare ... e
@@ -3292,44 +3409,45 @@ function IneqSlideContent3({dark, next}) {
               {/* The two coach lines each keep their own job. (Comment lives here, not
                   between the props: a JSX comment inside an attribute list does not parse.) */}
               <MCQ
-                topic="Agree or disagree"
+                topic={tr("Agree or disagree", "D'accordo o no")}
                 flavour="prove"
                 accent={pal.warm}
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
-                coachTip="This is a question about how the two expressions are related, not about either solution set on its own. It can be answered without solving anything, and missed after solving both."
+                coachTip={tr("This is a question about how the two expressions are related, not about either solution set on its own. It can be answered without solving anything, and missed after solving both.", "Questa è una domanda su come sono legate le due espressioni, non su uno dei due insiemi di soluzioni da solo. Si può rispondere senza risolvere niente, e sbagliare dopo averle risolte entrambe.")}
                 q={<>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
-                    color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem"}}>x² − 9 &lt; 0&nbsp;&nbsp;&nbsp;and&nbsp;&nbsp;&nbsp;9 − x² &lt; 0</div>
+                    color:pal.warmT,lineHeight:1.2,marginBottom:"0.5rem"}}>x² − 9 &lt; 0&nbsp;&nbsp;&nbsp;{tr("and", "e")}&nbsp;&nbsp;&nbsp;9 − x² &lt; 0</div>
                   <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-                    {["both have roots x = −3 and x = 3","one opens up, the other opens down"].map(t=>(
+                    {[tr("both have roots x = −3 and x = 3", "entrambe hanno radici x = −3 e x = 3"),tr("one opens up, the other opens down", "una si apre in su, l'altra in giù")].map(t=>(
                       <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                         fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
                         border:`1.5px solid ${pal.bdr}`,background:dark?"#1a1714":"#fff"}}>{t}</span>
                     ))}
                   </div>
                   <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-                    Which x satisfy <b style={{color:pal.warmT}}>both at once</b>?
+                    {tr(<>Which x satisfy <b style={{color:pal.warmT}}>both at once</b>?</>,
+                    <>Quali x le soddisfano <b style={{color:pal.warmT}}>entrambe insieme</b>?</>)}
                   </div>
                 </>}
                 options={[
-                  "No x at all",
+                  tr("No x at all", "Nessuna x"),
                   "−3 < x < 3",
-                  "x < −3 or x > 3",
-                  "x = −3 and x = 3 only",
+                  tr("x < −3 or x > 3", "x < −3 oppure x > 3"),
+                  tr("x = −3 and x = 3 only", "solo x = −3 e x = 3"),
                 ]}
                 wrongNotes={[
                   null,
-                  "That is the first one answered on its own. On that stretch x² − 9 is negative, which means 9 − x² is positive, and the second condition wanted it below zero.",
-                  "That is the second one answered on its own. Out on those arms x² − 9 is positive, and the first condition wanted it below zero.",
-                  "At those two points both expressions are exactly 0, and both symbols are strict. The roots are the one place where both conditions are refused rather than both met.",
+                  tr("That is the first one answered on its own. On that stretch x² − 9 is negative, which means 9 − x² is positive, and the second condition wanted it below zero.", "Quella è la prima risolta da sola. Su quel tratto x² − 9 è negativa, il che vuol dire che 9 − x² è positiva, e la seconda condizione la voleva sotto zero."),
+                  tr("That is the second one answered on its own. Out on those arms x² − 9 is positive, and the first condition wanted it below zero.", "Quella è la seconda risolta da sola. Su quei bracci esterni x² − 9 è positiva, e la prima condizione la voleva sotto zero."),
+                  tr("At those two points both expressions are exactly 0, and both symbols are strict. The roots are the one place where both conditions are refused rather than both met.", "In quei due punti entrambe le espressioni valgono esattamente 0, ed entrambi i simboli sono stretti. Le radici sono l'unico posto in cui entrambe le condizioni vengono rifiutate invece che soddisfatte."),
                 ]}
                 correct={0}
                 explanation={<>
                   <ExSteps dark={dark} accent={pal.warm} steps={[
-                    <>Run the table twice. For <strong>x² − 9 &lt; 0</strong>: a is positive, the symbol points negative, they <b style={{color:pal.warmT}}>disagree</b>, so the answer is <strong>between</strong>, −3 &lt; x &lt; 3.</>,
-                    <>For <strong>9 − x² &lt; 0</strong>: a is negative, the symbol still points negative, they <b style={{color:pal.sageT}}>agree</b>, so the answer is <strong>outside</strong>, x &lt; −3 or x &gt; 3.</>,
-                    <>Between and outside share nothing, so no x clears both. The roots do not save it either: at x = ±3 both expressions are 0, and 0 is not less than 0.</>,
+                    tr(<>Run the table twice. For <strong>x² − 9 &lt; 0</strong>: a is positive, the symbol points negative, they <b style={{color:pal.warmT}}>disagree</b>, so the answer is <strong>between</strong>, −3 &lt; x &lt; 3.</>, <>Usa la tabella due volte. Per <strong>x² − 9 &lt; 0</strong>: a è positivo, il simbolo punta al negativo, sono in <b style={{color:pal.warmT}}>disaccordo</b>, quindi la risposta è <strong>tra</strong>, −3 &lt; x &lt; 3.</>),
+                    tr(<>For <strong>9 − x² &lt; 0</strong>: a is negative, the symbol still points negative, they <b style={{color:pal.sageT}}>agree</b>, so the answer is <strong>outside</strong>, x &lt; −3 or x &gt; 3.</>, <>Per <strong>9 − x² &lt; 0</strong>: a è negativo, il simbolo punta ancora al negativo, sono <b style={{color:pal.sageT}}>d'accordo</b>, quindi la risposta è <strong>fuori</strong>, x &lt; −3 oppure x &gt; 3.</>),
+                    tr(<>Between and outside share nothing, so no x clears both. The roots do not save it either: at x = ±3 both expressions are 0, and 0 is not less than 0.</>, <>Tra e fuori non hanno niente in comune, quindi nessuna x le soddisfa entrambe. Neanche le radici la salvano: in x = ±3 entrambe le espressioni valgono 0, e 0 non è minore di 0.</>),
                   ]}/>
                   {/* SIMONE: "spechi tantissimo fiato per spiegarlo in modo
                       matematico ma e molto piu logico dire che essendo l'una
@@ -3337,16 +3455,18 @@ function IneqSlideContent3({dark, next}) {
                       era che fossero entrambe zero, ma visto che la domanda
                       non includeva la possibilita di essere anche uguali a
                       0, allora non c'e soluzione." */}
-                  <ExNote dark={dark} accent={pal.sage} label="Why that was never going to work">
-                    One is the other one with a minus in front. The best they could ever manage
+                  <ExNote dark={dark} accent={pal.sage} label={tr("Why that was never going to work", "Perché non poteva funzionare")}>
+                    {tr(<>One is the other one with a minus in front. The best they could ever manage
                     is to be <strong>zero at the same time</strong>, and the question asked for
-                    below zero, not for zero. So there was nothing to find.
+                    below zero, not for zero. So there was nothing to find.</>, <>Una è l'altra con un meno davanti. Il meglio che potessero fare
+                    è valere <strong>zero nello stesso momento</strong>, e la domanda chiedeva
+                    sotto zero, non zero. Quindi non c'era niente da trovare.</>)}
                   </ExNote>
                 </>}
-                takeaway={<>Multiply an inequality’s expression by −1 and its solution set turns inside out, swapping the dip for the two arms. The pair then covers everything except the roots and overlaps nowhere, which is what it means for a sign to have only two options.</>}
-                hint="Write one expression under the other and compare them term by term before solving either. If you would rather have the two sets in full, the four rows above hand them to you."
+                takeaway={tr(<>Multiply an inequality’s expression by −1 and its solution set turns inside out, swapping the dip for the two arms. The pair then covers everything except the roots and overlaps nowhere, which is what it means for a sign to have only two options.</>, <>Moltiplica per −1 l'espressione di una disequazione e il suo insieme di soluzioni si rovescia, scambiando l'avvallamento con i due bracci. La coppia copre allora tutto tranne le radici e non si sovrappone da nessuna parte, ed è questo che vuol dire che un segno ha solo due possibilità.</>)}
+                hint={tr("Write one expression under the other and compare them term by term before solving either. If you would rather have the two sets in full, the four rows above hand them to you.", "Scrivi un'espressione sotto l'altra e confrontale termine per termine prima di risolverne una. Se preferisci avere i due insiemi completi, le quattro righe qui sopra te li danno.")}
                 dark={dark}
-                wrongNote="Both were read as pointing the same way. Take any x you like, work out the two expressions at it, and watch what they actually do."
+                wrongNote={tr("Both were read as pointing the same way. Take any x you like, work out the two expressions at it, and watch what they actually do.", "Sono state lette entrambe come se puntassero dalla stessa parte. Prendi una x qualsiasi, calcola lì le due espressioni, e guarda cosa fanno davvero.")}
                 onAnswer={(right) => { if (right) setMcqDone(true) }}
     />
             </div>
@@ -3354,7 +3474,7 @@ function IneqSlideContent3({dark, next}) {
         )}
       </AnimatePresence>
 
-      {bothSeen && mcqDone && <Next dark={dark} onClick={next} label="When the roots merge, or vanish →"/>}
+      {bothSeen && mcqDone && <Next dark={dark} onClick={next} label={tr("When the roots merge, or vanish →", "Quando le radici si fondono, o spariscono →")}/>}
     </>
   )
 }
@@ -3410,20 +3530,23 @@ function IneqSlideContent4({dark, next}) {
 
   const CASES = [
     {
-      chip: 'Δ < 0, a > 0', accent: pal.sage, title: 'Always positive', pos: 'bottom',
+      chip: 'Δ < 0, a > 0', accent: pal.sage, title: tr('Always positive', 'Sempre positiva'), pos: 'bottom',
       // THE CASE, SAID IN WORDS. Simone: "non mi piace per niente che questi
       // Δ < 0, a > 0, che sono i dettagli più importanti che fanno capire di
       // cosa stiamo discutendo, li presenti in minuscolo, ma poi spiegalo a
       // parole." The symbols stay as the tag on the card, because that is
       // how the condition gets written down, but the thing a reader is meant
       // to understand is a sentence, and it is the biggest text in the case.
-      says: <>The discriminant is <b>negative</b>, so the curve has no real roots and never
+      says: tr(<>The discriminant is <b>negative</b>, so the curve has no real roots and never
         reaches the axis at all. And <b>a is positive</b>, so it opens upward. A curve that
         opens upward and never touches the axis has nowhere to be except above it, at every
-        x there is.</>,
-      pic: 'a parabola opening upward, floating clear above the axis and never reaching it',
+        x there is.</>, <>Il discriminante è <b>negativo</b>, quindi la curva non ha radici reali e non
+        raggiunge mai l'asse. E <b>a è positivo</b>, quindi si apre verso l'alto. Una curva che
+        si apre verso l'alto e non tocca mai l'asse non può stare da nessuna parte se non sopra, per ogni
+        x che esista.</>),
+      pic: tr("a parabola opening upward, floating clear above the axis and never reaching it", "una parabola rivolta verso l'alto, sospesa ben sopra l'asse e che non lo raggiunge mai"),
       formula: 'y = x² + 1',
-      blurb: 'Its lowest point sits at 1, and every other point on it is higher.',
+      blurb: tr("Its lowest point sits at 1, and every other point on it is higher.", "Il suo punto più basso sta a 1, e ogni altro suo punto è più in alto."),
       // The school-book reading is "Δ < 0 so no roots, and a > 0 so it is
       // above". The reframing that makes it obvious rather than remembered is
       // that the expression is already a sum of a square and a positive
@@ -3431,8 +3554,8 @@ function IneqSlideContent4({dark, next}) {
       // The general argument is a second beat, not the tail of the first:
       // the one-line reason this particular expression is positive and the
       // reason EVERY such expression is are two different sizes of claim.
-      deeper: { lead: 'You can see it without the graph',
-        body: 'x² is never negative, so x² + 1 never drops below 1. No picture involved.',
+      deeper: { lead: tr('You can see it without the graph', 'Si vede anche senza il grafico'),
+        body: tr('x² is never negative, so x² + 1 never drops below 1. No picture involved.', 'x² non è mai negativo, quindi x² + 1 non scende mai sotto 1. Nessun disegno necessario.'),
         // Twelve rendered lines with nothing for the eye to hold on to. The
         // accent goes on the clause that does the work: the shape the
         // completed square takes is the whole reason the sign is fixed.
@@ -3454,7 +3577,7 @@ function IneqSlideContent4({dark, next}) {
       // distractors fail in the three different ways available, one per case
       // of this slide plus the flipped a.
       mcq: {
-        topic: 'No roots, opens up',
+        topic: tr("No roots, opens up", "Nessuna radice, si apre in su"),
         // "Try that test somewhere the answer is not already drawn for you"
         // is gone: Simone asked for it by name. What is left is the fact
         // the question actually runs on, and it reads as part of the ask.
@@ -3462,35 +3585,38 @@ function IneqSlideContent4({dark, next}) {
         // blocks, the set-up in a smaller, paler type above the question.
         // Simone: "uniscilo in un'unica scritta compatta". The fact the
         // question runs on belongs inside the question.
-        coachTip: 'Four expressions and one way in: Δ = b² − 4ac for each, then a glance at the sign of a. Three of them fail, and not for the same reason.',
-        q: <>No roots means nothing to cut the line into stretches with, so the sign is
-          settled by Δ and by a alone. <b>Which of these is above zero at every real x?</b></>,
+        coachTip: tr('Four expressions and one way in: Δ = b² − 4ac for each, then a glance at the sign of a. Three of them fail, and not for the same reason.', 'Quattro espressioni e un solo modo di entrare: Δ = b² − 4ac per ciascuna, poi un\'occhiata al segno di a. Tre falliscono, e non per lo stesso motivo.'),
+        q: tr(<>No roots means nothing to cut the line into stretches with, so the sign is
+          settled by Δ and by a alone. <b>Which of these is above zero at every real x?</b></>, <>Nessuna radice vuol dire niente con cui tagliare la retta in tratti, quindi il segno lo
+          decidono solo Δ e a. <b>Quale di queste sta sopra zero per ogni x reale?</b></>),
         options: ['x² − 4x + 7', 'x² − 4x + 4', 'x² − 4x + 3', '−x² − 4x − 7'],
         wrongNotes:[
           null,
-          "Δ = 16 − 16 = 0 for that one, so it DOES reach the axis, at x = 2. Above zero almost everywhere is not the same claim as above zero everywhere.",
-          "Δ = 16 − 12 = 4, which is above zero, so that one crosses twice and spends the whole stretch between its roots underneath the axis.",
-          "Δ is −12 there, so the axis is never reached, and that is half the test passed. a is negative, which strands the curve on the lower side instead of the upper one.",
+          tr("Δ = 16 − 16 = 0 for that one, so it DOES reach the axis, at x = 2. Above zero almost everywhere is not the same claim as above zero everywhere.", "Per quella Δ = 16 − 16 = 0, quindi l'asse lo RAGGIUNGE, in x = 2. Sopra zero quasi ovunque non è la stessa affermazione di sopra zero ovunque."),
+          tr("Δ = 16 − 12 = 4, which is above zero, so that one crosses twice and spends the whole stretch between its roots underneath the axis.", "Δ = 16 − 12 = 4, che è sopra zero, quindi quella attraversa due volte e passa tutto il tratto tra le radici sotto l'asse."),
+          tr("Δ is −12 there, so the axis is never reached, and that is half the test passed. a is negative, which strands the curve on the lower side instead of the upper one.", "Lì Δ vale −12, quindi l'asse non viene mai raggiunto, ed è metà della prova superata. a è negativo, e questo lascia la curva dalla parte di sotto invece che di sopra."),
         ],
         correct: 0,
-        hint: 'Work out Δ = b² − 4ac for each one. A Δ below zero means the curve never reaches the axis, and then the sign of a says which side it is stranded on. A Δ of zero or above means the curve does reach it.',
-        wrongNote: 'Two things have to go your way at once: Δ strictly below zero, so the axis is never reached, and a above zero, so the side it is stranded on is the upper one. Compute Δ first and throw out everything that reaches zero, then read the sign of a on what is left.',
+        hint: tr('Work out Δ = b² − 4ac for each one. A Δ below zero means the curve never reaches the axis, and then the sign of a says which side it is stranded on. A Δ of zero or above means the curve does reach it.', 'Calcola Δ = b² − 4ac per ciascuna. Un Δ sotto zero vuol dire che la curva non raggiunge mai l\'asse, e allora il segno di a dice da che parte resta. Un Δ uguale o sopra zero vuol dire che la curva lo raggiunge.'),
+        wrongNote: tr("Two things have to go your way at once: Δ strictly below zero, so the axis is never reached, and a above zero, so the side it is stranded on is the upper one. Compute Δ first and throw out everything that reaches zero, then read the sign of a on what is left.", "Due cose devono andarti bene insieme: Δ strettamente sotto zero, così l'asse non viene mai raggiunto, e a sopra zero, così la parte in cui resta è quella di sopra. Calcola prima Δ e scarta tutto ciò che arriva a zero, poi leggi il segno di a su quello che resta."),
         explanation: (
           <ExSteps dark={dark} accent={pal.sage} steps={[
-            <>For <strong>x² − 4x + 7</strong>, Δ = 16 − 28 = <strong>−12</strong> and a = 1 &gt; 0: the axis is never reached and the side it is stranded on is the one above. That is the one.</>,
-            <><strong>x² − 4x + 4</strong> is (x − 2)², with Δ = <strong>0</strong>: it does reach the axis, at x = 2, so it is above zero almost everywhere rather than everywhere.</>,
-            <><strong>x² − 4x + 3</strong> has Δ = <strong>4 &gt; 0</strong>, so it crosses twice and dips below between the roots. <strong>−x² − 4x − 7</strong> has Δ = −12 again, but a &lt; 0 strands it below the axis instead.</>,
+            tr(<>For <strong>x² − 4x + 7</strong>, Δ = 16 − 28 = <strong>−12</strong> and a = 1 &gt; 0: the axis is never reached and the side it is stranded on is the one above. That is the one.</>, <>Per <strong>x² − 4x + 7</strong>, Δ = 16 − 28 = <strong>−12</strong> e a = 1 &gt; 0: l'asse non viene mai raggiunto e la parte in cui resta è quella di sopra. È quella.</>),
+            tr(<><strong>x² − 4x + 4</strong> is (x − 2)², with Δ = <strong>0</strong>: it does reach the axis, at x = 2, so it is above zero almost everywhere rather than everywhere.</>, <><strong>x² − 4x + 4</strong> è (x − 2)², con Δ = <strong>0</strong>: l'asse lo raggiunge, in x = 2, quindi sta sopra zero quasi ovunque e non ovunque.</>),
+            tr(<><strong>x² − 4x + 3</strong> has Δ = <strong>4 &gt; 0</strong>, so it crosses twice and dips below between the roots. <strong>−x² − 4x − 7</strong> has Δ = −12 again, but a &lt; 0 strands it below the axis instead.</>, <><strong>x² − 4x + 3</strong> ha Δ = <strong>4 &gt; 0</strong>, quindi attraversa due volte e scende sotto tra le radici. <strong>−x² − 4x − 7</strong> ha di nuovo Δ = −12, ma a &lt; 0 la lascia invece sotto l'asse.</>),
           ]}/>
         ),
-        takeaway: 'Above zero at every real x is two conditions and not one: Δ < 0, so the axis is never reached, and a > 0, so the side it is stuck on is the upper one.'
+        takeaway: tr("Above zero at every real x is two conditions and not one: Δ < 0, so the axis is never reached, and a > 0, so the side it is stuck on is the upper one.", "Sopra zero per ogni x reale sono due condizioni e non una: Δ < 0, così l'asse non viene mai raggiunto, e a > 0, così la parte in cui resta è quella di sopra.")
       }
     },
     {
-      chip: 'Δ < 0, a < 0', accent: pal.warm, title: 'Always negative', pos: 'top',
-      says: <>The discriminant is <b>still negative</b>, so this one never reaches the axis
+      chip: 'Δ < 0, a < 0', accent: pal.warm, title: tr('Always negative', 'Sempre negativa'), pos: 'top',
+      says: tr(<>The discriminant is <b>still negative</b>, so this one never reaches the axis
         either. The difference is that <b>a is negative</b> now, so it opens downward, and the
-        only side left for it is below. Same argument, opposite answer.</>,
-      pic: 'the same parabola turned over, hanging clear below the axis and never reaching it',
+        only side left for it is below. Same argument, opposite answer.</>, <>Il discriminante è <b>ancora negativo</b>, quindi neanche questa raggiunge mai l'asse.
+        La differenza è che adesso <b>a è negativo</b>, quindi si apre verso il basso, e
+        l'unica parte che le resta è sotto. Stesso ragionamento, risposta opposta.</>),
+      pic: tr("the same parabola turned over, hanging clear below the axis and never reaching it", "la stessa parabola capovolta, appesa ben sotto l'asse e che non lo raggiunge mai"),
       formula: 'y = −x² − 1',
       // What makes a case a case is the ONE thing it changes from the one
       // before it. Stated side by side, the three cases stop being three
@@ -3500,81 +3626,84 @@ function IneqSlideContent4({dark, next}) {
         moved:{ label:'the one change', text:'a flips from positive to negative' },
         so:   <>The parabola opens <b>downward</b> instead of upward, so the side it can never leave is the one <b>below</b> the axis. Identical argument, opposite answer.</>,
       },
-      blurb: 'Its highest point sits at −1, and every other point on it is lower.',
-      deeper: { lead: 'It is the first case wearing a minus sign', body: 'Multiply x² + 1 by −1 and every value flips side. That is why the two Δ < 0 cases are never two facts to remember: the sign of a alone picks which one you are looking at.' },
+      blurb: tr("Its highest point sits at −1, and every other point on it is lower.", "Il suo punto più alto sta a −1, e ogni altro suo punto è più in basso."),
+      deeper: { lead: tr('It is the first case wearing a minus sign', 'È il primo caso con un segno meno davanti'), body: tr('Multiply x² + 1 by −1 and every value flips side. That is why the two Δ < 0 cases are never two facts to remember: the sign of a alone picks which one you are looking at.', 'Moltiplica x² + 1 per −1 e ogni valore cambia lato. Ecco perché i due casi con Δ < 0 non sono mai due fatti da ricordare: il solo segno di a sceglie quale stai guardando.') },
       mcq: {
-        topic: 'No roots, opens down',
+        topic: tr("No roots, opens down", "Nessuna radice, si apre in giù"),
         // Pi said nothing here that the picture above the question does not
         // already say. Simone: "non so se compattarli o rimuoverlo proprio
         // il messaggio del coach, visto che non dice niente, forse lo rimuovo
         // proprio."
 
-        coachTip: "You settled the mirror image of this a moment ago, which is exactly what makes it easy to answer from memory rather than from the expression in front of you.",
-        q: 'No real roots, opens downward. What is the largest value −x² − 1 ever reaches, and where?',
-        options: ['−1, at x = 0', '0, at x = 0', '−1, at every x', 'It has no largest value'],
+        coachTip: tr("You settled the mirror image of this a moment ago, which is exactly what makes it easy to answer from memory rather than from the expression in front of you.", "Hai risolto un momento fa la sua immagine allo specchio, ed è proprio questo che rende facile rispondere a memoria invece che guardando l'espressione che hai davanti."),
+        q: tr("No real roots, opens downward. What is the largest value −x² − 1 ever reaches, and where?", "Nessuna radice reale, si apre verso il basso. Qual è il valore più grande che −x² − 1 raggiunge, e dove?"),
+        options: [tr('−1, at x = 0', '−1, in x = 0'), tr('0, at x = 0', '0, in x = 0'), tr('−1, at every x', '−1, per ogni x'), tr('It has no largest value', 'Non ha un valore massimo')],
         wrongNotes:[
           null,
-          "That is the ceiling of −x² on its own. The 1 still has to come off, and taking it off moves the ceiling down to −1.",
-          "It is worth −1 only where x² is zero, which is one single x. Anywhere else x² is positive and −x² − 1 sits below −1.",
-          "No largest value is what happens when a is positive and the arms run upward. With a negative the arms run down, so the vertex is the highest the curve ever gets.",
+          tr("That is the ceiling of −x² on its own. The 1 still has to come off, and taking it off moves the ceiling down to −1.", "Quello è il tetto di −x² da solo. L'1 va ancora tolto, e toglierlo abbassa il tetto a −1."),
+          tr("It is worth −1 only where x² is zero, which is one single x. Anywhere else x² is positive and −x² − 1 sits below −1.", "Vale −1 solo dove x² è zero, cioè per una sola x. Ovunque altrove x² è positivo e −x² − 1 sta sotto −1."),
+          tr("No largest value is what happens when a is positive and the arms run upward. With a negative the arms run down, so the vertex is the highest the curve ever gets.", "Nessun valore massimo è quello che succede quando a è positivo e i bracci salgono. Con a negativo i bracci scendono, quindi il vertice è il punto più alto che la curva raggiunge."),
         ],
         correct: 0,
-        hint: 'Ask how large −x² is ever allowed to get, and at which x it gets there. Then ask what subtracting 1 does to that ceiling.',
-        wrongNote: 'Deal with −x² on its own first. A square is never negative, so a minus in front of it caps the whole thing from above. Find where that cap sits and at which x, and only then subtract the 1.',
+        hint: tr('Ask how large −x² is ever allowed to get, and at which x it gets there. Then ask what subtracting 1 does to that ceiling.', 'Chiediti quanto può diventare grande −x², e per quale x ci arriva. Poi chiediti cosa fa a quel tetto togliere 1.'),
+        wrongNote: tr("Deal with −x² on its own first. A square is never negative, so a minus in front of it caps the whole thing from above. Find where that cap sits and at which x, and only then subtract the 1.", "Occupati prima di −x² da solo. Un quadrato non è mai negativo, quindi un meno davanti mette un tetto a tutto. Trova dove sta quel tetto e per quale x, e solo dopo togli l'1."),
         explanation: (
           // The hint points at the ceiling, so the caption has to finish
           // with the bound and not fall back on the graph. The bound is the
           // whole argument.
-          <ExFormula dark={dark} accent={pal.warm} formula="−x² − 1 ≤ −1, with equality at x = 0"
-            caption={<>−x² is never allowed above 0 and reaches 0 only at x = 0, so subtracting 1 caps the whole expression at −1 and it touches that cap exactly once. Negative at every real x, and no graph was consulted.</>}/>
+          <ExFormula dark={dark} accent={pal.warm} formula={tr("−x² − 1 ≤ −1, with equality at x = 0", "−x² − 1 ≤ −1, con l'uguaglianza in x = 0")}
+            caption={tr(<>−x² is never allowed above 0 and reaches 0 only at x = 0, so subtracting 1 caps the whole expression at −1 and it touches that cap exactly once. Negative at every real x, and no graph was consulted.</>, <>−x² non può mai stare sopra 0 e arriva a 0 solo in x = 0, quindi togliere 1 mette il tetto di tutta l'espressione a −1 e quel tetto lo tocca esattamente una volta. Negativa per ogni x reale, e senza consultare nessun grafico.</>)}/>
         ),
-        takeaway: 'When Δ < 0 the sign of a alone fixes the sign of the whole expression, on the entire line, with no test point needed.'
+        takeaway: tr("When Δ < 0 the sign of a alone fixes the sign of the whole expression, on the entire line, with no test point needed.", "Quando Δ < 0 il solo segno di a fissa il segno di tutta l'espressione, su tutta la retta, senza bisogno di un punto di prova.")
       }
     },
     {
-      chip: 'Δ = 0', accent: pal.sand, title: 'Touches zero once', pos: 'mid',
-      says: <>The discriminant is <b>exactly zero</b>. Instead of missing the axis, the curve
+      chip: 'Δ = 0', accent: pal.sand, title: tr('Touches zero once', 'Tocca lo zero una volta'), pos: 'mid',
+      says: tr(<>The discriminant is <b>exactly zero</b>. Instead of missing the axis, the curve
         comes down and touches it at one single point, then turns back the way it came. It
         never gets to the other side, so the sign is the same everywhere except at that one
-        point, where the value is zero.</>,
-      pic: 'a parabola opening upward with its lowest point resting exactly on the axis, touching it at one place and nowhere else',
+        point, where the value is zero.</>, <>Il discriminante è <b>esattamente zero</b>. Invece di mancare l'asse, la curva
+        scende e lo tocca in un solo punto, poi torna indietro da dove era venuta. Non
+        arriva mai dall'altra parte, quindi il segno è lo stesso ovunque tranne in quel
+        punto, dove il valore è zero.</>),
+      pic: tr("a parabola opening upward with its lowest point resting exactly on the axis, touching it at one place and nowhere else", "una parabola rivolta verso l'alto con il punto più basso appoggiato esattamente sull'asse, che lo tocca in un punto e da nessun'altra parte"),
       formula: 'y = (x − 3)²',
       diff: {
         held: { label:'unchanged', text:'a > 0, the curve opens upward again, as in the first case' },
         moved:{ label:'the one change', text:'Δ stops being negative and lands exactly on zero' },
         so:   <>The curve finally <b>does</b> reach the axis, but at a single point rather than across an interval. Everywhere else the sign is what it always was, so <b>&gt; 0</b> loses one value instead of a whole region.</>,
       },
-      blurb: 'Its lowest point sits exactly on the axis, at x = 3, and touches it there once.',
-      deeper: { lead: 'Why the sign does not change here', body: 'The curve touches the axis at x = 3 and turns back the way it came instead of crossing it, so it never gets to the other side. That is why a Δ = 0 root is the one place the sign does not change.' },
+      blurb: tr("Its lowest point sits exactly on the axis, at x = 3, and touches it there once.", "Il suo punto più basso sta esattamente sull'asse, in x = 3, e lì lo tocca una volta."),
+      deeper: { lead: tr('Why the sign does not change here', 'Perché qui il segno non cambia'), body: tr('The curve touches the axis at x = 3 and turns back the way it came instead of crossing it, so it never gets to the other side. That is why a Δ = 0 root is the one place the sign does not change.', 'La curva tocca l\'asse in x = 3 e torna indietro da dove era venuta invece di attraversarlo, quindi non arriva mai dall\'altra parte. Ecco perché una radice con Δ = 0 è l\'unico punto in cui il segno non cambia.') },
       mcq: {
-        topic: 'A repeated root',
+        topic: tr("A repeated root", "Una radice doppia"),
         flavour: 'prove',
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
-        coachTip: "The line splits into two very unequal pieces here, one single point and everything else, and the options differ only in what they do with the point.",
-        q: 'Write the solution set of (x − 3)² > 0.',
+        coachTip: tr("The line splits into two very unequal pieces here, one single point and everything else, and the options differ only in what they do with the point.", "Qui la retta si divide in due pezzi molto diversi, un solo punto e tutto il resto, e le opzioni differiscono solo per cosa fanno con il punto."),
+        q: tr("Write the solution set of (x − 3)² > 0.", "Scrivi l'insieme delle soluzioni di (x − 3)² > 0."),
         options: [
-          'Every real x except 3',
-          'Every real x',
-          'Only x = 3',
-          'No x at all'
+          tr('Every real x except 3', 'Ogni x reale tranne 3'),
+          tr('Every real x', 'Ogni x reale'),
+          tr('Only x = 3', 'Solo x = 3'),
+          tr('No x at all', 'Nessuna x')
         ],
         wrongNotes:[
           null,
-          "At x = 3 the square is exactly 0, and 0 is not above 0. One single point has to come out.",
-          "x = 3 is the one place where it is NOT above zero. The solution set is everything else.",
-          "A square is negative nowhere, so above zero is the easy half of this one. Nothing at all is the answer to (x − 3)² < 0.",
+          tr("At x = 3 the square is exactly 0, and 0 is not above 0. One single point has to come out.", "In x = 3 il quadrato vale esattamente 0, e 0 non sta sopra 0. Un solo punto deve uscire."),
+          tr("x = 3 is the one place where it is NOT above zero. The solution set is everything else.", "x = 3 è l'unico punto in cui NON sta sopra zero. L'insieme delle soluzioni è tutto il resto."),
+          tr("A square is negative nowhere, so above zero is the easy half of this one. Nothing at all is the answer to (x − 3)² < 0.", "Un quadrato non è negativo da nessuna parte, quindi sopra zero è la metà facile di questa. Nessuna x è la risposta a (x − 3)² < 0."),
         ],
         correct: 0,
-        hint: 'Take the line in two pieces. Work out what (x − 3)² is worth at x = 3, then what it is worth at any x that is not 3. Then go back and read the symbol.',
-        wrongNote: 'Split the line in two and take the easy half first. Anywhere but 3, (x − 3) is some non-zero number and its square is above zero, so all of that is in. That leaves one single point to decide, and at it the square is exactly 0.',
+        hint: tr('Take the line in two pieces. Work out what (x − 3)² is worth at x = 3, then what it is worth at any x that is not 3. Then go back and read the symbol.', 'Prendi la retta in due pezzi. Calcola quanto vale (x − 3)² in x = 3, poi quanto vale per una x qualsiasi diversa da 3. Poi torna a leggere il simbolo.'),
+        wrongNote: tr("Split the line in two and take the easy half first. Anywhere but 3, (x − 3) is some non-zero number and its square is above zero, so all of that is in. That leaves one single point to decide, and at it the square is exactly 0.", "Dividi la retta in due e prendi prima la metà facile. Ovunque tranne in 3, (x − 3) è un numero diverso da zero e il suo quadrato sta sopra zero, quindi tutto questo è dentro. Resta un solo punto da decidere, e lì il quadrato vale esattamente 0."),
         explanation: (
           <ExFacts dark={dark} accent={pal.sand} items={[
-            { term:'x ≠ 3', read:'makes it strictly positive, since a non-zero number squared always lands above zero, so every such x is in the set.' },
-            { term:'x = 3', read:'makes it exactly zero, which is not above zero, so the single point 3 is the only thing left out.', color:pal.sageT },
+            { term:'x ≠ 3', read:tr('makes it strictly positive, since a non-zero number squared always lands above zero, so every such x is in the set.', 'la rende strettamente positiva, perché un numero diverso da zero al quadrato finisce sempre sopra zero, quindi ogni x così è nell\'insieme.') },
+            { term:'x = 3', read:tr('makes it exactly zero, which is not above zero, so the single point 3 is the only thing left out.', 'la rende esattamente zero, che non sta sopra zero, quindi il solo punto 3 è l\'unica cosa lasciata fuori.'), color:pal.sageT },
           ]}/>
         ),
-        takeaway: 'At a repeated root the sign does not flip, so “(x − 3)² > 0” excludes exactly one point and “(x − 3)² < 0” has no answer at all.'
+        takeaway: tr("At a repeated root the sign does not flip, so “(x − 3)² > 0” excludes exactly one point and “(x − 3)² < 0” has no answer at all.", "In una radice doppia il segno non si inverte, quindi “(x − 3)² > 0” esclude esattamente un punto e “(x − 3)² < 0” non ha nessuna risposta.")
       }
     }
   ]
@@ -3585,12 +3714,12 @@ function IneqSlideContent4({dark, next}) {
     <>
       <SlideIntro dark={dark} beats={[
         { mood:"thinking", eyebrow:"Coach Pi",
-          text:"No roots doesn’t mean no answer: the whole line agrees instead." },
+          text:tr("No roots doesn’t mean no answer: the whole line agrees instead.", "Nessuna radice non vuol dire nessuna risposta: è tutta la retta a essere d'accordo.") },
       ]}/>
       {/* "WHEN THERE IS NO BETWEEN THE ROOTS" reads as a missing word rather
           than as the quoted phrase it meant, and a heading is the one place
           a reader cannot stop to work out what was intended. */}
-      <SectionTitle dark={dark} eyebrow="No crossing" accent={pal.warm}>When the roots run out</SectionTitle>
+      <SectionTitle dark={dark} eyebrow={tr("No crossing", "Nessun attraversamento")} accent={pal.warm}>{tr("When the roots run out", "Quando le radici finiscono")}</SectionTitle>
 
       {/* THE LEAD WAS THREE SHADES OF GREY AND ONE OF THEM WAS UNREADABLE.
           Simone: "tutta grigia e orrenda, rendila un po' piu visibile e
@@ -3605,16 +3734,23 @@ function IneqSlideContent4({dark, next}) {
           borderLeft:`5px solid ${pal.sand}`,
           background: dark?`${pal.sand}16`:`${pal.sand}0b`,
           fontSize:'1.26rem', color:pal.ink, lineHeight:1.6}}>
-          Two roots split the line into three stretches, and you have leaned on that all
+          {tr(<>Two roots split the line into three stretches, and you have leaned on that all
           chapter. The number below is the one you lifted a parabola off the axis with in{" "}
           <b style={{color:TXT(pal.sandT, dark)}}>Quadratic Equations</b>. There it counted the
           crossings. Here that count is the answer, because a sign only changes where
-          the curve crosses.
+          the curve crosses.</>,
+          <>Due radici dividono la retta in tre tratti, e ti ci sei appoggiato per tutto il
+          capitolo. Il numero qui sotto è quello con cui hai sollevato una parabola dall'asse in{" "}
+          <b style={{color:TXT(pal.sandT, dark)}}>Equazioni di secondo grado</b>. Lì contava gli
+          attraversamenti. Qui quel conteggio è la risposta, perché un segno cambia solo dove
+          la curva attraversa.</>)}
         </div>
         <div style={{fontFamily:"'Fraunces',serif", fontSize:'clamp(1.5rem,5.4vw,1.85rem)',
           fontWeight:800, color: pal.ink, lineHeight:1.3, letterSpacing:'-0.015em'}}>
-          So what happens when the roots <span style={{color:pal.sandT}}>merge</span>, or{" "}
-          <span style={{color:pal.warmT}}>vanish</span>?
+          {tr(<>So what happens when the roots <span style={{color:pal.sandT}}>merge</span>, or{" "}
+          <span style={{color:pal.warmT}}>vanish</span>?</>,
+          <>Allora cosa succede quando le radici si <span style={{color:pal.sandT}}>fondono</span>, o{" "}
+          <span style={{color:pal.warmT}}>spariscono</span>?</>)}
         </div>
       </div>
 
@@ -3625,7 +3761,7 @@ function IneqSlideContent4({dark, next}) {
         <div style={{fontFamily:"'DM Mono',monospace", fontSize:'0.95rem', fontWeight:800,
           letterSpacing:'0.14em', textTransform:'uppercase', color:pal.sandT,
           textAlign:'center', marginBottom:'0.55rem'}}>
-          The number that decides
+          {tr("The number that decides", "Il numero che decide")}
         </div>
         <div style={{fontFamily:"'Fraunces',serif", fontSize:'clamp(2rem, 8vw, 2.5rem)',
           fontWeight:800, letterSpacing:'-0.02em', color:pal.ink,
@@ -3642,7 +3778,7 @@ function IneqSlideContent4({dark, next}) {
               from Quadratic Equations and that it counted the crossings
               there. What it never says is the WORD, which is the whole
               reason this line exists. */}
-          The discriminant. There it counted crossings; here it counts regions.
+          {tr("The discriminant. There it counted crossings; here it counts regions.", "Il discriminante. Lì contava gli attraversamenti; qui conta le regioni.")}
         </div>
         {/* THE THREE CASES ARE EXPLAINED, NOT ASKED. Two of these cards
             used to be three-option pickers: the reader chose "one repeated
@@ -3658,19 +3794,24 @@ function IneqSlideContent4({dark, next}) {
         <div style={{display:'grid', gap:'0.55rem'}}>
           {[
             { sym:'Δ > 0', col:pal.sage,
-              head:'two roots, three stretches',
-              why:<>The root of a positive number is a real number, so the ± really does pull the
-                two answers apart. Two crossings, and the line is cut into three.</> },
+              head:tr('two roots, three stretches', 'due radici, tre tratti'),
+              why:tr(<>The root of a positive number is a real number, so the ± really does pull the
+                two answers apart. Two crossings, and the line is cut into three.</>, <>La radice di un numero positivo è un numero reale, quindi il ± allontana davvero le
+                due risposte. Due attraversamenti, e la retta è tagliata in tre.</>) },
             { sym:'Δ = 0', col:pal.sand,
-              head:'one root, and no middle left',
-              why:<>The root of zero is zero, so the ± adds nothing and the two answers land on
+              head:tr('one root, and no middle left', 'una radice, e niente più tratto centrale'),
+              why:tr(<>The root of zero is zero, so the ± adds nothing and the two answers land on
                 top of each other. The curve touches the axis without going through, so the
-                middle stretch has closed up to a single point.</> },
+                middle stretch has closed up to a single point.</>, <>La radice di zero è zero, quindi il ± non aggiunge niente e le due risposte cadono
+                una sull'altra. La curva tocca l'asse senza attraversarlo, quindi il
+                tratto centrale si è chiuso in un solo punto.</>) },
             { sym:'Δ < 0', col:pal.warm,
-              head:'no roots, one stretch for the whole line',
-              why:<>There is no real square root of a negative, so there is nothing to add or
+              head:tr('no roots, one stretch for the whole line', 'nessuna radice, un solo tratto per tutta la retta'),
+              why:tr(<>There is no real square root of a negative, so there is nothing to add or
                 take away and no crossing anywhere. The curve stays on one side of the axis the
-                whole way, which makes the answer everything or nothing at all.</> },
+                whole way, which makes the answer everything or nothing at all.</>, <>Un numero negativo non ha radice quadrata reale, quindi non c'è niente da aggiungere o
+                togliere e nessun attraversamento. La curva resta da una parte dell'asse per tutto
+                il percorso, il che rende la risposta tutto oppure niente.</>) },
           ].map(({sym,col,head,why},i)=>(
             <motion.div key={sym} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
               transition={{delay:0.2+i*0.1}}
@@ -3688,7 +3829,7 @@ function IneqSlideContent4({dark, next}) {
                     stretches, a middle closed to a point, one stretch for
                     the whole line. Thirty pixels of drawing says it before
                     the sentence does. */}
-                <svg viewBox="0 0 240 26" role="img" aria-label={`the real line ${i===0?"cut at two roots into three stretches":i===1?"touched at one root, with no middle stretch left":"not cut anywhere, one stretch the whole way"}`}
+                <svg viewBox="0 0 240 26" role="img" aria-label={tr(`the real line ${i===0?"cut at two roots into three stretches":i===1?"touched at one root, with no middle stretch left":"not cut anywhere, one stretch the whole way"}`, `la retta reale ${i===0?"tagliata in due radici in tre tratti":i===1?"toccata in una radice, senza più tratto centrale":"non tagliata da nessuna parte, un solo tratto per tutta la lunghezza"}`)}
                   style={{width:'100%',maxWidth:260,display:'block',marginBottom:'0.4rem'}}>
                   <line x1="6" y1="13" x2="234" y2="13" stroke={col} strokeWidth="3" strokeLinecap="round"/>
                   {i===0&&[88,152].map(x=>(
@@ -3752,7 +3893,7 @@ function IneqSlideContent4({dark, next}) {
                   the label gives the shape, the shading that marks the side
                   the whole curve lives on, and the one measurement written
                   into this particular case. */}
-              <svg role="img" aria-label={`The curve ${cur.formula.replace("y = ","y equals ").replace(/\u00b2/g," squared").replace(/\u2212/g,"minus ").replace(/\s+/g," ").trim()}, drawn with its axes: ${cur.pic}. The band between the curve and the axis is shaded, which is the side every point of the curve is on.${cur.pos==='bottom'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is 1.':''}${cur.pos==='top'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is minus 1.':''}${cur.pos==='mid'?' The one point of contact is marked on the axis at x = 3.':''}`}
+              <svg role="img" aria-label={tr(`The curve ${cur.formula.replace("y = ","y equals ").replace(/\u00b2/g," squared").replace(/\u2212/g,"minus ").replace(/\s+/g," ").trim()}, drawn with its axes: ${cur.pic}. The band between the curve and the axis is shaded, which is the side every point of the curve is on.${cur.pos==='bottom'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is 1.':''}${cur.pos==='top'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is minus 1.':''}${cur.pos==='mid'?' The one point of contact is marked on the axis at x = 3.':''}`, `La curva ${cur.formula.replace("y = ","y uguale ").replace(/\u00b2/g," al quadrato").replace(/\u2212/g,"meno ").replace(/\s+/g," ").trim()}, disegnata con i suoi assi: ${cur.pic}. La fascia tra la curva e l'asse è colorata, ed è il lato su cui sta ogni punto della curva.${cur.pos==='bottom'?' La distanza nel punto più stretto è segnata: la curva arriva al massimo a 1 dall\'asse.':''}${cur.pos==='top'?' La distanza nel punto più stretto è segnata: la curva arriva al massimo a meno 1.':''}${cur.pos==='mid'?' L\'unico punto di contatto è segnato sull\'asse in x = 3.':''}`)}
                 width="460" height={cur.pos === 'mid' ? 230 : 276}
                 viewBox={cur.pos === 'mid' ? "0 -14 640 320" : "0 -14 640 384"}
                 style={{flexShrink: 0, maxWidth: '100%'}}>
@@ -3814,7 +3955,7 @@ function IneqSlideContent4({dark, next}) {
                       fill={pal.bg2} stroke={cur.accent} strokeWidth="1.5"/>
                     <text x={vx} y={352} textAnchor="middle"
                       fontSize="35" fontWeight="800" fontFamily="'DM Mono',monospace" fill={pal.ink}>
-                      closest it ever gets: {cur.pos === 'top' ? '−1' : '1'}
+                      {tr("closest it ever gets:", "la più vicina che arriva:")} {cur.pos === 'top' ? '−1' : '1'}
                     </text>
                   </>
                 )}
@@ -3915,7 +4056,7 @@ function IneqSlideContent4({dark, next}) {
                   the label gives the shape, the shading that marks the side
                   the whole curve lives on, and the one measurement written
                   into this particular case. */}
-              <svg role="img" aria-label={`The curve ${cur.formula.replace("y = ","y equals ").replace(/\u00b2/g," squared").replace(/\u2212/g,"minus ").replace(/\s+/g," ").trim()}, drawn with its axes: ${cur.pic}. The band between the curve and the axis is shaded, which is the side every point of the curve is on.${cur.pos==='bottom'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is 1.':''}${cur.pos==='top'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is minus 1.':''}${cur.pos==='mid'?' The one point of contact is marked on the axis at x = 3.':''}`}
+              <svg role="img" aria-label={tr(`The curve ${cur.formula.replace("y = ","y equals ").replace(/\u00b2/g," squared").replace(/\u2212/g,"minus ").replace(/\s+/g," ").trim()}, drawn with its axes: ${cur.pic}. The band between the curve and the axis is shaded, which is the side every point of the curve is on.${cur.pos==='bottom'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is 1.':''}${cur.pos==='top'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is minus 1.':''}${cur.pos==='mid'?' The one point of contact is marked on the axis at x = 3.':''}`, `La curva ${cur.formula.replace("y = ","y uguale ").replace(/\u00b2/g," al quadrato").replace(/\u2212/g,"meno ").replace(/\s+/g," ").trim()}, disegnata con i suoi assi: ${cur.pic}. La fascia tra la curva e l'asse è colorata, ed è il lato su cui sta ogni punto della curva.${cur.pos==='bottom'?' La distanza nel punto più stretto è segnata: la curva arriva al massimo a 1 dall\'asse.':''}${cur.pos==='top'?' La distanza nel punto più stretto è segnata: la curva arriva al massimo a meno 1.':''}${cur.pos==='mid'?' L\'unico punto di contatto è segnato sull\'asse in x = 3.':''}`)}
                 width="460" height={cur.pos === 'mid' ? 230 : 276}
                 viewBox={cur.pos === 'mid' ? "0 -14 640 320" : "0 -14 640 384"}
                 style={{flexShrink: 0, maxWidth: '100%'}}>
@@ -3977,7 +4118,7 @@ function IneqSlideContent4({dark, next}) {
                       fill={pal.bg2} stroke={cur.accent} strokeWidth="1.5"/>
                     <text x={vx} y={352} textAnchor="middle"
                       fontSize="35" fontWeight="800" fontFamily="'DM Mono',monospace" fill={pal.ink}>
-                      closest it ever gets: {cur.pos === 'top' ? '−1' : '1'}
+                      {tr("closest it ever gets:", "la più vicina che arriva:")} {cur.pos === 'top' ? '−1' : '1'}
                     </text>
                   </>
                 )}
@@ -4066,7 +4207,7 @@ function IneqSlideContent4({dark, next}) {
                   the label gives the shape, the shading that marks the side
                   the whole curve lives on, and the one measurement written
                   into this particular case. */}
-              <svg role="img" aria-label={`The curve ${cur.formula.replace("y = ","y equals ").replace(/\u00b2/g," squared").replace(/\u2212/g,"minus ").replace(/\s+/g," ").trim()}, drawn with its axes: ${cur.pic}. The band between the curve and the axis is shaded, which is the side every point of the curve is on.${cur.pos==='bottom'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is 1.':''}${cur.pos==='top'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is minus 1.':''}${cur.pos==='mid'?' The one point of contact is marked on the axis at x = 3.':''}`}
+              <svg role="img" aria-label={tr(`The curve ${cur.formula.replace("y = ","y equals ").replace(/\u00b2/g," squared").replace(/\u2212/g,"minus ").replace(/\s+/g," ").trim()}, drawn with its axes: ${cur.pic}. The band between the curve and the axis is shaded, which is the side every point of the curve is on.${cur.pos==='bottom'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is 1.':''}${cur.pos==='top'?' The gap at the narrowest point is marked: the closest it ever gets to the axis is minus 1.':''}${cur.pos==='mid'?' The one point of contact is marked on the axis at x = 3.':''}`, `La curva ${cur.formula.replace("y = ","y uguale ").replace(/\u00b2/g," al quadrato").replace(/\u2212/g,"meno ").replace(/\s+/g," ").trim()}, disegnata con i suoi assi: ${cur.pic}. La fascia tra la curva e l'asse è colorata, ed è il lato su cui sta ogni punto della curva.${cur.pos==='bottom'?' La distanza nel punto più stretto è segnata: la curva arriva al massimo a 1 dall\'asse.':''}${cur.pos==='top'?' La distanza nel punto più stretto è segnata: la curva arriva al massimo a meno 1.':''}${cur.pos==='mid'?' L\'unico punto di contatto è segnato sull\'asse in x = 3.':''}`)}
                 width="460" height={cur.pos === 'mid' ? 230 : 276}
                 viewBox={cur.pos === 'mid' ? "0 -14 640 320" : "0 -14 640 384"}
                 style={{flexShrink: 0, maxWidth: '100%'}}>
@@ -4128,7 +4269,7 @@ function IneqSlideContent4({dark, next}) {
                       fill={pal.bg2} stroke={cur.accent} strokeWidth="1.5"/>
                     <text x={vx} y={352} textAnchor="middle"
                       fontSize="35" fontWeight="800" fontFamily="'DM Mono',monospace" fill={pal.ink}>
-                      closest it ever gets: {cur.pos === 'top' ? '−1' : '1'}
+                      {tr("closest it ever gets:", "la più vicina che arriva:")} {cur.pos === 'top' ? '−1' : '1'}
                     </text>
                   </>
                 )}
@@ -4200,23 +4341,25 @@ function IneqSlideContent4({dark, next}) {
                 colour matched to the case that taught it, with the
                 load-bearing phrase carrying the weight. */}
             <ConceptCard
-              title="The pattern"
+              title={tr("The pattern", "Lo schema")}
               accent={pal.sand}
               dark={dark}
             >
               <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.45rem', fontWeight:700,
                 color:pal.ink, lineHeight:1.45, marginBottom:'0.9rem'}}>
-                Once <span style={{color:pal.sandT}}>Δ ≤ 0</span>, there is no “between the roots”
-                left to argue about.
+                {tr(<>Once <span style={{color:pal.sandT}}>Δ ≤ 0</span>, there is no “between the roots”
+                left to argue about.</>,
+                <>Quando <span style={{color:pal.sandT}}>Δ ≤ 0</span>, non resta nessun “tra le radici”
+                su cui discutere.</>)}
               </div>
               <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(215px, 100%), 1fr))', gap:'0.6rem'}}>
                 {[
-                  { chip:'Δ < 0,  a > 0', col:pal.sage, head:'always positive',
-                    body:<>so <b style={{color:pal.sageT}}>&gt; 0</b> is every real number, and <b>&lt; 0</b> has no solution at all</> },
-                  { chip:'Δ < 0,  a < 0', col:pal.warm, head:'always negative',
-                    body:<>so <b style={{color:pal.warmT}}>&lt; 0</b> is every real number, and <b>&gt; 0</b> has no solution at all</> },
-                  { chip:'Δ = 0', col:pal.sand, head:'one repeated root',
-                    body:<>a perfect square times a, so it never changes sign: <b style={{color:pal.sandT}}>0</b> at that one point, and a’s own sign everywhere else</> },
+                  { chip:'Δ < 0,  a > 0', col:pal.sage, head:tr('always positive', 'sempre positiva'),
+                    body:tr(<>so <b style={{color:pal.sageT}}>&gt; 0</b> is every real number, and <b>&lt; 0</b> has no solution at all</>, <>quindi <b style={{color:pal.sageT}}>&gt; 0</b> è ogni numero reale, e <b>&lt; 0</b> non ha nessuna soluzione</>) },
+                  { chip:'Δ < 0,  a < 0', col:pal.warm, head:tr('always negative', 'sempre negativa'),
+                    body:tr(<>so <b style={{color:pal.warmT}}>&lt; 0</b> is every real number, and <b>&gt; 0</b> has no solution at all</>, <>quindi <b style={{color:pal.warmT}}>&lt; 0</b> è ogni numero reale, e <b>&gt; 0</b> non ha nessuna soluzione</>) },
+                  { chip:'Δ = 0', col:pal.sand, head:tr('one repeated root', 'una radice doppia'),
+                    body:tr(<>a perfect square times a, so it never changes sign: <b style={{color:pal.sandT}}>0</b> at that one point, and a’s own sign everywhere else</>, <>un quadrato perfetto per a, quindi non cambia mai segno: <b style={{color:pal.sandT}}>0</b> in quel punto, e il segno di a ovunque altrove</>) },
                 ].map(({chip,col,head,body})=>(
                   <div key={chip} style={{borderRadius:12, padding:'0.9rem 1rem',
                     border:`2px solid ${col}`, background: dark?`${col}14`:`${col}0a`}}>
@@ -4229,16 +4372,19 @@ function IneqSlideContent4({dark, next}) {
                 ))}
               </div>
               <div style={{marginTop:'0.9rem', fontSize:'1.2rem', color:pal.ink, lineHeight:1.7}}>
-                Which is why <b style={{color:pal.sandT}}>Δ is the first thing you compute</b>, not the
+                {tr(<>Which is why <b style={{color:pal.sandT}}>Δ is the first thing you compute</b>, not the
                 last: an empty answer set and an “every real number” answer set both look like
-                mistakes if you go hunting for regions that were never there.
+                mistakes if you go hunting for regions that were never there.</>,
+                <>Ecco perché <b style={{color:pal.sandT}}>Δ è la prima cosa che calcoli</b>, non
+                l'ultima: un insieme di risposte vuoto e uno con “ogni numero reale” sembrano entrambi
+                errori se vai a caccia di regioni che non ci sono mai state.</>)}
               </div>
             </ConceptCard>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {allAnswered && <Next dark={dark} onClick={next} label="All of it, in four symbols →"/>}
+      {allAnswered && <Next dark={dark} onClick={next} label={tr("All of it, in four symbols →", "Tutto quanto, in quattro simboli →")}/>}
       </>}
     </>
   )
@@ -4261,17 +4407,17 @@ function IneqSlideContent5({dark, next}) {
   const [gameFinished, setGameFinished] = useState(false)
 
   const rules = [
-    {sym: '( )', desc: 'excluded: strict, < or >', accent: pal.warm},
-    {sym: '[ ]', desc: 'included: non-strict, ≤ or ≥', accent: pal.sage},
-    {sym: '∞', desc: 'always round, never “reached”', accent: pal.sand},
-    {sym: '∪', desc: '“or”: glues two pieces together', accent: pal.ink},
+    {sym: '( )', desc: tr('excluded: strict, < or >', 'escluso: stretto, < o >'), accent: pal.warm},
+    {sym: '[ ]', desc: tr('included: non-strict, ≤ or ≥', 'incluso: non stretto, ≤ o ≥'), accent: pal.sage},
+    {sym: '∞', desc: tr('always round, never “reached”', 'sempre tonda, mai “raggiunto”'), accent: pal.sand},
+    {sym: '∪', desc: tr('“or”: glues two pieces together', '“oppure”: incolla due pezzi'), accent: pal.ink},
   ]
 
   return (
     <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"The hardest thing on this slide is not the interval. It is the bracket at each end of it." },
+        text:tr("The hardest thing on this slide is not the interval. It is the bracket at each end of it.", "La cosa più difficile di questa slide non è l'intervallo. È la parentesi a ciascuno dei suoi estremi.") },
     ]}/>
       {/* A HEADING THAT NAMES THE TOPIC IS A CONTENTS PAGE, NOT A HEADING.
           Four slides in this chapter opened with a library label where the
@@ -4280,9 +4426,10 @@ function IneqSlideContent5({dark, next}) {
           reading on from: "x and y were always just noise", "Your phone
           has no idea what sine is". A heading gets one job, which is to
           make the next screen worth having. */}
-      <SectionTitle dark={dark} accent={pal.sand} eyebrow="Interval notation">
-        A whole answer in four characters,<br/>
-        <span style={{color:pal.sandT}}>and one of them is a decision.</span>
+      <SectionTitle dark={dark} accent={pal.sand} eyebrow={tr("Interval notation", "Notazione degli intervalli")}>
+        {tr(<>A whole answer in four characters,<br/>
+        <span style={{color:pal.sandT}}>and one of them is a decision.</span></>, <>Una risposta intera in quattro caratteri,<br/>
+        <span style={{color:pal.sandT}}>e uno di loro è una decisione.</span></>)}
       </SectionTitle>
 
       {/* The translation this slide teaches is shown as the translation, at
@@ -4298,7 +4445,7 @@ function IneqSlideContent5({dark, next}) {
       </div>
       <p style={{color: pal.ink, fontFamily:"'Fraunces',serif", fontSize: "1.3rem",
         fontWeight: 600, lineHeight: 1.5, margin: '4px 0 14px', textAlign:'center'}}>
-        Same statement, half the ink. Four symbols carry the whole notation.
+        {tr("Same statement, half the ink. Four symbols carry the whole notation.", "Stessa affermazione, metà dell'inchiostro. Quattro simboli reggono tutta la notazione.")}
       </p>
 
       {/* Each symbol gets its own accent-colored chip so the rules read as
@@ -4331,28 +4478,36 @@ function IneqSlideContent5({dark, next}) {
         border:`2px solid ${pal.sage}`, background: dark?`${pal.sage}14`:`${pal.sage}0a`}}>
         <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.45rem', fontWeight:700,
           color:pal.ink, lineHeight:1.4, marginBottom:'0.8rem'}}>
-          A bracket answers one question:{" "}
-          <span style={{color:pal.sageT}}>is the boundary itself in the set?</span>
+          {tr(<>A bracket answers one question:{" "}
+          <span style={{color:pal.sageT}}>is the boundary itself in the set?</span></>,
+          <>Una parentesi risponde a una domanda:{" "}
+          <span style={{color:pal.sageT}}>il confine stesso fa parte dell'insieme?</span></>)}
         </div>
         <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(230px, 100%), 1fr))', gap:'0.65rem'}}>
           <div style={{borderRadius:12, padding:'0.85rem 1rem',
             border:`2px solid ${pal.warm}`, background: dark?`${pal.warm}16`:`${pal.warm}0b`}}>
             <div style={{fontFamily:"'DM Mono',monospace", fontSize:'1.6rem', fontWeight:800,
-              color:pal.warmT, lineHeight:1.2, marginBottom:'0.25rem'}}>( )  says no</div>
+              color:pal.warmT, lineHeight:1.2, marginBottom:'0.25rem'}}>( )  {tr("says no", "dice no")}</div>
             <div style={{fontSize:'1.15rem', color:pal.ink, lineHeight:1.6}}>
-              The boundary is <b style={{color:pal.warmT}}>approached</b>, never reached. That is what a
+              {tr(<>The boundary is <b style={{color:pal.warmT}}>approached</b>, never reached. That is what a
               strict &lt; or &gt; means, and it is also the only honest thing to say about ∞, which is
-              not a number and so can never be reached at all.
+              not a number and so can never be reached at all.</>,
+              <>Al confine ci si <b style={{color:pal.warmT}}>avvicina</b>, senza mai raggiungerlo. È quello che vuol dire un
+              &lt; o &gt; stretto, ed è anche l'unica cosa onesta da dire su ∞, che non è
+              un numero e quindi non si può mai raggiungere.</>)}
             </div>
           </div>
           <div style={{borderRadius:12, padding:'0.85rem 1rem',
             border:`2px solid ${pal.sage}`, background: dark?`${pal.sage}16`:`${pal.sage}0b`}}>
             <div style={{fontFamily:"'DM Mono',monospace", fontSize:'1.6rem', fontWeight:800,
-              color:pal.sageT, lineHeight:1.2, marginBottom:'0.25rem'}}>[ ]  says yes</div>
+              color:pal.sageT, lineHeight:1.2, marginBottom:'0.25rem'}}>[ ]  {tr("says yes", "dice sì")}</div>
             <div style={{fontSize:'1.15rem', color:pal.ink, lineHeight:1.6}}>
-              The boundary <b style={{color:pal.sageT}}>belongs</b> to the set. Two things have to
+              {tr(<>The boundary <b style={{color:pal.sageT}}>belongs</b> to the set. Two things have to
               agree for that: the symbol has to be ≤ or ≥, and the expression has to be defined
-              there. Both, every time.
+              there. Both, every time.</>,
+              <>Il confine <b style={{color:pal.sageT}}>appartiene</b> all'insieme. Per questo devono
+              essere d'accordo due cose: il simbolo deve essere ≤ o ≥, e l'espressione deve essere definita
+              lì. Entrambe, ogni volta.</>)}
             </div>
           </div>
         </div>
@@ -4369,9 +4524,12 @@ function IneqSlideContent5({dark, next}) {
             telling came first. What is left is the one thing this card is
             for, which is that the two ends are settled separately. */}
         <div style={{marginTop:'0.85rem', fontSize:'1.2rem', color:pal.ink, lineHeight:1.7}}>
-          Each end is decided <b style={{color:pal.sandT}}>on its own</b>, which is why
+          {tr(<>Each end is decided <b style={{color:pal.sandT}}>on its own</b>, which is why
           [−2, 3) is perfectly normal rather than a typo, and why (x − 3)² &gt; 0 comes out as
-          everything except 3.
+          everything except 3.</>,
+          <>Ogni estremo si decide <b style={{color:pal.sandT}}>da solo</b>, ed è per questo che
+          [−2, 3) è perfettamente normale e non un errore di battitura, e che (x − 3)² &gt; 0 viene
+          tutto tranne 3.</>)}
         </div>
       </div>
 
@@ -4398,17 +4556,23 @@ function IneqSlideContent5({dark, next}) {
         border:`2px dashed ${pal.warm}88`,
         background:dark?`${pal.warm}12`:`${pal.warm}0a`}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:'1.3rem',color:pal.ink,lineHeight:1.72}}>
-          <b style={{color:pal.warmT}}>And yes, you have seen those brackets before.</b>{" "}
+          {tr(<><b style={{color:pal.warmT}}>And yes, you have seen those brackets before.</b>{" "}
           <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>(−2, 3)</span> is
           written exactly like the point (−2, 3): same brackets, same comma, same two
           numbers. One of them is every number between −2 and 3, the other is a single dot
           on a grid. Mathematics ran out of brackets, and nothing but the context tells them
-          apart. Knowing the clash is there is the whole defence against it.
+          apart. Knowing the clash is there is the whole defence against it.</>,
+          <><b style={{color:pal.warmT}}>E sì, quelle parentesi le hai già viste.</b>{" "}
+          <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>(−2, 3)</span> si
+          scrive esattamente come il punto (−2, 3): stesse parentesi, stessa virgola, stessi due
+          numeri. Uno è ogni numero tra −2 e 3, l'altro è un solo punto
+          su una griglia. La matematica ha finito le parentesi, e solo il contesto li
+          distingue. Sapere che lo scontro c'è è tutta la difesa che serve.</>)}
         </div>
       </div>
 
 
-      {gameFinished && <Next dark={dark} onClick={next} label="A fraction, same chart →"/>}
+      {gameFinished && <Next dark={dark} onClick={next} label={tr("A fraction, same chart →", "Una frazione, la stessa tabella →")}/>}
     </>
   )
 }
@@ -4470,10 +4634,10 @@ function ShapeIcon({ kind, col, track, card, dark, pts = [] }) {
   // called, the icon says what it looks like on the line, and the reader
   // picks between two pictures the way a sighted reader does.
   const SAID = {
-    between: `a single band laid along the line from ${Q[0]} to ${Q[1]}, with a hollow circle at each end`,
-    outside: `two bands, one running off the left end of the line as far as ${Q[0]} and one from ${Q[1]} off the right end, the middle left bare, with a union sign between them`,
-    left:    `one band running off the left end of the line, marked minus infinity, up to a hollow circle at ${Q[0]}`,
-    right:   `one band from a hollow circle at ${Q[0]} running off the right end of the line, marked plus infinity`,
+    between: tr(`a single band laid along the line from ${Q[0]} to ${Q[1]}, with a hollow circle at each end`, `una sola fascia stesa sulla retta da ${Q[0]} a ${Q[1]}, con un cerchio vuoto a ciascun estremo`),
+    outside: tr(`two bands, one running off the left end of the line as far as ${Q[0]} and one from ${Q[1]} off the right end, the middle left bare, with a union sign between them`, `due fasce, una che esce dall'estremo sinistro della retta fino a ${Q[0]} e una da ${Q[1]} che esce dall'estremo destro, con il centro vuoto e un segno di unione tra di esse`),
+    left:    tr(`one band running off the left end of the line, marked minus infinity, up to a hollow circle at ${Q[0]}`, `una fascia che esce dall'estremo sinistro della retta, segnata meno infinito, fino a un cerchio vuoto in ${Q[0]}`),
+    right:   tr(`one band from a hollow circle at ${Q[0]} running off the right end of the line, marked plus infinity`, `una fascia da un cerchio vuoto in ${Q[0]} che esce dall'estremo destro della retta, segnata più infinito`),
   }
   return (
     <svg role="img" aria-label={SAID[kind]||""}
@@ -4531,24 +4695,24 @@ function IntervalGame({ dark, onFinalAnswer }) {
   // untouched and nothing on the page can be copied from.
   const ROUNDS = [
     { kind: 'two', shape: 'between', points: [{x:-4, bracket:'open'}, {x:1, bracket:'open'}],
-      prompt: <>Build <b>−4 &lt; x &lt; 1</b>.</>,
-      explain: <>Round brackets on both sides of <strong>(−4, 1)</strong>: neither −4 nor 1 is actually reachable, only approached.</> },
+      prompt: tr(<>Build <b>−4 &lt; x &lt; 1</b>.</>, <>Costruisci <b>−4 &lt; x &lt; 1</b>.</>),
+      explain: tr(<>Round brackets on both sides of <strong>(−4, 1)</strong>: neither −4 nor 1 is actually reachable, only approached.</>, <>Parentesi tonde da entrambi i lati di <strong>(−4, 1)</strong>: né −4 né 1 si raggiungono davvero, ci si avvicina soltanto.</>) },
     { kind: 'two', shape: 'between', points: [{x:-2, bracket:'closed'}, {x:3, bracket:'open'}],
-      prompt: <>Build <b>−2 ≤ x &lt; 3</b>.</>,
+      prompt: tr(<>Build <b>−2 ≤ x &lt; 3</b>.</>, <>Costruisci <b>−2 ≤ x &lt; 3</b>.</>),
       explain: <ExFacts dark={dark} accent={pal.sand} items={[
-        { term:'−2', read:'takes a square bracket, because the ≤ lets the endpoint itself into the set.' },
-        { term:'3', read:'takes a round bracket, because the < keeps it out, approached but never reached.' },
+        { term:'−2', read:tr('takes a square bracket, because the ≤ lets the endpoint itself into the set.', 'prende una parentesi quadra, perché il ≤ fa entrare l\'estremo stesso nell\'insieme.') },
+        { term:'3', read:tr('takes a round bracket, because the < keeps it out, approached but never reached.', 'prende una parentesi tonda, perché il < lo lascia fuori, avvicinato ma mai raggiunto.') },
       ]}/> },
     { kind: 'one', shape: 'right', points: [{x:3, bracket:'open'}],
-      prompt: <>Build <b>x &gt; 3</b>.</>,
+      prompt: tr(<>Build <b>x &gt; 3</b>.</>, <>Costruisci <b>x &gt; 3</b>.</>),
       explain: <ExSteps dark={dark} accent={pal.warm} steps={[
-        <>One endpoint, so one bracket, and <strong>3</strong> is approached rather than reached, which makes it open.</>,
-        <>The other side never stops, and that is all the <strong>∞</strong> is saying: the line just keeps going.</>,
+        tr(<>One endpoint, so one bracket, and <strong>3</strong> is approached rather than reached, which makes it open.</>, <>Un estremo solo, quindi una parentesi sola, e a <strong>3</strong> ci si avvicina senza raggiungerlo, il che la rende aperta.</>),
+        tr(<>The other side never stops, and that is all the <strong>∞</strong> is saying: the line just keeps going.</>, <>L'altro lato non si ferma mai, ed è tutto quello che dice il <strong>∞</strong>: la retta continua e basta.</>),
       ]}/> },
     { kind: 'two', shape: 'outside', points: [{x:-2, bracket:'open'}, {x:3, bracket:'open'}],
-      prompt: <>Build <b>x &lt; −2 or x &gt; 3</b>.</>,
+      prompt: tr(<>Build <b>x &lt; −2 or x &gt; 3</b>.</>, <>Costruisci <b>x &lt; −2 oppure x &gt; 3</b>.</>),
       explain: <ExFormula dark={dark} accent={pal.sage} formula="(−∞, −2) ∪ (3, ∞)"
-        caption={<>Two separate rays, joined by ∪, the symbol that means “either piece counts”.</>}/> },
+        caption={tr(<>Two separate rays, joined by ∪, the symbol that means “either piece counts”.</>, <>Due semirette separate, unite da ∪, il simbolo che vuol dire “vale l'uno o l'altro pezzo”.</>)}/> },
   ]
 
   const [roundIdx, setRoundIdx] = useState(0)
@@ -4738,7 +4902,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
             transition={{type:'spring',stiffness:380,damping:16}}
             style={{fontSize:'1.4rem',display:'inline-block'}}>🧩</motion.span>
           <span style={{ fontFamily:"'Fraunces',serif", fontSize:'1.42rem', fontWeight:800,
-            color:pal.ink, lineHeight:1.2 }}>Build it</span>
+            color:pal.ink, lineHeight:1.2 }}>{tr("Build it", "Costruiscilo")}</span>
         </div>
       </div>
 
@@ -4755,10 +4919,14 @@ function IntervalGame({ dark, onFinalAnswer }) {
             fontWeight:800, color:pal.ink, lineHeight:1.35, marginBottom:'0.45rem' }}>{round.prompt}</div>
           <div style={{ fontSize:'1.18rem', color:pal.ink, lineHeight:1.6,
             marginBottom:'1rem' }}>
-            Two decisions make one answer: <b style={{color:TXT(pal.warmT, dark)}}>which stretch
+            {tr(<>Two decisions make one answer: <b style={{color:TXT(pal.warmT, dark)}}>which stretch
             of the line</b> is shaded, and <b style={{color:TXT(pal.warmT, dark)}}>what happens
             at each end</b> of it. The line below fills in as you choose, and the notation
-            writes itself underneath.
+            writes itself underneath.</>,
+            <>Due decisioni fanno una risposta: <b style={{color:TXT(pal.warmT, dark)}}>quale tratto
+            della retta</b> è colorato, e <b style={{color:TXT(pal.warmT, dark)}}>cosa succede
+            a ciascun estremo</b>. La retta qui sotto si riempie mentre scegli, e la notazione
+            si scrive da sola sotto.</>)}
           </div>
 
           {/* A real number line, not a flat 9px bar with two tiny dots on
@@ -4774,19 +4942,19 @@ function IntervalGame({ dark, onFinalAnswer }) {
               shape in words, and the open or closed ends, which is where
               every one of the four rounds is won or lost. */}
           <svg role="img" aria-label={(()=>{
-              const line=`A number line from ${say(lineMin,0)} to ${say(lineMax,0)}, ticked every unit, with 0 marked and an arrowhead at each end.`
-              if(!structureChoice) return `${line} Nothing is filled in on it yet.`
-              const end=x=>brackets[x]==="closed"?`a solid dot at ${say(x,0)}, so ${say(x,0)} is in`
-                :brackets[x]==="open"?`a hollow dot at ${say(x,0)}, so ${say(x,0)} is out`
-                :`an undecided end at ${say(x,0)}`
+              const line=tr(`A number line from ${say(lineMin,0)} to ${say(lineMax,0)}, ticked every unit, with 0 marked and an arrowhead at each end.`, `Una retta numerica da ${say(lineMin,0)} a ${say(lineMax,0)}, con una tacca per ogni unità, lo 0 segnato e una freccia a ciascun estremo.`)
+              if(!structureChoice) return `${line} ${tr("Nothing is filled in on it yet.", "Non c'è ancora niente riempito.")}`
+              const end=x=>brackets[x]==="closed"?tr(`a solid dot at ${say(x,0)}, so ${say(x,0)} is in`, `un punto pieno in ${say(x,0)}, quindi ${say(x,0)} è dentro`)
+                :brackets[x]==="open"?tr(`a hollow dot at ${say(x,0)}, so ${say(x,0)} is out`, `un punto vuoto in ${say(x,0)}, quindi ${say(x,0)} è fuori`)
+                :tr(`an undecided end at ${say(x,0)}`, `un estremo non ancora deciso in ${say(x,0)}`)
               const pts=sortedPoints
               const body=round.kind==="one"
                 ? (structureChoice==="right"
-                    ? `One thick band runs from ${say(pts[0].x,0)} off the right end of the line, with ${end(pts[0].x)}.`
-                    : `One thick band runs off the left end of the line as far as ${say(pts[0].x,0)}, with ${end(pts[0].x)}.`)
+                    ? tr(`One thick band runs from ${say(pts[0].x,0)} off the right end of the line, with ${end(pts[0].x)}.`, `Una fascia spessa va da ${say(pts[0].x,0)} fuori dall'estremo destro della retta, con ${end(pts[0].x)}.`)
+                    : tr(`One thick band runs off the left end of the line as far as ${say(pts[0].x,0)}, with ${end(pts[0].x)}.`, `Una fascia spessa esce dall'estremo sinistro della retta fino a ${say(pts[0].x,0)}, con ${end(pts[0].x)}.`))
                 : (structureChoice==="between"
-                    ? `One thick band fills the line between ${say(pts[0].x,0)} and ${say(pts[1].x,0)}, with ${end(pts[0].x)}, and ${end(pts[1].x)}.`
-                    : `Two thick bands, one off the left end as far as ${say(pts[0].x,0)} and one from ${say(pts[1].x,0)} off the right end, with the stretch between them left bare, with ${end(pts[0].x)}, and ${end(pts[1].x)}.`)
+                    ? tr(`One thick band fills the line between ${say(pts[0].x,0)} and ${say(pts[1].x,0)}, with ${end(pts[0].x)}, and ${end(pts[1].x)}.`, `Una fascia spessa riempie la retta tra ${say(pts[0].x,0)} e ${say(pts[1].x,0)}, con ${end(pts[0].x)}, e ${end(pts[1].x)}.`)
+                    : tr(`Two thick bands, one off the left end as far as ${say(pts[0].x,0)} and one from ${say(pts[1].x,0)} off the right end, with the stretch between them left bare, with ${end(pts[0].x)}, and ${end(pts[1].x)}.`, `Due fasce spesse, una dall'estremo sinistro fino a ${say(pts[0].x,0)} e una da ${say(pts[1].x,0)} fino all'estremo destro, con il tratto in mezzo vuoto, con ${end(pts[0].x)}, e ${end(pts[1].x)}.`))
               return `${line} ${body}`
             })()}
             viewBox={`0 0 ${LW} ${LH}`} style={{ width:'100%', height:'auto', display:'block',
@@ -4841,11 +5009,11 @@ function IntervalGame({ dark, onFinalAnswer }) {
             })}
           </svg>
 
-          <StepHead title="1 · Which stretch is shaded" dark={dark} accent={pal.warm}/>
+          <StepHead title={tr("1 · Which stretch is shaded", "1 · Quale tratto è colorato")} dark={dark} accent={pal.warm}/>
           <div style={{ display:'flex', gap:'0.8rem', marginBottom:'1.3rem', flexWrap:'wrap' }}>
             {(round.kind === 'two'
-              ? [['between','Between the two points'],['outside','Outside both, joined by ∪']]
-              : [['left','Ray towards −∞'],['right','Ray towards +∞']]
+              ? [['between',tr('Between the two points', 'Tra i due punti')],['outside',tr('Outside both, joined by ∪', 'Fuori da entrambi, uniti da ∪')]]
+              : [['left',tr('Ray towards −∞', 'Semiretta verso −∞')],['right',tr('Ray towards +∞', 'Semiretta verso +∞')]]
             ).map(([key,label])=>{
               const on = structureChoice === key
               return (
@@ -4868,7 +5036,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
 
           {structureChoice && (
             <>
-              <StepHead title="2 · What happens at each end" dark={dark} accent={pal.warm}/>
+              <StepHead title={tr("2 · What happens at each end", "2 · Cosa succede a ciascun estremo")} dark={dark} accent={pal.warm}/>
               <div style={{ display:'flex', gap:'0.8rem', marginBottom:'1.3rem', flexWrap:'wrap' }}>
                 {round.points.map(p => {
                   const pos = positionFor(p.x)
@@ -4879,11 +5047,11 @@ function IntervalGame({ dark, onFinalAnswer }) {
                                              borderRadius:16, padding:'0.9rem 1rem 1rem' }}>
                       <div style={{ fontFamily:"'DM Mono',monospace", fontSize:'1.12rem', color:pal.ink,
                                     fontWeight:800, marginBottom:'0.65rem' }}>
-                        boundary at x = <span style={{color:pal.warmT}}>{fmtN(p.x)}</span>
+                        {tr("boundary at", "confine in")} x = <span style={{color:pal.warmT}}>{fmtN(p.x)}</span>
                       </div>
                       <div style={{ display:'flex', gap:'0.6rem' }}>
-                        {[['open', chars.open, 'excluded', pal.warm, pal.warmT],
-                          ['closed', chars.closed, 'included', pal.sage, pal.sageT]].map(([k,ch,word,c,ct])=>{
+                        {[['open', chars.open, tr('excluded', 'escluso'), pal.warm, pal.warmT],
+                          ['closed', chars.closed, tr('included', 'incluso'), pal.sage, pal.sageT]].map(([k,ch,word,c,ct])=>{
                           const on = chosen === k
                           return (
                             <motion.button key={k}
@@ -4922,7 +5090,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
 
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:'0.95rem', fontWeight:800,
             letterSpacing:'0.13em', textTransform:'uppercase', color:pal.ink2, marginBottom:'0.35rem' }}>
-            what you have written
+            {tr("what you have written", "cosa hai scritto")}
           </div>
           <motion.div animate={solved ? { scale:[1.04,1] } : {}}
             style={{ fontFamily:"'DM Mono',monospace", fontSize:'clamp(1.7rem, 7vw, 2.4rem)', fontWeight:900,
@@ -4937,27 +5105,33 @@ function IntervalGame({ dark, onFinalAnswer }) {
             <div style={{marginTop:'0.8rem', padding:'0.9rem 1rem', borderRadius:12,
                           background:'rgba(163,45,45,0.12)', border:'2px solid #A32D2D',
                           display:'flex', flexDirection:'column', gap:'0.6rem'}}>
-              <Coach mood="wrong" message={wrongReaction || 'Not that one'} size={36}
+              <Coach mood="wrong" message={wrongReaction || tr('Not that one', 'Non quella')} size={36}
                 showBubble autoSpeak dark={dark}/>
               <WrongNote dark={dark}>
                 {missed === "shape"
-                  ? <>Both brackets are right, so the endpoints are not the problem. The <b>shape</b> is:
+                  ? tr(<>Both brackets are right, so the endpoints are not the problem. The <b>shape</b> is:
                       read the prompt again and ask whether it names one stretch with the answer inside
-                      it, or two stretches with the answer outside.</>
+                      it, or two stretches with the answer outside.</>, <>Entrambe le parentesi sono giuste, quindi il problema non sono gli estremi. È la <b>forma</b>:
+                      rileggi la richiesta e chiediti se indica un tratto con la risposta dentro,
+                      o due tratti con la risposta fuori.</>)
                   : missed === "brackets"
-                  ? <>The shape is right, so you have the pieces in the right places. One of the two{" "}
+                  ? tr(<>The shape is right, so you have the pieces in the right places. One of the two{" "}
                       <b>endpoints</b> is wrong: take them one at a time and ask, of that endpoint alone,
-                      whether the prompt lets x actually equal it.</>
-                  : <>Both halves differ from the prompt. Settle the <b>shape</b> first, one stretch or
+                      whether the prompt lets x actually equal it.</>, <>La forma è giusta, quindi i pezzi sono al posto giusto. Uno dei due{" "}
+                      <b>estremi</b> è sbagliato: prendili uno alla volta e chiediti, di quell'estremo da solo,
+                      se la richiesta permette a x di valere proprio lui.</>)
+                  : tr(<>Both halves differ from the prompt. Settle the <b>shape</b> first, one stretch or
                       two, and only then go back to each endpoint and ask whether x is allowed to equal
-                      it.</>}
+                      it.</>, <>Entrambe le metà sono diverse dalla richiesta. Decidi prima la <b>forma</b>, un tratto o
+                      due, e solo dopo torna a ogni estremo e chiediti se x può valere
+                      proprio lui.</>)}
               </WrongNote>
               <motion.button whileHover={{ y:-2, boxShadow:`0 6px 18px ${pal.warm}3a` }}
                 whileTap={{ scale:0.96 }} onClick={resetAttempt}
                 style={{ marginTop:'0.7rem', padding:'0.6rem 1.25rem', borderRadius:12, border:'none',
                          background:pal.warmF, color:'#fff', fontFamily:'inherit',
                          fontWeight:700, fontSize:'1.08rem', cursor:'pointer' }}>
-                ↺ Start this one over
+                {tr("↺ Start this one over", "↺ Ricomincia questo")}
               </motion.button>
             </div>
           )}
@@ -4968,7 +5142,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
                 <div style={{ padding:'0.9rem 1rem', borderRadius:12, background:'rgba(45,90,78,0.14)',
                               border:`2px solid ${pal.sage}`, marginBottom:'0.8rem',
                               display:'flex', flexDirection:'column', gap:'0.6rem' }}>
-                  <Coach mood="correct" message={roundReaction || 'Correct ✓'} size={36} showBubble autoSpeak dark={dark}/>
+                  <Coach mood="correct" message={roundReaction || tr('Correct ✓', 'Giusto ✓')} size={36} showBubble autoSpeak dark={dark}/>
                   <Reasoning dark={dark}>{round.explain}</Reasoning>
                 </div>
                 {/* IT SAT ON THE LEFT, SMALL, IN THE BODY FACE. Every other
@@ -4983,7 +5157,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
                              padding:'0.75rem 2rem', color:"#fff", cursor:'pointer',
                              boxShadow:"0 4px 16px rgba(200,96,42,0.28)",
                              fontFamily:"'Fraunces',serif", fontSize:'1.2rem', fontWeight:800 }}>
-                    {roundIdx + 1 < ROUNDS.length ? 'Next interval →' : 'Final check →'}
+                    {roundIdx + 1 < ROUNDS.length ? tr('Next interval →', 'Prossimo intervallo →') : tr('Final check →', 'Verifica finale →')}
                   </motion.button>
                 </div>
               </motion.div>
@@ -5007,19 +5181,24 @@ function IntervalGame({ dark, onFinalAnswer }) {
           <div style={{fontFamily:"'Fraunces',serif", fontSize:'clamp(1.6rem,6.2vw,2rem)',
             fontWeight:800, color:pal.ink, lineHeight:1.25, letterSpacing:'-0.02em',
             marginBottom:'0.5rem'}}>
-            One bracket is worth<br/>
-            <span style={{color:TXT(pal.sandT, dark)}}>exactly one point.</span>
+            {tr(<>One bracket is worth<br/>
+            <span style={{color:TXT(pal.sandT, dark)}}>exactly one point.</span></>,
+            <>Una parentesi vale<br/>
+            <span style={{color:TXT(pal.sandT, dark)}}>esattamente un punto.</span></>)}
           </div>
           <div style={{fontSize:'1.3rem', color:pal.ink, lineHeight:1.75, marginBottom:'0.9rem'}}>
-            Four built by hand, and each one was the same two decisions: a shape, and then one
+            {tr(<>Four built by hand, and each one was the same two decisions: a shape, and then one
             bracket per end, chosen on its own. The shape is the part everybody watches. The
-            brackets are the part that decides problems.
+            brackets are the part that decides problems.</>,
+            <>Quattro costruiti a mano, e ognuno erano le stesse due decisioni: una forma, e poi una
+            parentesi per estremo, scelta da sola. La forma è la parte che guardano tutti. Le
+            parentesi sono la parte che decide i problemi.</>)}
           </div>
 
           <div style={{display:'grid', gap:'0.55rem', marginBottom:'0.9rem',
             gridTemplateColumns:'repeat(auto-fit,minmax(min(210px, 100%), 1fr))'}}>
-            {[[pal.sage, pal.sageT, 'x² ≥ 0', '(−∞, ∞)', 'every real number, with nothing left out'],
-              ['#A32D2D', '#A32D2D', 'x² > 0', '(−∞, 0) ∪ (0, ∞)', 'the same line with one single point missing']
+            {[[pal.sage, pal.sageT, 'x² ≥ 0', '(−∞, ∞)', tr('every real number, with nothing left out', 'ogni numero reale, senza lasciare fuori niente')],
+              ['#A32D2D', '#A32D2D', 'x² > 0', '(−∞, 0) ∪ (0, ∞)', tr('the same line with one single point missing', 'la stessa retta con un solo punto in meno')]
             ].map(([c,ct,ineq,set,note])=>(
               <div key={ineq} style={{minWidth:0, borderRadius:12, padding:'0.8rem 0.85rem',
                 border:`2px solid ${c}`, background: dark?`${c}18`:`${c}0c`}}>
@@ -5036,40 +5215,40 @@ function IntervalGame({ dark, onFinalAnswer }) {
           {/* THE 1/x CARD IS GONE. Simone: "voglio che tu la elimini perche
               e inutile e allunga solo il discorso inutilmente." */}
           <p style={{color: pal.ink, fontSize:'1.2rem', lineHeight:1.75, marginBottom:'1rem'}}>
-            All four built by hand. One last check and this one is done:
+            {tr("All four built by hand. One last check and this one is done:", "Tutti e quattro costruiti a mano. Un'ultima verifica e questa è fatta:")}
           </p>
           {/* onAnswer fires only on a correct pick. Firing on ANY answer
               unlocks Next on a wrong one and lets the slide end on the one
               thing the learner got wrong, and the MCQ stays retryable, so
               gating on a correct pick costs nothing. */}
           <MCQ
-            topic="Which bracket goes where"
+            topic={tr("Which bracket goes where", "Quale parentesi va dove")}
             flavour="trap"
             accent={pal.sand}
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
-            coachTip="Every option here is a real interval that some inequality has as its answer. What they disagree about is the endpoints, and whether the two pieces are joined or run together into one."
+            coachTip={tr("Every option here is a real interval that some inequality has as its answer. What they disagree about is the endpoints, and whether the two pieces are joined or run together into one.", "Ogni opzione qui è un vero intervallo che è la risposta di qualche disequazione. Quello su cui non sono d'accordo sono gli estremi, e se i due pezzi sono uniti con ∪ o fusi in uno solo.")}
             correctMsgRef={roundReactionRef}
             wrongMsgRef={sharedWrongRef}
-            q={<>Which notation means <b style={{color:pal.sandT}}>x ≤ −2</b> or <b style={{color:pal.sandT}}>x ≥ 3</b>?</>}
+            q={tr(<>Which notation means <b style={{color:pal.sandT}}>x ≤ −2</b> or <b style={{color:pal.sandT}}>x ≥ 3</b>?</>, <>Quale notazione vuol dire <b style={{color:pal.sandT}}>x ≤ −2</b> oppure <b style={{color:pal.sandT}}>x ≥ 3</b>?</>)}
             options={['(−∞, −2] ∪ [3, ∞)', '(−∞, −2) ∪ (3, ∞)', '[−2, 3]']}
             wrongNotes={[
               null,
-              "The two stretches are right and the brackets are the strict ones. ≤ and ≥ take their endpoints in, so both of those brackets have to close.",
-              "That is the stretch BETWEEN the two numbers, which is exactly the part the word or leaves out.",
+              tr("The two stretches are right and the brackets are the strict ones. ≤ and ≥ take their endpoints in, so both of those brackets have to close.", "I due tratti sono giusti e le parentesi sono quelle strette. ≤ e ≥ prendono dentro i loro estremi, quindi entrambe quelle parentesi devono essere chiuse."),
+              tr("That is the stretch BETWEEN the two numbers, which is exactly the part the word or leaves out.", "Quello è il tratto TRA i due numeri, che è esattamente la parte che la parola oppure lascia fuori."),
             ]}
             correct={0}
-            hint="Go to −2 and ask whether the sentence lets x actually equal it, then do the same at 3. Only once both ends are settled should you look at whether an option joins the pieces or runs them together."
+            hint={tr("Go to −2 and ask whether the sentence lets x actually equal it, then do the same at 3. Only once both ends are settled should you look at whether an option joins the pieces or runs them together.", "Vai a −2 e chiediti se la frase permette a x di valere proprio −2, poi fai lo stesso con 3. Solo quando entrambi gli estremi sono decisi guarda se un'opzione unisce i pezzi o li fonde.")}
             explanation={<>
               <ExSteps dark={dark} accent={pal.sand} steps={[
-                <>≤ and ≥ each include their own endpoint, so both brackets touching <strong>−2</strong> and <strong>3</strong> are square.</>,
-                <>The two pieces never meet, so <strong>∪</strong> joins them instead of one interval swallowing the gap.</>,
-                <>The brackets facing ∞ stay round, always.</>,
+                tr(<>≤ and ≥ each include their own endpoint, so both brackets touching <strong>−2</strong> and <strong>3</strong> are square.</>, <>≤ e ≥ includono ciascuno il proprio estremo, quindi entrambe le parentesi che toccano <strong>−2</strong> e <strong>3</strong> sono quadre.</>),
+                tr(<>The two pieces never meet, so <strong>∪</strong> joins them instead of one interval swallowing the gap.</>, <>I due pezzi non si incontrano mai, quindi li unisce <strong>∪</strong> invece di un solo intervallo che inghiotte il buco.</>),
+                tr(<>The brackets facing ∞ stay round, always.</>, <>Le parentesi verso ∞ restano tonde, sempre.</>),
               ]}/>
             </>}
-            takeaway={<>The ∪ and the bracket flavours are decisions about boundary points, so read them off the symbols rather than off the picture.</>}
+            takeaway={tr(<>The ∪ and the bracket flavours are decisions about boundary points, so read them off the symbols rather than off the picture.</>, <>Il ∪ e il tipo di parentesi sono decisioni sui punti di confine, quindi leggili dai simboli invece che dal disegno.</>)}
             dark={dark}
-            wrongNote="Take the two endpoints one at a time. x ≤ −2 names −2 out loud, so the bracket at −2 has to include it, and x ≥ 3 does the same at 3. Then ask whether anything at all sits between them."
+            wrongNote={tr("Take the two endpoints one at a time. x ≤ −2 names −2 out loud, so the bracket at −2 has to include it, and x ≥ 3 does the same at 3. Then ask whether anything at all sits between them.", "Prendi i due estremi uno alla volta. x ≤ −2 nomina −2 ad alta voce, quindi la parentesi in −2 deve includerlo, e x ≥ 3 fa lo stesso con 3. Poi chiediti se c'è qualcosa tra di essi.")}
             onAnswer={(right) => { if (right) onFinalAnswer?.() }}
     />
         </motion.div>
@@ -5140,14 +5319,17 @@ function SignChartBuild({ dark, pal, onComplete }) {
 
   const REG = [
     { key:"L", label:"x < −2", num:"neg", den:"neg", q:"pos",
-      why:<>Below <b>−2</b> both parts are negative, and a negative divided by a negative
-        cancels <i>both</i> minus signs at once. Positive across the whole stretch.</> },
+      why:tr(<>Below <b>−2</b> both parts are negative, and a negative divided by a negative
+        cancels <i>both</i> minus signs at once. Positive across the whole stretch.</>, <>Sotto <b>−2</b> entrambe le parti sono negative, e un negativo diviso un negativo
+        cancella <i>entrambi</i> i segni meno in un colpo. Positivo su tutto il tratto.</>) },
     { key:"M", label:"−2 < x < 1", num:"neg", den:"pos", q:"neg",
-      why:<>Past <b>−2</b> the denominator has turned positive, but the numerator has not
-        reached its own zero yet. Exactly one minus sign survives, so the fraction is negative.</> },
+      why:tr(<>Past <b>−2</b> the denominator has turned positive, but the numerator has not
+        reached its own zero yet. Exactly one minus sign survives, so the fraction is negative.</>, <>Dopo <b>−2</b> il denominatore è diventato positivo, ma il numeratore non ha ancora
+        raggiunto il suo zero. Sopravvive esattamente un segno meno, quindi la frazione è negativa.</>) },
     { key:"R", label:"x > 1", num:"pos", den:"pos", q:"pos",
-      why:<>Beyond <b>1</b> nothing is negative any more, so there is nothing left that could
-        turn the quotient negative. Positive all the way out.</> },
+      why:tr(<>Beyond <b>1</b> nothing is negative any more, so there is nothing left that could
+        turn the quotient negative. Positive all the way out.</>, <>Oltre <b>1</b> non c'è più niente di negativo, quindi non resta niente che possa
+        rendere negativo il quoziente. Positivo fino in fondo.</>) },
   ]
 
   const [ans, setAns]   = useState({})
@@ -5165,7 +5347,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
   const c  = s => (s === "pos" ? POS : NEG)
   const cT = s => (s === "pos" ? POST : NEGT)
   const g  = s => (s === "pos" ? "+" : "−")
-  const w  = s => (s === "pos" ? "positive" : "negative")
+  const w  = s => (s === "pos" ? tr("positive", "positivo") : tr("negative", "negativo"))
 
   function pick(key, s) {
     const r = REG.find(x => x.key === key)
@@ -5330,7 +5512,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
              question; by tab alone the three rows were six buttons with two
              names between them. The pair takes the interval as its name,
              and so does the call button below. */
-          <div role="group" aria-label={`the sign on ${r.label}`}
+          <div role="group" aria-label={tr(`the sign on ${r.label}`, `il segno su ${r.label}`)}
             style={{display:"flex",gap:"0.5rem"}}>
             {["neg","pos"].map(s => (
               <motion.button key={s} onClick={() => pick(r.key, s)}
@@ -5346,7 +5528,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
           </div>
         ) : (
           <motion.button onClick={() => setOpen(r.key)}
-            aria-label={`call the sign on ${r.label}`}
+            aria-label={tr(`call the sign on ${r.label}`, `scegli il segno su ${r.label}`)}
             onMouseEnter={() => setHot(r.key)} onMouseLeave={() => setHot(h => h === r.key ? null : h)}
             onFocus={() => setHot(r.key)} onBlur={() => setHot(h => h === r.key ? null : h)}
             whileHover={{y:-2}} whileTap={{scale:0.97}}
@@ -5356,7 +5538,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:900,
               color:pal.ink,lineHeight:1}}>?</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
-              letterSpacing:"0.04em",textTransform:"uppercase",color:pal.warmT}}>tap to call it</span>
+              letterSpacing:"0.04em",textTransform:"uppercase",color:pal.warmT}}>{tr("tap to call it", "tocca per sceglierlo")}</span>
           </motion.button>
         )}
 
@@ -5368,7 +5550,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
               letterSpacing:"0.1em",textTransform:"uppercase",marginTop:"0.3rem",textAlign:"center",
               color: TXT(r.q === "pos" ? POST : pal.ink2, dark)}}>
-              {r.q === "pos" ? "in the answer" : "not in it"}
+              {r.q === "pos" ? tr("in the answer", "nella risposta") : tr("not in it", "fuori")}
             </div>
           </div>
         )}
@@ -5409,19 +5591,19 @@ function SignChartBuild({ dark, pal, onComplete }) {
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:800,
               color:TXT(p.colT, dark),lineHeight:1,whiteSpace:"nowrap"}}>x = {p.n}</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
-              color:pal.ink2,lineHeight:1.3,whiteSpace:"nowrap"}}>from {p.note}</span>
+              color:pal.ink2,lineHeight:1.3,whiteSpace:"nowrap"}}>{tr("from", "da")} {p.note}</span>
           </div>
         ))}
       </div>
 
-      {stackCard({ eyebrow:"numerator", text:"x − 1", textCol:POST, edge:POS, tint:POS,
+      {stackCard({ eyebrow:tr("numerator", "numeratore"), text:"x − 1", textCol:POST, edge:POS, tint:POS,
         rows: REG.map((r,i) => stackFactorRow(r.num, i, "n")) })}
-      {stackCard({ eyebrow:"denominator", text:"x + 2", textCol:NEGT, edge:NEG, tint:NEG,
+      {stackCard({ eyebrow:tr("denominator", "denominatore"), text:"x + 2", textCol:NEGT, edge:NEG, tint:NEG,
         rows: REG.map((r,i) => stackFactorRow(r.den, i, "d")) })}
 
       <div style={{height:0,borderTop:`2px solid ${pal.bdr}`,margin:"0.15rem 0"}}/>
 
-      {stackCard({ eyebrow:"the fraction", text:"(x−1)/(x+2)", textCol:pal.ink, edge:pal.ink2,
+      {stackCard({ eyebrow:tr("the fraction", "la frazione"), text:"(x−1)/(x+2)", textCol:pal.ink, edge:pal.ink2,
         tint:pal.ink2, strong:true, rows: REG.map((r,i) => stackAnswerRow(r, i)) })}
     </div>
   )
@@ -5435,7 +5617,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
         flexWrap:"wrap",gap:"0.5rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.55rem, 6vw, 1.95rem)",
           fontWeight:800,color:pal.ink,lineHeight:1.25}}>
-          {done ? "The chart is finished." : "Two rows are given. The third is yours."}
+          {done ? tr("The chart is finished.", "La tabella è completa.") : tr("Two rows are given. The third is yours.", "Due righe sono date. La terza è tua.")}
         </div>
       </div>
       {/* "above a gap" and "columns" describe the grid, and below the
@@ -5445,11 +5627,11 @@ function SignChartBuild({ dark, pal, onComplete }) {
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,marginTop:"0.3rem",marginBottom:"1.15rem"}}>
         {done
           ? (stacked
-              ? "Nothing here was divided. Two rows of signs decided every region."
-              : "Nothing here was divided. Two columns of signs decided every region.")
+              ? tr("Nothing here was divided. Two rows of signs decided every region.", "Qui non si è diviso niente. Due righe di segni hanno deciso ogni regione.")
+              : tr("Nothing here was divided. Two columns of signs decided every region.", "Qui non si è diviso niente. Due colonne di segni hanno deciso ogni regione."))
           : (stacked
-              ? "Each factor changes sign once, at its own critical point. Take a region, read its sign in the two cards below, and combine them."
-              : "Each factor changes sign once, at its own critical point. Read the two cells above a gap and combine them.")}
+              ? tr("Each factor changes sign once, at its own critical point. Take a region, read its sign in the two cards below, and combine them.", "Ogni fattore cambia segno una volta sola, nel suo punto critico. Prendi una regione, leggi il suo segno nelle due schede qui sotto e combinali.")
+              : tr("Each factor changes sign once, at its own critical point. Read the two cells above a gap and combine them.", "Ogni fattore cambia segno una volta sola, nel suo punto critico. Leggi le due celle sopra uno spazio e combinale."))}
       </div>
 
       {/* Below 640px the grid cannot fit and the scroller cuts the
@@ -5478,7 +5660,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
           <div/>
 
           {/* numerator row */}
-          {rowLabel("numerator","x − 1",POST)}
+          {rowLabel(tr("numerator", "numeratore"),"x − 1",POST)}
           {factorCell(REG[0].num,0,"n")}
           {guide("gn1",NEG)}
           {factorCell(REG[1].num,1,"n")}
@@ -5486,7 +5668,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
           {factorCell(REG[2].num,2,"n")}
 
           {/* denominator row */}
-          {rowLabel("denominator","x + 2",NEGT)}
+          {rowLabel(tr("denominator", "denominatore"),"x + 2",NEGT)}
           {factorCell(REG[0].den,0,"d")}
           {guide("gd1",NEG)}
           {factorCell(REG[1].den,1,"d")}
@@ -5497,7 +5679,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
           <div style={{gridColumn:"1 / -1",height:0,borderTop:`2px solid ${pal.bdr}`,margin:"0.55rem 0 0.15rem"}}/>
 
           {/* the fraction row: the one being built */}
-          {rowLabel("the fraction",["x − 1","x + 2"],pal.ink,true)}
+          {rowLabel(tr("the fraction", "la frazione"),["x − 1","x + 2"],pal.ink,true)}
           {REG.map((r,i) => {
             const a = ans[r.key]
             const solvedCell = a === r.q
@@ -5540,7 +5722,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
                 <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:900,
                   color:pal.ink,lineHeight:1}}>?</span>
                 <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
-                  letterSpacing:"0.04em",textTransform:"uppercase",color:pal.warmT}}>tap to call it</span>
+                  letterSpacing:"0.04em",textTransform:"uppercase",color:pal.warmT}}>{tr("tap to call it", "tocca per sceglierlo")}</span>
               </motion.button>
             )
             return (
@@ -5580,7 +5762,7 @@ function SignChartBuild({ dark, pal, onComplete }) {
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                     letterSpacing:"0.1em",textTransform:"uppercase",marginTop:"0.3rem",
                     color: TXT(r.q === "pos" ? POST : pal.ink2, dark)}}>
-                    {r.q === "pos" ? "in the answer" : "not in it"}
+                    {r.q === "pos" ? tr("in the answer", "nella risposta") : tr("not in it", "fuori")}
                   </div>
                 </>
               )}
@@ -5613,8 +5795,9 @@ function SignChartBuild({ dark, pal, onComplete }) {
         <div style={{marginTop:"0.8rem",display:"flex",gap:"0.6rem",alignItems:"flex-start",
           fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
           <span style={{fontSize:"1.3rem",lineHeight:1.2,flexShrink:0}}>💡</span>
-          <span>Count the minus signs in the two cells {stacked ? "that feed this region" : "above the gap"}: an <b>even</b> number of them
-            cancels out, an <b>odd</b> number survives.</span>
+          <span>{tr(<>Count the minus signs in the two cells {stacked ? "that feed this region" : "above the gap"}: an <b>even</b> number of them
+            cancels out, an <b>odd</b> number survives.</>, <>Conta i segni meno nelle due celle {stacked ? "che danno questa regione" : "sopra lo spazio"}: un numero <b>pari</b>
+            si annulla, un numero <b>dispari</b> sopravvive.</>)}</span>
         </div>
       )}
 
@@ -5630,16 +5813,20 @@ function SignChartBuild({ dark, pal, onComplete }) {
                 it printed (X−1)/(X+2). */}
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
               letterSpacing:"0.06em",color:TXT(POST, dark),marginBottom:"0.45rem"}}>
-              (x−1)/(x+2) &gt; 0 asks for the positive regions
+              {tr(<>(x−1)/(x+2) &gt; 0 asks for the positive regions</>,
+              <>(x−1)/(x+2) &gt; 0 chiede le regioni positive</>)}
             </div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.85rem, 7.5vw, 2.5rem)",
               fontWeight:800,letterSpacing:"-0.02em",color:pal.ink,lineHeight:1.2,marginBottom:"0.55rem"}}>
               (−∞, −2) ∪ (1, ∞)
             </div>
             <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
-              Both ends are open, for two different reasons: <b style={{color:TXT(POST, dark)}}>1</b> is out because
+              {tr(<>Both ends are open, for two different reasons: <b style={{color:TXT(POST, dark)}}>1</b> is out because
               the symbol is strict, <b style={{color:TXT(NEGT, dark)}}>−2</b> is out because the fraction has no
-              value there at all. Only the second one would still be out if the symbol were ≥.
+              value there at all. Only the second one would still be out if the symbol were ≥.</>,
+              <>Entrambi gli estremi sono aperti, per due motivi diversi: <b style={{color:TXT(POST, dark)}}>1</b> è fuori perché
+              il simbolo è stretto, <b style={{color:TXT(NEGT, dark)}}>−2</b> è fuori perché lì la frazione non ha proprio
+              un valore. Solo il secondo resterebbe fuori se il simbolo fosse ≥.</>)}
             </div>
           </motion.div>
         )}
@@ -5699,7 +5886,7 @@ function TwoKindsOfPoint({ dark, pal }) {
   return (
     <svg ref={figRef} role="img" viewBox={`0 0 ${W} ${H}`}
       style={{ width: "100%", height: "auto", display: "block", margin: "0.3rem 0 1rem" }}
-      aria-label="A number line. At minus 2 there is a ring, with a gap cut in the line through it, because the fraction has no value there at all. At 1 there is a solid dot, because the fraction really is zero there.">
+      aria-label={tr("A number line. At minus 2 there is a ring, with a gap cut in the line through it, because the fraction has no value there at all. At 1 there is a solid dot, because the fraction really is zero there.", "Una retta numerica. In meno 2 c'è un anello, con un taglio nella retta che lo attraversa, perché lì la frazione non ha proprio un valore. In 1 c'è un punto pieno, perché lì la frazione vale davvero zero.")}>
       <line x1={PL} y1={Y} x2={PR} y2={Y} stroke={axis} strokeWidth={2.5}/>
       {/* −2: the line itself is cut, because nothing lives here */}
       <line x1={px(-2) - 8} y1={Y} x2={px(-2) + 8} y2={Y} stroke={bg} strokeWidth={5}/>
@@ -5709,7 +5896,7 @@ function TwoKindsOfPoint({ dark, pal }) {
       <line x1={px(-2)} y1={Y + 10} x2={px(-2)} y2={Y + 20} stroke={TXT(neg, dark)}
         strokeWidth={1.3} opacity={0.55}/>
       <text x={px(-2)} y={Y + 36} textAnchor="middle" fontSize={figPx(11.8, figK, 17)}
-        fontFamily="DM Mono" fill={TXT(neg, dark)}>undefined, never in</text>
+        fontFamily="DM Mono" fill={TXT(neg, dark)}>{tr("undefined, never in", "non definita, mai dentro")}</text>
       {/* 1: a real value, and only the symbol decides */}
       <circle cx={px(1)} cy={Y} r={8} fill={TXT(pal.sand, dark)} stroke={bg} strokeWidth={2.6}/>
       <text x={px(1)} y={Y - 16} textAnchor="middle" fontSize={figPx(13.2, figK, 19)} fontWeight="bold"
@@ -5717,7 +5904,7 @@ function TwoKindsOfPoint({ dark, pal }) {
       <line x1={px(1)} y1={Y + 10} x2={px(1)} y2={Y + 44} stroke={TXT(pal.sand, dark)}
         strokeWidth={1.3} opacity={0.55}/>
       <text x={px(1)} y={Y + 60} textAnchor="middle" fontSize={figPx(11.8, figK, 17)}
-        fontFamily="DM Mono" fill={TXT(pal.sand, dark)}>zero, the symbol decides</text>
+        fontFamily="DM Mono" fill={TXT(pal.sand, dark)}>{tr("zero, the symbol decides", "zero, decide il simbolo")}</text>
     </svg>
   )
 }
@@ -5754,11 +5941,11 @@ function IneqSlideContent6({dark, next}) {
           // ends on: "−2 can never be part of the answer, whatever the symbol
           // says." Said first by the coach, the body had nothing left to
           // deliver. The beat now points at the trap without springing it.
-          text:"The sign chart will come out right. One of the circles you draw on it will not, unless you stop and think." },
+          text:tr("The sign chart will come out right. One of the circles you draw on it will not, unless you stop and think.", "La tabella dei segni verrà giusta. Uno dei cerchi che ci disegni sopra no, a meno che tu non ti fermi a pensare.") },
       ]}/>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Rational inequalities">
-        A fraction looks like a new problem.<br/>
-        <span style={{color:pal.sageT}}>The same chart answers it.</span>
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow={tr("Rational inequalities", "Disequazioni fratte")}>
+        {tr("A fraction looks like a new problem.", "Una frazione sembra un problema nuovo.")}<br/>
+        <span style={{color:pal.sageT}}>{tr("The same chart answers it.", "La stessa tabella la risolve.")}</span>
       </SectionTitle>
 
       {/* The fraction is what the slide is about, so it leads at hero size
@@ -5774,22 +5961,26 @@ function IneqSlideContent6({dark, next}) {
         </div>
         <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.3rem', fontWeight:600,
           color:pal.ink, lineHeight:1.5, marginTop:'0.5rem'}}>
-          Two critical points, and they are not the same kind of point.
+          {tr("Two critical points, and they are not the same kind of point.", "Due punti critici, e non sono lo stesso tipo di punto.")}
         </div>
       </div>
 
       <div style={{display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 20}}>
         <div style={{flex: '1 1 260px', borderTop: `1.5px solid ${pal.sage}55`, borderRight: `1.5px solid ${pal.sage}55`, borderBottom: `1.5px solid ${pal.sage}55`, borderLeft: `5px solid ${pal.sage}`, borderRadius: '4px 12px 12px 4px', padding: '15px 17px', background: dark?`${pal.sage}14`:`${pal.sage}0a`, boxShadow: dark ? '0 2px 10px rgba(0,0,0,0.25)' : '0 2px 10px rgba(0,0,0,0.05)'}}>
-          <div style={{color: pal.sageT, fontWeight: 700, marginBottom: 5, fontSize:"1.2rem"}}>Numerator zero: x = 1</div>
-          <div style={{color: pal.ink, fontSize: "1.14rem", lineHeight:1.6}}>The numerator dies here, so the whole
+          <div style={{color: pal.sageT, fontWeight: 700, marginBottom: 5, fontSize:"1.2rem"}}>{tr("Numerator zero: x = 1", "Zero del numeratore: x = 1")}</div>
+          <div style={{color: pal.ink, fontSize: "1.14rem", lineHeight:1.6}}>{tr(<>The numerator dies here, so the whole
             fraction is 0. Whether 1 belongs to the answer is the <b>symbol’s</b> call: out for
-            a strict &lt; or &gt;, in for ≤ or ≥, exactly like an ordinary root.</div>
+            a strict &lt; or &gt;, in for ≤ or ≥, exactly like an ordinary root.</>, <>Qui il numeratore si annulla, quindi tutta
+            la frazione vale 0. Se 1 stia nella risposta lo decide il <b>simbolo</b>: fuori con
+            un &lt; o &gt; stretto, dentro con ≤ o ≥, esattamente come una radice qualunque.</>)}</div>
         </div>
         <div style={{flex: '1 1 260px', borderTop: `1.5px solid ${pal.warm}55`, borderRight: `1.5px solid ${pal.warm}55`, borderBottom: `1.5px solid ${pal.warm}55`, borderLeft: `5px solid ${pal.warm}`, borderRadius: '4px 12px 12px 4px', padding: '15px 17px', background: dark?`${pal.warm}14`:`${pal.warm}0a`, boxShadow: dark ? '0 2px 10px rgba(0,0,0,0.25)' : '0 2px 10px rgba(0,0,0,0.05)'}}>
-          <div style={{color: pal.warmT, fontWeight: 700, marginBottom: 5, fontSize:"1.2rem"}}>Denominator zero: x = −2</div>
-          <div style={{color: pal.ink, fontSize: "1.14rem", lineHeight:1.6}}>The denominator dies here, so the
+          <div style={{color: pal.warmT, fontWeight: 700, marginBottom: 5, fontSize:"1.2rem"}}>{tr("Denominator zero: x = −2", "Zero del denominatore: x = −2")}</div>
+          <div style={{color: pal.ink, fontSize: "1.14rem", lineHeight:1.6}}>{tr(<>The denominator dies here, so the
             fraction is <i>undefined</i>. −2 can never be part of the answer, <b>whatever the
-            symbol says</b>. Open circle, every time.</div>
+            symbol says</b>. Open circle, every time.</>, <>Qui il denominatore si annulla, quindi la
+            frazione è <i>non definita</i>. −2 non può mai far parte della risposta, <b>qualunque
+            cosa dica il simbolo</b>. Cerchio vuoto, sempre.</>)}</div>
         </div>
       </div>
 
@@ -5815,9 +6006,12 @@ function IneqSlideContent6({dark, next}) {
                 suspicion is the same one either way, and it holds of the
                 method on the page rather than of a reader's last action. */}
             <p style={{color: pal.ink, fontSize: '1.22rem', lineHeight: 1.65, marginBottom: 14}}>
-              That chart is a method built for <b>products</b>, and the thing it is being
+              {tr(<>That chart is a method built for <b>products</b>, and the thing it is being
               run on is a <b>quotient</b>. Nothing on this slide stops you running it, and here
-              is why nothing should.
+              is why nothing should.</>,
+              <>Quella tabella è un metodo fatto per i <b>prodotti</b>, e la cosa su cui la stai
+              usando è un <b>quoziente</b>. Niente in questa slide ti impedisce di usarla, ed ecco
+              perché niente dovrebbe farlo.</>)}
             </p>
 
             {/* Two things a school book skips, and both belong here.
@@ -5835,20 +6029,25 @@ function IneqSlideContent6({dark, next}) {
               <div style={{fontFamily:"'DM Mono',monospace", fontSize:'0.95rem', fontWeight:800,
                 letterSpacing:'0.12em', textTransform:'uppercase', color:pal.sandT,
                 textAlign:'center', marginBottom:'0.5rem'}}>
-                Why a fraction obeys the same chart
+                {tr("Why a fraction obeys the same chart", "Perché una frazione obbedisce alla stessa tabella")}
               </div>
               <div style={{fontFamily:"'Fraunces',serif", fontSize:'clamp(1.5rem, 6vw, 2.1rem)',
                 fontWeight:800, color:pal.ink, textAlign:'center', lineHeight:1.3, marginBottom:'0.8rem'}}>
                 <span style={{color:pal.sageT}}>(x−1)</span>/<span style={{color:pal.warmT}}>(x+2)</span>
-                {"  "}has the same sign as{"  "}
+                {"  "}{tr("has the same sign as", "ha lo stesso segno di")}{"  "}
                 <span style={{color:pal.sageT}}>(x−1)</span>·<span style={{color:pal.warmT}}>(x+2)</span>
               </div>
               <div style={{fontSize:'1.2rem', color:pal.ink, lineHeight:1.7}}>
-                Multiply the fraction by <b style={{color:pal.warmT}}>(x + 2)²</b>, which is a square
+                {tr(<>Multiply the fraction by <b style={{color:pal.warmT}}>(x + 2)²</b>, which is a square
                 and so is positive at every x except −2 itself, and what you are left with is the
                 product. Multiplying by a positive number cannot move anything across zero, so the
                 two <b style={{color:pal.sandT}}>can never disagree on sign</b> anywhere the fraction
-                exists. That is why the chart can run on the fraction untouched.
+                exists. That is why the chart can run on the fraction untouched.</>,
+                <>Moltiplica la frazione per <b style={{color:pal.warmT}}>(x + 2)²</b>, che è un quadrato
+                e quindi è positivo per ogni x tranne −2 stesso, e quello che ti resta è il
+                prodotto. Moltiplicare per un numero positivo non può spostare niente dall'altra parte
+                dello zero, quindi i due <b style={{color:pal.sandT}}>non possono mai essere in disaccordo sul segno</b>
+                dovunque la frazione esista. Ecco perché la tabella può lavorare sulla frazione così com'è.</>)}
               </div>
             </div>
 
@@ -5858,17 +6057,22 @@ function IneqSlideContent6({dark, next}) {
                 <span style={{fontSize:'1.6rem', flexShrink:0, lineHeight:1.1}}>🚫</span>
                 <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.42rem', fontWeight:700,
                   color:pal.ink, lineHeight:1.4}}>
-                  Never multiply both sides by the denominator.
+                  {tr("Never multiply both sides by the denominator.", "Non moltiplicare mai entrambi i membri per il denominatore.")}
                 </div>
               </div>
               <div style={{fontSize:'1.2rem', color:pal.ink, lineHeight:1.7}}>
-                It is the move everyone reaches for, and it is wrong here: you do not know the sign
+                {tr(<>It is the move everyone reaches for, and it is wrong here: you do not know the sign
                 of <b style={{color:pal.warmT}}>x + 2</b>. It is positive on one side of −2 and
                 negative on the other, so the inequality would have to{" "}
-                <b style={{color:pal.warmT}}>flip on half the line and not the other half</b>.
+                <b style={{color:pal.warmT}}>flip on half the line and not the other half</b>.</>,
+                <>È la mossa che viene in mente a tutti, ed è sbagliata qui: non conosci il segno
+                di <b style={{color:pal.warmT}}>x + 2</b>. È positivo da un lato di −2 e
+                negativo dall'altro, quindi la disequazione dovrebbe{" "}
+                <b style={{color:pal.warmT}}>girarsi su metà della retta e non sull'altra metà</b>.</>)}
               </div>
               <div style={{fontSize:'1.18rem', fontWeight:600,color:pal.ink, lineHeight:1.7, marginTop:'0.5rem'}}>
-                The sign chart exists precisely so you never have to make that gamble. It reads the sign <b style={{color:pal.sandT,fontWeight:800}}>region by region</b> instead of assuming one.
+                {tr(<>The sign chart exists precisely so you never have to make that gamble. It reads the sign <b style={{color:pal.sandT,fontWeight:800}}>region by region</b> instead of assuming one.</>,
+                <>La tabella dei segni esiste proprio perché tu non debba mai fare quella scommessa. Legge il segno <b style={{color:pal.sandT,fontWeight:800}}>regione per regione</b> invece di darne per scontato uno.</>)}
               </div>
             </div>
 
@@ -5903,12 +6107,12 @@ function IneqSlideContent6({dark, next}) {
             {showRule&&<div style={{marginTop:'1.2rem'}}>
               <MCQ
                 onAnswer={()=>setRuleAnswered(true)}
-                topic="When the symbol stops being strict"
+                topic={tr("When the symbol stops being strict", "Quando il simbolo smette di essere stretto")}
                 flavour="trap"
                 accent={pal.sand}
       // Pi's set-up line removed: Simone, on each of these, that the
       // bubble before a question says nothing the question needs.
-                coachTip="Both endpoints were left out of the strict answer, and what the options disagree about is whether they were left out for the same reason."
+                coachTip={tr("Both endpoints were left out of the strict answer, and what the options disagree about is whether they were left out for the same reason.", "Entrambi gli estremi sono rimasti fuori dalla risposta stretta, e le opzioni non sono d'accordo su una cosa: se sono rimasti fuori per lo stesso motivo.")}
                 q={<>
                   {/* THE QUESTION USED TO SHRINK ITSELF. The card that holds an ask
               already sets it at clamp(1.42rem, 3.2vw, 1.8rem), and a wrapper
@@ -5916,8 +6120,10 @@ function IneqSlideContent6({dark, next}) {
               reader has to act on smaller than the prose above it. Simone,
               on this very question: ingrandiscila. It inherits now. */}
           <div style={{fontWeight:700,color:pal.ink,lineHeight:1.35}}>
-                    Same expression, one symbol changed. What is the answer to{" "}
-                    <b style={{color:pal.sandT}}>(x − 1)/(x + 2) ≥ 0</b>?
+                    {tr(<>Same expression, one symbol changed. What is the answer to{" "}
+                    <b style={{color:pal.sandT}}>(x − 1)/(x + 2) ≥ 0</b>?</>,
+                    <>Stessa espressione, un simbolo cambiato. Qual è la risposta a{" "}
+                    <b style={{color:pal.sandT}}>(x − 1)/(x + 2) ≥ 0</b>?</>)}
                   </div>
                 </>}
                 options={[
@@ -5928,29 +6134,34 @@ function IneqSlideContent6({dark, next}) {
                 ]}
                 wrongNotes={[
                   null,
-                  "Both endpoints came in, so the two were treated as the same kind of endpoint. They are not, and only one of them is a value the fraction ever takes.",
-                  "That is the answer to the strict version, unchanged. Something did change when > became ≥, and exactly one of the two endpoints felt it.",
-                  "That is the stretch where the fraction is negative, and it closes on both ends: one of them is where the fraction is undefined and the other is where it is zero.",
+                  tr("Both endpoints came in, so the two were treated as the same kind of endpoint. They are not, and only one of them is a value the fraction ever takes.", "Sono entrati entrambi gli estremi, quindi i due sono stati trattati come lo stesso tipo di estremo. Non lo sono, e solo uno dei due è un valore che la frazione assume davvero."),
+                  tr("That is the answer to the strict version, unchanged. Something did change when > became ≥, and exactly one of the two endpoints felt it.", "Questa è la risposta alla versione stretta, invariata. Qualcosa è cambiato quando > è diventato ≥, e uno solo dei due estremi se n'è accorto."),
+                  tr("That is the stretch where the fraction is negative, and it closes on both ends: one of them is where the fraction is undefined and the other is where it is zero.", "Questo è il tratto in cui la frazione è negativa, e lo chiude da entrambi i lati: uno dei due è dove la frazione non è definita e l'altro è dove vale zero."),
                 ]}
                 correct={0}
-                hint="Go to x = 1 and work out what the fraction is actually worth there, then try to do the same at x = −2. The two attempts do not end the same way."
+                hint={tr("Go to x = 1 and work out what the fraction is actually worth there, then try to do the same at x = −2. The two attempts do not end the same way.", "Vai in x = 1 e calcola quanto vale davvero lì la frazione, poi prova a fare lo stesso in x = −2. I due tentativi non finiscono allo stesso modo.")}
                 explanation={<>
                   <ExFacts dark={dark} accent={pal.sand} items={[
                     { term:'x = 1', color:pal.sageT,
-                      read:<>makes the fraction exactly <strong>0</strong>, and ≥ 0 accepts zero, so
-                        1 comes in and its bracket closes.</> },
+                      read:tr(<>makes the fraction exactly <strong>0</strong>, and ≥ 0 accepts zero, so
+                        1 comes in and its bracket closes.</>, <>rende la frazione esattamente <strong>0</strong>, e ≥ 0 accetta lo zero, quindi
+                        1 entra e la sua parentesi si chiude.</>) },
                     { term:'x = −2', color:pal.warmT,
-                      read:<>makes the fraction <strong>undefined</strong>, and a symbol cannot admit
+                      read:tr(<>makes the fraction <strong>undefined</strong>, and a symbol cannot admit
                         a number the expression never reached, so it stays out and its bracket stays
-                        round.</> },
+                        round.</>, <>rende la frazione <strong>non definita</strong>, e un simbolo non può ammettere
+                        un numero che l'espressione non ha mai raggiunto, quindi resta fuori e la sua
+                        parentesi resta tonda.</>) },
                   ]}/>
-                  <ExNote dark={dark} accent={pal.sage} label="And the stretches">
-                    They did not move at all. The three signs are the ones you gave them; only the
-                    endpoints changed, and only one of the two answered to the symbol.
+                  <ExNote dark={dark} accent={pal.sage} label={tr("And the stretches", "E i tratti")}>
+                    {tr(<>They did not move at all. The three signs are the ones you gave them; only the
+                    endpoints changed, and only one of the two answered to the symbol.</>,
+                    <>Non si sono mossi per niente. I tre segni sono quelli che gli hai dato tu; sono cambiati
+                    solo gli estremi, e solo uno dei due rispondeva al simbolo.</>)}
                   </ExNote>
                 </>}
-                wrongNote="Check −2 before you check 1. The denominator is zero there, so the fraction is not 0 and not anything else: it does not exist. Changing > to ≥ widens what counts as a solution, but it cannot conjure a value where there is none."
-                takeaway={<>A numerator zero belongs to the symbol and switches in or out with it. A denominator zero belongs to arithmetic and is out under every symbol there is.</>}
+                wrongNote={tr("Check −2 before you check 1. The denominator is zero there, so the fraction is not 0 and not anything else: it does not exist. Changing > to ≥ widens what counts as a solution, but it cannot conjure a value where there is none.", "Controlla −2 prima di controllare 1. Lì il denominatore è zero, quindi la frazione non vale 0 né nient'altro: non esiste. Passare da > a ≥ allarga ciò che conta come soluzione, ma non può far comparire un valore dove non ce n'è.")}
+                takeaway={tr(<>A numerator zero belongs to the symbol and switches in or out with it. A denominator zero belongs to arithmetic and is out under every symbol there is.</>, <>Uno zero del numeratore appartiene al simbolo ed entra o esce con lui. Uno zero del denominatore appartiene all'aritmetica ed è fuori con qualunque simbolo.</>)}
                 dark={dark}
               />
             </div>}
@@ -5958,7 +6169,7 @@ function IneqSlideContent6({dark, next}) {
       </div>
 
       {allDone && (!showRule || ruleAnswered) &&
-        <Next dark={dark} onClick={next} label="Three rounds, no help →"/>}
+        <Next dark={dark} onClick={next} label={tr("Three rounds, no help →", "Tre giri, nessun aiuto →")}/>}
     </>
   )
 }
@@ -5978,6 +6189,12 @@ const SHADE_PRAISE = [
   "That is the shading, and you called it before the picture did.",
   "Turning the curve over turned the answer over with it, and you followed.",
   "You got the stretches and the endpoints, which are two separate calls.",
+]
+
+const SHADE_PRAISE_IT = [
+  "Questa è la colorazione, e l'hai decisa prima che lo facesse il disegno.",
+  "Girare la curva ha girato anche la risposta, e tu l'hai seguita.",
+  "Hai preso sia i tratti sia gli estremi, che sono due decisioni separate.",
 ]
 
 const SHADE_ROUNDS = [
@@ -6048,7 +6265,7 @@ function ShadeIt({ dark, onAllDone }) {
   const ready = picked.length > 0 && incl !== null
 
   const phrase = outside
-    ? (inclusive ? "x ≤ −1  or  x ≥ 3" : "x < −1  or  x > 3")
+    ? (inclusive ? tr("x ≤ −1  or  x ≥ 3", "x ≤ −1  oppure  x ≥ 3") : tr("x < −1  or  x > 3", "x < −1  oppure  x > 3"))
     : (inclusive ? "−1 ≤ x ≤ 3" : "−1 < x < 3")
 
   const toggle = (k) => {
@@ -6109,11 +6326,11 @@ function ShadeIt({ dark, onAllDone }) {
             borderLeft:`4px solid ${col}`,background:dark?`${col}12`:`${col}09`}}>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800,
               color:TXT(col, dark),whiteSpace:"nowrap"}}>
-              hand {h.i+1} · a {sr.up?"> 0":"< 0"} · {sr.op} 0
+              {tr("hand", "mano")} {h.i+1} · a {sr.up?"> 0":"< 0"} · {sr.op} 0
             </span>
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink,lineHeight:1.5}}>
-              {h.zones.includes("M")&&h.zones.length===1?"between the roots":"outside the roots"}
-              {", "}{h.incl?"endpoints included":"endpoints excluded"}
+              {h.zones.includes("M")&&h.zones.length===1?tr("between the roots", "tra le radici"):tr("outside the roots", "fuori dalle radici")}
+              {", "}{h.incl?tr("endpoints included", "estremi inclusi"):tr("endpoints excluded", "estremi esclusi")}
             </span>
           </div>
         })}
@@ -6144,18 +6361,22 @@ function ShadeIt({ dark, onAllDone }) {
                 do, and the two steps are steps. */}
             <span style={{fontFamily:"'Fraunces',serif", fontSize:"clamp(1.32rem,5.2vw,1.58rem)",
               fontWeight:800, color:pal.ink, lineHeight:1.25, letterSpacing:"-0.01em"}}>
-              Your turn: <span style={{color:TXT(pal.warmT, dark)}}>shade the answer, then
-              decide the endpoints.</span>
+              {tr(<>Your turn: <span style={{color:TXT(pal.warmT, dark)}}>shade the answer, then
+              decide the endpoints.</span></>,
+              <>Tocca a te: <span style={{color:TXT(pal.warmT, dark)}}>colora la risposta, poi
+              decidi gli estremi.</span></>)}
             </span>
           </div>
           <div style={{padding:"0 0.95rem 0.85rem", display:"flex", flexDirection:"column", gap:"0.55rem"}}>
             {[
               {n:"1", done: picked.length > 0,
-               t:<>Tap <b style={{color:pal.warmT}}>every stretch</b> of the line where the curve
-                 is on the side the question asks for. There may be one, or two.</>},
+               t:tr(<>Tap <b style={{color:pal.warmT}}>every stretch</b> of the line where the curve
+                 is on the side the question asks for. There may be one, or two.</>, <>Tocca <b style={{color:pal.warmT}}>ogni tratto</b> della retta in cui la curva
+                 sta dal lato che chiede la domanda. Possono essere uno o due.</>)},
               {n:"2", done: incl !== null,
-               t:<>Then say whether the <b style={{color:pal.warmT}}>two roots themselves</b> are
-                 part of the answer. The symbol decides it, not the picture.</>},
+               t:tr(<>Then say whether the <b style={{color:pal.warmT}}>two roots themselves</b> are
+                 part of the answer. The symbol decides it, not the picture.</>, <>Poi di' se le <b style={{color:pal.warmT}}>due radici stesse</b> fanno
+                 parte della risposta. Lo decide il simbolo, non il disegno.</>)},
             ].map(({n,done,t}) => (
               <div key={n} style={{display:"flex", alignItems:"flex-start", gap:"0.65rem", minWidth:0}}>
                 <span style={{flexShrink:0, width:28, height:28, borderRadius:"50%",
@@ -6177,12 +6398,12 @@ function ShadeIt({ dark, onAllDone }) {
       {/* the deal: two facts, handed over, not chosen */}
       <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",
         gap:"0.65rem", marginBottom:"0.9rem"}}>
-        {[{k:"a", lab:"the curve you are given",
+        {[{k:"a", lab:tr("the curve you are given", "la curva che ti viene data"),
            big: r.up ? "⌣  a > 0" : "⌢  a < 0",
-           sub: r.up ? "opens upward" : "opens downward", c:pal.sand, ct:pal.sandT},
-          {k:"op", lab:"what is being asked",
+           sub: r.up ? tr("opens upward", "si apre verso l'alto") : tr("opens downward", "si apre verso il basso"), c:pal.sand, ct:pal.sandT},
+          {k:"op", lab:tr("what is being asked", "cosa viene chiesto"),
            big: `y ${r.op} 0`,
-           sub: wantPos ? "the positive side" : "the negative side", c:shadeCol,
+           sub: wantPos ? tr("the positive side", "il lato positivo") : tr("the negative side", "il lato negativo"), c:shadeCol,
            ct: wantPos ? pal.sageT : pal.warmT}].map(({k,lab,big,sub,c,ct}) => (
           <div key={k} style={{borderRadius:16, padding:"0.85rem 0.9rem", textAlign:"center",
             border:`2.5px solid ${c}`, background: dark ? `${c}16` : `${c}0b`}}>
@@ -6203,7 +6424,7 @@ function ShadeIt({ dark, onAllDone }) {
           which way the curve opens. The two roots never move, and the cards
           above print the inequality, so repeating those would be the slide
           read twice. */}
-      <svg ref={figRef} role="group" aria-label={`${checked?`A parabola on a numbered axis, opening ${r.up?"upward":"downward"} and cutting the axis at minus 1 and at 3.`:"A numbered axis marked at minus 1 and at 3, with the curve itself not drawn yet."} Those two roots split the axis into three stretches, drawn as three panels across the picture${picked.length?`, of which you have shaded ${picked.length===1?"one":picked.length===2?"two":"three"}`:", none of them shaded yet"}.`}
+      <svg ref={figRef} role="group" aria-label={tr(`${checked?`A parabola on a numbered axis, opening ${r.up?"upward":"downward"} and cutting the axis at minus 1 and at 3.`:"A numbered axis marked at minus 1 and at 3, with the curve itself not drawn yet."} Those two roots split the axis into three stretches, drawn as three panels across the picture${picked.length?`, of which you have shaded ${picked.length===1?"one":picked.length===2?"two":"three"}`:", none of them shaded yet"}.`, `${checked?`Una parabola su un asse numerato, che si apre verso ${r.up?"l'alto":"il basso"} e taglia l'asse in meno 1 e in 3.`:"Un asse numerato segnato in meno 1 e in 3, senza ancora la curva."} Quelle due radici dividono l'asse in tre tratti, disegnati come tre pannelli lungo l'immagine${picked.length?`, e ne hai colorati ${picked.length===1?"uno":picked.length===2?"due":"tre"}`:", nessuno ancora colorato"}.`)}
         viewBox={`0 0 ${SH_W} ${SH_H}`} style={{width:"100%", height:"auto", display:"block"}}>
         {/* the three tap zones */}
         {SH_ZONES.map(z => {
@@ -6221,8 +6442,8 @@ function ShadeIt({ dark, onAllDone }) {
             // at once, which is the trap the round is built around.
             <g key={z.key} onClick={() => toggle(z.key)}
               role="checkbox" aria-checked={mine} tabIndex={checked?-1:0}
-              aria-label={z.key==="L"?"The stretch left of minus 1"
-                :z.key==="M"?"The stretch between minus 1 and 3":"The stretch right of 3"}
+              aria-label={z.key==="L"?tr("The stretch left of minus 1", "Il tratto a sinistra di meno 1")
+                :z.key==="M"?tr("The stretch between minus 1 and 3", "Il tratto tra meno 1 e 3"):tr("The stretch right of 3", "Il tratto a destra di 3")}
               onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();if(!checked)toggle(z.key)}}}
               style={{cursor: checked ? "default" : "pointer", outlineOffset:2}}>
               <motion.rect initial={{opacity:op}} x={z.x0} y={0} width={z.x1 - z.x0} height={SH_H}
@@ -6275,11 +6496,11 @@ function ShadeIt({ dark, onAllDone }) {
           <span style={{fontFamily:"'DM Mono',monospace", fontSize:"0.93rem", fontWeight:800,
             letterSpacing:"0.12em", textTransform:"uppercase", color:TXT(pal.warmT, dark),
             border:`1.5px solid ${pal.warm}`, borderRadius:999, padding:"0.1rem 0.6rem"}}>
-            part 2
+            {tr("part 2", "parte 2")}
           </span>
           <span style={{fontFamily:"'Fraunces',serif", fontSize:"1.3rem", fontWeight:700,
             color:pal.ink, lineHeight:1.4}}>
-            And the two roots themselves?
+            {tr("And the two roots themselves?", "E le due radici stesse?")}
           </span>
         </div>
         <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(min(190px, 100%), 1fr))",
@@ -6289,8 +6510,8 @@ function ShadeIt({ dark, onAllDone }) {
               chapter spends a whole slide on. Two grey buttons told apart
               only by a filled or hollow dot made the reader read the words
               to find out what they were looking at. */}
-          {[{v:true, mark:"●", br:"[ ]", t:"They come with it", hue:pal.sage, hueT:pal.sageT},
-            {v:false, mark:"○", br:"( )", t:"They stay out", hue:pal.warm, hueT:pal.warmT}].map(({v,mark,br,t,hue,hueT}) => {
+          {[{v:true, mark:"●", br:"[ ]", t:tr("They come with it", "Entrano anche loro"), hue:pal.sage, hueT:pal.sageT},
+            {v:false, mark:"○", br:"( )", t:tr("They stay out", "Restano fuori"), hue:pal.warm, hueT:pal.warmT}].map(({v,mark,br,t,hue,hueT}) => {
             const on = incl === v
             const showRight = checked && v === inclusive
             const showWrong = checked && on && v !== inclusive
@@ -6331,17 +6552,24 @@ function ShadeIt({ dark, onAllDone }) {
             <div style={{marginTop:"0.9rem"}}>
               <WrongNote dark={dark}>
                 {missed === "roots"
-                  ? <>The stretches are right. It is the two roots: look only at the symbol,{" "}
+                  ? tr(<>The stretches are right. It is the two roots: look only at the symbol,{" "}
                       <b>{r.op}</b>, and ask whether it carries <i>or equal to</i>. At a root y is
-                      exactly 0, so that one word decides it.</>
+                      exactly 0, so that one word decides it.</>, <>I tratti sono giusti. Sono le due radici: guarda solo il simbolo,{" "}
+                      <b>{r.op}</b>, e chiediti se contiene <i>o uguale</i>. In una radice y vale
+                      esattamente 0, quindi decide quella parola.</>)
                   : missed === "zones"
-                  ? <>The roots are right. It is the stretches: <b>a {r.up ? "> 0" : "< 0"}</b>, so the
+                  ? tr(<>The roots are right. It is the stretches: <b>a {r.up ? "> 0" : "< 0"}</b>, so the
                       curve opens {r.up ? "upward" : "downward"} and is positive{" "}
                       {r.up ? "outside" : "between"} the roots. Then ask which side the symbol
-                      wanted.</>
-                  : <>Both halves need another look. Settle the stretches first, from the sign of{" "}
+                      wanted.</>, <>Le radici sono giuste. Sono i tratti: <b>a {r.up ? "> 0" : "< 0"}</b>, quindi la
+                      curva si apre verso {r.up ? "l'alto" : "il basso"} ed è positiva{" "}
+                      {r.up ? "fuori dalle" : "tra le"} radici. Poi chiediti quale lato voleva
+                      il simbolo.</>)
+                  : tr(<>Both halves need another look. Settle the stretches first, from the sign of{" "}
                       <b>a</b> alone, and only then go to the symbol and ask whether it carries{" "}
-                      <i>or equal to</i>.</>}
+                      <i>or equal to</i>.</>, <>Tutte e due le metà vanno riviste. Decidi prima i tratti, dal solo segno di{" "}
+                      <b>a</b>, e solo dopo passa al simbolo e chiediti se contiene{" "}
+                      <i>o uguale</i>.</>)}
               </WrongNote>
             </div>
           )}
@@ -6367,7 +6595,7 @@ function ShadeIt({ dark, onAllDone }) {
                 transition={{duration:1.9,repeat:Infinity,ease:"easeInOut"}}
                 style={{display:"inline-block",fontSize:"1.12rem"}}>✦</motion.span>
             )}
-            {missed ? "Commit again" : ready ? "Commit to it" : "Tap a stretch, then answer the roots"}
+            {missed ? tr("Commit again", "Conferma di nuovo") : ready ? tr("Commit to it", "Conferma") : tr("Tap a stretch, then answer the roots", "Tocca un tratto, poi rispondi sulle radici")}
           </motion.button>
         </>
       ) : (
@@ -6381,7 +6609,7 @@ function ShadeIt({ dark, onAllDone }) {
               being furniture. Each line names the decision this particular
               deal turned on, so it is also true rather than only warm. */}
           <Coach mood="correct" size={36} showBubble autoSpeak dark={dark}
-            message={SHADE_PRAISE[idx % SHADE_PRAISE.length]}/>
+            message={tr(SHADE_PRAISE[idx % SHADE_PRAISE.length], SHADE_PRAISE_IT[idx % SHADE_PRAISE_IT.length])}/>
 
           <div style={{fontFamily:"'DM Mono',monospace", fontSize:"clamp(1.5rem,6vw,2rem)",
             fontWeight:900, color:pal.ink, textAlign:"center", padding:"0.7rem",
@@ -6391,16 +6619,21 @@ function ShadeIt({ dark, onAllDone }) {
           </div>
 
           <div style={{fontSize:"1.3rem", color:pal.ink, lineHeight:1.7}}>
-            <b style={{color:pal.sandT}}>a {r.up ? "> 0" : "< 0"}</b>, so the curve is positive{" "}
+            {tr(<><b style={{color:pal.sandT}}>a {r.up ? "> 0" : "< 0"}</b>, so the curve is positive{" "}
             {r.up ? "outside" : "between"} the roots and negative {r.up ? "between" : "outside"} them.
             You were asked for the <b style={{color: TXT(wantPos ? pal.sageT : pal.warmT, dark)}}>
             {wantPos ? "positive" : "negative"}</b> side, and that is{" "}
-            <b>{outside ? "the two outer stretches" : "the middle stretch"}</b>.
+            <b>{outside ? "the two outer stretches" : "the middle stretch"}</b>.</>,
+            <><b style={{color:pal.sandT}}>a {r.up ? "> 0" : "< 0"}</b>, quindi la curva è positiva{" "}
+            {r.up ? "fuori dalle" : "tra le"} radici e negativa {r.up ? "tra di esse" : "fuori da esse"}.
+            Ti è stato chiesto il lato <b style={{color: TXT(wantPos ? pal.sageT : pal.warmT, dark)}}>
+            {wantPos ? "positivo" : "negativo"}</b>, cioè{" "}
+            <b>{outside ? "i due tratti esterni" : "il tratto centrale"}</b>.</>)}
           </div>
           <div style={{fontSize:"1.3rem", color:pal.ink, lineHeight:1.7}}>
             {inclusive
-              ? <>“{r.op}” carries <i>or equal to</i>, and at a root y is exactly 0, so the roots come with it.</>
-              : <>“{r.op}” is strict, and at a root y is exactly 0, so the roots stay out.</>}
+              ? tr(<>“{r.op}” carries <i>or equal to</i>, and at a root y is exactly 0, so the roots come with it.</>, <>“{r.op}” contiene <i>o uguale</i>, e in una radice y vale esattamente 0, quindi le radici entrano.</>)
+              : tr(<>“{r.op}” is strict, and at a root y is exactly 0, so the roots stay out.</>, <>“{r.op}” è stretto, e in una radice y vale esattamente 0, quindi le radici restano fuori.</>)}
           </div>
 
           {idx + 1 < SHADE_ROUNDS.length && (
@@ -6409,7 +6642,7 @@ function ShadeIt({ dark, onAllDone }) {
                 border:"none", cursor:"pointer", background:pal.warmF, color:"#fff",
                 boxShadow:"0 4px 16px rgba(200,96,42,0.28)",
                 fontFamily:"'Fraunces',serif", fontSize:"1.2rem", fontWeight:800}}>
-              Next deal →
+              {tr("Next deal →", "Prossima mano →")}
             </motion.button>
           )}
         </motion.div>
@@ -6488,19 +6721,19 @@ function ShadeRule({ dark }) {
         <div style={{fontFamily:"'DM Mono',monospace", fontSize:"0.93rem", fontWeight:800,
           letterSpacing:"0.11em", textTransform:"uppercase", color:TXT(pal.sandT, dark),
           marginBottom:"0.5rem"}}>
-          where the table comes from
+          {tr("where the table comes from", "da dove viene la tabella")}
         </div>
         <div style={{fontFamily:"'Fraunces',serif", fontSize:"1.4rem", fontWeight:700,
           color:pal.ink, lineHeight:1.4, marginBottom:"0.75rem"}}>
-          Count how many brackets have gone negative. Nothing else is asked.
+          {tr("Count how many brackets have gone negative. Nothing else is asked.", "Conta quante parentesi sono diventate negative. Non si chiede altro.")}
         </div>
         {/* the three stretches of (x + 1)(x − 3), with the bracket count */}
         <div style={{display:"grid",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(140px, 100%), 1fr))", gap:"0.5rem"}}>
           {[
-            {lab:"left of both", br:"(−)(−)", sign:"+", col:pal.sage, colT:pal.sageT},
-            {lab:"between them", br:"(+)(−)", sign:"−", col:pal.warm, colT:pal.warmT},
-            {lab:"right of both", br:"(+)(+)", sign:"+", col:pal.sage, colT:pal.sageT},
+            {lab:tr("left of both", "a sinistra di entrambe"), br:"(−)(−)", sign:"+", col:pal.sage, colT:pal.sageT},
+            {lab:tr("between them", "tra le due"), br:"(+)(−)", sign:"−", col:pal.warm, colT:pal.warmT},
+            {lab:tr("right of both", "a destra di entrambe"), br:"(+)(+)", sign:"+", col:pal.sage, colT:pal.sageT},
           ].map(({lab,br,sign,col,colT}) => (
             <div key={lab} style={{borderRadius:12, padding:"0.6rem 0.6rem", textAlign:"center",
               minWidth:0, border:`2px solid ${col}`, background: dark ? `${col}14` : `${col}0a`}}>
@@ -6515,15 +6748,22 @@ function ShadeRule({ dark }) {
           ))}
         </div>
         <div style={{marginTop:"0.75rem", fontSize:"1.3rem", color:pal.ink, lineHeight:1.75}}>
-          Outside the roots the two brackets agree, so their product is{" "}
+          {tr(<>Outside the roots the two brackets agree, so their product is{" "}
           <b style={{color:pal.sageT}}>positive</b>. Between them exactly one has flipped, so it
           is <b style={{color:pal.warmT}}>negative</b>. That pattern belongs to the brackets and
-          never changes.
+          never changes.</>,
+          <>Fuori dalle radici le due parentesi sono d'accordo, quindi il loro prodotto è{" "}
+          <b style={{color:pal.sageT}}>positivo</b>. Tra le radici esattamente una si è girata, quindi
+          è <b style={{color:pal.warmT}}>negativo</b>. Questo schema appartiene alle parentesi e non
+          cambia mai.</>)}
         </div>
         <div style={{marginTop:"0.5rem", fontSize:"1.3rem", color:pal.ink, lineHeight:1.75}}>
-          Then <b style={{color:pal.sandT}}>a multiplies the lot</b>. A positive a leaves the
+          {tr(<>Then <b style={{color:pal.sandT}}>a multiplies the lot</b>. A positive a leaves the
           pattern alone; a negative a turns every sign on the line over at once. Nothing in the
-          table below is a fourth fact, it is those two sentences read in four combinations.
+          table below is a fourth fact, it is those two sentences read in four combinations.</>,
+          <>Poi <b style={{color:pal.sandT}}>a moltiplica tutto</b>. Una a positiva lascia lo
+          schema com'è; una a negativa gira ogni segno della retta in un colpo. Niente nella
+          tabella qui sotto è un quarto fatto, sono quelle due frasi lette in quattro combinazioni.</>)}
         </div>
       </div>
 
@@ -6544,7 +6784,7 @@ function ShadeRule({ dark }) {
                 : <div style={{height:0}}/>}
               <div style={{fontFamily:"'Fraunces',serif", fontSize:"1.3rem", fontWeight:800,
                 color: TXT(open ? col : pal.bdr, dark), lineHeight:1.2}}>
-                {open ? c.ans : "?"}
+                {open ? (c.ans === "outside" ? tr("outside", "fuori") : tr("between", "in mezzo")) : "?"}
               </div>
             </div>
           )
@@ -6554,16 +6794,22 @@ function ShadeRule({ dark }) {
         <div style={{marginTop:"0.85rem"}}>
           <div style={{fontFamily:"'Fraunces',serif", fontSize:"1.3rem", fontWeight:700,
             color:pal.ink, lineHeight:1.45, marginBottom:"0.55rem"}}>
-            One case never came up. Work it out rather than guessing: an upward curve, and you
-            are asking it for a negative value.
+            {tr(<>One case never came up. Work it out rather than guessing: an upward curve, and you
+            are asking it for a negative value.</>,
+            <>Un caso non è mai uscito. Ragionaci invece di tirare a indovinare: una curva rivolta
+            verso l'alto, e le chiedi un valore negativo.</>)}
           </div>
           {missed && (
             <div style={{marginBottom:"0.7rem"}}>
               <WrongNote dark={dark}>
-                Go back to the three stretches above. An upward curve is the one where a leaves
+                {tr(<>Go back to the three stretches above. An upward curve is the one where a leaves
                 the bracket pattern alone, so it is positive outside and negative{" "}
                 <i>between</i>. This cell asks that curve for a negative value, and there is only
-                one stretch where it has one.
+                one stretch where it has one.</>,
+                <>Torna ai tre tratti qui sopra. Una curva rivolta verso l'alto è quella in cui a lascia
+                com'è lo schema delle parentesi, quindi è positiva fuori e negativa{" "}
+                <i>in mezzo</i>. Questa cella chiede a quella curva un valore negativo, e c'è un solo
+                tratto in cui ne ha uno.</>)}
               </WrongNote>
             </div>
           )}
@@ -6577,7 +6823,7 @@ function ShadeRule({ dark }) {
                 style={{padding:"0.85rem", borderRadius:12, cursor:"pointer", background:pal.card,
                   border:`2.5px solid ${pal.bdr}`, fontFamily:"'Fraunces',serif",
                   fontSize:"1.3rem", fontWeight:800, color:pal.ink}}>
-                {g}
+                {g === "outside" ? tr("outside", "fuori") : tr("between", "in mezzo")}
               </motion.button>
             ))}
           </div>
@@ -6588,14 +6834,22 @@ function ShadeRule({ dark }) {
             borderLeft:`6px solid ${pal.sage}`,
             background: dark ? `${pal.sage}14` : `${pal.sage}09`,
             fontSize:"1.3rem", color:pal.ink, lineHeight:1.7}}>
-          Right, and you did not have to remember it. An upward curve keeps the bracket pattern,
+          {tr(<>Right, and you did not have to remember it. An upward curve keeps the bracket pattern,
           so the one stretch where it is negative is the dip between the roots, and that is the
           only place it can answer a request for a negative value.
           {" "}Read the four cells together and they say one thing:{" "}
           <b>when the sign of a and the side you want agree, it is outside; when they disagree,
           it is the middle.</b> With Δ = 0 the middle shrinks to the single root, and with
           Δ &lt; 0 there is no middle and no outside at all, only the one sign a gives the whole
-          line.
+          line.</>,
+          <>Giusto, e non hai dovuto ricordarlo. Una curva verso l'alto tiene lo schema delle parentesi,
+          quindi l'unico tratto in cui è negativa è l'avvallamento tra le radici, ed è l'unico
+          posto in cui può rispondere a una richiesta di valore negativo.
+          {" "}Leggi le quattro celle insieme e dicono una cosa sola:{" "}
+          <b>quando il segno di a e il lato che vuoi sono d'accordo, è fuori; quando non lo sono,
+          è in mezzo.</b> Con Δ = 0 il tratto in mezzo si riduce all'unica radice, e con
+          Δ &lt; 0 non c'è né un in mezzo né un fuori, solo l'unico segno che a dà a tutta
+          la retta.</>)}
         </motion.div>
       )}
     </div>
@@ -6622,23 +6876,25 @@ function IneqSlideContent7({dark, next}) {
     <>
       <SlideIntro dark={dark} beats={[
         { mood:"exploring", eyebrow:"Coach Pi",
-          text:"Three hands are dealt. Each time, shade the answer before the graph does." },
+          text:tr("Three hands are dealt. Each time, shade the answer before the graph does.", "Si distribuiscono tre mani. Ogni volta, colora la risposta prima che lo faccia il grafico.") },
       ]}/>
       {/* "YOU HAVE THE WHOLE METHOD NOW. THREE ROUNDS TO FIND OUT." is half
           a recap and half a stage direction, and the eyebrow above it
           already says three rounds. The heading now carries the thing that
           makes the drill worth doing, which is that the roots never move
           and the answer keeps changing anyway. */}
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="Three rounds">
-        Same two roots every time.<br/>
-        <span style={{color:pal.warmT}}>The answer changes anyway.</span>
+      <SectionTitle dark={dark} accent={pal.warm} eyebrow={tr("Three rounds", "Tre giri")}>
+        {tr("Same two roots every time.", "Le stesse due radici ogni volta.")}<br/>
+        <span style={{color:pal.warmT}}>{tr("The answer changes anyway.", "La risposta cambia lo stesso.")}</span>
       </SectionTitle>
 
       <div style={{margin:"8px 0 16px"}}>
         <div style={{fontFamily:"'Fraunces',serif", fontSize:"1.4rem", fontWeight:700,
           color:pal.ink, lineHeight:1.5}}>
-          Same two roots every time, <span style={{color:pal.warmT}}>−1</span> and{" "}
-          <span style={{color:pal.warmT}}>3</span>. Only the curve and the symbol change.
+          {tr(<>Same two roots every time, <span style={{color:pal.warmT}}>−1</span> and{" "}
+          <span style={{color:pal.warmT}}>3</span>. Only the curve and the symbol change.</>,
+          <>Le stesse due radici ogni volta, <span style={{color:pal.warmT}}>−1</span> e{" "}
+          <span style={{color:pal.warmT}}>3</span>. Cambiano solo la curva e il simbolo.</>)}
         </div>
       </div>
 
@@ -6652,7 +6908,7 @@ function IneqSlideContent7({dark, next}) {
           <motion.div initial={{opacity:0, y:8}} animate={{opacity:1, y:0}}
             style={{fontFamily:"'Fraunces',serif", fontSize:"1.4rem", fontWeight:800,
               color:pal.ink, lineHeight:1.45, marginBottom:"0.8rem"}}>
-            Three hands played, and they were filling in the same grid the whole time.
+            {tr("Three hands played, and they were filling in the same grid the whole time.", "Tre mani giocate, e per tutto il tempo stavano riempiendo la stessa griglia.")}
           </motion.div>
 
           <ShadeRule dark={dark}/>
@@ -6662,15 +6918,15 @@ function IneqSlideContent7({dark, next}) {
               rather than one crammed line with the payoff in a paragraph
               under it. */}
           <ConceptCard
-            title="Every inequality question is a graph question"
+            title={tr("Every inequality question is a graph question", "Ogni domanda su una disequazione è una domanda su un grafico")}
             accent={pal.sage}
             dark={dark}
           >
             <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(170px, 100%), 1fr))', gap:'0.6rem'}}>
               {[
-                { sym:'y > 0', col:pal.sage, what:'above the axis' },
-                { sym:'y < 0', col:pal.warm, what:'below the axis' },
-                { sym:'y = 0', col:pal.sand, what:'on the axis: the roots' },
+                { sym:'y > 0', col:pal.sage, what:tr('above the axis', 'sopra l\'asse') },
+                { sym:'y < 0', col:pal.warm, what:tr('below the axis', 'sotto l\'asse') },
+                { sym:'y = 0', col:pal.sand, what:tr('on the axis: the roots', 'sull\'asse: le radici') },
               ].map(({sym,col,what})=>(
                 <div key={sym} style={{borderRadius:12, padding:'0.85rem 0.7rem', textAlign:'center',
                   border:`2px solid ${col}`, background: dark?`${col}16`:`${col}0b`}}>
@@ -6682,7 +6938,8 @@ function IneqSlideContent7({dark, next}) {
             </div>
             <div style={{marginTop:'0.9rem', fontFamily:"'Fraunces',serif", fontSize:'1.38rem',
               fontWeight:700, color:pal.ink, lineHeight:1.45}}>
-              The roots and the sign of a are <span style={{color:pal.sageT}}>everything you need</span>.
+              {tr(<>The roots and the sign of a are <span style={{color:pal.sageT}}>everything you need</span>.</>,
+              <>Le radici e il segno di a sono <span style={{color:pal.sageT}}>tutto ciò che ti serve</span>.</>)}
             </div>
             {/* This used to open by reporting a score: how many of the three
                 the reader had got on the first commit. A deal can be taken
@@ -6690,17 +6947,23 @@ function IneqSlideContent7({dark, next}) {
                 should have been one: what the three deals established is the
                 same whether they went in first time or fourth. */}
             <div style={{marginTop:'0.4rem', fontSize:'1.2rem', color:pal.ink, lineHeight:1.7}}>
-              You shaded all three of those hands from the sign of a and the symbol alone, and
+              {tr(<>You shaded all three of those hands from the sign of a and the symbol alone, and
               then the curve came out and agreed. That is the point of the dictionary:{" "}
               <b style={{color:pal.sageT}}>the picture and the answer cannot disagree</b>, so whichever
-              one is easier in the moment is the one you use.
+              one is easier in the moment is the one you use.</>,
+              <>Hai colorato tutte e tre quelle mani dal solo segno di a e dal simbolo, e poi è
+              uscita la curva e ti ha dato ragione. È questo il senso del dizionario:{" "}
+              <b style={{color:pal.sageT}}>il disegno e la risposta non possono essere in disaccordo</b>, quindi
+              usi quello che in quel momento è più comodo.</>)}
             </div>
             <div style={{marginTop:'0.6rem', fontSize:'1.18rem', fontWeight:600,color:pal.ink, lineHeight:1.7}}>
-              Reach for the graph reading when you already have the roots and only need to know
-              which side, and for <strong style={{color:pal.sageT}}>the algebra when you still have to find the roots in the first place</strong>.
+              {tr(<>Reach for the graph reading when you already have the roots and only need to know
+              which side, and for <strong style={{color:pal.sageT}}>the algebra when you still have to find the roots in the first place</strong>.</>,
+              <>Usa la lettura del grafico quando hai già le radici e ti serve solo sapere quale
+              lato, e <strong style={{color:pal.sageT}}>l'algebra quando le radici devi ancora trovarle</strong>.</>)}
             </div>
           </ConceptCard>
-          <Next dark={dark} onClick={next} label="Two restrictions at once →"/>
+          <Next dark={dark} onClick={next} label={tr("Two restrictions at once →", "Due vincoli insieme →")}/>
         </div>
       )}
     </>
@@ -6795,15 +7058,15 @@ function IneqSlideContent8({dark, next}) {
     <>
       <SlideIntro dark={dark} beats={[
         { mood:"idle", eyebrow:"Coach Pi",
-          text:"Put two restrictions together and there are two ways to do it. How far either one reaches is never obvious." },
+          text:tr("Put two restrictions together and there are two ways to do it. How far either one reaches is never obvious.", "Metti insieme due vincoli e ci sono due modi per farlo. Fin dove arriva ciascuno dei due non è mai ovvio.") },
       ]}/>
       {/* THE HEADING REPEATED ITS OWN EYEBROW. "Two conditions at once"
           sat directly above "Two restrictions at once", which spends the
           first line of the page on a word swap. The surprise is the second
           line, so it is the whole heading now. */}
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="Two conditions at once">
-        Add a second restriction and the answer<br/>
-        <span style={{color:pal.warmT}}>can come out bigger than either one.</span>
+      <SectionTitle dark={dark} accent={pal.warm} eyebrow={tr("Two conditions at once", "Due condizioni insieme")}>
+        {tr("Add a second restriction and the answer", "Aggiungi un secondo vincolo e la risposta")}<br/>
+        <span style={{color:pal.warmT}}>{tr("can come out bigger than either one.", "può venire più grande di entrambi.")}</span>
       </SectionTitle>
 
       {/* One sentence, and it says what changes when a second condition
@@ -6811,9 +7074,12 @@ function IneqSlideContent8({dark, next}) {
           conditions, on the table at once:" announces the furniture and
           connects to nothing. */}
       <p style={{color: pal.ink, fontSize: '1.22rem', lineHeight: 1.7, marginBottom: 18, fontFamily:"'Fraunces',serif"}}>
-        Every solution set so far came from <b>one</b> inequality. A second one turning up does not
+        {tr(<>Every solution set so far came from <b>one</b> inequality. A second one turning up does not
         hand you a second answer. It either <b style={{color:pal.sageT}}>cuts the first one down</b>{" "}
-        or <b style={{color:pal.warmT}}>dissolves the restriction altogether</b>.
+        or <b style={{color:pal.warmT}}>dissolves the restriction altogether</b>.</>,
+        <>Finora ogni insieme di soluzioni veniva da <b>una</b> disequazione. Se ne arriva una seconda non
+        ti dà una seconda risposta. O <b style={{color:pal.sageT}}>riduce la prima</b>{" "}
+        o <b style={{color:pal.warmT}}>scioglie del tutto il vincolo</b>.</>)}
       </p>
 
       <div style={{display:'flex', gap:14, flexWrap:'wrap', marginBottom:20}}>
@@ -6823,10 +7089,10 @@ function IneqSlideContent8({dark, next}) {
           boxShadow: dark ? '0 4px 18px rgba(0,0,0,0.3)' : `0 4px 18px ${pal.sage}22`,
         }}>
           <div style={{fontFamily:"'DM Mono',monospace", color:pal.sageT, fontSize:'0.95rem',
-            fontWeight:800, letterSpacing:'0.08em', textTransform:'uppercase', marginBottom:6}}>Condition A</div>
+            fontWeight:800, letterSpacing:'0.08em', textTransform:'uppercase', marginBottom:6}}>{tr("Condition A", "Condizione A")}</div>
           <div style={{color: pal.ink, fontWeight:800, fontSize:"1.7rem", fontFamily:"'Fraunces',serif"}}>x² − 1 &gt; 0</div>
           <div style={{color: pal.ink, fontSize: '1.15rem', marginTop: 8, fontWeight:600}}>
-            → <span style={{color:pal.sageT}}>x &lt; −1 or x &gt; 1</span>
+            → <span style={{color:pal.sageT}}>x &lt; −1 {tr("or", "oppure")} x &gt; 1</span>
           </div>
         </motion.div>
         <motion.div whileHover={{y:-3}} style={{
@@ -6835,10 +7101,10 @@ function IneqSlideContent8({dark, next}) {
           boxShadow: dark ? '0 4px 18px rgba(0,0,0,0.3)' : `0 4px 18px ${pal.warm}22`,
         }}>
           <div style={{fontFamily:"'DM Mono',monospace", color:pal.warmT, fontSize:'0.95rem',
-            fontWeight:800, letterSpacing:'0.08em', textTransform:'uppercase', marginBottom:6}}>Condition B</div>
+            fontWeight:800, letterSpacing:'0.08em', textTransform:'uppercase', marginBottom:6}}>{tr("Condition B", "Condizione B")}</div>
           <div style={{color: pal.ink, fontWeight:800, fontSize:"1.7rem", fontFamily:"'Fraunces',serif"}}>x &lt; 4</div>
           <div style={{color: pal.ink, fontSize: '1.15rem', marginTop: 8, fontWeight:600}}>
-            → <span style={{color:pal.warmT}}>everything left of 4</span>
+            → <span style={{color:pal.warmT}}>{tr("everything left of 4", "tutto ciò che sta a sinistra di 4")}</span>
           </div>
         </motion.div>
       </div>
@@ -6857,10 +7123,10 @@ function IneqSlideContent8({dark, next}) {
           does the other job: what kind of move this is, and when the only
           chance to make it is. */}
       <MCQ
-        topic="Which way lets everything through"
+        topic={tr("Which way lets everything through", "Quale modo fa passare tutto")}
         flavour="predict"
         accent={pal.sand}
-        coachTip="Guessing from the names of the two operations is what this question is built to catch. What settles it is one specific stretch of the line, and it is short."
+        coachTip={tr("Guessing from the names of the two operations is what this question is built to catch. What settles it is one specific stretch of the line, and it is short.", "Tirare a indovinare dai nomi delle due operazioni è proprio ciò che questa domanda vuole cogliere. A decidere è un tratto preciso della retta, ed è corto.")}
         q={<>
           {/* THE QUESTION USED TO SHRINK ITSELF. The card that holds an ask
               already sets it at clamp(1.42rem, 3.2vw, 1.8rem), and a wrapper
@@ -6868,36 +7134,43 @@ function IneqSlideContent8({dark, next}) {
               reader has to act on smaller than the prose above it. Simone,
               on this very question: ingrandiscila. It inherits now. */}
           <div style={{fontWeight:700,color:pal.ink,lineHeight:1.35}}>
-            A and B are both restrictions, yet one of the two ways of combining them lets{" "}
-            <b style={{color:pal.sandT}}>every real number</b> through. Which one?
+            {tr(<>A and B are both restrictions, yet one of the two ways of combining them lets{" "}
+            <b style={{color:pal.sandT}}>every real number</b> through. Which one?</>,
+            <>A e B sono entrambi vincoli, eppure uno dei due modi di combinarli lascia passare{" "}
+            <b style={{color:pal.sandT}}>ogni numero reale</b>. Quale?</>)}
           </div>
         </>}
         options={[
-          "∪  Either true: one of the two holding is enough",
-          "∩  Both true: A and B have to hold at the same x",
+          tr("∪  Either true: one of the two holding is enough", "∪  Almeno una vera: basta che ne valga una delle due"),
+          tr("∩  Both true: A and B have to hold at the same x", "∩  Entrambe vere: A e B devono valere nella stessa x"),
         ]}
         wrongNotes={[
           null,
-          "AND can only shrink. Asking for both at the same x keeps the overlap, so the result is never bigger than the smaller of the two pieces, and it has no way to grow to the whole line.",
+          tr("AND can only shrink. Asking for both at the same x keeps the overlap, so the result is never bigger than the smaller of the two pieces, and it has no way to grow to the whole line.", "E può solo restringere. Chiedere entrambe nella stessa x tiene la sovrapposizione, quindi il risultato non è mai più grande del più piccolo dei due pezzi, e non ha modo di crescere fino a tutta la retta."),
         ]}
         correct={0}
-        hint="Work out which numbers condition A leaves out, and write that stretch down. Then check whether condition B contains all of them, and ask which of the two combinations would hand them back."
+        hint={tr("Work out which numbers condition A leaves out, and write that stretch down. Then check whether condition B contains all of them, and ask which of the two combinations would hand them back.", "Trova quali numeri lascia fuori la condizione A, e scrivi quel tratto. Poi controlla se la condizione B li contiene tutti, e chiediti quale delle due combinazioni li restituirebbe.")}
         explanation={<>
           <ExSteps dark={dark} accent={pal.sand} steps={[
-            <>A keeps everything except the stretch from <strong>−1</strong> to <strong>1</strong>,
-              so that short stretch is the only thing it is missing.</>,
-            <>Every number in that stretch is below 4, so <strong>B contains the whole of what A is
-              missing</strong>.</>,
-            <>Either-true asks a number to clear just one of the two tests, and now every real
-              number clears at least one. <strong>Nothing is left out at all.</strong></>,
+            tr(<>A keeps everything except the stretch from <strong>−1</strong> to <strong>1</strong>,
+              so that short stretch is the only thing it is missing.</>, <>A tiene tutto tranne il tratto da <strong>−1</strong> a <strong>1</strong>,
+              quindi quel tratto corto è l'unica cosa che gli manca.</>),
+            tr(<>Every number in that stretch is below 4, so <strong>B contains the whole of what A is
+              missing</strong>.</>, <>Ogni numero in quel tratto è sotto 4, quindi <strong>B contiene tutto ciò
+              che manca ad A</strong>.</>),
+            tr(<>Either-true asks a number to clear just one of the two tests, and now every real
+              number clears at least one. <strong>Nothing is left out at all.</strong></>, <>Almeno-una-vera chiede a un numero di superare uno solo dei due test, e ora ogni numero
+              reale ne supera almeno uno. <strong>Non resta fuori proprio niente.</strong></>),
           ]}/>
-          <ExNote dark={dark} accent={pal.warm} label="Why it feels wrong">
-            Both conditions are restrictions, and the instinct is that two restrictions together can
-            only restrict further. That is true of AND. It is never true of OR.
+          <ExNote dark={dark} accent={pal.warm} label={tr("Why it feels wrong", "Perché sembra sbagliato")}>
+            {tr(<>Both conditions are restrictions, and the instinct is that two restrictions together can
+            only restrict further. That is true of AND. It is never true of OR.</>,
+            <>Entrambe le condizioni sono vincoli, e l'istinto dice che due vincoli insieme possono
+            solo vincolare di più. È vero per E. Non è mai vero per OPPURE.</>)}
           </ExNote>
         </>}
-        wrongNote="AND keeps only what is already inside both sets, so it can never reach further than the smaller of the two. It is the other one that can grow, and growing is what it would take to cover the whole line."
-        takeaway={<>OR is the one that can erase a restriction entirely. If the pieces between them already cover the line, the union is the line, however narrow each piece looked on its own.</>}
+        wrongNote={tr("AND keeps only what is already inside both sets, so it can never reach further than the smaller of the two. It is the other one that can grow, and growing is what it would take to cover the whole line.", "E tiene solo ciò che è già dentro entrambi gli insiemi, quindi non può mai arrivare più lontano del più piccolo dei due. È l'altra che può crescere, e crescere è quello che servirebbe per coprire tutta la retta.")}
+        takeaway={tr(<>OR is the one that can erase a restriction entirely. If the pieces between them already cover the line, the union is the line, however narrow each piece looked on its own.</>, <>OPPURE è quella che può cancellare del tutto un vincolo. Se i pezzi insieme coprono già la retta, l'unione è la retta, per quanto stretto sembrasse ogni pezzo da solo.</>)}
         dark={dark}
       />
 
@@ -6916,7 +7189,7 @@ function IneqSlideContent8({dark, next}) {
             background: mode==='AND' ? pal.sageF : (dark?`${pal.sageF}1c`:`${pal.sageF}10`),
             color: TXT(mode==='AND' ? '#fff' : pal.sageT, dark),
             boxShadow: mode==='AND' ? `0 6px 20px ${pal.sage}55` : 'none', transition:'background .15s'}}>
-          ∩ AND (both true)
+          {tr("∩ AND (both true)", "∩ E (entrambe vere)")}
         </motion.button>
         <motion.button whileHover={{ y: -3, scale: 1.03 }} whileTap={{ scale: 0.95 }}
           onClick={() => pick('OR')}
@@ -6925,22 +7198,22 @@ function IneqSlideContent8({dark, next}) {
             background: mode==='OR' ? pal.warmF : (dark?`${pal.warmF}1c`:`${pal.warmF}10`),
             color: TXT(mode==='OR' ? '#fff' : pal.warmT, dark),
             boxShadow: mode==='OR' ? `0 6px 20px ${pal.warm}55` : 'none', transition:'background .15s'}}>
-          ∪ OR (either true)
+          {tr("∪ OR (either true)", "∪ OPPURE (almeno una vera)")}
         </motion.button>
       </div>
 
       <div style={{background:pal.card, border:`2px solid ${pal.bdr}`, borderRadius:16,
         padding:'1.4rem 1.6rem 1.2rem', marginBottom:20,
         boxShadow: dark?'0 4px 20px rgba(0,0,0,0.3)':'0 4px 20px rgba(0,0,0,0.07)'}}>
-        <div style={{fontSize:'1.05rem', fontWeight:800, color:pal.sageT, marginBottom:6, fontFamily:"'DM Mono',monospace"}}>SET A · x² − 1 &gt; 0</div>
+        <div style={{fontSize:'1.05rem', fontWeight:800, color:pal.sageT, marginBottom:6, fontFamily:"'DM Mono',monospace"}}>{tr("SET A", "INSIEME A")} · x² − 1 &gt; 0</div>
         {renderTrack(setASegs, pal.sage, 'a')}
-        <div style={{fontSize:'1.05rem', fontWeight:800, color:pal.warmT, margin:'14px 0 6px', fontFamily:"'DM Mono',monospace"}}>SET B · x &lt; 4</div>
+        <div style={{fontSize:'1.05rem', fontWeight:800, color:pal.warmT, margin:'14px 0 6px', fontFamily:"'DM Mono',monospace"}}>{tr("SET B", "INSIEME B")} · x &lt; 4</div>
         {renderTrack(setBSegs, pal.warm, 'b')}
         <div style={{height:1, background:pal.bdr, margin:'18px 0 14px'}}/>
         <div style={{fontSize:'1.08rem', fontWeight:800, color:pal.sandT, marginBottom:6, fontFamily:"'DM Mono',monospace"}}>
-          {!mode ? 'PICK A MODE ABOVE ↑'
-            : (seenAnd&&seenOr) ? 'A ∩ B · BOTH, then A ∪ B · EITHER'
-            : mode==='AND' ? 'A ∩ B · where BOTH hold' : 'A ∪ B · where EITHER holds'}
+          {!mode ? tr('PICK A MODE ABOVE ↑', 'SCEGLI UNA MODALITÀ QUI SOPRA ↑')
+            : (seenAnd&&seenOr) ? tr('A ∩ B · BOTH, then A ∪ B · EITHER', 'A ∩ B · ENTRAMBE, poi A ∪ B · ALMENO UNA')
+            : mode==='AND' ? tr('A ∩ B · where BOTH hold', 'A ∩ B · dove valgono ENTRAMBE') : tr('A ∪ B · where EITHER holds', 'A ∪ B · dove ne vale ALMENO UNA')}
         </div>
         {/* Both combined tracks stay once they have been drawn. Pressing OR
             used to delete the AND track and leave the reader comparing one
@@ -6985,11 +7258,12 @@ function IneqSlideContent8({dark, next}) {
                 instead of reading about them in order. So the chain carries
                 the frame, the cards carry the fates, and nothing says the
                 same thing twice. */}
-            <StepChain dark={dark} col={pal.sage} label="A and B" verdict="Two pieces survive"
+            <StepChain dark={dark} col={pal.sage} label={tr("A and B", "A e B")} verdict={tr("Two pieces survive", "Sopravvivono due pezzi")}
               steps={[
-                <>A runs in two pieces, so hold B against each of them in turn.</>,
-                <>Those two survivors never touch, so neither can be folded into the other and
-                  the answer has to stay in two pieces: <b>x &lt; −1 or 1 &lt; x &lt; 4</b>.</>,
+                tr(<>A runs in two pieces, so hold B against each of them in turn.</>, <>A è fatto di due pezzi, quindi confronta B con ciascuno dei due, uno alla volta.</>),
+                tr(<>Those two survivors never touch, so neither can be folded into the other and
+                  the answer has to stay in two pieces: <b>x &lt; −1 or 1 &lt; x &lt; 4</b>.</>, <>Quei due sopravvissuti non si toccano mai, quindi nessuno dei due si può assorbire
+                  nell'altro e la risposta deve restare in due pezzi: <b>x &lt; −1 oppure 1 &lt; x &lt; 4</b>.</>),
               ]}/>
             {/* Two different fates, a piece that survives whole and a piece
                 that gets trimmed, plus the general law, are too much for one
@@ -7000,26 +7274,32 @@ function IneqSlideContent8({dark, next}) {
               <div style={{borderRadius:12, padding:'0.85rem 1rem',
                 border:`2px solid ${pal.sage}`, background: dark?`${pal.sage}16`:`${pal.sage}0b`}}>
                 <div style={{fontFamily:"'DM Mono',monospace", fontSize:'1.15rem', fontWeight:800,
-                  color:pal.sageT, marginBottom:'0.25rem'}}>x &lt; −1 survives whole</div>
+                  color:pal.sageT, marginBottom:'0.25rem'}}>x &lt; −1 {tr("survives whole", "sopravvive intero")}</div>
                 <div style={{fontSize:'1.18rem', color:pal.ink, lineHeight:1.65}}>
-                  Every number less than −1 is <b style={{color:pal.sageT}}>automatically</b> less
-                  than 4, so the second condition asks nothing new of it.
+                  {tr(<>Every number less than −1 is <b style={{color:pal.sageT}}>automatically</b> less
+                  than 4, so the second condition asks nothing new of it.</>,
+                  <>Ogni numero minore di −1 è <b style={{color:pal.sageT}}>automaticamente</b> minore
+                  di 4, quindi la seconda condizione non gli chiede niente di nuovo.</>)}
                 </div>
               </div>
               <div style={{borderRadius:12, padding:'0.85rem 1rem',
                 border:`2px solid ${pal.warm}`, background: dark?`${pal.warm}16`:`${pal.warm}0b`}}>
                 <div style={{fontFamily:"'DM Mono',monospace", fontSize:'1.15rem', fontWeight:800,
-                  color:pal.warmT, marginBottom:'0.25rem'}}>x &gt; 1 gets trimmed</div>
+                  color:pal.warmT, marginBottom:'0.25rem'}}>x &gt; 1 {tr("gets trimmed", "viene tagliato")}</div>
                 <div style={{fontSize:'1.18rem', color:pal.ink, lineHeight:1.65}}>
-                  It reaches out to infinity while “x &lt; 4” cuts it off, so only the strip{" "}
-                  <b style={{color:pal.warmT}}>between 1 and 4</b> makes it through.
+                  {tr(<>It reaches out to infinity while “x &lt; 4” cuts it off, so only the strip{" "}
+                  <b style={{color:pal.warmT}}>between 1 and 4</b> makes it through.</>,
+                  <>Arriva fino all'infinito mentre “x &lt; 4” lo taglia, quindi passa solo la striscia{" "}
+                  <b style={{color:pal.warmT}}>tra 1 e 4</b>.</>)}
                 </div>
               </div>
             </div>
             <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.35rem', fontWeight:700,
               color:pal.ink, lineHeight:1.5, marginTop:12}}>
-              AND never adds territory. It can only <span style={{color:pal.sageT}}>keep</span> or{" "}
-              <span style={{color:pal.warmT}}>trim</span> it.
+              {tr(<>AND never adds territory. It can only <span style={{color:pal.sageT}}>keep</span> or{" "}
+              <span style={{color:pal.warmT}}>trim</span> it.</>,
+              <>L'intersezione non aggiunge mai territorio. Può solo <span style={{color:pal.sageT}}>tenerlo</span> o{" "}
+              <span style={{color:pal.warmT}}>tagliarlo</span>.</>)}
             </div>
           </motion.div>
         )}
@@ -7039,17 +7319,24 @@ function IneqSlideContent8({dark, next}) {
             <div style={{fontSize:'1.3rem', color:pal.ink, lineHeight:1.78,
               padding:'0.95rem 1.15rem', borderRadius:12, borderLeft:`4px solid ${pal.warm}`,
               background: dark?`${pal.warm}12`:`${pal.warm}09`}}>
-              An OR keeps anything either side allows, so everything <b>x &lt; −1</b> allows is
+              {tr(<>An OR keeps anything either side allows, so everything <b>x &lt; −1</b> allows is
               allowed by <b>x &lt; 4</b> as well: that piece is swallowed whole, and the union is
               already just <b>x &lt; 4 or x &gt; 1</b>. Those two overlap between 1 and 4, which is
-              what makes it bigger than either of them.
+              what makes it bigger than either of them.</>,
+              <>Con OPPURE resta tutto ciò che permette almeno una delle due condizioni, quindi tutto ciò che permette{" "}
+              <b>x &lt; −1</b> lo permette anche <b>x &lt; 4</b>: quel pezzo viene inghiottito per intero, e l'unione
+              è già semplicemente <b>x &lt; 4 oppure x &gt; 1</b>. Queste due si sovrappongono tra 1 e 4, ed è
+              questo che la rende più grande di ciascuna delle due.</>)}
             </div>
             <div style={{fontSize:'1.3rem', color:pal.ink, lineHeight:1.78, marginTop:'0.6rem',
               padding:'0.95rem 1.15rem', borderRadius:12, borderLeft:`4px solid ${pal.warm}`,
               background: dark?`${pal.warm}12`:`${pal.warm}09`}}>
-              And nothing is left out, because every real number is either at most 1, in which case
+              {tr(<>And nothing is left out, because every real number is either at most 1, in which case
               it is below 4, or greater than 1. No number can fail both tests at once, so{" "}
-              <b>no gap survives</b>.
+              <b>no gap survives</b>.</>,
+              <>E non resta fuori niente, perché ogni numero reale o è al massimo 1, e allora sta sotto 4,
+              o è maggiore di 1. Nessun numero può fallire entrambi i test insieme, quindi{" "}
+              <b>non sopravvive nessun buco</b>.</>)}
             </div>
             {/* The most surprising result on this slide is the answer, so it
                 gets hero treatment rather than sitting as a bolded fragment
@@ -7061,12 +7348,12 @@ function IneqSlideContent8({dark, next}) {
               <div style={{fontFamily:"'DM Mono',monospace", fontSize:'0.95rem', fontWeight:800,
                 letterSpacing:'0.12em', textTransform:'uppercase', color:pal.sandT,
                 textAlign:'center', marginBottom:'0.45rem'}}>
-                Two restrictions, and the answer is
+                {tr("Two restrictions, and the answer is", "Due vincoli, e la risposta è")}
               </div>
               <div style={{fontFamily:"'Fraunces',serif", fontSize:'clamp(1.8rem, 7vw, 2.4rem)',
                 fontWeight:800, letterSpacing:'-0.02em', color:pal.sandT,
                 textAlign:'center', lineHeight:1.2, marginBottom:'0.8rem'}}>
-                every real number
+                {tr("every real number", "ogni numero reale")}
               </div>
               {/* A THIRD PROOF OF THE SAME THING. The paragraph above has
                   just shown that no number can fail both tests, which settles
@@ -7098,8 +7385,8 @@ function IneqSlideContent8({dark, next}) {
                 bordered cards in the colours the tracks above use, and the
                 warning closes on its own. */}
             <ConceptCard
-              title="AND vs OR"
-              formula="AND = intersection  ·  OR = union"
+              title={tr("AND vs OR", "E contro OPPURE")}
+              formula={tr("AND = intersection  ·  OR = union", "E = intersezione  ·  OPPURE = unione")}
               accent={pal.warm}
               dark={dark}
             >
@@ -7107,29 +7394,39 @@ function IneqSlideContent8({dark, next}) {
                 <div style={{borderRadius:12, padding:'0.9rem 1rem',
                   border:`2px solid ${pal.sage}`, background: dark?`${pal.sage}16`:`${pal.sage}0b`}}>
                   <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.45rem', fontWeight:800,
-                    color:pal.sageT, lineHeight:1.25, marginBottom:'0.3rem'}}>AND can only shrink</div>
+                    color:pal.sageT, lineHeight:1.25, marginBottom:'0.3rem'}}>{tr("AND can only shrink", "E può solo restringere")}</div>
                   <div style={{fontSize:'1.18rem', color:pal.ink, lineHeight:1.65}}>
-                    It keeps only what is common to both sets, so the result is{" "}
+                    {tr(<>It keeps only what is common to both sets, so the result is{" "}
                     <b style={{color:pal.sageT}}>never bigger than the smaller piece</b>, and often
-                    smaller than either.
+                    smaller than either.</>,
+                    <>Tiene solo ciò che è comune a entrambi gli insiemi, quindi il risultato non è{" "}
+                    <b style={{color:pal.sageT}}>mai più grande del pezzo più piccolo</b>, e spesso è
+                    più piccolo di entrambi.</>)}
                   </div>
                 </div>
                 <div style={{borderRadius:12, padding:'0.9rem 1rem',
                   border:`2px solid ${pal.warm}`, background: dark?`${pal.warm}16`:`${pal.warm}0b`}}>
                   <div style={{fontFamily:"'Fraunces',serif", fontSize:'1.45rem', fontWeight:800,
-                    color:pal.warmT, lineHeight:1.25, marginBottom:'0.3rem'}}>OR can only grow</div>
+                    color:pal.warmT, lineHeight:1.25, marginBottom:'0.3rem'}}>{tr("OR can only grow", "OPPURE può solo crescere")}</div>
                   <div style={{fontSize:'1.18rem', color:pal.ink, lineHeight:1.65}}>
-                    It keeps everything in at least one set, so the result is{" "}
+                    {tr(<>It keeps everything in at least one set, so the result is{" "}
                     <b style={{color:pal.warmT}}>at least as big as the bigger piece</b>, and if the
-                    pieces overlap enough it swallows the gaps entirely, as you just saw.
+                    pieces overlap enough it swallows the gaps entirely, as you just saw.</>,
+                    <>Tiene tutto ciò che sta in almeno un insieme, quindi il risultato è{" "}
+                    <b style={{color:pal.warmT}}>grande almeno quanto il pezzo più grande</b>, e se i
+                    pezzi si sovrappongono abbastanza inghiotte del tutto i buchi, come hai appena visto.</>)}
                   </div>
                 </div>
               </div>
               <div style={{marginTop:'0.85rem', fontSize:'1.2rem', color:pal.ink, lineHeight:1.7}}>
-                Knowing which direction a combination pushes in is not the same as knowing the
+                {tr(<>Knowing which direction a combination pushes in is not the same as knowing the
                 answer, which is why you <b style={{color:pal.warmT}}>compare the actual sets</b>{" "}
                 every time. You have just watched two real restrictions combine into no
-                restriction at all.
+                restriction at all.</>,
+                <>Sapere in che direzione spinge una combinazione non è come sapere la
+                risposta, ed è per questo che <b style={{color:pal.warmT}}>confronti gli insiemi veri</b>{" "}
+                ogni volta. Hai appena visto due vincoli veri combinarsi in nessun
+                vincolo.</>)}
               </div>
             </ConceptCard>
           </motion.div>
@@ -7139,35 +7436,36 @@ function IneqSlideContent8({dark, next}) {
       {seenAnd && seenOr && (
         <div style={{marginTop: 8}}>
           <MCQ
-            topic="Where both hold"
+            topic={tr("Where both hold", "Dove valgono entrambe")}
             flavour="last"
             accent={pal.warm}
-            coachTip="Both sets are infinite and two of the options are infinite as well, so size is not what decides this one. Where the two sets sit is."
+            coachTip={tr("Both sets are infinite and two of the options are infinite as well, so size is not what decides this one. Where the two sets sit is.", "Entrambi gli insiemi sono infiniti e lo sono anche due delle opzioni, quindi qui non decide la grandezza. Decide dove stanno i due insiemi.")}
             q={<>
               <div style={{display:"flex",flexWrap:"wrap",gap:"0.5rem",marginBottom:"0.6rem"}}>
-                {[{t:"Set A:  x > 5",c:pal.sage},{t:"Set B:  x < 2",c:pal.warm}].map(({t,c})=>(
+                {[{t:tr("Set A:  x > 5", "Insieme A:  x > 5"),c:pal.sage},{t:tr("Set B:  x < 2", "Insieme B:  x < 2"),c:pal.warm}].map(({t,c})=>(
                   <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                     fontWeight:800,color:TXT(c, dark),padding:"0.35rem 0.85rem",borderRadius:999,
                     border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>{t}</span>
                 ))}
               </div>
               <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-                What is <b style={{color:pal.warmT}}>A AND B</b>?
+                {tr(<>What is <b style={{color:pal.warmT}}>A AND B</b>?</>,
+                <>Che cos'è <b style={{color:pal.warmT}}>A E B</b>?</>)}
               </div>
             </>}
-            options={["No x at all", "2 < x < 5", "x < 2 or x > 5", "all real numbers"]}
+            options={[tr("No x at all", "Nessuna x"), "2 < x < 5", tr("x < 2 or x > 5", "x < 2 oppure x > 5"), tr("all real numbers", "tutti i numeri reali")]}
             wrongNotes={[
               null,
-              "That is the strip BETWEEN the two sets, and it belongs to neither of them. Test x = 3: it is not above 5, so it is not in A at all.",
-              "That is A OR B. It is bigger than either set on its own, and an AND can never hand back more than it was given.",
-              "That would need every number to be above 5 and below 2 at once. Try 7: it clears the first condition and fails the second.",
+              tr("That is the strip BETWEEN the two sets, and it belongs to neither of them. Test x = 3: it is not above 5, so it is not in A at all.", "Questa è la striscia TRA i due insiemi, e non appartiene a nessuno dei due. Prova x = 3: non è sopra 5, quindi non sta proprio in A."),
+              tr("That is A OR B. It is bigger than either set on its own, and an AND can never hand back more than it was given.", "Questo è A OPPURE B. È più grande di ciascun insieme da solo, e una E non può mai restituire più di quanto le è stato dato."),
+              tr("That would need every number to be above 5 and below 2 at once. Try 7: it clears the first condition and fails the second.", "Servirebbe che ogni numero stesse sopra 5 e sotto 2 insieme. Prova 7: supera la prima condizione e fallisce la seconda."),
             ]}
             correct={0}
             explanation={<>
               <ExSteps dark={dark} accent={pal.warm} steps={[
-                <>x &gt; 5 keeps everything to the right of 5. x &lt; 2 keeps everything to the left of 2. The two rays point away from each other.</>,
-                <>AND wants both true at the same moment, and no number is both above 5 and below 2, so the overlap is <strong>empty</strong>.</>,
-                <><strong>x &lt; 2 or x &gt; 5</strong> is the tempting one, and it is the OR of these two sets rather than the AND. It is also bigger than either of them, which is the one thing an AND can never be.</>,
+                tr(<>x &gt; 5 keeps everything to the right of 5. x &lt; 2 keeps everything to the left of 2. The two rays point away from each other.</>, <>x &gt; 5 tiene tutto ciò che sta a destra di 5. x &lt; 2 tiene tutto ciò che sta a sinistra di 2. Le due semirette puntano in direzioni opposte.</>),
+                tr(<>AND wants both true at the same moment, and no number is both above 5 and below 2, so the overlap is <strong>empty</strong>.</>, <>E vuole entrambe vere nello stesso momento, e nessun numero sta insieme sopra 5 e sotto 2, quindi la sovrapposizione è <strong>vuota</strong>.</>),
+                tr(<><strong>x &lt; 2 or x &gt; 5</strong> is the tempting one, and it is the OR of these two sets rather than the AND. It is also bigger than either of them, which is the one thing an AND can never be.</>, <><strong>x &lt; 2 oppure x &gt; 5</strong> è quella che tenta, ed è l'OPPURE di questi due insiemi, non la E. È anche più grande di entrambi, che è l'unica cosa che una E non può mai essere.</>),
               ]}/>
               {/* AN ExNote SAYING "AND CAN ONLY SHRINK" STOOD HERE, which
                   is the heading of the AND vs OR card directly above this
@@ -7175,16 +7473,16 @@ function IneqSlideContent8({dark, next}) {
                   above this note. Three tellings of one law inside one
                   slide. */}
             </>}
-            takeaway={<>Two rays pointing at each other meet in a finite strip, and two rays pointing away from each other meet nowhere at all.</>}
-            hint="Put 5 and 2 on one line and shade each set above it, one shading per set. Then look for any single number that both shadings sit over."
+            takeaway={tr(<>Two rays pointing at each other meet in a finite strip, and two rays pointing away from each other meet nowhere at all.</>, <>Due semirette che puntano l'una verso l'altra si incontrano in una striscia finita, e due semirette che puntano in direzioni opposte non si incontrano da nessuna parte.</>)}
+            hint={tr("Put 5 and 2 on one line and shade each set above it, one shading per set. Then look for any single number that both shadings sit over.", "Metti 5 e 2 sulla stessa retta e colora ciascun insieme sopra di essa, una colorazione per insieme. Poi cerca un numero solo che stia sotto entrambe le colorazioni.")}
             dark={dark}
-            wrongNote="Test a number against both conditions at once rather than against one of them. x = 7 is above 5 but it is not below 2, and x = 0 is below 2 but not above 5. Whichever number you reach for, it fails one of the two."
+            wrongNote={tr("Test a number against both conditions at once rather than against one of them. x = 7 is above 5 but it is not below 2, and x = 0 is below 2 but not above 5. Whichever number you reach for, it fails one of the two.", "Metti alla prova un numero con entrambe le condizioni insieme, non con una sola. x = 7 è sopra 5 ma non è sotto 2, e x = 0 è sotto 2 ma non sopra 5. Qualunque numero tu scelga, fallisce una delle due.")}
             onAnswer={(right) => { if (right) setMcqDone(true) }}
     />
         </div>
       )}
 
-      {seenAnd && seenOr && mcqDone && <Next dark={dark} onClick={next} label="Finish the chapter →"/>}
+      {seenAnd && seenOr && mcqDone && <Next dark={dark} onClick={next} label={tr("Finish the chapter →", "Finisci il capitolo →")}/>}
     </>
   )
 }
@@ -7243,20 +7541,20 @@ function ChapterMachine({ dark }) {
       ? (strict ? "(−∞, −1) ∪ (3, ∞)" : "(−∞, −1] ∪ [3, ∞]").replace("∞]", "∞)")
       : (strict ? "(−1, 3)" : "[−1, 3]")
     why = outside
-      ? <>The sign of a and the side you want <b style={{color:pal.sageT}}>agree</b>, so the answer is the two outer stretches.</>
-      : <>They <b style={{color:pal.warmT}}>disagree</b>, so the answer is the dip between the roots.</>
+      ? tr(<>The sign of a and the side you want <b style={{color:pal.sageT}}>agree</b>, so the answer is the two outer stretches.</>, <>Il segno di a e il lato che vuoi <b style={{color:pal.sageT}}>sono d'accordo</b>, quindi la risposta sono i due tratti esterni.</>)
+      : tr(<>They <b style={{color:pal.warmT}}>disagree</b>, so the answer is the dip between the roots.</>, <><b style={{color:pal.warmT}}>Non sono d'accordo</b>, quindi la risposta è l'avvallamento tra le radici.</>)
   } else if (kind === "one") {
     const matches = up === wantPos      // the side the curve actually lives on
-    if (matches && strict)      { answer = "(−∞, 1) ∪ (1, ∞)"; why = <>Everywhere except the one point where the curve touches down, which is <b>excluded</b> by a strict symbol.</> }
-    else if (matches && !strict){ answer = "(−∞, ∞)";          why = <>The whole line, because the single touching point is allowed in too.</> }
-    else if (!matches && strict){ answer = "no x at all";      why = <>The curve never reaches that side, and the one point it does reach is on the axis, not past it.</> }
-    else                        { answer = "{ 1 }";            why = <>One single point: the repeated root, where the curve is exactly 0.</> }
+    if (matches && strict)      { answer = "(−∞, 1) ∪ (1, ∞)"; why = tr(<>Everywhere except the one point where the curve touches down, which is <b>excluded</b> by a strict symbol.</>, <>Ovunque tranne l'unico punto in cui la curva tocca l'asse, che un simbolo stretto <b>esclude</b>.</>) }
+    else if (matches && !strict){ answer = "(−∞, ∞)";          why = tr(<>The whole line, because the single touching point is allowed in too.</>, <>Tutta la retta, perché anche l'unico punto di contatto è ammesso.</>) }
+    else if (!matches && strict){ answer = "no x at all";      why = tr(<>The curve never reaches that side, and the one point it does reach is on the axis, not past it.</>, <>La curva non raggiunge mai quel lato, e l'unico punto che raggiunge sta sull'asse, non oltre.</>) }
+    else                        { answer = "{ 1 }";            why = tr(<>One single point: the repeated root, where the curve is exactly 0.</>, <>Un punto solo: la radice doppia, dove la curva vale esattamente 0.</>) }
   } else {
     const matches = up === wantPos
     answer = matches ? "(−∞, ∞)" : "no x at all"
     why = matches
-      ? <>No crossing at all, and a puts the whole curve on the side you asked for, so <b style={{color:pal.sageT}}>every x works</b>.</>
-      : <>No crossing, and the whole curve sits on the other side. <b style={{color:pal.warmT}}>Nothing works.</b></>
+      ? tr(<>No crossing at all, and a puts the whole curve on the side you asked for, so <b style={{color:pal.sageT}}>every x works</b>.</>, <>Nessun attraversamento, e a mette tutta la curva dal lato che hai chiesto, quindi <b style={{color:pal.sageT}}>va bene ogni x</b>.</>)
+      : tr(<>No crossing, and the whole curve sits on the other side. <b style={{color:pal.warmT}}>Nothing works.</b></>, <>Nessun attraversamento, e tutta la curva sta dall'altro lato. <b style={{color:pal.warmT}}>Non va bene niente.</b></>)
   }
 
   // The picture. One polyline, the roots it actually has, and the answer
@@ -7317,10 +7615,11 @@ function ChapterMachine({ dark }) {
             not say and the reader needs before touching them. */}
         <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "1.03rem", fontWeight: 800,
           letterSpacing: "0.13em", textTransform: "uppercase", color: TXT(pal.sandT, dark) }}>
-          which way it opens · what Δ left you · the symbol
+          {tr("which way it opens · what Δ left you · the symbol", "da che parte si apre · cosa ti ha lasciato Δ · il simbolo")}
         </div>
         <div style={{ fontSize: "1.3rem", color: pal.ink, lineHeight: 1.65, marginTop: "0.3rem" }}>
-          Move them and watch the answer rewrite itself. Some of these settings hand back something that looks like a mistake, and <b style={{color:pal.sandT,fontWeight:800}}>not one of them is</b>.
+          {tr(<>Move them and watch the answer rewrite itself. Some of these settings hand back something that looks like a mistake, and <b style={{color:pal.sandT,fontWeight:800}}>not one of them is</b>.</>,
+          <>Muovili e guarda la risposta riscriversi da sola. Alcune di queste impostazioni restituiscono qualcosa che sembra un errore, e <b style={{color:pal.sandT,fontWeight:800}}>nessuna lo è</b>.</>)}
         </div>
       </div>
 
@@ -7332,18 +7631,18 @@ function ChapterMachine({ dark }) {
           // directly above two buttons that spell it a > 0 and a < 0. The
           // label names the thing the dial does instead, and carries no
           // variable for the caps to get hold of.
-          { lab: "which way it opens", col: pal.warm, row: (
+          { lab: tr("which way it opens", "da che parte si apre"), col: pal.warm, row: (
             <>
               <Dial on={up} col={pal.warm} onClick={() => setUp(true)}>⌣ a &gt; 0</Dial>
               <Dial on={!up} col={pal.warm} onClick={() => setUp(false)}>⌢ a &lt; 0</Dial>
             </>) },
-          { lab: "what Δ left you", col: pal.sage, row: (
+          { lab: tr("what Δ left you", "cosa ti ha lasciato Δ"), col: pal.sage, row: (
             <>
               <Dial on={kind === "two"} col={pal.sage} onClick={() => setKind("two")}>Δ &gt; 0</Dial>
               <Dial on={kind === "one"} col={pal.sage} onClick={() => setKind("one")}>Δ = 0</Dial>
               <Dial on={kind === "none"} col={pal.sage} onClick={() => setKind("none")}>Δ &lt; 0</Dial>
             </>) },
-          { lab: "the symbol you were given", col: pal.sand, row: (
+          { lab: tr("the symbol you were given", "il simbolo che ti è stato dato"), col: pal.sand, row: (
             <>{[">", "≥", "<", "≤"].map(o => (
               <Dial key={o} on={op === o} col={pal.sand} onClick={() => setOp(o)}>y {o} 0</Dial>
             ))}</>) },
@@ -7371,7 +7670,7 @@ function ChapterMachine({ dark }) {
         ))}
 
         <svg role="img" viewBox={`0 0 ${W} ${H}`}
-          aria-label={`A parabola opening ${up ? "upward" : "downward"} with ${dots.length === 2 ? "two roots" : dots.length === 1 ? "one repeated root" : "no roots"}, and the answer ${answer} shaded along the axis beneath it.`}
+          aria-label={tr(`A parabola opening ${up ? "upward" : "downward"} with ${dots.length === 2 ? "two roots" : dots.length === 1 ? "one repeated root" : "no roots"}, and the answer ${answer} shaded along the axis beneath it.`, `Una parabola che si apre verso ${up ? "l'alto" : "il basso"} con ${dots.length === 2 ? "due radici" : dots.length === 1 ? "una radice doppia" : "nessuna radice"}, e la risposta ${answer === "no x at all" ? "nessuna x" : answer} colorata lungo l'asse sotto di essa.`)}
           style={{ width: "100%", height: "auto", display: "block", marginTop: "0.5rem" }}>
           {bands.map(([b1, b2], i) => (
             <rect key={i} x={sx(b1)} y={AX - 4} width={sx(b2) - sx(b1)} height={9} rx={4}
@@ -7396,14 +7695,14 @@ function ChapterMachine({ dark }) {
           <div style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.93rem", fontWeight: 800,
             letterSpacing: "0.12em", textTransform: "uppercase",
             color: TXT(none ? "#A32D2D" : pal.sageT, dark), marginBottom: "0.25rem" }}>
-            the answer
+            {tr("the answer", "la risposta")}
           </div>
           <motion.div key={answer} initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
             style={{ fontFamily: "'Fraunces',serif", fontSize: "clamp(1.5rem,6.4vw,2.05rem)",
               fontWeight: 800, letterSpacing: "-0.015em", lineHeight: 1.25,
               color: TXT(none ? "#A32D2D" : pal.sageT, dark), overflowWrap: "anywhere" }}>
-            {answer}
+            {answer === "no x at all" ? tr("no x at all", "nessuna x") : answer}
           </motion.div>
           <div style={{ marginTop: "0.35rem", fontSize: "1.2rem", color: pal.ink, lineHeight: 1.65 }}>
             {why}
@@ -7418,9 +7717,12 @@ function ChapterMachine({ dark }) {
             <span aria-hidden="true" style={{ flexShrink: 0, fontSize: "1.03rem",
               lineHeight: 1.4 }}>🎯</span>
             <span style={{ fontSize: "1.2rem", color: pal.ink, lineHeight: 1.55 }}>
-              Two settings in here are worth hunting for: one whose answer is{" "}
+              {tr(<>Two settings in here are worth hunting for: one whose answer is{" "}
               <b style={{ color: TXT(pal.warmT, dark) }}>no x at all</b>, and one whose answer is{" "}
-              <b style={{ color: TXT(pal.sageT, dark) }}>every x there is</b>.
+              <b style={{ color: TXT(pal.sageT, dark) }}>every x there is</b>.</>,
+              <>Due impostazioni qui dentro meritano di essere cercate: una la cui risposta è{" "}
+              <b style={{ color: TXT(pal.warmT, dark) }}>nessuna x</b>, e una la cui risposta è{" "}
+              <b style={{ color: TXT(pal.sageT, dark) }}>ogni x che esiste</b>.</>)}
             </span>
           </div>
         )}
@@ -7455,7 +7757,7 @@ function IneqSlideContent9({dark, onGoToPractice}) {
     <>
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Between these three dials you can reach every answer this chapter can give. Go and find the strange ones." },
+        text:tr("Between these three dials you can reach every answer this chapter can give. Go and find the strange ones.", "Con questi tre selettori raggiungi ogni risposta che questo capitolo può dare. Vai a cercare quelle strane.") },
     ]}/>
       <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} style={{textAlign:"center", marginBottom:"1.6rem"}}>
         <div style={{display:"flex", alignItems:"center", justifyContent:"center", gap:"0.55rem", marginBottom:"0.7rem"}}>
@@ -7469,7 +7771,7 @@ function IneqSlideContent9({dark, onGoToPractice}) {
               finished belongs. */}
           <div style={{fontFamily:"'DM Mono',monospace", fontSize:"1.03rem", fontWeight:800,
             color:pal.sageT, textTransform:"uppercase", letterSpacing:"0.18em"}}>
-            Everything at once
+            {tr("Everything at once", "Tutto insieme")}
           </div>
         </div>
         {/* "YOU DIDN'T MEMORISE THIS CHAPTER, YOU BUILT IT PIECE BY PIECE"
@@ -7478,7 +7780,7 @@ function IneqSlideContent9({dark, onGoToPractice}) {
             a reader who did skim is simply being told something untrue. The
             heading names what is actually on the page. */}
         <h2 style={{fontFamily:"'Fraunces',serif", fontSize:"clamp(1.9rem,8vw,2.6rem)", fontWeight:800, color:pal.ink, margin:0, lineHeight:1.2}}>
-          Every quadratic inequality there is,<br/><span style={{color:pal.warmT}}>on three dials.</span>
+          {tr("Every quadratic inequality there is,", "Ogni disequazione di secondo grado che esiste,")}<br/><span style={{color:pal.warmT}}>{tr("on three dials.", "su tre selettori.")}</span>
         </h2>
       </motion.div>
 
@@ -7497,7 +7799,7 @@ function IneqSlideContent9({dark, onGoToPractice}) {
       <div style={{marginBottom:"2rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace", fontSize:"1.03rem", fontWeight:800,
           color:pal.sandT, textTransform:"uppercase", letterSpacing:"0.14em", marginBottom:"0.9rem", textAlign:"center"}}>
-          ✦ Two short detours
+          {tr("✦ Two short detours", "✦ Due brevi deviazioni")}
         </div>
         <div style={{display:"flex", flexDirection:"column", gap:14}}>
           <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.5}}
@@ -7506,14 +7808,19 @@ function IneqSlideContent9({dark, onGoToPractice}) {
               border:`2px solid ${pal.sage}66`, borderRadius:16, padding:"1.3rem 1.5rem"}}>
             <div style={{fontSize:"2rem", marginBottom:"0.5rem"}}>🎁</div>
             <div style={{fontWeight:800, color:pal.ink, fontSize:"1.2rem", marginBottom:"0.5rem"}}>
-              An inequality you get for free
+              {tr("An inequality you get for free", "Una disequazione che ottieni gratis")}
             </div>
             <p style={{color:pal.ink, fontSize:"1.2rem", lineHeight:1.7, margin:0, overflowWrap:"anywhere"}}>
-              A square is never negative, so <b style={{color:pal.sageT}}>(a − b)² ≥ 0</b> is
+              {tr(<>A square is never negative, so <b style={{color:pal.sageT}}>(a − b)² ≥ 0</b> is
               true for any two numbers at all. Open the bracket and the same statement reads{" "}
               <b className="kaus-nowrap" style={{color:pal.sageT}}>a² + b² ≥ 2ab</b>. Nothing was assumed along the way,
               so nothing can break it, and that one line is the seed of half the inequalities in
-              competition maths.
+              competition maths.</>,
+              <>Un quadrato non è mai negativo, quindi <b style={{color:pal.sageT}}>(a − b)² ≥ 0</b> è
+              vera per due numeri qualsiasi. Sviluppa la parentesi e la stessa affermazione diventa{" "}
+              <b className="kaus-nowrap" style={{color:pal.sageT}}>a² + b² ≥ 2ab</b>. Lungo la strada non si è supposto niente,
+              quindi niente può romperla, e quella riga è il seme di metà delle disuguaglianze della
+              matematica da competizione.</>)}
             </p>
           </motion.div>
           <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{delay:0.6}}
@@ -7522,14 +7829,19 @@ function IneqSlideContent9({dark, onGoToPractice}) {
               border:`2px solid ${pal.sand}66`, borderRadius:16, padding:"1.3rem 1.5rem"}}>
             <div style={{fontSize:"2rem", marginBottom:"0.5rem"}}>✈️</div>
             <div style={{fontWeight:800, color:pal.ink, fontSize:"1.2rem", marginBottom:"0.5rem"}}>
-              What a region is worth
+              {tr("What a region is worth", "Quanto vale una regione")}
             </div>
             <p style={{color:pal.ink, fontSize:"1.2rem", lineHeight:1.7, margin:0, overflowWrap:"anywhere"}}>
-              An airline timetable is a few thousand inequalities, one for every crew hour and
+              {tr(<>An airline timetable is a few thousand inequalities, one for every crew hour and
               fuel load that must not be exceeded, and the answer is the best single point in the
               region they leave behind. <b style={{color:pal.warmT}}>George Dantzig</b> wrote the
               method that walks to that point in 1947, and it is still what plans most of the
-              flights you have ever taken.
+              flights you have ever taken.</>,
+              <>L'orario di una compagnia aerea è qualche migliaio di disequazioni, una per ogni ora di
+              equipaggio e ogni carico di carburante da non superare, e la risposta è il miglior punto
+              singolo nella regione che lasciano. <b style={{color:pal.warmT}}>George Dantzig</b> scrisse
+              nel 1947 il metodo che cammina fino a quel punto, ed è ancora ciò che pianifica la maggior
+              parte dei voli che hai preso.</>)}
             </p>
           </motion.div>
         </div>
@@ -7541,14 +7853,14 @@ function IneqSlideContent9({dark, onGoToPractice}) {
           slide to wait for: the dials above take as long as a reader wants
           and ask nothing back. */}
       <div style={{textAlign:"center", marginTop:"0.8rem"}}>
-        <LevelBadge dark={dark} label="Quadratic Inequalities, complete"/>
+        <LevelBadge dark={dark} label={tr("Quadratic Inequalities, complete", "Disequazioni di secondo grado, completato")}/>
         <motion.button onClick={()=>onGoToPractice?.()}
           whileHover={{y:-3, scale:1.03, boxShadow:"0 10px 26px rgba(200,96,42,0.4)"}} whileTap={{scale:0.97}}
           className="kaus-cardx" style={{marginTop:"1.2rem",padding:"1.1rem 3rem",background:pal.warmF,border:"none",
             borderRadius:12,color:"#fff",fontSize:"1.3rem",fontWeight:800,cursor:"pointer",
             boxShadow:"0 4px 14px rgba(200,96,42,0.25)",
             display:"block",margin:"1.2rem auto 0"}}>
-          Go to Practice →
+          {tr("Go to Practice →", "Vai alla Pratica →")}
         </motion.button>
       </div>
     </>

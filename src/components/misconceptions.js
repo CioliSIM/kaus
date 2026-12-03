@@ -55,6 +55,8 @@
 // or the handler that already knows which beliefs it is about to show. Code
 // that only needs the skill or the chapter calls `beliefSpine(id)` and never
 // waits for anything.
+import { isIt, LANG_EVT } from "./lang"
+import { ensureItalianBeliefs, italianBelief } from "./beliefsIt"
 import { BELIEF_SPINE } from "./beliefSpine"
 
 // Every id, for iteration and for validating tags at build time.
@@ -117,6 +119,7 @@ function loadChapter(mod) {
   if (loaded.has(k)) return Promise.resolve(loaded.get(k))
   if (inflight.has(k)) return inflight.get(k)
   const p = fetchBeliefs(k)
+    .then(t => isIt() ? ensureItalianBeliefs(k).then(() => t) : t)
     .then(t => {
       loaded.set(k, t)
       inflight.delete(k)
@@ -180,8 +183,17 @@ export function getMisconception(id) {
   const r = BELIEF_SPINE[id]
   if (!r) return null
   const t = loaded.get(r.m)
-  return (t && t[id]) || null
+  return italianBelief(id, (t && t[id]) || null)
 }
+
+// Switching to Italian with chapters of beliefs already here: fetch their
+// Italian and let the screens that are listening redraw.
+try {
+  window.addEventListener(LANG_EVT, () => {
+    if (!isIt()) return
+    Promise.all([...loaded.keys()].map(ensureItalianBeliefs)).then(announce)
+  })
+} catch { /* no window in a test */ }
 
 // ── Reading a question's tags ────────────────────────────────────────────────
 // A tagged question carries `why`, a map from OPTION TEXT to misconception

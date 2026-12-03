@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react"
+import { L } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 import { coachSay } from "./CoachOverlay"
 import { useSounds } from "./useSounds"
@@ -158,7 +159,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
         setPlaced(nextPlaced)
         onProgress?.(Object.keys(nextPlaced).length)
         if (Object.keys(nextPlaced).length === 4) {
-          coachSay("celebrate", "All four pieces in. The hole you just filled is half the middle coefficient, squared. Every time, no exceptions.")
+          coachSay("celebrate", L("All four pieces in. The hole you just filled is half the middle coefficient, squared. Every time, no exceptions.", "Tutti e quattro i pezzi a posto. Il buco che hai appena riempito è metà del coefficiente centrale, al quadrato. Ogni volta, senza eccezioni."))
         }
       } else {
         // bounce back to tray
@@ -167,7 +168,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
           spokeWrongOnce.current = true
           // The decoy is the misconception drawn to scale, so say which one
           // it is rather than only that it did not fit.
-          coachSay("challenge", "That strip is x by the whole of the middle coefficient. The two that fit are x by half of it.")
+          coachSay("challenge", L("That strip is x by the whole of the middle coefficient. The two that fit are x by half of it.", "Quella striscia è x per tutto il coefficiente centrale. Le due che entrano sono x per la sua metà."))
         }
       }
     }
@@ -242,20 +243,21 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
           times and one thing that was not true. */}
       <div style={{ textAlign:"center", fontFamily:"'Fraunces',serif", fontSize:"1.28rem",
         color:pal.ink, fontWeight:600, lineHeight:1.5, marginBottom:"0.35rem" }}>
-        x² + {b}x drawn as area: one square x by x, and two strips x by {halfB}.
+        {L(<>x² + {b}x drawn as area: one square x by x, and two strips x by {halfB}.</>, <>x² + {b}x disegnato come area: un quadrato x per x, e due strisce x per {halfB}.</>)}
       </div>
       <div style={{ textAlign:"center", fontSize:"1.15rem", color:pal.ink2,
         lineHeight:1.55, marginBottom:"0.9rem" }}>
-        Lay those three down and a corner stays open. Find what closes it. Every piece is drawn
-        at the size of the slot it belongs to, and one piece in the tray belongs nowhere.
+        {L(<>Lay those three down and a corner stays open. Find what closes it. Every piece is drawn
+        at the size of the slot it belongs to, and one piece in the tray belongs nowhere.</>, <>Metti giù questi tre e un angolo resta aperto. Trova cosa lo chiude. Ogni pezzo è disegnato
+        della misura del suo posto, e un pezzo nel vassoio non va da nessuna parte.</>)}
       </div>
       <div style={{ textAlign:"center", fontSize:"1.15rem", fontWeight:600, color:pal.ink,
         marginBottom:"0.8rem", minHeight:"1.4em", lineHeight:1.6 }}>
         {allPlaced
-          ? `That is (x + ${halfB})². Closing the corner took ${halfB} by ${halfB}, which is ${halfB * halfB}.`
+          ? L(`That is (x + ${halfB})². Closing the corner took ${halfB} by ${halfB}, which is ${halfB * halfB}.`, `Quello è (x + ${halfB})². Per chiudere l'angolo ci voleva ${halfB} per ${halfB}, cioè ${halfB * halfB}.`)
           : nPlaced === 0
-            ? "Drag each piece onto the slot it fits."
-            : `${nPlaced} of 4 placed.`}
+            ? L("Drag each piece onto the slot it fits.", "Trascina ogni pezzo nel posto in cui entra.")
+            : L(`${nPlaced} of 4 placed.`, `${nPlaced} su 4 a posto.`)}
       </div>
       {/* The hit-testing math below is all in SVG user-space (pointer
           coords go through getScreenCTM().inverse()), so it is completely
@@ -265,7 +267,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
       <div style={{ display:"flex", justifyContent:"center" }}>
         <svg ref={svgRef} viewBox="0 -24 410 300" width="100%" style={{ maxWidth:620 }}
           role="img"
-          aria-label={`An area model of x squared plus ${b} x. A dashed board on the left holds four slots: a large square x by x, a tall strip ${halfB} by x, a wide strip x by ${halfB}, and a small empty corner ${halfB} by ${halfB}. A tray on the right holds those four pieces at the same sizes, and one extra strip x by ${b} that fits no slot.`}>
+          aria-label={L(`An area model of x squared plus ${b} x. A dashed board on the left holds four slots: a large square x by x, a tall strip ${halfB} by x, a wide strip x by ${halfB}, and a small empty corner ${halfB} by ${halfB}. A tray on the right holds those four pieces at the same sizes, and one extra strip x by ${b} that fits no slot.`, `Un modello ad area di x al quadrato più ${b} x. Una tavola tratteggiata a sinistra ha quattro posti: un grande quadrato x per x, una striscia alta ${halfB} per x, una striscia larga x per ${halfB}, e un piccolo angolo vuoto ${halfB} per ${halfB}. Un vassoio a destra contiene quei quattro pezzi delle stesse misure, più una striscia x per ${b} che non entra da nessuna parte.`)}>
           {/* the board and the tray, so the two halves of the picture read
               as two different places rather than as pieces scattered about */}
           <rect x={17} y={4} width={182} height={182} rx={8} fill={pal.board} stroke={pal.bdr} strokeWidth="1"/>
@@ -304,7 +306,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
               onClick={onDone}
               style={{ background:"none", border:`1.5px solid ${dark?"#d4703a":"#c8602a"}`, borderRadius:9,
                        padding:"0.6rem 1.3rem", color: dark?"#d4703a":"#c8602a", fontWeight:700, cursor:"pointer" }}>
-              Try predicting it next →
+              {L("Try predicting it next →", "Adesso prova a prevederlo →")}
             </motion.button>
           </motion.div>
         )}
@@ -429,9 +431,9 @@ function PredictPhase({ dark, onDone }) {
 
   useEffect(() => {
     const lines = [
-      `New number, b=${b}. Before you check anything, what’s your gut say the hole will be?`,
-      `Round two. Same question, different b. Let’s see if that feel from before carries over.`,
-      `Last one. Trust whatever instinct you’ve built in the last two tries.`,
+      L(`New number, b=${b}. Before you check anything, what’s your gut say the hole will be?`, `Nuovo numero, b=${b}. Prima di controllare qualsiasi cosa, cosa ti dice l'istinto sul buco?`),
+      L(`Round two. Same question, different b. Let’s see if that feel from before carries over.`, `Secondo giro. Stessa domanda, b diverso. Vediamo se quella sensazione di prima ti accompagna.`),
+      L(`Last one. Trust whatever instinct you’ve built in the last two tries.`, `L'ultimo. Fidati dell'istinto che ti sei costruito nei due tentativi precedenti.`),
     ]
     coachSay("thinking", lines[round] || lines[0])
   }, [round])
@@ -445,8 +447,8 @@ function PredictPhase({ dark, onDone }) {
       setHistory(prev => [...prev, { b, guessedArea, actualGap, close }])
       coachSay(close ? "correct" : "wrong",
         close
-          ? `Close. Your sense for this is forming.`
-          : `Off by ${Math.abs(guessedArea - actualGap)} this time. That’s fine, the gap closes fast with more reps.`)
+          ? L(`Close. Your sense for this is forming.`, `Vicino. Il tuo senso per questa cosa si sta formando.`)
+          : L(`Off by ${Math.abs(guessedArea - actualGap)} this time. That’s fine, the gap closes fast with more reps.`, `Fuori di ${Math.abs(guessedArea - actualGap)} questa volta. Va bene, la distanza si chiude in fretta con un po' di ripetizioni.`))
     }, 500)
   }
 
@@ -479,7 +481,7 @@ function PredictPhase({ dark, onDone }) {
       <div style={{ textAlign:"center", marginBottom:"1.1rem" }}>
         <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)", fontWeight:800,
           letterSpacing:"0.14em", textTransform:"uppercase", color:pal.ink2, marginBottom:"0.5rem" }}>
-          Round {round+1} of {ROUNDS.length}
+          {L(<>Round {round+1} of {ROUNDS.length}</>, <>Giro {round+1} di {ROUNDS.length}</>)}
         </div>
         <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(2rem, 8vw, 2.7rem)",
           fontWeight:800, color:pal.ink, lineHeight:1.1, letterSpacing:"-0.02em" }}>
@@ -488,14 +490,14 @@ function PredictPhase({ dark, onDone }) {
         <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.42rem", fontWeight:700,
           color:pal.ink, lineHeight:1.4, marginTop:"0.7rem" }}>
           {!locked
-            ? "How big is the corner square that completes it?"
+            ? L("How big is the corner square that completes it?", "Quanto è grande il quadratino d'angolo che lo completa?")
             : revealed
-              ? <>It was <span style={{ fontFamily:"'DM Mono',monospace", color:dark?"#4a8070":"#2d5a4e" }}>({b}/2)² = {actualGap}</span></>
-              : "Locking it in…"}
+              ? <>{L("It was", "Era")} <span style={{ fontFamily:"'DM Mono',monospace", color:dark?"#4a8070":"#2d5a4e" }}>({b}/2)² = {actualGap}</span></>
+              : L("Locking it in…", "Lo blocco…")}
         </div>
         {!locked && (
           <div style={{ fontSize:"1.12rem", color:pal.ink2, lineHeight:1.6, marginTop:"0.35rem" }}>
-            Drag the marker to your answer. Feel for it, do not calculate.
+            {L("Drag the marker to your answer. Feel for it, do not calculate.", "Trascina il segno sulla tua risposta. Vai a sensazione, non calcolare.")}
           </div>
         )}
       </div>
@@ -521,7 +523,7 @@ function PredictPhase({ dark, onDone }) {
                      padding:"0.85rem 1.8rem", color:"#fff", fontWeight:800, cursor:"pointer",
                      fontSize:"1.12rem", letterSpacing:"0.01em",
                      boxShadow:`0 6px 18px ${dark?"rgba(212,112,58,0.35)":"rgba(200,96,42,0.3)"}` }}>
-            Lock it in
+            {L("Lock it in", "Bloccala")}
           </motion.button>
         </div>
       ) : (
@@ -531,8 +533,8 @@ function PredictPhase({ dark, onDone }) {
               <div style={{ textAlign:"center", marginBottom:"0.8rem" }}>
                 <div style={{ fontSize:"1.18rem", lineHeight:1.6, fontWeight:600, color: Math.abs(guessedArea-actualGap)<=4 ? (dark?"#4a8070":"#2d5a4e") : pal.ink2 }}>
                   {Math.abs(guessedArea-actualGap)<=4
-                    ? "Close. Your sense for this is forming."
-                    : `Off this time by ${Math.abs(guessedArea-actualGap)}. That gap will close fast with a bit more of this.`}
+                    ? L("Close. Your sense for this is forming.", "Vicino. Il tuo senso per questa cosa si sta formando.")
+                    : L(`Off this time by ${Math.abs(guessedArea-actualGap)}. That gap will close fast with a bit more of this.`, `Fuori di ${Math.abs(guessedArea-actualGap)} questa volta. Questa distanza si chiuderà in fretta con un po' di pratica.`)}
                 </div>
               </div>
               <div style={{ textAlign:"center" }}>
@@ -541,7 +543,7 @@ function PredictPhase({ dark, onDone }) {
                   style={{ background:"none", border:`2px solid ${dark?"#d4703a":"#c8602a"}`, borderRadius:11,
                            padding:"0.75rem 1.6rem", color: dark?"#d4703a":"#c8602a", fontWeight:800,
                            cursor:"pointer", fontSize:"1.1rem" }}>
-                  {isLastRound ? "Continue →" : "Next round →"}
+                  {isLastRound ? L("Continue →", "Continua →") : L("Next round →", "Prossimo giro →")}
                 </motion.button>
               </div>
             </motion.div>
@@ -588,7 +590,7 @@ export default function SquarePlayground({ dark, onComplete, onProgress }) {
         {phase === 2 && (
           <motion.div key="done" initial={{opacity:0}} animate={{opacity:1}}
             style={{ textAlign:"center", padding:"1rem 0", fontSize:"1.05rem", color:pal.ink2, lineHeight:1.6 }}>
-            You’ve felt this from two angles now: built it piece by piece, and predicted it.
+            {L("You’ve felt this from two angles now: built it piece by piece, and predicted it.", "Adesso l'hai sentito da due lati: l'hai costruito pezzo per pezzo, e l'hai previsto.")}
           </motion.div>
         )}
       </AnimatePresence>

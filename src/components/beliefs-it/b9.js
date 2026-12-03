@@ -1,0 +1,136 @@
+// ── Beliefs taken apart in chapter 9, in Italian ─────────────────────────
+// Keyed by the same ids as beliefs/b9.js. See beliefs-it/b1.js.
+export const BELIEFS_IT = {
+  "distance-adds-the-legs": {
+    you: "Due punti a 3 in orizzontale e 4 in verticale distano 7, perché le due differenze si sommano.",
+    but: "Andare 3 in orizzontale e poi 4 in verticale è la strada lunga attorno all'angolo. La strada dritta è l'ipotenusa di quel triangolo rettangolo ed è sempre la più corta, quindi è √(9+16)=5 e mai 7.",
+    what: "la griglia dal vivo, dove Δx e Δy sono disegnati come i due cateti e il segmento che unisce i punti è la loro ipotenusa",
+    world: "Tre in orizzontale e quattro in verticale sono un cinque dritto, ed è per questo che tagliare l'angolo attraverso un parco fa risparmiare strada vera. La diagonale è sempre più corta dei due lati e più lunga di ciascuno.",
+  },
+  "slope-skips-the-division": {
+    you: "La pendenza è quanto sale la retta tra i due punti, quindi una salita di 4 rende la pendenza 4.",
+    but: "La salita da sola dipende da quanta strada hai fatto: la coppia di punti successiva sulla stessa retta salirebbe di 8. La pendenza è la salita per una sola unità in orizzontale, quindi l'avanzamento deve dividerla, e 4/2 = 2 è il numero su cui ogni coppia è d'accordo.",
+    what: "la riga m = Δy/Δx, con entrambe le differenze segnate sulla griglia e il rapporto ricalcolato mentre i due punti si muovono",
+    world: "È per questo che un cartello stradale dice dieci per cento e non un'altezza in metri.",
+  },
+  "slope-upside-down": {
+    you: "La pendenza è avanzamento su salita, quindi 2 in orizzontale e 4 in verticale danno 0,5.",
+    but: "Sopra va la salita. Una retta verticale lo rende chiaro: non ha avanzamento, ed è la pendenza a diventare non definita, cosa che può succedere solo se è l'avanzamento a dividere.",
+    what: "la riga della pendenza, dove trascinare i punti su una retta verticale rende Δx = 0 e la pendenza non definita",
+    world: "Capovolgi la frazione e il caso non definito dovrebbe essere una strada piana, cosa che chiaramente non è.",
+  },
+  "halved-one-time-too-many": {
+    you: "Se un dimezzamento è giusto, un secondo non può far male.",
+    but: "Un dimezzamento è un passo con un compito, e un passo fatto due volte disfa la risposta. La somma dei lacci di 23 si dimezza una volta negli 11,5 del triangolo, e dimezzarla di nuovo non descrive niente del disegno. Un arco di 80° si dimezza una volta nei 40° di un angolo alla circonferenza, e 20° è un vertice che non sta da nessuna parte.",
+    what: "la riga del punto medio, dove la metà strada si costruisce come media dei due numeri e M è disegnato sul segmento",
+    world: "In un rilievo catastale è un ettaro del campo di qualcun altro.",
+  },
+  "skips-the-halving": {
+    you: "La divisione alla fine di una formula è un'ultima sistemata, quindi il numero prima è già la risposta.",
+    but: "Ogni dimezzamento fa un lavoro. Dimezzare la somma di due estremi è ciò che mette il punto tra loro, e dimezzare la somma dei lacci è ciò che riduce il parallelogramma al triangolo che contiene. Toglilo e la risposta è esattamente il doppio di qualunque cosa possa essere giusta, e dividere un totale per l'intervallo su cui è stato raccolto è ciò che trasforma una somma in una media.",
+    what: "la riga del punto medio, dove la metà strada si costruisce come media dei due numeri e M è disegnato sul segmento",
+    world: "Saltalo e l'area che riporti appartiene a una figura con il doppio degli angoli.",
+  },
+  "coefficient-read-as-position": {
+    you: "Il numero davanti alla variabile è quello richiesto, quindi y = 2x + 3 taglia l'asse in 2.",
+    but: "Un moltiplicatore fissa quanto è ripida o stretta una curva, non dove sta. Metti x = 0 in y = 2x + 3 e il termine 2x sparisce del tutto, ed è per questo che l'incrocio è il 3 che resta.",
+    what: "le tre forme della stessa retta, dove m la inclina e q è il punto disegnato dove taglia l'asse y",
+    world: "Metti l'ingresso a zero e il termine della pendenza sparisce del tutto, ed è per questo che l'intercetta è l'unico numero che un moltiplicatore non può toccare.",
+  },
+  "right-side-is-the-radius": {
+    you: "Il numero a destra nell'equazione di una circonferenza è il raggio.",
+    but: "Quel membro ci è arrivato elevando al quadrato la formula della distanza, quindi contiene il raggio per se stesso. Un raggio di 5 va scritto 25, e un 25 che sta già lì annuncia un raggio di 5.",
+    what: "la forma canonica costruita dalla formula della distanza, dove elevare al quadrato entrambi i membri è la mossa che mette r² a destra",
+    world: "Leggilo direttamente e un raggio di sterzata di cinque metri viene disegnato come venticinque.",
+  },
+  "right-angle-ignores-the-minus": {
+    you: "Un angolo retto lo portano le grandezze dei numeri, quindi un segno meno lungo la strada è accessorio.",
+    but: "Il meno è l'angolo retto. Due pendenze che salgono entrambe non possono mai incrociarsi ad angolo retto, un prodotto scalare arriva a zero solo perché uno dei suoi prodotti è venuto negativo e ha cancellato l'altro, e un quarto di giro lascia il quadrante di partenza solo perché una coordinata cambia segno.",
+    what: "l'interruttore ⊥, dove la pendenza perpendicolare è −Δx/Δy e le due pendenze hanno prodotto −1",
+    world: "Una squadra ha quell'antireciproco costruito dentro, nell'ottone, e un angolo segnato senza il meno non è un angolo retto.",
+  },
+  "equal-denominators-read-as-circle": {
+    you: "Un'ellisse con denominatori diversi è in realtà una circonferenza scritta in modo scomodo.",
+    but: "I denominatori sono i due raggi al quadrato, quindi uguali danno una circonferenza e diversi danno un'ellisse allungata lungo l'asse che ha il numero più grande. Qui 9 e 4 vogliono dire tre in orizzontale e due in verticale, cosa che nessuna circonferenza fa.",
+    what: "la galleria delle coniche, dove circonferenza, ellisse, parabola e iperbole sono affiancate e i denominatori si leggono come i due raggi",
+    world: "Ogni orbita planetaria è quell'allungamento, e quello della Terra è abbastanza piccolo da sembrare un cerchio e abbastanza grande da fare le stagioni.",
+  },
+  "distance-subtracts-the-legs": {
+    you: "Due punti a 3 in orizzontale e 4 in verticale distano 1, perché le due differenze si tolgono a vicenda.",
+    but: "Le differenze sono i cateti di un triangolo rettangolo, e un'ipotenusa è più lunga di ciascun cateto e più corta della loro somma. √(9 + 16) = 5 cade tra 4 e 7, dove deve stare qualunque distanza sensata. Sottrarre rende anche (0,0) e (5,5) distanti zero, cosa che chiaramente non sono.",
+    what: "la griglia dal vivo, dove Δx e Δy sono disegnati come i due cateti e il segmento che unisce i punti è la loro ipotenusa",
+    world: "Sottraili e la tua diagonale viene più corta di uno dei muri.",
+  },
+  "minus-without-the-flip": {
+    you: "Una pendenza perpendicolare è la stessa pendenza con un meno davanti.",
+    but: "Perpendicolari vuol dire che le due pendenze hanno prodotto −1, e (2/3)(−2/3) = −4/9. Capovolgi anche la frazione e (2/3)(−3/2) = −1 esattamente. Servono entrambe le mosse, ed è per questo che la regola è l'antireciproco e non l'opposto.",
+    what: "le tre forme della stessa retta, dove m la inclina e q è il punto disegnato dove taglia l'asse y",
+    world: "Un meno da solo dà una retta che pende dall'altra parte e comunque non è ad angolo retto con niente.",
+  },
+  "perpendicular-read-as-parallel": {
+    you: "Una retta perpendicolare a un'altra si disegna al passo con lei, quindi tiene la stessa pendenza.",
+    but: "Pendenze uguali sono ciò che vuol dire parallele, e due rette parallele non si incontrano mai, figuriamoci ad angolo retto. Il prodotto delle pendenze deve essere −1, e (2/3)(2/3) = 4/9 è positivo, che è la firma di due rette che pendono dalla stessa parte.",
+    what: "le tre forme della stessa retta, dove m la inclina e q è il punto disegnato dove taglia l'asse y",
+    world: "Un incrocio e una strada a doppia carreggiata sono due letture della stessa coppia di direzioni, ed è il prodotto scalare a distinguerle.",
+  },
+  "area-keeps-the-orientation-sign": {
+    you: "Se la formula con le coordinate viene negativa, quella è la risposta.",
+    but: "Il determinante dentro la formula ha un segno perché registra anche in che verso sono stati elencati i vertici, e il valore assoluto è lì per buttarlo via. Leggi gli stessi tre vertici nell'altro verso e torna +11,5. Un'area è una grandezza, quindi una negativa dice che i vertici sono stati percorsi in senso orario, non che il triangolo è più piccolo di niente.",
+    what: "la griglia dal vivo, dove ogni lunghezza si legge come grandezza e non come differenza con segno",
+    world: "Quel segno registra in che verso hai elencato i vertici, ed è così che una scheda grafica decide se una superficie è rivolta verso di te. Un'area però non è mai negativa, quindi il valore assoluto non è facoltativo.",
+  },
+  "vertex-flips-both-numbers": {
+    you: "Leggere il vertice da y = 2(x − 1)² + 3 vuol dire girare i segni, quindi sta in (1, −3).",
+    but: "Cambia segno solo il numero dentro la parentesi, e per un motivo: la parentesi vale zero in x = 1, che è dove il termine al quadrato smette di contribuire. In quella x l'espressione è 0 + 3, quindi l'altezza è +3 come è scritta. I due numeri arrivano per strade diverse, ed è per questo che uno cambia segno e l'altro no.",
+    what: "la slide della forma del vertice, dove h fa scorrere la curva di lato e k la solleva",
+    world: "Gira anche il numero fuori e il punto di svolta torna nel posto giusto all'altezza sbagliata, che su una curva dei costi è il mese giusto accanto alla cifra sbagliata nel bilancio.",
+  },
+  "conic-read-off-one-feature": {
+    you: "Una conica si nomina dalla prima caratteristica che salta all'occhio, una sola variabile o un segno meno.",
+    but: "Il nome viene da come stanno insieme i due termini al quadrato. x²/9 + y²/4 = 1 ha entrambi i quadrati, sommati, con denominatori diversi: un'ellisse con semiassi 3 e 2. Una parabola ha una sola variabile al quadrato, un'iperbole sottrae, e una circonferenza somma con denominatori uguali, quindi un'occhiata alla coppia decide tutti e quattro i casi.",
+    what: "la galleria delle coniche, dove circonferenza, ellisse, parabola e iperbole sono affiancate e i denominatori si leggono come i due raggi",
+    world: "Un'orbita che torna e una che se ne va per sempre sono separate da un solo segno nell'equazione.",
+  },
+  "rotation-just-flips-the-sign": {
+    you: "Un quarto di giro cambia segno a una coordinata, quindi (3,4) diventa (−3,4).",
+    but: "Un quarto di giro in senso antiorario manda (x, y) in (−y, x): le due coordinate si scambiano e solo una cambia segno. Cambiare segno alla sola x è una simmetria rispetto all'asse y, che lascia stare l'altezza, cosa che una rotazione non fa quasi mai. Controllalo su (1,0), che deve finire dritto in alto in (0,1).",
+    what: "la slide delle trasformazioni, dove si guarda una rotazione muovere entrambe le coordinate insieme",
+    world: "Cambiare segno a una sola coordinata è uno specchio, non una rotazione, ed è per questo che un pezzo specchiato non si può avvitare dove va uno ruotato.",
+  },
+  "any-turn-pattern-will-do": {
+    you: "Le regole di rotazione sono un insieme di schemi di segni che si somigliano tutti, quindi va bene quello che viene in mente.",
+    but: "Sono rotazioni diverse e il punto le distingue in un secondo. Mezzo giro porta (3, 4) dritto attraverso l'origine e fuori della stessa distanza dall'altra parte, quindi entrambe le coordinate cambiano segno e arriva in (−3, −4). (−4, 3) è dove lo mette un quarto di giro antiorario, scambiando la coppia e cambiando segno a una. Ruota prima (1, 0) e lo schema giusto si ricostruisce da solo.",
+    what: "la slide delle trasformazioni, dove si guarda una rotazione muovere entrambe le coordinate insieme",
+    world: "Ogni rotazione su uno schermo usa uno di questi schemi. Prendi quello sbagliato e l'immagine gira nel verso sbagliato, o si ribalta, ed è così che un braccio robotico si allunga dal lato sbagliato di se stesso.",
+  },
+  "swapping-counts-as-turning": {
+    you: "Far ruotare un punto vuol dire scambiare le sue due coordinate.",
+    but: "Scambiarle riflette il punto rispetto alla retta y = x, che è un ribaltamento e non una rotazione: inverte il verso della figura, cosa che nessuna rotazione fa mai. (3, 4) scambiato è (4, 3), ancora sopra quella retta e ancora dallo stesso lato dell'origine. Mezzo giro lo manda attraverso l'origine in (−3, −4), alla stessa distanza e nella direzione opposta.",
+    what: "la slide delle trasformazioni, dove si guarda una rotazione muovere entrambe le coordinate insieme",
+    world: "Un logo riflesso si legge al contrario e uno ruotato no, ed è tutta la differenza. Di' a una macchina di ruotare un pezzo e dalle un ribaltamento, e quello che esce è un'immagine speculare che non si incastra.",
+  },
+  "dot-product-depends-on-order": {
+    you: "v·w e w·v possono non venire uguali, quindi il segno di un prodotto scalare da solo non dice niente.",
+    but: "Sono lo stesso numero. v·w = |v||w|cosθ, e niente in quell'espressione si accorge di quale vettore sia scritto per primo. Anche le due lunghezze non sono mai negative, quindi il segno del prodotto scalare È il segno di cosθ: positivo sotto 90°, zero a 90°, negativo sopra. La dipendenza dall'ordine appartiene al prodotto vettoriale, non a questo.",
+    what: "la slide sui vettori, dove il prodotto scalare si legge come una lunghezza per una lunghezza per il coseno tra loro",
+    world: "L'ombreggiatura di ogni superficie che hai mai visto disegnata al computer è un prodotto scalare, scritto una volta, nell'ordine che capitava nel codice. Se l'ordine contasse, metà dell'illuminazione di ogni videogioco sarebbe sbagliata.",
+  },
+  "special-case-read-as-the-reason": {
+    you: "Quando una formula viene zero c'è una causa precisa, e nominarla è la risposta.",
+    but: "Area zero vuol dire nessuna altezza: il terzo punto sta sulla retta per gli altri due e il triangolo si è schiacciato. Lo fanno anche due punti coincidenti, ma sono un caso di quello stesso schiacciamento e non il suo motivo. La formula dice che i tre punti sono allineati, non come ci sono arrivati.",
+    what: "la griglia dal vivo, dove si guarda il triangolo appiattirsi mentre il terzo punto cammina sulla retta per gli altri due",
+    world: "In un rilievo è un punto che nessuno può usare, e in un insieme di dati sono tre letture cadute sulla stessa retta. Nominare un modo in cui potrebbe essere successo non è sapere quale.",
+  },
+  "negative-dot-means-a-small-angle": {
+    you: "Un prodotto scalare negativo vuol dire che i due vettori tirano insieme, quindi l'angolo tra loro è piccolo.",
+    but: "Il segno del prodotto scalare è il segno di cosθ, perché le due lunghezze in |v||w|cosθ non sono mai negative. Il coseno è positivo sotto 90°, zero a 90° e negativo sopra, quindi un prodotto scalare negativo mette l'angolo OLTRE un angolo retto e i vettori puntano un po' l'uno contro l'altro. Zero è il caso esattamente a 90°, che è il test per la perpendicolarità.",
+    what: "la slide sui vettori, dove il prodotto scalare si legge come una lunghezza per una lunghezza per il coseno tra loro",
+    world: "Un calcolo di illuminazione usa quel segno per decidere se una superficie è rivolta verso la lampada. Leggine uno negativo come un angolo piccolo e illumini il retro di ogni cosa nella scena.",
+  },
+  "length-is-the-parts-added-up": {
+    you: "Le componenti di un vettore si trasformano in un solo numero sommandole.",
+    but: "Le tre componenti corrono lungo direzioni perpendicolari tra loro, quindi non si sommano mai semplicemente: ciascuna contribuisce con il suo quadrato, e la radice alla fine trasforma quel totale di nuovo in una lunghezza. (2,3,6) somma a 11 ed è lungo 7. Neanche un prodotto scalare le somma: prima le moltiplica a coppie, ed è per questo che due frecce ad angolo retto fanno zero.",
+    what: "la riga della distanza, dove le due differenze si elevano al quadrato, si sommano e si mettono sotto radice mentre i cateti tratteggiati restano separati",
+    world: "È Pitagora con una dimensione in più, ed è come un GPS trasforma tre differenze in una sola distanza.",
+  },
+}

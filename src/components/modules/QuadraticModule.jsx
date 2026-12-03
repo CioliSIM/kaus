@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from "react"
+import { L } from "../lang"
 import { scrollPageToTop } from "../pageTop"
 import { motion, AnimatePresence } from "framer-motion"
 import { useSounds } from "../useSounds"
@@ -103,7 +104,8 @@ function useTimers(){
 }
 
 // ── Continue button ───────────────────────────────────────────────────────────
-function Next({ onClick, dark, label = "Continue →" }) {
+function Next({ onClick, dark, label }) {
+  if (label == null) label = L("Continue →", "Continua →")
   const pal = P(dark)
   // THE SLIDE CHANGES WHEN YOU PRESS THE BUTTON.
   // Pressing Continue used to replace the button with one grey italic line
@@ -141,7 +143,8 @@ const Sym = ({children}) => <span style={{textTransform:"none"}}>{children}</spa
 // what is coming, and scrolls the join to the top of the screen so the part
 // that opens is read from its first line rather than from wherever the
 // reader happened to be standing.
-function ContinueButton({ dark, onClick, label="Keep going", color, done, step, of }) {
+function ContinueButton({ dark, onClick, label, color, done, step, of }) {
+  if (label == null) label = L("Keep going", "Avanti")
   const pal = P(dark)
   return <Seam dark={dark} accent={color || pal.warm} done={done} onClick={onClick}
     step={step} of={of} label={String(label).replace(/\s*→\s*$/, "")}/>
@@ -290,7 +293,7 @@ function VietaPlayground({ dark, onPlay }) {
       // says nothing about the mathematics. The line names what the dashed
       // line IS, which is the one fact that makes the sum card readable
       // later.
-      coachSay("idle","That dashed line is the average of your two roots, so it can never get out from between them, however far you pull.")
+      coachSay("idle",L("That dashed line is the average of your two roots, so it can never get out from between them, however far you pull.", "Quella linea tratteggiata è la media delle tue due radici, quindi non può mai uscire da in mezzo a loro, per quanto tu tiri."))
     }
   }
 
@@ -359,7 +362,7 @@ function VietaPlayground({ dark, onPlay }) {
         justifyContent:"space-between",alignItems:"center",gap:"0.8rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
           color:"rgba(255,255,255,0.92)"}}>
-          {bothMoved ? "both roots moved" : "drag either root"}
+          {bothMoved ? L("both roots moved", "entrambe le radici spostate") : L("drag either root", "trascina una delle radici")}
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           color:"#fff"}}>{"sum · product"}</div>
@@ -377,9 +380,11 @@ function VietaPlayground({ dark, onPlay }) {
       <div style={{padding:"0.5rem 0.9rem",background:dark?"rgba(45,90,78,0.11)":"rgba(45,90,78,0.11)",
         borderBottom:`1px solid ${pal.bdr}33`}}>
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-          Notice what you are doing, because it is backwards from everything so far:{" "}
+          {L(<>Notice what you are doing, because it is backwards from everything so far:{" "}
           <strong style={{color:pal.sageT}}>you are choosing the answers first</strong>, and
-          the question is writing itself to match.
+          the question is writing itself to match.</>, <>Nota cosa stai facendo, perché è al contrario rispetto a tutto finora:{" "}
+          <strong style={{color:pal.sageT}}>stai scegliendo prima le risposte</strong>, e
+          la domanda si sta scrivendo da sola per adattarsi.</>)}
         </div>
       </div>
 
@@ -389,9 +394,9 @@ function VietaPlayground({ dark, onPlay }) {
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem 0.9rem",
         padding:"0.5rem 0.9rem 0.45rem",borderBottom:`1px solid ${pal.bdr}33`}}>
         {[
-          { c:pal.warm, shape:"dot",  t:<>drag <b style={{color:pal.warmT}}>x₁</b> and <b style={{color:pal.sageT}}>x₂</b></>, c2:pal.sage },
-          { c:pal.sand, shape:"dash", t:<>the midpoint between them</> },
-          { c:pal.ink,  shape:"ring", t:<>where the curve meets the y-axis</> },
+          { c:pal.warm, shape:"dot",  t:L(<>drag <b style={{color:pal.warmT}}>x₁</b> and <b style={{color:pal.sageT}}>x₂</b></>, <>trascina <b style={{color:pal.warmT}}>x₁</b> e <b style={{color:pal.sageT}}>x₂</b></>), c2:pal.sage },
+          { c:pal.sand, shape:"dash", t:L(<>the midpoint between them</>, <>il punto medio tra le due</>) },
+          { c:pal.ink,  shape:"ring", t:L(<>where the curve meets the y-axis</>, <>dove la curva incontra l'asse y</>) },
         ].map(({c,c2,shape,t},i)=>(
           <span key={i} style={{display:"inline-flex",alignItems:"center",gap:"0.38rem",
             fontSize:"1.12rem",color:pal.ink2,lineHeight:1.4}}>
@@ -411,7 +416,7 @@ function VietaPlayground({ dark, onPlay }) {
           two quantities Vieta reads off them. The dashed line is named
           because it is the one thing in the picture that is not a number on
           the cards below: the midpoint, which can never leave the gap. */}
-      <svg role="img" aria-label={`Two roots on a number line, at ${fmt(r1)} and ${fmt(r2)}, with the parabola through them and a dashed line at their midpoint, ${fmt((r1+r2)/2)}. They add to ${fmt(sum)} and multiply to ${fmt(prod)}.`}
+      <svg role="img" aria-label={L(`Two roots on a number line, at ${fmt(r1)} and ${fmt(r2)}, with the parabola through them and a dashed line at their midpoint, ${fmt((r1+r2)/2)}. They add to ${fmt(sum)} and multiply to ${fmt(prod)}.`, `Due radici su una retta numerica, in ${fmt(r1)} e ${fmt(r2)}, con la parabola che passa per loro e una linea tratteggiata nel loro punto medio, ${fmt((r1+r2)/2)}. Sommate fanno ${fmt(sum)} e moltiplicate ${fmt(prod)}.`)}
         ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%"
         style={{display:"block",touchAction:"none",cursor:dragging?"grabbing":"default"}}>
         {[-4,-2,2,4].map(v=>(
@@ -498,8 +503,8 @@ function VietaPlayground({ dark, onPlay }) {
             own text holds the number where the hand already is. The small tag
             above it keeps x₁ and x₂ told apart by name and not by colour
             alone, which colour on its own cannot do for every reader. */}
-        {[{k:"r1", v:r1, px:r1px, col:pal.warm, colT:pal.warmT, tag:"x₁", lab:"first root x₁"},
-          {k:"r2", v:r2, px:r2px, col:pal.sage, colT:pal.sageT, tag:"x₂", lab:"second root x₂"}].map(({k,v,px,col,colT,tag,lab})=>{
+        {[{k:"r1", v:r1, px:r1px, col:pal.warm, colT:pal.warmT, tag:"x₁", lab:L("first root x₁", "prima radice x₁")},
+          {k:"r2", v:r2, px:r2px, col:pal.sage, colT:pal.sageT, tag:"x₂", lab:L("second root x₂", "seconda radice x₂")}].map(({k,v,px,col,colT,tag,lab})=>{
           const t = fmt(v)
           const w = Math.max(36, 16 + t.length*9)
           return (
@@ -559,16 +564,16 @@ function VietaPlayground({ dark, onPlay }) {
                  unchanged, has to be spelled out somewhere. */}
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(196px, 100%), 1fr))",gap:"0.6rem",marginBottom:"0.6rem"}}>
           {[
-            { key:"sum", col:pal.sand, colT:pal.sandT, where:"the dashed line",
-              lhs:<>where the dashed line stands</>,
+            { key:"sum", col:pal.sand, colT:pal.sandT, where:L("the dashed line", "la linea tratteggiata"),
+              lhs:L(<>where the dashed line stands</>, <>dove sta la linea tratteggiata</>),
               val:sum/2,
-              read:<>double it for <b className="kaus-nowrap" style={{color:pal.sandT}}>x₁ + x₂ = {fmt(sum)}</b>.</>,
-              gives:<>b = {fmt(bCoef)}</>, rule:"the sum with its sign flipped" },
-            { key:"prod", col:pal.ink, colT:pal.ink, where:"the ring on the y-axis",
-              lhs:<>the curve’s height at x = 0</>,
+              read:L(<>double it for <b className="kaus-nowrap" style={{color:pal.sandT}}>x₁ + x₂ = {fmt(sum)}</b>.</>, <>raddoppialo per <b className="kaus-nowrap" style={{color:pal.sandT}}>x₁ + x₂ = {fmt(sum)}</b>.</>),
+              gives:<>b = {fmt(bCoef)}</>, rule:L("the sum with its sign flipped", "la somma con il segno cambiato") },
+            { key:"prod", col:pal.ink, colT:pal.ink, where:L("the ring on the y-axis", "il cerchio sull'asse y"),
+              lhs:L(<>the curve’s height at x = 0</>, <>l'altezza della curva in x = 0</>),
               val:prod,
-              read:<>which is already <b>x₁ · x₂</b>, with nothing to do to it.</>,
-              gives:<>c = {fmt(prod)}</>, rule:"the product exactly as it stands" },
+              read:L(<>which is already <b>x₁ · x₂</b>, with nothing to do to it.</>, <>che è già <b>x₁ · x₂</b>, senza farci niente.</>),
+              gives:<>c = {fmt(prod)}</>, rule:L("the product exactly as it stands", "il prodotto così com'è") },
           ].map(({key,col,colT,where,lhs,val,read,gives,rule})=>(
             <div key={key} style={{borderRadius:12,padding:"0.8rem 0.9rem 0.75rem",
               border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`,
@@ -611,7 +616,7 @@ function VietaPlayground({ dark, onPlay }) {
           marginBottom:"0.55rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(pal.sand, dark),marginBottom:"0.35rem"}}>
-            and so the equation reads
+            {L("and so the equation reads", "e quindi l'equazione diventa")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
             color:pal.ink,fontWeight:400,lineHeight:1.35}}>
@@ -635,11 +640,15 @@ function VietaPlayground({ dark, onPlay }) {
             same component now, written the way that component is written,
             in the past tense with one marked phrase. */}
         {bothMoved&&<Upshot dark={dark} accent={pal.warm}>
-          You never touched a coefficient and both of them moved anyway. Put the two roots down,
+          {L(<>You never touched a coefficient and both of them moved anyway. Put the two roots down,
           leave the x² at a coefficient of 1, and{" "}
           <Hi dark={dark} accent={pal.warm}>b and c are already decided</Hi>. Any other
           coefficient on the x² just scales the pair of them, and that is the a underneath the
-          formulas below.
+          formulas below.</>, <>Non hai mai toccato un coefficiente e si sono mossi tutti e due lo stesso. Fissa le due radici,
+          lascia la x² con coefficiente 1, e{" "}
+          <Hi dark={dark} accent={pal.warm}>b e c sono già decisi</Hi>. Un altro
+          coefficiente davanti a x² li moltiplica soltanto tutti e due, ed è quella la a sotto le
+          formule più in basso.</>)}
         </Upshot>}
 
         {/* A remark, not a task. It is here only while the pattern it is
@@ -653,16 +662,20 @@ function VietaPlayground({ dark, onPlay }) {
               background:dark?"rgba(45,90,78,0.16)":"rgba(45,90,78,0.11)"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.25rem"}}>
-              look what the equation lost
+              {L("look what the equation lost", "guarda cosa ha perso l'equazione")}
             </div>
             <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>
               {sumIsZero
-                ? <>The two roots are the same distance from zero on opposite sides, so their sum is{" "}
+                ? L(<>The two roots are the same distance from zero on opposite sides, so their sum is{" "}
                     <b style={{color:pal.sageT}}>0</b>, and b is −(sum). The x term has gone: what is
-                    left is <b style={{color:pal.sageT}}>x² + c</b>, with no x in it at all.</>
-                : <>One root is sitting on zero, so the product is <b style={{color:pal.sageT}}>0</b>,
+                    left is <b style={{color:pal.sageT}}>x² + c</b>, with no x in it at all.</>, <>Le due radici sono alla stessa distanza dallo zero da parti opposte, quindi la loro somma è{" "}
+                    <b style={{color:pal.sageT}}>0</b>, e b è −(somma). Il termine in x è sparito: resta{" "}
+                    <b style={{color:pal.sageT}}>x² + c</b>, senza nessuna x.</>)
+                : L(<>One root is sitting on zero, so the product is <b style={{color:pal.sageT}}>0</b>,
                     and c is the product. The constant has gone: what is left is{" "}
-                    <b style={{color:pal.sageT}}>x² + bx</b>, which is x(x + b).</>}
+                    <b style={{color:pal.sageT}}>x² + bx</b>, which is x(x + b).</>, <>Una radice sta sullo zero, quindi il prodotto è <b style={{color:pal.sageT}}>0</b>,
+                    e c è il prodotto. Il termine noto è sparito: resta{" "}
+                    <b style={{color:pal.sageT}}>x² + bx</b>, cioè x(x + b).</>)}
             </div>
           </motion.div>
         )}
@@ -998,7 +1011,11 @@ function randomVariant(arr, ref) {
   const out = bag.left.shift()
   bag.last = out
   if (ref) ref.current = arr.indexOf(out)
-  return out
+  const it = VARIANT_IT.get(arr)
+  const twin = it && it[arr.indexOf(out)]
+  if (!twin) return out
+  if (typeof out === "function") return x => L(out(x), twin(x))
+  return L(out, twin)
 }
 
 // Shared pool for every correct-answer moment in this module, so no call site
@@ -1084,6 +1101,62 @@ const SPOT_CORRECT = [
   eq => `${eq} was never going to need the formula, and you saw why.`,
   eq => `Read, not solved. ${eq} wears its answer on the outside.`,
 ]
+
+// The same pools in Italian, line for line. randomVariant draws the English
+// line (one memory for both languages) and hands back its Italian twin.
+const CORRECT_LINES_IT = [
+  "Sì. Una parabola non nasconde niente ad a, b e c.",
+  "Presa. La curva e l'equazione hanno detto la stessa cosa, come sempre.",
+  "Giusto, ed è venuto dalla struttura, non dall'aritmetica.",
+  "Esatto. Niente in una parabola è arbitrario, una volta che sai quale coefficiente fa quale lavoro.",
+  "Giusto. La forma e l'algebra sono due letture dello stesso oggetto.",
+  "Sì, e il guardare ha fatto più lavoro del calcolare.",
+  "Giusto. Una parabola non nasconde mai niente che non abbia già scritto nei suoi coefficienti.",
+  "Sì. Ogni domanda di questo capitolo è una sola curva, guardata da un lato diverso.",
+  "Giusto. Hai letto l'espressione invece di farla girare, che è più veloce e anche più onesto.",
+  "Quella. Il secondo grado è l'ultimo posto dell'algebra in cui tutta la risposta sta in un'occhiata.",
+  "Sì. Lì dentro non c'era nessun caso speciale, ed è proprio per questo che vale la pena saperlo.",
+  "Presa, e la stessa lettura funziona sulla prossima. È questo che ne fa una regola.",
+]
+const MCQ_WRONG_LINES_IT = [
+  "Non è quella. Di' di quale parte dell'espressione parla questa domanda, poi scegli di nuovo.",
+  "No. Controlla i segni prima delle cifre. In questo capitolo decidono più loro dei numeri.",
+  "No. Di' cosa fa la curva prima di leggere le opzioni, perché un'opzione può essere perfettamente vera per un'altra parabola.",
+  "Non è quella. Leggi a, b e c direttamente dall'espressione, uno alla volta, prima di scegliere.",
+  "No. Qui tutto è una sola parabola descritta in tre modi, quindi se l'algebra ti fa la guerra, disegnala.",
+  "Non quella. Di' cosa si vuole, una radice, una forma o un conteggio, prima di scegliere. Sono tre domande diverse sulla stessa curva.",
+  "No. Rimetti la tua risposta nell'equazione e guarda se sopravvive alla sostituzione. Una radice che non sopravvive non è una radice.",
+  "Quasi. Ripercorri l'algebra una riga alla volta invece che con un salto solo.",
+  "Non è quella. Fai uno schizzo veloce della curva e alcune di queste smettono di essere possibili.",
+  "No. Controlla di rispondere a questa domanda e non a quella accanto.",
+]
+const VIETA_SUM_ZERO_IT = [
+  "Rendi le radici speculari e la somma sparisce. Ogni volta.",
+  "Stessa distanza, lati opposti, somma zero. Nessuna eccezione.",
+  "Eccola: la somma muore nell'istante in cui si specchiano.",
+  "Mettile ai due lati dello zero alla stessa distanza e la somma non ha più dove andare.",
+  "Somma zero, ed è l'unica cosa che due radici speculari non possono mai evitare.",
+]
+const VIETA_PROD_ZERO_IT = [
+  "Una radice sullo zero, prodotto zero. Non è fortuna, è la formula.",
+  "Porta una delle due radici sullo 0 e il prodotto se ne va con lei.",
+  "Zero per qualsiasi cosa fa zero, e hai appena visto Viète dirlo.",
+  "Al prodotto basta che una delle due sia zero, e tu gliene hai appena data una.",
+  "Una radice sull'origine trascina giù il prodotto con sé, ogni volta.",
+]
+const SPOT_CORRECT_IT = [
+  eq => `Non è stato calcolato niente. I coefficienti di ${eq} l'hanno tradita da soli.`,
+  eq => `Vista: ${eq} si è tradita da sola.`,
+  () => `È quello il segnale, ogni volta. Una in meno.`,
+  eq => `Giusto di nuovo, ${eq} ti ha detto tutto.`,
+  eq => `${eq} non avrebbe mai avuto bisogno della formula, e hai visto perché.`,
+  eq => `Letta, non risolta. ${eq} porta la risposta addosso.`,
+]
+const VARIANT_IT = new Map([
+  [CORRECT_LINES, CORRECT_LINES_IT], [MCQ_WRONG_LINES, MCQ_WRONG_LINES_IT],
+  [VIETA_SUM_ZERO, VIETA_SUM_ZERO_IT], [VIETA_PROD_ZERO, VIETA_PROD_ZERO_IT],
+  [SPOT_CORRECT, SPOT_CORRECT_IT],
+])
 
 // There is deliberately no pool of generic question-opening lines here. Every
 // question carries a bridge written for it, tying that question to the lesson
@@ -1264,7 +1337,8 @@ export function ExFormula({ dark, formula, caption, accent }) {
   )
 }
 
-export function ExNote({ dark, children, accent, label="Watch out" }) {
+export function ExNote({ dark, children, accent, label }) {
+  if (label == null) label = L("Watch out", "Attenzione")
   const pal = P(dark)
   const col = accent || pal.warm
   return (
@@ -1329,7 +1403,7 @@ function Takeaway({ dark, children, col }) {
         <span aria-hidden="true" style={{fontSize:"1.05rem",lineHeight:1}}>🔑</span>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.96rem",fontWeight:800,
           letterSpacing:"0.16em",textTransform:"uppercase",color:"rgba(255,255,255,0.97)"}}>
-          the one thing to keep
+          {L("the one thing to keep", "l'unica cosa da tenere")}
         </div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.05rem 1.15rem 1.15rem"}}>
@@ -1363,7 +1437,7 @@ function WrongNote({ dark, children, top = false }) {
         width:5,background:"#A32D2D"}}/>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.13em",textTransform:"uppercase",
-        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>where it went</div>
+        color:TXT("#A32D2D", dark),marginBottom:"0.3rem"}}>{L("where it went", "dove è andata storta")}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,overflowWrap:"anywhere"}}>{children}</div>
     </motion.div>
   )
@@ -1439,7 +1513,7 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
             animate={{rotate:[0,-12,10,-6,0]}}
             transition={{duration:1.8,repeat:Infinity,repeatDelay:2.2,ease:"easeInOut"}}
             style={{display:"inline-block",fontSize:"1.12rem"}}>💡</motion.span>
-          Give me a hint
+          {L("Give me a hint", "Dammi un suggerimento")}
         </motion.button>
       ) : (
         <motion.div initial={{opacity:0,y:-8,scale:0.94}} animate={{opacity:1,y:0,scale:1}}
@@ -1460,7 +1534,7 @@ function HintButton({hint, tip, dark, accent, onOpen}) {
                 transition={{type:"spring",stiffness:420,damping:14,delay:0.08}}
                 style={{fontSize:"1.2rem",display:"inline-block"}}>💡</motion.span>
               <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:"#fff",
-                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>Hint</span>
+                fontWeight:800,textTransform:"uppercase",letterSpacing:"0.11em"}}>{L("Hint", "Suggerimento")}</span>
             </div>
             <div className="hint-body kaus-cardx" style={{background:dark?`${col}1c`:`${col}0d`,
               padding:"1.15rem 1.3rem",
@@ -1679,8 +1753,9 @@ function MCQ(props){
 // accepted so no call site has to change, but only `bridge` is rendered,
 // as the set-up Pi speaks when the prompt carries none of its own: the
 // banner and the topic pill the other two drew are gone.
-function MCQInner({onHintOpen, given, dark, topic="Check the idea", prompt, options, correct, explanation, takeaway, hint, wrongNote, wrongNotes, onAnswer, onDone, accent, coachTip, bridge, say, flavour="work", correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef }) {
+function MCQInner({onHintOpen, given, dark, topic, prompt, options, correct, explanation, takeaway, hint, wrongNote, wrongNotes, onAnswer, onDone, accent, coachTip, bridge, say, flavour="work", correctMsgRef: sharedCorrectRef, wrongMsgRef: sharedWrongRef }) {
   const pal = P(dark)
+  if (topic == null) topic = L("Check the idea", "Verifica l'idea")
   const [picked, setPicked] = useState(null)
   // Seventeen of the twenty modules deal their options in a random order and
   // map `correct` through it. These two did not, so the option the author
@@ -1901,7 +1976,7 @@ function MCQInner({onHintOpen, given, dark, topic="Check the idea", prompt, opti
           border:`2px solid ${solved?"#2D5A4E":"#A32D2D"}`,
           boxShadow:solved?"0 6px 22px rgba(45,90,78,0.18)":"0 6px 22px rgba(163,45,45,0.15)"}}>
         <div style={{marginBottom:"0.7rem"}}>
-          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?"Right":"Not quite")}
+          <Coach mood={solved?"correct":"wrong"} message={reaction||(solved?L("Right", "Giusto"):L("Not quite", "Non proprio"))}
             size={36} showBubble={true} autoSpeak dark={dark}/>
         </div>
         {/* THE WORKING LEADS AND THE POINT CLOSES. This used to be two
@@ -1924,7 +1999,7 @@ function MCQInner({onHintOpen, given, dark, topic="Check the idea", prompt, opti
               <WrongNote dark={dark}>
                 {(wrongNotes && picked!==null && wrongNotes[shuffled[picked]]) || wrongNote}
               </WrongNote>
-              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>Card is still open. Go again.</div>
+              <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>{L("Card is still open. Go again.", "La scheda è ancora aperta. Riprova.")}</div>
             </div>}
       </motion.div>}
     </div>
@@ -1968,25 +2043,25 @@ function BlindDiscriminantChallenge({dark, onResult, onWrong}) {
   const pal = P(dark)
   // 3x²−2x+5=0 → Δ = (−2)²−4(3)(5) = 4−60 = −56 < 0 → no real roots
   return (
-    <MCQ dark={dark} topic="Sign of the discriminant" flavour="trap"
-      coachTip="You are after a sign, not a value. Two pieces, one comparison."
-      prompt={<>Nobody is asking you to solve this one: <strong>3x² − 2x + 5 = 0</strong>. How many <span style={{fontWeight:800}}>real</span> roots does it have?</>}
-      options={["No real roots", "Exactly one (tangent)", "Two real roots"]}
+    <MCQ dark={dark} topic={L("Sign of the discriminant", "Segno del discriminante")} flavour="trap"
+      coachTip={L("You are after a sign, not a value. Two pieces, one comparison.", "Cerchi un segno, non un valore. Due pezzi, un confronto.")}
+      prompt={L(<>Nobody is asking you to solve this one: <strong>3x² − 2x + 5 = 0</strong>. How many <span style={{fontWeight:800}}>real</span> roots does it have?</>, <>Nessuno ti chiede di risolverla: <strong>3x² − 2x + 5 = 0</strong>. Quante radici <span style={{fontWeight:800}}>reali</span> ha?</>)}
+      options={[L("No real roots", "Nessuna radice reale"), L("Exactly one (tangent)", "Esattamente una (tangente)"), L("Two real roots", "Due radici reali")]}
       wrongNotes={[
         null,
-        "A single root needs Δ to land exactly on zero, which means b² and 4ac are the same number. Here they are 4 and 60, and the gap between them is 56 wide.",
-        "Two roots need b² to be the LARGER of the two. Square the middle coefficient and you get 4; work out 4ac and you get 60, so it is the smaller one."
+        L("A single root needs Δ to land exactly on zero, which means b² and 4ac are the same number. Here they are 4 and 60, and the gap between them is 56 wide.", "Una radice sola richiede che Δ cada esattamente sullo zero, cioè che b² e 4ac siano lo stesso numero. Qui sono 4 e 60, e tra loro ci sono 56 di distanza."),
+        L("Two roots need b² to be the LARGER of the two. Square the middle coefficient and you get 4; work out 4ac and you get 60, so it is the smaller one.", "Due radici richiedono che b² sia il PIÙ GRANDE dei due. Eleva al quadrato il coefficiente di x e ottieni 4; calcola 4ac e ottieni 60, quindi è il più piccolo.")
       ]}
       correct={0}
-      hint="Work out b² on its own and 4ac on its own, then ask which of the two is bigger."
-      wrongNote="Read the coefficients off carefully before comparing: a = 3, b = −2, c = 5. Squaring b gives a small number and 4ac gives a large one, and it is which of those two is bigger that decides the sign."
-      takeaway={<>To COUNT the roots you only need the SIGN of Δ, so a rough comparison of b² against 4ac settles it without any arithmetic. The value matters later, when you want the roots themselves.</>}
+      hint={L("Work out b² on its own and 4ac on its own, then ask which of the two is bigger.", "Calcola b² da solo e 4ac da solo, poi chiediti quale dei due è più grande.")}
+      wrongNote={L("Read the coefficients off carefully before comparing: a = 3, b = −2, c = 5. Squaring b gives a small number and 4ac gives a large one, and it is which of those two is bigger that decides the sign.", "Leggi bene i coefficienti prima di confrontare: a = 3, b = −2, c = 5. Il quadrato di b dà un numero piccolo e 4ac uno grande, ed è quale dei due è più grande a decidere il segno.")}
+      takeaway={L(<>To COUNT the roots you only need the SIGN of Δ, so a rough comparison of b² against 4ac settles it without any arithmetic. The value matters later, when you want the roots themselves.</>, <>Per CONTARE le radici ti serve solo il SEGNO di Δ, quindi un confronto a occhio tra b² e 4ac lo decide senza aritmetica. Il valore conta dopo, quando vuoi le radici.</>)}
       explanation={<>
         <ExFormula dark={dark} accent={pal.sand} formula="Δ = b² − 4ac = 4 − 60 = −56"
-          caption={<>(−2)² is 4, and 4·3·5 is 60. The subtraction is all that is left to do.</>}/>
+          caption={L(<>(−2)² is 4, and 4·3·5 is 60. The subtraction is all that is left to do.</>, <>(−2)² fa 4, e 4·3·5 fa 60. Resta solo da fare la sottrazione.</>)}/>
         <ExSteps dark={dark} accent={pal.sand} steps={[
-          <>Δ came out <strong>negative</strong>, and that is the only part of it that matters here.</>,
-          <>A negative Δ means the curve <strong>never reaches the axis</strong>, so there is nothing to cross and no real root exists.</>,
+          L(<>Δ came out <strong>negative</strong>, and that is the only part of it that matters here.</>, <>Δ è venuto <strong>negativo</strong>, ed è l'unica cosa che conta qui.</>),
+          L(<>A negative Δ means the curve <strong>never reaches the axis</strong>, so there is nothing to cross and no real root exists.</>, <>Un Δ negativo vuol dire che la curva <strong>non raggiunge mai l'asse</strong>, quindi non c'è niente da attraversare e non esiste nessuna radice reale.</>),
         ]}/>
       </>}
       onAnswer={(right)=>{ if(!right) onWrong?.() }}
@@ -2147,32 +2222,35 @@ const EX_HEAD = (dark) => ({
 })
 // One line per bar. A single string here fired on all three questions, and
 // the b question is about direction rather than about shape versus slide.
-const VAR_STUCK = {
-  a: "Watch the arms rather than the vertex. Two of these bars move the curve about without touching how wide it opens, and one of them does nothing else.",
-  b: "Drag b up from zero and keep your eye on the lowest point rather than on the curve as a whole. It does not stay put, and it does not go straight up.",
-  c: "Pick one x, any x, and ask what adding 3 to c does to the height above it. It does the same thing above every other x too, which is what rules two of these out.",
-}
+// Built on each read, not once at load: the words follow the language the
+// reader has chosen, and a module stays in memory across a switch.
+const varStuck = () => ({
+  a: L("Watch the arms rather than the vertex. Two of these bars move the curve about without touching how wide it opens, and one of them does nothing else.", "Guarda i bracci invece del vertice. Due di queste barre spostano la curva senza toccare quanto si apre, e una di loro non fa nient'altro."),
+  b: L("Drag b up from zero and keep your eye on the lowest point rather than on the curve as a whole. It does not stay put, and it does not go straight up.", "Trascina b in su partendo da zero e tieni d'occhio il punto più basso invece della curva intera. Non sta fermo, e non sale dritto."),
+  c: L("Pick one x, any x, and ask what adding 3 to c does to the height above it. It does the same thing above every other x too, which is what rules two of these out.", "Scegli una x, una qualsiasi, e chiediti cosa fa all'altezza sopra di lei aggiungere 3 a c. Fa la stessa cosa sopra ogni altra x, ed è questo che ne esclude due."),
+})
 
-const QUAD_VARS = [
+const quadVars = () => [
   {
     key: "a", colorKey: "warm", min: -3, max: 3, start: 1,
     why: (dark) => (<>
       <div style={EX_HEAD(dark)}>
-        <span style={{color:TXT(P(dark).warmT, dark)}}>a</span> is the number multiplying x², and it does the one
-        thing the other two can never fake. Watch the arms.
+        {L(<><span style={{color:TXT(P(dark).warmT, dark)}}>a</span> is the number multiplying x², and it does the one
+        thing the other two can never fake. Watch the arms.</>, <><span style={{color:TXT(P(dark).warmT, dark)}}>a</span> è il numero che moltiplica x², e fa l'unica
+        cosa che gli altri due non possono mai imitare. Guarda i bracci.</>)}
       </div>
       <ExFacts dark={dark} accent={P(dark).warm} items={[
-        { term:"a < 0", read:"flips it over, so the parabola opens downward." },
-        { term:"|a| bigger", read:"pinches it, so the arms close in." },
-        { term:"|a| smaller", read:"opens it out, so the arms flatten, and at a = 0 it gives up on being a parabola entirely.", color:TXT(P(dark).sageT, dark)},
+        { term:"a < 0", read:L("flips it over, so the parabola opens downward.", "la capovolge, quindi la parabola si apre verso il basso.") },
+        { term:L("|a| bigger", "|a| più grande"), read:L("pinches it, so the arms close in.", "la stringe, quindi i bracci si chiudono.") },
+        { term:L("|a| smaller", "|a| più piccolo"), read:L("opens it out, so the arms flatten, and at a = 0 it gives up on being a parabola entirely.", "la allarga, quindi i bracci si appiattiscono, e con a = 0 smette del tutto di essere una parabola."), color:TXT(P(dark).sageT, dark)},
       ]}/>
     </>),
     question: {
-      text: "Whatever a has just done to this curve, no amount of dragging b or c will put it back. Why not?",
+      text: L("Whatever a has just done to this curve, no amount of dragging b or c will put it back. Why not?", "Qualunque cosa a abbia appena fatto a questa curva, per quanto trascini b o c non la rimetterai com'era. Perché?"),
       options: [
-        "Because b and c move the curve without ever changing its shape, and a changed the shape",
-        "Because b and c are locked until a is back where it started",
-        "Because moving b and c would change the vertex, and the vertex has to stay put",
+        L("Because b and c move the curve without ever changing its shape, and a changed the shape", "Perché b e c spostano la curva senza mai cambiarne la forma, e a ha cambiato la forma"),
+        L("Because b and c are locked until a is back where it started", "Perché b e c sono bloccati finché a non torna dov'era"),
+        L("Because moving b and c would change the vertex, and the vertex has to stay put", "Perché muovere b e c cambierebbe il vertice, e il vertice deve restare fermo"),
       ],
       correct: 0,
       flavour: "listen",
@@ -2183,16 +2261,16 @@ const QUAD_VARS = [
       // The tip frames, the hint moves. This one names the kind of decision
       // waiting below without touching any of the three options: the word
       // that matters is reversibility.
-      coachTip: "The question is about reversibility. Not whether the other two bars do anything, but whether anything they do can undo what you have just watched this one do.",
-      hint: "Try it: leave a where it is and drag b and c as far as they go. Ask whether anything you can do with those two ever makes the arms wider, narrower or turned over.",
-      wrongNote: "Go back to the bars and try it rather than reasoning about it. Hold a where it is, run b and c to their limits, and watch the arms: the curve travels all over the page and the width it opens at never budges.",
+      coachTip: L("The question is about reversibility. Not whether the other two bars do anything, but whether anything they do can undo what you have just watched this one do.", "La domanda riguarda la reversibilità. Non se le altre due barre fanno qualcosa, ma se qualcosa che fanno può annullare quello che hai appena visto fare a questa."),
+      hint: L("Try it: leave a where it is and drag b and c as far as they go. Ask whether anything you can do with those two ever makes the arms wider, narrower or turned over.", "Provalo: lascia a dov'è e trascina b e c fin dove arrivano. Chiediti se qualcosa che fai con quei due rende mai i bracci più larghi, più stretti o capovolti."),
+      wrongNote: L("Go back to the bars and try it rather than reasoning about it. Hold a where it is, run b and c to their limits, and watch the arms: the curve travels all over the page and the width it opens at never budges.", "Torna alle barre e provalo invece di ragionarci sopra. Tieni a dov'è, porta b e c ai loro limiti, e guarda i bracci: la curva gira per tutta la pagina e l'apertura non si sposta mai."),
       // Per-option diagnosis, in SOURCE order, null on the right one. The
       // three distractors fail differently: one invents a lock, one makes the
       // vertex immovable. A pooled line could not tell them apart.
       wrongNotes: [
         null,
-        "Nothing is locked. Both bars still move, and you can check it in two seconds: hold a where it is and run b and c to their limits. The curve travels all over the page, which is the point.",
-        "The vertex is free to move, and it does: b slides it sideways and c lifts it. What neither of them can touch is how wide the arms open, and that is the thing a just changed.",
+        L("Nothing is locked. Both bars still move, and you can check it in two seconds: hold a where it is and run b and c to their limits. The curve travels all over the page, which is the point.", "Non c'è niente di bloccato. Entrambe le barre si muovono ancora, e lo controlli in due secondi: tieni a dov'è e porta b e c ai loro limiti. La curva gira per tutta la pagina, ed è proprio questo il punto."),
+        L("The vertex is free to move, and it does: b slides it sideways and c lifts it. What neither of them can touch is how wide the arms open, and that is the thing a just changed.", "Il vertice è libero di muoversi, e lo fa: b lo fa scorrere di lato e c lo solleva. Quello che nessuno dei due può toccare è quanto si aprono i bracci, ed è proprio la cosa che a ha appena cambiato."),
       ],
       // The third step and the correct option have to hold for every setting
       // of the bars. A claim that moving the curve is b and c's job and that
@@ -2203,34 +2281,36 @@ const QUAD_VARS = [
       // sharper one, and the false half becomes the aside worth having.
       explanation: (dark) => (<>
         <ExSteps dark={dark} accent={P(dark).warm} steps={[
-          <>The arms opened, closed and turned over: while you dragged, the curve’s <strong>width</strong> was changing under your hand.</>,
-          <>b and c can slide a curve anywhere on the page, but neither can widen it, narrow it or flip it. Only a can.</>,
-          <>So a is the <strong>shape</strong> of the parabola, and the other two are only its <strong>address</strong>.</>,
+          L(<>The arms opened, closed and turned over: while you dragged, the curve’s <strong>width</strong> was changing under your hand.</>, <>I bracci si sono aperti, chiusi e capovolti: mentre trascinavi, l'<strong>apertura</strong> della curva cambiava sotto la tua mano.</>),
+          L(<>b and c can slide a curve anywhere on the page, but neither can widen it, narrow it or flip it. Only a can.</>, <>b e c possono far scorrere una curva ovunque sulla pagina, ma nessuno dei due può allargarla, stringerla o capovolgerla. Solo a può.</>),
+          L(<>So a is the <strong>shape</strong> of the parabola, and the other two are only its <strong>address</strong>.</>, <>Quindi a è la <strong>forma</strong> della parabola, e gli altri due sono solo il suo <strong>indirizzo</strong>.</>),
         ]}/>
       </>),
       // THE "NOW PUSH B OFF ZERO" NOTE IS GONE. Simone: "questo e inutile e
       // orrendo, non c'entra niente con la spiegazione della domanda e
       // percio allunga solo inutilmente il tutto." It answered a question
       // about b in the middle of the answer about a.
-      takeaway: "a is the only one of the three that changes the curve’s shape, so the sign of a alone settles which way any parabola opens.",
+      takeaway: L("a is the only one of the three that changes the curve’s shape, so the sign of a alone settles which way any parabola opens.", "a è l'unico dei tre che cambia la forma della curva, quindi il solo segno di a decide da che parte si apre qualunque parabola."),
     },
-    summary: "a sets the shape: the only one that can flip or pinch the curve",
+    summary: L("a sets the shape: the only one that can flip or pinch the curve", "a decide la forma: l'unico che può capovolgere o stringere la curva"),
   },
   {
     key: "b", colorKey: "sage", min: -6, max: 6, start: 0,
     why: (dark) => (<>
       <div style={EX_HEAD(dark)}>
-        Every parabola keeps its vertex, the turning point where it stops falling and starts rising, at one address, and{" "}
-        <span style={{color:TXT(P(dark).sageT, dark)}}>b</span> is what slides that address along the x-axis.
+        {L(<>Every parabola keeps its vertex, the turning point where it stops falling and starts rising, at one address, and{" "}
+        <span style={{color:TXT(P(dark).sageT, dark)}}>b</span> is what slides that address along the x-axis.</>,
+        <>Ogni parabola tiene il suo vertice, il punto di svolta in cui smette di scendere e comincia a salire, a un indirizzo, e{" "}
+        <span style={{color:TXT(P(dark).sageT, dark)}}>b</span> è ciò che fa scorrere quell'indirizzo lungo l'asse x.</>)}
       </div>
       <ExFacts dark={dark} accent={P(dark).sage} items={[
-        { term:"watch the vertex", read:"it travels along the axis as b moves, and it does not stay level while it goes." },
-        { term:"watch the arms", read:"nothing happens to them. The same curve, at a different address.", color:TXT(P(dark).sageT, dark) },
+        { term:L("watch the vertex", "guarda il vertice"), read:L("it travels along the axis as b moves, and it does not stay level while it goes.", "viaggia lungo l'asse mentre b si muove, e non resta alla stessa altezza mentre va.") },
+        { term:L("watch the arms", "guarda i bracci"), read:L("nothing happens to them. The same curve, at a different address.", "a loro non succede niente. La stessa curva, a un indirizzo diverso."), color:TXT(P(dark).sageT, dark) },
       ]}/>
     </>),
     question: {
-      text: "As b increases (with a positive), which way does the vertex actually move?",
-      options: ["Left", "Right", "Only up or down"],
+      text: L("As b increases (with a positive), which way does the vertex actually move?", "Quando b cresce (con a positivo), da che parte si muove davvero il vertice?"),
+      options: [L("Left", "A sinistra"), L("Right", "A destra"), L("Only up or down", "Solo su o giù")],
       correct: 0,
       flavour: "trap",
       // These were two Pi lines on one question, and the weaker one was the
@@ -2241,16 +2321,16 @@ const QUAD_VARS = [
       // The bridge line is gone: Pi was speaking before the question for
       // the sake of speaking. Simone: "il coach deve parlare e intrattenere
       // con i tempi giusti, non devo essere io a dirgli quando parlare."
-      coachTip: "The answer is not where b is going. It is where the curve is being pulled, and the two are opposite.",
-      hint: "Ask what the bx term does on each side of zero. At positive x it adds height; at negative x it takes height away. Then ask which side the bottom of the curve moves towards.",
-      wrongNote: "Hold a and c where they are and run b slowly from one end to the other, watching nothing but the lowest point. Then ask which side of the curve is being pulled DOWN while b grows, because that is the side the bottom goes to.",
+      coachTip: L("The answer is not where b is going. It is where the curve is being pulled, and the two are opposite.", "La risposta non è dove va b. È dove viene tirata la curva, e le due cose sono opposte."),
+      hint: L("Ask what the bx term does on each side of zero. At positive x it adds height; at negative x it takes height away. Then ask which side the bottom of the curve moves towards.", "Chiediti cosa fa il termine bx ai due lati dello zero. Per x positive aggiunge altezza; per x negative la toglie. Poi chiediti verso quale lato si sposta il fondo della curva."),
+      wrongNote: L("Hold a and c where they are and run b slowly from one end to the other, watching nothing but the lowest point. Then ask which side of the curve is being pulled DOWN while b grows, because that is the side the bottom goes to.", "Tieni a e c dove sono e porta b piano da un estremo all'altro, guardando solo il punto più basso. Poi chiediti quale lato della curva viene tirato GIÙ mentre b cresce, perché è da quella parte che va il fondo."),
       // Per-option diagnosis, in SOURCE order. "Right" is the sign slip and
       // "only up or down" is a different mistake entirely, so they cannot
       // share a line.
       wrongNotes: [
         null,
-        "That is the direction b itself is going, not the direction the curve gets pulled. With b positive, bx lifts the right-hand side and drags the LEFT one down, and the bottom follows the dragging.",
-        "The vertex does drop as b grows, so that half is real. But the two sides are being pulled opposite ways while it drops, so the bottom cannot stay over the same x.",
+        L("That is the direction b itself is going, not the direction the curve gets pulled. With b positive, bx lifts the right-hand side and drags the LEFT one down, and the bottom follows the dragging.", "Quella è la direzione in cui va b, non quella in cui viene tirata la curva. Con b positivo, bx solleva il lato destro e trascina giù quello SINISTRO, e il fondo segue il trascinamento."),
+        L("The vertex does drop as b grows, so that half is real. But the two sides are being pulled opposite ways while it drops, so the bottom cannot stay over the same x.", "Il vertice scende davvero mentre b cresce, quindi quella metà è vera. Ma mentre scende i due lati vengono tirati in direzioni opposte, quindi il fondo non può restare sopra la stessa x."),
       ],
       // THE FORMULA USED TO ANSWER THIS, AND IT HAD NOT BEEN DERIVED YET.
       // The explanation opened on x = −b/2a with a caption, four slides
@@ -2260,29 +2340,31 @@ const QUAD_VARS = [
       // zero, and away from zero it pulls the two sides opposite ways.
       explanation: (dark) => (<>
         <ExSteps dark={dark} accent={P(dark).sage} steps={[
-          <>At x = 0 the bx term is nothing at all, so whatever b does, the curve still goes through the <strong>same point on the y-axis</strong>.</>,
-          <>Away from zero it pulls the two sides opposite ways: with b positive it <strong>lifts the right-hand side</strong> and <strong>drags the left one down</strong>.</>,
-          <>The bottom of the curve goes where the dragging is, so it <strong>slides left</strong>, and the shape never changes while it travels.</>,
+          L(<>At x = 0 the bx term is nothing at all, so whatever b does, the curve still goes through the <strong>same point on the y-axis</strong>.</>, <>In x = 0 il termine bx vale zero, quindi qualunque cosa faccia b, la curva passa sempre per lo <strong>stesso punto dell'asse y</strong>.</>),
+          L(<>Away from zero it pulls the two sides opposite ways: with b positive it <strong>lifts the right-hand side</strong> and <strong>drags the left one down</strong>.</>, <>Lontano dallo zero tira i due lati in direzioni opposte: con b positivo <strong>solleva il lato destro</strong> e <strong>trascina giù quello sinistro</strong>.</>),
+          L(<>The bottom of the curve goes where the dragging is, so it <strong>slides left</strong>, and the shape never changes while it travels.</>, <>Il fondo della curva va dove c'è il trascinamento, quindi <strong>scivola a sinistra</strong>, e la forma non cambia mai mentre viaggia.</>),
         ]}/>
       </>),
       // ONE THING, AND IT IS THE REASONING. The old line packed the axis of
       // symmetry, the vertex, the maximum or minimum and the midpoint of
       // the roots into one sentence: four facts, none of them the thing the
       // slide just showed.
-      takeaway: "Push b up and the vertex slides left, because bx lifts the right-hand side of the curve while it drags the left one down. The shape never changes: b only moves the curve.",
+      takeaway: L("Push b up and the vertex slides left, because bx lifts the right-hand side of the curve while it drags the left one down. The shape never changes: b only moves the curve.", "Spingi b in su e il vertice scivola a sinistra, perché bx solleva il lato destro della curva mentre trascina giù quello sinistro. La forma non cambia mai: b sposta soltanto la curva."),
     },
-    summary: "b slides the vertex sideways and off the axis, while the shape never changes",
+    summary: L("b slides the vertex sideways and off the axis, while the shape never changes", "b fa scorrere il vertice di lato e fuori dall'asse, mentre la forma non cambia mai"),
   },
   {
     key: "c", colorKey: "sand", min: -4, max: 4, start: 0,
     why: (dark) => (<>
       <div style={EX_HEAD(dark)}>
-        You do not need the graph for <span style={{color:TXT(P(dark).sandT, dark)}}>c</span>. You need one
-        substitution.
+        {L(<>You do not need the graph for <span style={{color:TXT(P(dark).sandT, dark)}}>c</span>. You need one
+        substitution.</>, <>Per <span style={{color:TXT(P(dark).sandT, dark)}}>c</span> non ti serve il grafico. Ti serve una
+        sostituzione.</>)}
       </div>
       <ExFormula dark={dark} accent={P(dark).sand} formula="a·0² + b·0 + c = c"
-        caption={<>Put x = 0 in and two thirds of the equation walks out. What is left is c, standing
-          at the exact height where the curve crosses the y-axis.</>}/>
+        caption={L(<>Put x = 0 in and two thirds of the equation walks out. What is left is c, standing
+          at the exact height where the curve crosses the y-axis.</>, <>Metti x = 0 e due terzi dell'equazione se ne vanno. Resta c, fermo
+          esattamente all'altezza in cui la curva attraversa l'asse y.</>)}/>
     </>),
     question: {
       // SIMONE: "devi renderla piu generale e per capire la funzione di c,
@@ -2291,26 +2373,26 @@ const QUAD_VARS = [
       // asked for an arithmetic reading at two invented values. This one
       // asks what c DOES, which is the thing worth owning, and the four
       // options are the four beliefs a reader can actually hold about it.
-      text: "You push c upward. What does that do to the rest of the curve?",
+      text: L("You push c upward. What does that do to the rest of the curve?", "Spingi c verso l'alto. Cosa fa al resto della curva?"),
       options: [
-        "Every point rises by the same amount, and the shape is untouched",
-        "Points far out rise more, because x² is big out there",
-        "Nothing else moves: c only decides the crossing at x = 0",
-        "The curve rises and steepens, because it sits higher",
+        L("Every point rises by the same amount, and the shape is untouched", "Ogni punto sale della stessa quantità, e la forma resta intatta"),
+        L("Points far out rise more, because x² is big out there", "I punti lontani salgono di più, perché lì x² è grande"),
+        L("Nothing else moves: c only decides the crossing at x = 0", "Non si muove nient'altro: c decide solo l'attraversamento in x = 0"),
+        L("The curve rises and steepens, because it sits higher", "La curva sale e diventa più ripida, perché sta più in alto"),
       ],
       correct: 0,
       flavour: "quick",
-      coachTip: "Everything said about c so far has been about one place, x = 0. The question walks a long way off, so what is being tested is whether c’s effect depends on where you are standing.",
-      hint: "Write the rule out with the lift in it: a·x² + b·x + (c + lift). Then ask which of those three terms the lift is able to reach.",
-      wrongNote: "Write the rule out before deciding: a·x² + b·x + (c + lift). The lift is added to the one term x never touches, so it cannot be multiplied by anything, however far out you stand.",
+      coachTip: L("Everything said about c so far has been about one place, x = 0. The question walks a long way off, so what is being tested is whether c’s effect depends on where you are standing.", "Tutto quello che si è detto finora su c riguardava un solo punto, x = 0. La domanda si allontana parecchio, quindi quello che si mette alla prova è se l'effetto di c dipende da dove ti trovi."),
+      hint: L("Write the rule out with the lift in it: a·x² + b·x + (c + lift). Then ask which of those three terms the lift is able to reach.", "Scrivi la regola con dentro il sollevamento: a·x² + b·x + (c + sollevamento). Poi chiediti quale dei tre termini il sollevamento riesce a raggiungere."),
+      wrongNote: L("Write the rule out before deciding: a·x² + b·x + (c + lift). The lift is added to the one term x never touches, so it cannot be multiplied by anything, however far out you stand.", "Scrivi la regola prima di decidere: a·x² + b·x + (c + sollevamento). Il sollevamento si aggiunge all'unico termine che x non tocca mai, quindi non può essere moltiplicato per niente, per quanto lontano tu stia."),
       // Per-option diagnosis, in SOURCE order. Three different readings of
       // the same expression: one hands the 25 to c, one keeps c at the
       // origin, one makes the lift depend on the slope.
       wrongNotes: [
         null,
-        "The x² belongs to a, and a is not what you moved. The lift is added to the term that multiplies nothing at all, so no value of x can make it bigger.",
-        "x = 0 is where c is easiest to SEE, not where it acts. c sits in the rule at every x, and at x = 0 the other two terms happen to vanish and leave it alone on screen.",
-        "Steepness is a and b’s business, because they are the terms x can reach. The lift never meets x, so the curve arrives at its new height with exactly the shape it had.",
+        L("The x² belongs to a, and a is not what you moved. The lift is added to the term that multiplies nothing at all, so no value of x can make it bigger.", "x² appartiene ad a, e non è a che hai mosso. Il sollevamento si aggiunge al termine che non moltiplica niente, quindi nessun valore di x può renderlo più grande."),
+        L("x = 0 is where c is easiest to SEE, not where it acts. c sits in the rule at every x, and at x = 0 the other two terms happen to vanish and leave it alone on screen.", "x = 0 è dove c si VEDE meglio, non dove agisce. c sta nella regola per ogni x, e in x = 0 gli altri due termini si annullano e lo lasciano da solo sullo schermo."),
+        L("Steepness is a and b’s business, because they are the terms x can reach. The lift never meets x, so the curve arrives at its new height with exactly the shape it had.", "La pendenza è affare di a e b, perché sono i termini che x può raggiungere. Il sollevamento non incontra mai x, quindi la curva arriva alla nuova altezza con esattamente la forma che aveva."),
       ],
       explanation: (dark) => (<>
         {/* THE (c + 3) LINE IS GONE. It set out to prove that an added
@@ -2321,14 +2403,14 @@ const QUAD_VARS = [
             steps under it say the whole of it in words the reader already
             has, which is why they survive and the algebra does not. */}
         <ExSteps dark={dark} accent={P(dark).sand} steps={[
-          <>a and b both multiply something that depends on x, so what they add changes as you walk along the curve. That is what bending <em>is</em>.</>,
-          <>c multiplies nothing. It is the one term x cannot get at, so it lifts every point by the same amount and the shape comes through untouched.</>,
-          <>Being the y-intercept is a <strong>consequence</strong> of that, not the other way round: at x = 0 the other two terms are what vanish, leaving c alone on screen.</>,
+          L(<>a and b both multiply something that depends on x, so what they add changes as you walk along the curve. That is what bending <em>is</em>.</>, <>a e b moltiplicano entrambi qualcosa che dipende da x, quindi quello che aggiungono cambia mentre percorri la curva. È questo che <em>vuol dire</em> piegarsi.</>),
+          L(<>c multiplies nothing. It is the one term x cannot get at, so it lifts every point by the same amount and the shape comes through untouched.</>, <>c non moltiplica niente. È l'unico termine che x non può raggiungere, quindi solleva ogni punto della stessa quantità e la forma ne esce intatta.</>),
+          L(<>Being the y-intercept is a <strong>consequence</strong> of that, not the other way round: at x = 0 the other two terms are what vanish, leaving c alone on screen.</>, <>Essere l'intercetta sull'asse y è una <strong>conseguenza</strong> di questo, non il contrario: in x = 0 sono gli altri due termini ad annullarsi, lasciando c da solo sullo schermo.</>),
         ]}/>
       </>),
-      takeaway: "c is the only one of the three that x cannot reach, which is why it moves the curve without bending it. Every rigid vertical shift of any graph is an added constant, and every added constant is a rigid vertical shift.",
+      takeaway: L("c is the only one of the three that x cannot reach, which is why it moves the curve without bending it. Every rigid vertical shift of any graph is an added constant, and every added constant is a rigid vertical shift.", "c è l'unico dei tre che x non può raggiungere, ed è per questo che sposta la curva senza piegarla. Ogni traslazione verticale rigida di un grafico è una costante aggiunta, e ogni costante aggiunta è una traslazione verticale rigida."),
     },
-    summary: "c lifts the whole curve up or down",
+    summary: L("c lifts the whole curve up or down", "c solleva o abbassa tutta la curva"),
   },
 ]
 
@@ -2540,10 +2622,10 @@ function ParabolaThrow({ dark }) {
         <svg ref={ref} role="img" viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: "block" }}
           aria-label={
             phase === "ready"
-              ? "A hand at the left of a field, holding a set of keys, with the ground running along the bottom of the picture."
+              ? L("A hand at the left of a field, holding a set of keys, with the ground running along the bottom of the picture.", "Una mano a sinistra di un campo, con in mano un mazzo di chiavi, e il terreno che corre lungo il fondo del disegno.")
               : phase === "flying"
-              ? `The keys in mid-throw, ${xTxt} metres along and ${yTxt} metres up, with the path they have flown drawn behind them as a curve.`
-              : "The keys have landed on the ground five metres from the hand, and the whole path behind them is one curve that rises and comes back down."
+              ? L(`The keys in mid-throw, ${xTxt} metres along and ${yTxt} metres up, with the path they have flown drawn behind them as a curve.`, `Le chiavi a metà lancio, ${xTxt} metri avanti e ${yTxt} metri in alto, con il percorso fatto disegnato dietro di loro come una curva.`)
+              : L("The keys have landed on the ground five metres from the hand, and the whole path behind them is one curve that rises and comes back down.", "Le chiavi sono atterrate a cinque metri dalla mano, e tutto il percorso dietro di loro è una sola curva che sale e ridiscende.")
           }>
           <defs>
             <linearGradient id="kq-sky" x1="0" y1="0" x2="0" y2="1">
@@ -2564,7 +2646,7 @@ function ParabolaThrow({ dark }) {
           {/* Left-anchored, because the landing marker takes the right-hand
               end of this same baseline and two labels on one line collide. */}
           <text x={8} y={GROUND + 17} textAnchor="start" fontFamily="DM Mono" fontSize={figPx(12.6, k, 13)}
-            fontWeight={800} fill={TXT(pal.sage, dark)}>ground · y = 0</text>
+            fontWeight={800} fill={TXT(pal.sage, dark)}>{L("ground · y = 0", "terreno · y = 0")}</text>
 
           {/* THE THROWER. A silhouette, because the picture is about the
               flight: a head, a body down to the ground, and one arm thrown
@@ -2633,7 +2715,7 @@ function ParabolaThrow({ dark }) {
           fontWeight: 800, letterSpacing: "0.04em", cursor: "pointer",
           boxShadow: phase === "ready" ? `0 6px 20px ${pal.warm}44` : "none",
         }}>
-        {phase === "ready" ? "THROW IT ↗" : phase === "flying" ? "WATCHING…" : "THROW IT AGAIN ↻"}
+        {phase === "ready" ? L("THROW IT ↗", "LANCIALE ↗") : phase === "flying" ? L("WATCHING…", "GUARDA…") : L("THROW IT AGAIN ↻", "LANCIALE ANCORA ↻")}
       </motion.button>
     </div>
   )
@@ -2669,7 +2751,7 @@ function LandingShot({ dark }) {
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}}
       role="img"
-      aria-label="A thrown set of keys rising and falling, meeting the ground in two places: where they were thrown and where they land.">
+      aria-label={L("A thrown set of keys rising and falling, meeting the ground in two places: where they were thrown and where they land.", "Un mazzo di chiavi lanciato che sale e scende, e incontra il terreno in due punti: dove è stato lanciato e dove atterra.")}>
       {/* the ground, which is every point whose height is nothing */}
       <line x1={14} y1={GY} x2={W-14} y2={GY} stroke={ink2} strokeWidth={1.6} opacity={0.55}/>
       <path d={`M${x0},${GY} Q165,-62 ${x1},${GY}`} fill="none"
@@ -2682,13 +2764,13 @@ function LandingShot({ dark }) {
           sides at 390, and once the type held its size on a narrow phone they
           went outside the box. An edge anchor holds at any width. */}
       <text x={4} y={GY+24} textAnchor="start" fontFamily="'DM Mono',monospace"
-        fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>you throw</text>
+        fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>{L("you throw", "lanci")}</text>
       <text x={W-4} y={GY+24} textAnchor="end" fontFamily="'DM Mono',monospace"
-        fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>it lands</text>
+        fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>{L("it lands", "atterra")}</text>
       {/* Under the line, centred between the two dot labels. Set above the
           ground it ran straight into the falling branch of the arc. */}
       <text x={165} y={GY+48} textAnchor="middle" fontFamily="'DM Mono',monospace"
-        fontSize={figPx(13.6, k, 15)} fill={ink2}>height = 0 all along here</text>
+        fontSize={figPx(13.6, k, 15)} fill={ink2}>{L("height = 0 all along here", "altezza = 0 lungo tutto questo tratto")}</text>
     </svg>
   )
 }
@@ -2735,12 +2817,12 @@ function QuadS0({next, dark}) {
         // SIMONE: "questo messaggio del coach si capisce poco, non e chiaro
         // ne coinvolgente." A first line has one job, which is to make the
         // reader want to press the thing below it.
-        text:"Everything anybody has ever thrown drew the same shape on the way down. Throw one and watch it happen." },
+        text:L("Everything anybody has ever thrown drew the same shape on the way down. Throw one and watch it happen.", "Tutto quello che qualcuno abbia mai lanciato ha disegnato la stessa forma nella sua corsa. Lancia qualcosa e guardalo succedere.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="First, the shape" eyebrowColor={pal.warm}>
-        What even is a parabola?
+      <SectionTitle dark={dark} eyebrow={L("First, the shape", "Prima, la forma")} eyebrowColor={pal.warm}>
+        {L("What even is a parabola?", "Ma che cos'è una parabola?")}
       </SectionTitle>
     </motion.div>
 
@@ -2761,8 +2843,10 @@ function QuadS0({next, dark}) {
         first chapter, before anything is asked of anybody. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
       lineHeight:1.7,marginBottom:"0.9rem"}}>
-      Throw your keys to somebody. You do not aim along a curve, you just throw, and the keys
-      draw one anyway. That curve has a name: a <b style={{color:pal.warmT}}>parabola</b>.
+      {L(<>Throw your keys to somebody. You do not aim along a curve, you just throw, and the keys
+      draw one anyway. That curve has a name: a <b style={{color:pal.warmT}}>parabola</b>.</>,
+      <>Lancia le chiavi a qualcuno. Non miri lungo una curva, lanci e basta, e le chiavi
+      ne disegnano una lo stesso. Quella curva ha un nome: <b style={{color:pal.warmT}}>parabola</b>.</>)}
     </div>
 
     <ParabolaThrow dark={dark}/>
@@ -2780,8 +2864,10 @@ function QuadS0({next, dark}) {
         eleven paragraphs. */}
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
       lineHeight:1.75,marginBottom:"1rem"}}>
-      Two numbers followed the keys the whole way: how far along they had got, and how high they
-      were. <b style={{color:pal.sandT,fontWeight:800}}>Nothing else was ever needed to say where it was.</b>
+      {L(<>Two numbers followed the keys the whole way: how far along they had got, and how high they
+      were. <b style={{color:pal.sandT,fontWeight:800}}>Nothing else was ever needed to say where it was.</b></>,
+      <>Due numeri hanno seguito le chiavi per tutto il tragitto: quanto erano andate avanti, e quanto
+      erano in alto. <b style={{color:pal.sandT,fontWeight:800}}>Per dire dov'erano non è mai servito nient'altro.</b></>)}
     </div>
 
     <div className="kaus-cardx" style={{borderRadius:16,padding:"1.05rem 1.15rem",
@@ -2794,7 +2880,8 @@ function QuadS0({next, dark}) {
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
             color:TXT(pal.warmT, dark),lineHeight:1}}>x</div>
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem"}}>
-            how far along, and <b>you</b> pick it. Point anywhere down the field.
+            {L(<>how far along, and <b>you</b> pick it. Point anywhere down the field.</>,
+            <>quanto avanti, e lo scegli <b>tu</b>. Indica un punto qualsiasi del campo.</>)}
           </div>
         </div>
         <div style={{borderRadius:12,padding:"0.8rem 0.9rem",
@@ -2802,20 +2889,22 @@ function QuadS0({next, dark}) {
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
             color:TXT(pal.sageT, dark),lineHeight:1}}>y</div>
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem"}}>
-            how high the keys are <b>there</b>. The curve answers it, you never choose it.
+            {L(<>how high the keys are <b>there</b>. The curve answers it, you never choose it.</>,
+            <>quanto sono in alto le chiavi <b>lì</b>. Lo dice la curva, tu non lo scegli mai.</>)}
           </div>
         </div>
       </div>
       <div style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
         color:pal.ink,lineHeight:1.75}}>
-        Move your x and the y moves with it, and <b style={{color:pal.sandT,fontWeight:800}}>the curve is the record of that: one height waiting at every distance</b>.
+        {L(<>Move your x and the y moves with it, and <b style={{color:pal.sandT,fontWeight:800}}>the curve is the record of that: one height waiting at every distance</b>.</>,
+        <>Muovi la tua x e la y si muove con lei, e <b style={{color:pal.sandT,fontWeight:800}}>la curva è il registro di questo: un'altezza che aspetta a ogni distanza</b>.</>)}
       </div>
     </div>
 
     <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
       fontSize:"clamp(1.6rem,7vw,2.1rem)",fontWeight:800,color:pal.ink,
       lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.8rem"}}>
-      So: where does it land?
+      {L("So: where does it land?", "Allora: dove atterra?")}
     </div>
 
     <div style={{borderRadius:16,padding:"0.9rem 0.7rem 0.6rem",marginBottom:"0.9rem",
@@ -2832,8 +2921,8 @@ function QuadS0({next, dark}) {
         one, the value it has to reach is the sand one. */}
     <div style={{display:"grid",gap:"0.4rem",marginBottom:"0.8rem",
       gridTemplateColumns:"repeat(auto-fit,minmax(min(160px,100%),1fr))"}}>
-      {[["it lands", pal.bdr, pal.ink, "'Fraunces',serif", "1.22rem"],
-        ["its height is nothing at all", pal.sage, TXT(pal.sageT, dark), "'Fraunces',serif", "1.22rem"],
+      {[[L("it lands", "atterra"), pal.bdr, pal.ink, "'Fraunces',serif", "1.22rem"],
+        [L("its height is nothing at all", "la sua altezza è proprio zero"), pal.sage, TXT(pal.sageT, dark), "'Fraunces',serif", "1.22rem"],
         ["y = 0", pal.sand, TXT(pal.sandT, dark), "'DM Mono',monospace", "1.7rem"]
       ].map(([label, col, fg, font, size], i)=>(
         <div key={i} style={{borderRadius:12,padding:"0.8rem 0.7rem",textAlign:"center",
@@ -2849,9 +2938,12 @@ function QuadS0({next, dark}) {
 
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
       lineHeight:1.75,marginBottom:"1rem"}}>
-      So the question is exactly this: at which{" "}
+      {L(<>So the question is exactly this: at which{" "}
       <b style={{color:pal.warmT}}>x</b> does <b style={{color:pal.sageT}}>y</b> come out as{" "}
-      <b style={{color:TXT(pal.sandT, dark)}}>0</b>?
+      <b style={{color:TXT(pal.sandT, dark)}}>0</b>?</>,
+      <>Quindi la domanda è esattamente questa: per quale{" "}
+      <b style={{color:pal.warmT}}>x</b> la <b style={{color:pal.sageT}}>y</b> viene{" "}
+      <b style={{color:TXT(pal.sandT, dark)}}>0</b>?</>)}
     </div>
 
     <div style={{textAlign:"center",borderRadius:16,padding:"1.1rem 0.8rem",
@@ -2863,7 +2955,7 @@ function QuadS0({next, dark}) {
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,
         marginTop:"0.4rem",lineHeight:1.6}}>
-        the rule for the height, set against the ground
+        {L("the rule for the height, set against the ground", "la regola dell'altezza, messa a confronto con il terreno")}
       </div>
     </div>
 
@@ -2892,9 +2984,12 @@ function QuadS0({next, dark}) {
       lineHeight:1.75,marginBottom:"0.9rem"}}>
       {/* Two sentences clearing their throat before the thing they are
           about to point at. One points at it. */}
-      You were following your keys and two numbers, and suddenly there are{" "}
+      {L(<>You were following your keys and two numbers, and suddenly there are{" "}
       <b style={{color:pal.sandT,fontWeight:800}}>three more letters</b> sitting in front of
-      them, introduced by nobody.
+      them, introduced by nobody.</>,
+      <>Stavi seguendo le tue chiavi e due numeri, e all'improvviso ci sono{" "}
+      <b style={{color:pal.sandT,fontWeight:800}}>altre tre lettere</b> davanti a
+      loro, che nessuno ha presentato.</>)}
     </div>
 
     <div style={{display:"grid",gap:"0.55rem",marginBottom:"0.9rem",
@@ -2904,8 +2999,10 @@ function QuadS0({next, dark}) {
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:TXT(pal.warmT, dark),lineHeight:1}}>x</div>
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem"}}>
-          the one you are <b>hunting</b>. It has a value, you do not know it yet, and the whole
-          chapter is about getting it.
+          {L(<>the one you are <b>hunting</b>. It has a value, you do not know it yet, and the whole
+          chapter is about getting it.</>,
+          <>quella a cui <b>dai la caccia</b>. Ha un valore, non lo conosci ancora, e tutto il
+          capitolo serve a trovarlo.</>)}
         </div>
       </div>
       <div style={{borderRadius:12,padding:"0.8rem 0.9rem",
@@ -2913,8 +3010,10 @@ function QuadS0({next, dark}) {
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:TXT(pal.sandT, dark),lineHeight:1}}>a, b, c</div>
         <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.3rem"}}>
-          the three you are <b>handed</b>. Nobody is asking you to find them. They were settled
-          the moment the keys left your hand.
+          {L(<>the three you are <b>handed</b>. Nobody is asking you to find them. They were settled
+          the moment the keys left your hand.</>,
+          <>le tre che ti vengono <b>date</b>. Nessuno ti chiede di trovarle. Sono state decise
+          nel momento in cui le chiavi hanno lasciato la tua mano.</>)}
         </div>
       </div>
     </div>
@@ -2924,24 +3023,29 @@ function QuadS0({next, dark}) {
       {/* "They are what says which parabola this is" does not agree with
           itself: three numbers are a they, and "what says" is a singular
           that the sentence then hands a plural. They say it. */}
-      So what are they for? They say <i>which</i> parabola this is.{" "}
+      {L(<>So what are they for? They say <i>which</i> parabola this is.{" "}
       <b style={{color:pal.sandT,fontWeight:800}}>Every parabola that has ever been drawn is
       three numbers in a particular order</b>, and changing one of them hands you a different
-      throw.{" "}
+      throw.</>, <>E allora a cosa servono? Dicono <i>quale</i> parabola è questa.{" "}
+      <b style={{color:pal.sandT,fontWeight:800}}>Ogni parabola mai disegnata è
+      tre numeri in un ordine preciso</b>, e cambiarne uno ti consegna un lancio
+      diverso.</>)}{" "}
       {/* "Keep all three and you have this throw, this curve, every time"
           was the sentence before it, turned round: change one and the
           throw changes, keep them and it does not. */}
-      <span style={{color:pal.ink2}}>An expression with an x² in it, set against zero like
+      <span style={{color:pal.ink2}}>{L(<>An expression with an x² in it, set against zero like
       this, is called a <b style={{color:pal.warmT}}>quadratic equation</b>, and that is the
-      whole of what the term has ever meant.</span>
+      whole of what the term has ever meant.</>, <>Un'espressione con dentro x², messa uguale a zero
+      così, si chiama <b style={{color:pal.warmT}}>equazione di secondo grado</b>, ed è tutto
+      quello che il termine abbia mai voluto dire.</>)}</span>
     </div>
 
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
       lineHeight:1.78,marginBottom:"1.1rem"}}>
-      Which leaves you holding three dials with no labels on them. Go and turn them.
+      {L("Which leaves you holding three dials with no labels on them. Go and turn them.", "Il che ti lascia in mano tre manopole senza etichette. Vai a girarle.")}
     </div>
 
-    <Next dark={dark} onClick={next} label="What each of the three does →"/>
+    <Next dark={dark} onClick={next} label={L("What each of the three does →", "Cosa fa ciascuna delle tre →")}/>
   </>
 }
 
@@ -2956,9 +3060,9 @@ function QuadS0({next, dark}) {
 // or one at a time, the same as the bars themselves.
 function QuadS1({next, dark}) {
   const pal = P(dark)
-  const [a, setA] = useState(QUAD_VARS[0].start)
-  const [b, setB] = useState(QUAD_VARS[1].start)
-  const [c, setC] = useState(QUAD_VARS[2].start)
+  const [a, setA] = useState(quadVars()[0].start)
+  const [b, setB] = useState(quadVars()[1].start)
+  const [c, setC] = useState(quadVars()[2].start)
   const vals = { a, b, c }
   const setters = { a: setA, b: setB, c: setC }
   const [touched, setTouched] = useState({ a:false, b:false, c:false })
@@ -3022,12 +3126,12 @@ function QuadS1({next, dark}) {
     // First grab of this bar only. Each line says what to WATCH, not what is
     // about to happen, because the bar shows that by itself.
     coachSay(key === "a" ? "exploring" : "idle",
-      key === "a" ? "a is the only one of the three that can turn the whole thing upside down. Push it through zero and watch."
+      key === "a" ? L("a is the only one of the three that can turn the whole thing upside down. Push it through zero and watch.", "a è l'unico dei tre che può capovolgere tutto. Spingilo oltre lo zero e guarda.")
       // One thing to watch, not three. The explanation of WHY the lowest
       // point also drops belongs to the reader who notices it, and it is in
       // the wrong-answer note for exactly that reader.
-      : key === "b" ? "Watch the lowest point, not the curve. b drags it sideways, and it does not stay level while it goes."
-      : "c is the only term with no x in it, so it adds the same amount at every x. The whole curve lifts and nothing bends.")
+      : key === "b" ? L("Watch the lowest point, not the curve. b drags it sideways, and it does not stay level while it goes.", "Guarda il punto più basso, non la curva. b lo trascina di lato, e mentre va non resta alla stessa altezza.")
+      : L("c is the only term with no x in it, so it adds the same amount at every x. The whole curve lifts and nothing bends.", "c è l'unico termine senza x, quindi aggiunge la stessa quantità per ogni x. Tutta la curva si solleva e niente si piega."))
   }
 
   function markAnswered(key) {
@@ -3049,7 +3153,7 @@ function QuadS1({next, dark}) {
         the slide settles is the slide's job, not the greeting's. */}
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Three sliders, one letter each. Move one and decide what it does before you touch the next." },
+        text:L("Three sliders, one letter each. Move one and decide what it does before you touch the next.", "Tre cursori, una lettera ciascuno. Muovine uno e decidi cosa fa prima di toccare il prossimo.") },
     ]}/>
 
     {/* THE THREAD. Simone: "sembra che ogni slide di un modulo sia
@@ -3060,8 +3164,8 @@ function QuadS1({next, dark}) {
         from here on opens by picking up what the last one left in the
         reader's hands, and leaves by saying what it still owes them. */}
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="Anatomy of a Parabola" eyebrowColor={pal.warm}>
-        {allAnswered ? "You have now felt what all three of them actually do." : someTouched ? "Each of the three owns a different part of the shape." : "Three numbers, and they decide the whole curve."}
+      <SectionTitle dark={dark} eyebrow={L("Anatomy of a Parabola", "Anatomia di una parabola")} eyebrowColor={pal.warm}>
+        {allAnswered ? L("You have now felt what all three of them actually do.", "Adesso hai sentito cosa fanno davvero tutti e tre.") : someTouched ? L("Each of the three owns a different part of the shape.", "Ognuno dei tre possiede una parte diversa della forma.") : L("Three numbers, and they decide the whole curve.", "Tre numeri, e decidono tutta la curva.")}
       </SectionTitle>
       {/* "EVERY PARABOLA IS THREE NUMBERS, AND NOTHING ELSE" WAS WRONG, and
           Simone said so plainly: "e sbagliato e riduttivo definire una
@@ -3073,9 +3177,12 @@ function QuadS1({next, dark}) {
           does to them. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        The curve is still x and y, the pair that followed the keys. What changes from one
+        {L(<>The curve is still x and y, the pair that followed the keys. What changes from one
         parabola to the next is the rule in between, and that rule carries{" "}
-        <b style={{color:pal.warmT}}>three numbers</b>. Take hold of one and break it.
+        <b style={{color:pal.warmT}}>three numbers</b>. Take hold of one and break it.</>,
+        <>La curva è sempre x e y, la coppia che ha seguito le chiavi. Quello che cambia da una
+        parabola all'altra è la regola in mezzo, e quella regola porta{" "}
+        <b style={{color:pal.warmT}}>tre numeri</b>. Prendine uno e rompila.</>)}
       </div>
     </motion.div>
 
@@ -3129,9 +3236,9 @@ function QuadS1({next, dark}) {
           start dragging. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
         fontWeight:600,lineHeight:1.45}}>
-        {!someTouched && <>Three numbers. What does each one actually do to the curve?</>}
-        {someTouched && !allAnswered && <>Any bar, any order. Answer when you feel like it.</>}
-        {allAnswered && <>You bent it with a, slid it with b, lifted it with c.</>}
+        {!someTouched && L(<>Three numbers. What does each one actually do to the curve?</>, <>Tre numeri. Cosa fa davvero ciascuno alla curva?</>)}
+        {someTouched && !allAnswered && L(<>Any bar, any order. Answer when you feel like it.</>, <>Qualsiasi barra, in qualsiasi ordine. Rispondi quando ti va.</>)}
+        {allAnswered && L(<>You bent it with a, slid it with b, lifted it with c.</>, <>L'hai piegata con a, fatta scorrere con b, sollevata con c.</>)}
       </div>
       {!someTouched && (
         <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.8rem",
@@ -3141,7 +3248,7 @@ function QuadS1({next, dark}) {
           borderRadius:20,padding:"0.42rem 1rem"}}>
           <motion.span animate={{x:[0,5,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
             style={{display:"inline-block"}}>↔</motion.span>
-          Drag a bar
+          {L("Drag a bar", "Trascina una barra")}
         </div>
       )}
     </motion.div>
@@ -3171,11 +3278,11 @@ function QuadS1({next, dark}) {
             const lead = a === 0 ? "" : `${a < 0 ? "minus " : ""}${Math.abs(a) === 1 ? "" : Math.abs(a)}x squared`
             const eq = (lead + term(b, "x") + term(c, "")).replace(/^ plus /, "").trim() || "0"
             const d = b*b - 4*a*c
-            if (a === 0) return `A straight line, because the x squared term is switched off: y = ${eq}.`
-            const opens = a > 0 ? "opening upward" : "opening downward"
-            const width = Math.abs(a) >= 2 ? ", pinched narrow" : Math.abs(a) <= 0.5 ? ", opened out wide" : ""
-            const roots = d > 0 ? "cutting the x-axis twice" : d === 0 ? "touching the x-axis at one point" : "never reaching the x-axis"
-            return `A parabola ${opens}${width}, its turning point at x = ${say(-b/(2*a))}, ${roots}. The curve is y = ${eq}.`
+            if (a === 0) return L(`A straight line, because the x squared term is switched off: y = ${eq}.`, `Una retta, perché il termine in x al quadrato è spento: y = ${eq}.`)
+            const opens = a > 0 ? L("opening upward", "rivolta verso l'alto") : L("opening downward", "rivolta verso il basso")
+            const width = Math.abs(a) >= 2 ? L(", pinched narrow", ", stretta") : Math.abs(a) <= 0.5 ? L(", opened out wide", ", molto aperta") : ""
+            const roots = d > 0 ? L("cutting the x-axis twice", "che taglia l'asse x due volte") : d === 0 ? L("touching the x-axis at one point", "che tocca l'asse x in un punto") : L("never reaching the x-axis", "che non raggiunge mai l'asse x")
+            return L(`A parabola ${opens}${width}, its turning point at x = ${say(-b/(2*a))}, ${roots}. The curve is y = ${eq}.`, `Una parabola ${opens}${width}, con il punto di svolta in x = ${say(-b/(2*a))}, ${roots}. La curva è y = ${eq}.`)
           })()}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",minHeight:280,margin:"0 auto",maxWidth:420}}>
           {/* A real numbered frame, not two unlabelled hairlines. y is
@@ -3247,10 +3354,10 @@ function QuadS1({next, dark}) {
         can actually be seen. */}
 
 
-    {QUAD_VARS.map(v => (
+    {quadVars().map(v => (
             <div key={v.key}>
               <VarBar label={v.key} colorKey={v.colorKey} value={vals[v.key]} min={v.min} max={v.max}
-                ariaLabel={`coefficient ${v.key}`} valueText={`${v.key} = ${vals[v.key]}`}
+                ariaLabel={L(`coefficient ${v.key}`, `coefficiente ${v.key}`)} valueText={`${v.key} = ${vals[v.key]}`}
                 onChange={setters[v.key]} onDragStart={()=>touch(v.key)} pal={pal} dark={dark}
                 />
               <AnimatePresence initial={false} mode="wait">
@@ -3280,7 +3387,7 @@ function QuadS1({next, dark}) {
                     {/* 0.7 puts this at 3.9:1, and it is the only thing on
                         the card that says the card can be opened again. 0.8
                         is what the same label wears in Function. */}
-                    <span style={{flexShrink:0,fontSize:"0.93rem",color:pal.ink2,opacity:0.8}}>▾ reopen</span>
+                    <span style={{flexShrink:0,fontSize:"0.93rem",color:pal.ink2,opacity:0.8}}>{L("▾ reopen", "▾ riapri")}</span>
                   </motion.button>
                 ) : touched[v.key] ? (
                   <motion.div key={`${v.key}-q`}
@@ -3301,7 +3408,7 @@ function QuadS1({next, dark}) {
                           {typeof v.why === "function" ? v.why(dark) : v.why}
                         </div>
                       </div>
-                      <MCQ dark={dark} accent={pal[v.colorKey]} topic={`About ${v.key}`}
+                      <MCQ dark={dark} accent={pal[v.colorKey]} topic={L(`About ${v.key}`, `Su ${v.key}`)}
                         coachTip={v.question.coachTip} takeaway={v.question.takeaway}
 flavour={v.question.flavour}
                         prompt={v.question.text} options={v.question.options} correct={v.question.correct}
@@ -3312,7 +3419,7 @@ flavour={v.question.flavour}
                         // Not `v.question.hint`: that is the line the reader has
                         // already read and already failed with, so handing it back
                         // is the same as calling bumpWrong with nothing.
-                        onAnswer={(right)=>{ if(!right){ pi.bumpWrong(VAR_STUCK[v.key]) } }}
+                        onAnswer={(right)=>{ if(!right){ pi.bumpWrong(varStuck()[v.key]) } }}
                         onDone={()=>markAnswered(v.key)}
                         correctMsgRef={sharedCorrectMsgRef} wrongMsgRef={sharedWrongMsgRef}
                       />
@@ -3335,7 +3442,7 @@ flavour={v.question.flavour}
                             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                             letterSpacing:"0.05em",cursor:"pointer",
                             boxShadow:`0 6px 18px ${pal[v.colorKey]}55`}}>
-                          GOT IT, CLOSE {String(v.key).toUpperCase()} ✓
+                          {L("GOT IT, CLOSE", "CAPITO, CHIUDI")} {String(v.key).toUpperCase()} ✓
                         </motion.button>
                       )}
                     </div>
@@ -3361,13 +3468,13 @@ flavour={v.question.flavour}
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               letterSpacing:"0.14em",textTransform:"uppercase",color:pal.sageT,
               textAlign:"center",marginBottom:"0.5rem"}}>
-              What you just proved
+              {L("What you just proved", "Cosa hai appena dimostrato")}
             </div>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",gap:"0.55rem",marginBottom:"1.1rem"}}>
               {[
-                {k:"a",col:pal.warm,job:"reshapes",sub:"flips and pinches, the only shape-changer"},
-                {k:"b",col:pal.sage,job:"slides and lifts",sub:"or drops, depending on the sign of a; same shape either way"},
-                {k:"c",col:pal.sand,job:"lifts",sub:"straight up or straight down"},
+                {k:"a",col:pal.warm,job:L("reshapes", "cambia forma"),sub:L("flips and pinches, the only shape-changer", "capovolge e stringe, l'unico che cambia la forma")},
+                {k:"b",col:pal.sage,job:L("slides and lifts", "fa scorrere e solleva"),sub:L("or drops, depending on the sign of a; same shape either way", "o abbassa, secondo il segno di a; la forma resta la stessa")},
+                {k:"c",col:pal.sand,job:L("lifts", "solleva"),sub:L("straight up or straight down", "dritto in su o dritto in giù")},
               ].map(({k,col,job,sub})=>(
                 <div key={k} style={{borderRadius:12,padding:"0.7rem 0.6rem",textAlign:"center",
                   border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -3411,8 +3518,8 @@ flavour={v.question.flavour}
               clearer. The reading ends when the reading is finished, and the
               testing happens in Practice. */}
           <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} style={{marginTop:"1.2rem"}}>
-            <LevelBadge dark={dark} label="ax²+bx+c: one curve, three numbers, all in your hands"/>
-            <Next dark={dark} onClick={next} label="Now push it off the axis →"/>
+            <LevelBadge dark={dark} label={L("ax²+bx+c: one curve, three numbers, all in your hands", "ax²+bx+c: una curva, tre numeri, tutti nelle tue mani")}/>
+            <Next dark={dark} onClick={next} label={L("Now push it off the axis →", "Adesso spingila via dall'asse →")}/>
           </motion.div>
         </motion.div>
       )}
@@ -3489,7 +3596,7 @@ function QuadS2({next, dark}) {
 
   const pi = useCoachCompanion({
     dark,
-    hint: "c is the part of the height you control from here: it slides the whole curve up and down. Grab the vertex, the lowest point of the curve, and pull it down.",
+    hint: L("c is the part of the height you control from here: it slides the whole curve up and down. Grab the vertex, the lowest point of the curve, and pull it down.", "c è la parte dell'altezza che controlli da qui: fa scorrere tutta la curva su e giù. Afferra il vertice, il punto più basso della curva, e tiralo giù."),
     wrongThreshold: 3,
     enabled: stage!==2 || challengeDone===null,
   })
@@ -3545,9 +3652,9 @@ function QuadS2({next, dark}) {
     // The lines cannot assume a direction of travel: this slide can be
     // entered and dragged either way, and "both back" is wrong for a reader
     // whose first move was downward.
-    if (n === 1) coachSay("exploring","One point of contact, and that is Δ sitting exactly on zero.")
-    else if (n === 0) coachSay("thinking","Gone. No real roots left, and the two notes went with them.")
-    else if (n === 2) coachSay("exploring","Two notes now, and the gap you hear between them is the gap between the roots.")
+    if (n === 1) coachSay("exploring",L("One point of contact, and that is Δ sitting exactly on zero.", "Un solo punto di contatto, ed è Δ che sta esattamente sullo zero."))
+    else if (n === 0) coachSay("thinking",L("Gone. No real roots left, and the two notes went with them.", "Sparita. Non restano radici reali, e le due note se ne sono andate con loro."))
+    else if (n === 2) coachSay("exploring",L("Two notes now, and the gap you hear between them is the gap between the roots.", "Adesso due note, e la distanza che senti tra loro è la distanza tra le radici."))
   }
   function dUp() {
     draggingRef.current = false; setDragging(false)
@@ -3582,14 +3689,14 @@ function QuadS2({next, dark}) {
     playSound(right?"discover":"wrong")
     if(right) {
       pi.clearWrong()
-      const line = n===2 ? `Two crossings, and Δ is positive at c=${cVal}.`
-        : n===1 ? `Just a graze: c=${cVal} is the exact spot where Δ=0.`
-        : `It never comes down, and Δ stays negative at c=${cVal}.`
+      const line = n===2 ? L(`Two crossings, and Δ is positive at c=${cVal}.`, `Due attraversamenti, e Δ è positivo con c=${cVal}.`)
+        : n===1 ? L(`Just a graze: c=${cVal} is the exact spot where Δ=0.`, `Solo uno sfioramento: c=${cVal} è il punto esatto in cui Δ=0.`)
+        : L(`It never comes down, and Δ stays negative at c=${cVal}.`, `Non scende mai, e Δ resta negativo con c=${cVal}.`)
       coachSay("correct", line)
       setStage(2); setProved(true)
     } else {
-      pi.bumpWrong("Find the lowest point of the curve and ask which side of the axis it is on. Below the line means the curve came back up through it twice; above the line means it never got there at all.")
-      coachSay("challenge","Count where it actually crosses, not where you’d expect it to.")
+      pi.bumpWrong(L("Find the lowest point of the curve and ask which side of the axis it is on. Below the line means the curve came back up through it twice; above the line means it never got there at all.", "Trova il punto più basso della curva e chiediti da che parte dell'asse sta. Sotto la linea vuol dire che la curva l'ha attraversata due volte; sopra vuol dire che non ci è mai arrivata."))
+      coachSay("challenge",L("Count where it actually crosses, not where you’d expect it to.", "Conta dove attraversa davvero, non dove te lo aspetteresti."))
     }
   }
 
@@ -3599,7 +3706,7 @@ function QuadS2({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Pull the lowest point down. You will feel what Δ means before anyone defines it for you." },
+        text:L("Pull the lowest point down. You will feel what Δ means before anyone defines it for you.", "Tira giù il punto più basso. Sentirai cosa vuol dire Δ prima che qualcuno te lo definisca.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
       {/* A HEADING THAT TELLS THE READER WHAT TO DO IS A STAGE DIRECTION, not
@@ -3608,15 +3715,19 @@ function QuadS2({next, dark}) {
           same words. A heading gets one job, which is to make the next
           screen worth having, so it states what the slide is about to
           claim. */}
-      <SectionTitle dark={dark} eyebrow="The Discriminant" eyebrowColor={pal.sage}>
-        Not every one of these has an answer.
+      <SectionTitle dark={dark} eyebrow={L("The Discriminant", "Il discriminante")} eyebrowColor={pal.sage}>
+        {L("Not every one of these has an answer.", "Non tutte queste hanno una risposta.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        Take hold of <b style={{color:pal.sandT}}>c</b> and lift the whole curve up and down.
+        {L(<>Take hold of <b style={{color:pal.sandT}}>c</b> and lift the whole curve up and down.
         This time do not watch the curve. Watch the{" "}
         <b style={{color:pal.sageT}}>crossings</b>, because they are the answers to the
-        question this chapter is about, and they are about to start disappearing.
+        question this chapter is about, and they are about to start disappearing.</>,
+        <>Prendi <b style={{color:pal.sandT}}>c</b> e solleva tutta la curva su e giù.
+        Questa volta non guardare la curva. Guarda gli{" "}
+        <b style={{color:pal.sageT}}>attraversamenti</b>, perché sono le risposte alla
+        domanda di cui parla questo capitolo, e stanno per cominciare a sparire.</>)}
       </div>
     </motion.div>
 
@@ -3641,7 +3752,7 @@ function QuadS2({next, dark}) {
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:600,
         color:pal.ink,marginTop:"0.55rem",lineHeight:1.45}}>
-        How many times does it meet the axis?
+        {L("How many times does it meet the axis?", "Quante volte incontra l'asse?")}
       </div>
       <div style={{display:"inline-flex",alignItems:"center",gap:"0.5rem",marginTop:"0.75rem",
         fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
@@ -3650,7 +3761,7 @@ function QuadS2({next, dark}) {
         borderRadius:20,padding:"0.42rem 1rem"}}>
         <motion.span animate={{y:[0,4,0]}} transition={{duration:1.5,repeat:Infinity,ease:"easeInOut"}}
           style={{display:"inline-block"}}>↕</motion.span>
-        Drag the lowest point
+        {L("Drag the lowest point", "Trascina il punto più basso")}
       </div>
     </motion.div>
 
@@ -3668,11 +3779,11 @@ function QuadS2({next, dark}) {
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
           color:"rgba(255,255,255,0.92)"}}>
           {stage>=2
-            ? (realTouches===2?"it cuts the axis twice":realTouches===1?"it just touches":"it never reaches the axis")
-            : "drag c and watch the crossings"}
+            ? (realTouches===2?L("it cuts the axis twice", "taglia l'asse due volte"):realTouches===1?L("it just touches", "lo sfiora appena"):L("it never reaches the axis", "non raggiunge mai l'asse"))
+            : L("drag c and watch the crossings", "trascina c e guarda gli attraversamenti")}
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-          color:"#fff"}}>{stage>=2?`${realTouches} crossing${realTouches===1?"":"s"}`:"how many?"}</div>
+          color:"#fff"}}>{stage>=2?L(`${realTouches} crossing${realTouches===1?"":"s"}`, `${realTouches} attraversament${realTouches===1?"o":"i"}`):L("how many?", "quanti?")}</div>
       </div>
       <div style={{padding:"1rem"}}>
 
@@ -3682,7 +3793,7 @@ function QuadS2({next, dark}) {
           axis. The number of crossings is the answer the reader is about to
           commit to, so it is stated as what the picture shows and never as
           a verdict on their pick. */}
-      <svg role="img" aria-label={`A parabola whose lowest point sits at a height of ${say(cVal-2.25)}, ${realTouches===2?"below the axis, so the curve cuts it twice":realTouches===1?"exactly on the axis, so the curve touches it once":"above the axis, so the curve never reaches it"}.`}
+      <svg role="img" aria-label={L(`A parabola whose lowest point sits at a height of ${say(cVal-2.25)}, ${realTouches===2?"below the axis, so the curve cuts it twice":realTouches===1?"exactly on the axis, so the curve touches it once":"above the axis, so the curve never reaches it"}.`, `Una parabola il cui punto più basso sta a un'altezza di ${say(cVal-2.25)}, ${realTouches===2?"sotto l'asse, quindi la curva lo taglia due volte":realTouches===1?"esattamente sull'asse, quindi la curva lo tocca una volta":"sopra l'asse, quindi la curva non lo raggiunge mai"}.`)}
         ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",minHeight:280,touchAction:"none"}}>
         {/* This slide asks the reader to watch a height (the vertex at
             c − 2.25) cross a line, so that line is a numbered frame and not
@@ -3713,7 +3824,7 @@ function QuadS2({next, dark}) {
             a whole number and never lands strictly between 0 and 0.3.) */}
         {stage>=2&&disc===0&&<text x={ox} y={oy-18}
           fontSize={16} fontFamily="Fraunces" textAnchor="middle" fill={TXT(pal.sand, dark)} fontWeight="bold">
-          tangent touch
+          {L("tangent touch", "punto di tangenza")}
         </text>}
 
         {/* The handle is the vertex (see the note above the geometry). It
@@ -3733,7 +3844,7 @@ function QuadS2({next, dark}) {
           style={{cursor:"grab"}} aria-hidden="true" focusable="false"/>
         <circle cx={vPx} cy={vPy} r={15} fill={pal.sage} stroke="#fff" strokeWidth={2.5}
           onPointerDown={dDown} onPointerMove={dMove} onPointerUp={dUp}
-          tabIndex={0} role="slider" aria-label="the constant c, which lifts the curve"
+          tabIndex={0} role="slider" aria-label={L("the constant c, which lifts the curve", "la costante c, che solleva la curva")}
           aria-valuemin={-2} aria-valuemax={8} aria-valuenow={cVal}
           aria-valuetext={`c = ${cVal}`} onKeyDown={dKey}
           style={{cursor:"grab"}}/>
@@ -3775,7 +3886,7 @@ function QuadS2({next, dark}) {
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",color:TXT(lowCol, dark),
               marginBottom:"0.3rem"}}>
-              the lowest point
+              {L("the lowest point", "il punto più basso")}
             </div>
             <motion.div key={num(low)} initial={{scale:1.12}} animate={{scale:1}}
               transition={{type:"spring",stiffness:420,damping:18}}
@@ -3785,9 +3896,9 @@ function QuadS2({next, dark}) {
             </motion.div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.35rem",fontWeight:700,
               color:pal.ink,lineHeight:1.5,marginTop:"0.35rem"}}>
-              {low < -0.001 ? "below the axis, so the curve crosses it twice"
-                : low > 0.001 ? "above the axis, so the curve never reaches it"
-                : "exactly on the axis, so the curve touches it once"}
+              {low < -0.001 ? L("below the axis, so the curve crosses it twice", "sotto l'asse, quindi la curva lo attraversa due volte")
+                : low > 0.001 ? L("above the axis, so the curve never reaches it", "sopra l'asse, quindi la curva non lo raggiunge mai")
+                : L("exactly on the axis, so the curve touches it once", "esattamente sull'asse, quindi la curva lo tocca una volta")}
             </div>
           </motion.div>
         )
@@ -3798,7 +3909,7 @@ function QuadS2({next, dark}) {
     {!dragging && !moved && (
       <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:1}}
         style={{textAlign:"center",fontSize:"1.2rem",fontWeight:600,color:TXT(pal.sage, dark),marginTop:"-0.3rem",marginBottom:"0.7rem"}}>
-        Drag the lowest point, up or down
+        {L("Drag the lowest point, up or down", "Trascina il punto più basso, su o giù")}
       </motion.div>
     )}
 
@@ -3809,16 +3920,17 @@ function QuadS2({next, dark}) {
             typographically, not set in identical flat text. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
           fontWeight:700,marginBottom:"0.6rem",lineHeight:1.5}}>
-          Right now, at <span style={{color:pal.sageT}}>c = {neg(cVal)}</span>. How many times does the
-          curve actually <span style={{color:pal.warmT}}>touch the x-axis</span>?
+          {L(<>Right now, at <span style={{color:pal.sageT}}>c = {neg(cVal)}</span>. How many times does the
+          curve actually <span style={{color:pal.warmT}}>touch the x-axis</span>?</>, <>Adesso, con <span style={{color:pal.sageT}}>c = {neg(cVal)}</span>. Quante volte la
+          curva <span style={{color:pal.warmT}}>tocca davvero l'asse x</span>?</>)}
         </div>
         {/* The question is live, so it cannot be an MCQ: the right answer
             changes under the reader's hand. It gets the rest of the standard
             all the same. The hint is the move to make, not the answer. */}
         <HintButton dark={dark} accent={pal.sage}
-          hint="Every point on this curve sits higher than its lowest one, so a single comparison settles the whole question. Follow the curve down to that lowest point and put it beside the axis."/>
+          hint={L("Every point on this curve sits higher than its lowest one, so a single comparison settles the whole question. Follow the curve down to that lowest point and put it beside the axis.", "Ogni punto di questa curva sta più in alto del suo punto più basso, quindi un solo confronto chiude tutta la domanda. Segui la curva fino a quel punto più basso e mettilo accanto all'asse.")}/>
         <div style={{display:"flex",gap:"0.5rem",marginTop:"0.6rem"}}>
-          {[{n:0,label:"Never (floats above)"},{n:1,label:"Once (tangent)"},{n:2,label:"Twice (crosses)"}].map(({n,label})=>(
+          {[{n:0,label:L("Never (floats above)", "Mai (resta sopra)")},{n:1,label:L("Once (tangent)", "Una volta (tangente)")},{n:2,label:L("Twice (crosses)", "Due volte (attraversa)")}].map(({n,label})=>(
             <motion.button key={n} whileTap={{scale:0.94}} whileHover={{y:-2}}
               onClick={()=>confirmTouches(n)}
               style={{flex:1,padding:"0.8rem 0.4rem",borderRadius:12,border:`1.5px solid ${pal.bdr}`,
@@ -3837,16 +3949,21 @@ function QuadS2({next, dark}) {
           <WrongNote dark={dark} top>
             <>
               {realTouches===0
-                ? <>Find the lowest point of the curve and compare it with the axis. It is at{" "}
+                ? L(<>Find the lowest point of the curve and compare it with the axis. It is at{" "}
                     <b>{num(cVal-2.25)}</b>, above the axis, and every other point
-                    on the curve is higher than that one.</>
+                    on the curve is higher than that one.</>, <>Trova il punto più basso della curva e confrontalo con l'asse. Sta a{" "}
+                    <b>{num(cVal-2.25)}</b>, sopra l'asse, e ogni altro punto
+                    della curva è più in alto di quello.</>)
                 : realTouches===1
-                ? <>The lowest point is sitting at <b>0</b>, exactly on the axis. The curve arrives
+                ? L(<>The lowest point is sitting at <b>0</b>, exactly on the axis. The curve arrives
                     there and turns straight back up, so it meets the axis without ever getting
-                    through it.</>
-                : <>The lowest point is at <b>{num(cVal-2.25)}</b>, below the axis,
+                    through it.</>, <>Il punto più basso sta a <b>0</b>, esattamente sull'asse. La curva arriva
+                    lì e torna subito su, quindi incontra l'asse senza mai attraversarlo.</>)
+                : L(<>The lowest point is at <b>{num(cVal-2.25)}</b>, below the axis,
                     and both arms run upward from there. To get down there and back up again, the
-                    curve has to pass through the axis on the way down and again on the way up.</>}
+                    curve has to pass through the axis on the way down and again on the way up.</>, <>Il punto più basso sta a <b>{num(cVal-2.25)}</b>, sotto l'asse,
+                    e da lì entrambi i bracci salgono. Per scendere fin lì e risalire, la
+                    curva deve attraversare l'asse una volta scendendo e di nuovo risalendo.</>)}
             </>
           </WrongNote>
         )}
@@ -3865,8 +3982,9 @@ function QuadS2({next, dark}) {
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
           fontWeight:700,marginBottom:"0.7rem",lineHeight:1.45}}>
-          You didn’t draw anything to know that.{" "}
-          <span style={{color:pal.sandT}}>One number told you.</span>
+          {L(<>You didn’t draw anything to know that.{" "}
+          <span style={{color:pal.sandT}}>One number told you.</span></>, <>Non hai disegnato niente per saperlo.{" "}
+          <span style={{color:pal.sandT}}>Te l'ha detto un numero.</span></>)}
         </div>
 
         {/* THE THREE WORKED CASES MOVED DOWN. They printed
@@ -3895,7 +4013,7 @@ function QuadS2({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.14em",textTransform:"uppercase",color:pal.sandT,
             textAlign:"center",marginBottom:"0.6rem"}}>
-            The number that tells them apart
+            {L("The number that tells them apart", "Il numero che li distingue")}
           </div>
           {/* TWO PARAGRAPHS FOR ONE INTRODUCTION. The first retold the
               reading the reader had just made twice over, once in the tick
@@ -3904,11 +4022,15 @@ function QuadS2({next, dark}) {
               descriverle". So the reading is three words and the name
               follows it. */}
           <div style={{fontSize:"1.35rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.9rem"}}>
-            <b style={{color:pal.sandT}}>Below the axis, on it, above it.</b> One number built
+            {L(<><b style={{color:pal.sandT}}>Below the axis, on it, above it.</b> One number built
             out of nothing but a, b and c carries that whole reading. It{" "}
             <b style={{color:pal.sandT}}>discriminates</b> between the three cases, so it is
             called a <b style={{color:pal.sandT}}>discriminant</b>, written with the Greek
-            capital D.
+            capital D.</>, <><b style={{color:pal.sandT}}>Sotto l'asse, sopra, oppure proprio sull'asse.</b> Un solo numero, costruito
+            con nient'altro che a, b e c, contiene tutta questa lettura.{" "}
+            <b style={{color:pal.sandT}}>Discrimina</b> tra i tre casi, quindi si
+            chiama <b style={{color:pal.sandT}}>discriminante</b>, e si scrive con la D maiuscola
+            greca.</>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2rem, 8vw, 2.6rem)",
             fontWeight:800,letterSpacing:"-0.02em",color:pal.ink,
@@ -3924,10 +4046,13 @@ function QuadS2({next, dark}) {
               must not have: each line here follows from the one before, and
               a paragraph hides exactly that. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.9rem"}}>
-            Not a count. It measures <b style={{color:pal.sandT}}>how far the lowest point is
+            {L(<>Not a count. It measures <b style={{color:pal.sandT}}>how far the lowest point is
             from the axis, and which side of it</b>: on the curve you were dragging, exactly
             −4 times that height. That is why the sign is turned over: vertex below the axis,
-            Δ above zero.
+            Δ above zero.</>, <>Non è un conteggio. Misura <b style={{color:pal.sandT}}>quanto il punto più basso è lontano
+            dall'asse, e da che parte</b>: sulla curva che stavi trascinando, esattamente
+            −4 volte quell'altezza. Ecco perché il segno è invertito: vertice sotto l'asse,
+            Δ sopra lo zero.</>)}
           </div>
           {/* SIX BOXES FOR THREE FACTS. The three signs stood in one grid
               and the three worked cases in another right under it, so
@@ -3937,9 +4062,9 @@ function QuadS2({next, dark}) {
               arithmetic on the reader's own curve. */}
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px, 100%),1fr))",gap:"0.5rem"}}>
             {[
-              {sign:"Δ > 0",col:pal.warm,t:2,what:"crosses twice",c:0,label:"c=0"},
-              {sign:"Δ = 0",col:pal.sand,t:1,what:"tangent touch",c:2.25,label:"c=9/4"},
-              {sign:"Δ < 0",col:pal.sage,t:0,what:"floats above",c:5,label:"c=5"},
+              {sign:"Δ > 0",col:pal.warm,t:2,what:L("crosses twice", "attraversa due volte"),c:0,label:"c=0"},
+              {sign:"Δ = 0",col:pal.sand,t:1,what:L("tangent touch", "tocca, tangente"),c:2.25,label:"c=9/4"},
+              {sign:"Δ < 0",col:pal.sage,t:0,what:L("floats above", "resta sopra"),c:5,label:"c=5"},
             ].map(({sign,col,t,what,c:cv,label},i)=>(
               <motion.div key={sign} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}
                 transition={{delay:i*0.12,type:"spring",stiffness:280}}
@@ -3947,7 +4072,7 @@ function QuadS2({next, dark}) {
                   border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.3rem",fontWeight:800,color:TXT(col, dark)}}>{sign}</div>
                 <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.4,marginTop:"0.15rem"}}>
-                  {t===0?"no roots":t===1?"one root":"two roots"}, {what}
+                  {t===0?L("no roots", "nessuna radice"):t===1?L("one root", "una radice"):L("two roots", "due radici")}, {what}
                 </div>
                 {/* The arithmetic is recomputed from c rather than stored, so
                     the minus is the slide's own and never an ASCII hyphen. */}
@@ -3968,8 +4093,9 @@ function QuadS2({next, dark}) {
               the derivation slide, when b² − 4ac assembles itself out of a
               common denominator. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.9rem"}}>
-            One subtraction, before any solving, and you know <strong style={{color:pal.sageT}}>whether
-            there is an answer to look for at all</strong>.
+            {L(<>One subtraction, before any solving, and you know <strong style={{color:pal.sageT}}>whether
+            there is an answer to look for at all</strong>.</>, <>Una sottrazione, prima di risolvere qualsiasi cosa, e sai <strong style={{color:pal.sageT}}>se
+            c'è almeno una risposta da cercare</strong>.</>)}
           </div>
         </div>
 
@@ -3987,15 +4113,15 @@ function QuadS2({next, dark}) {
         {(
           <motion.div key="challenge" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
             <BlindDiscriminantChallenge dark={dark}
-              onWrong={()=>{ pi.bumpWrong("You cannot see the curve here, only b² − 4ac. Work out the two pieces separately, (−2)² and 4·3·5, and then ask which of them is bigger. That comparison is the question.") }}
+              onWrong={()=>{ pi.bumpWrong(L("You cannot see the curve here, only b² − 4ac. Work out the two pieces separately, (−2)² and 4·3·5, and then ask which of them is bigger. That comparison is the question.", "Qui non vedi la curva, solo b² − 4ac. Calcola i due pezzi separatamente, (−2)² e 4·3·5, e poi chiediti quale dei due è più grande. È quel confronto la domanda.")) }}
               onResult={()=>{
                 pi.clearWrong()
                 setChallengeDone(true)
               }}/>
             {challengeDone!==null && (
               <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}} style={{marginTop:"1.2rem"}}>
-                <LevelBadge dark={dark} label="Δ = b²−4ac: one number, everything"/>
-                <Next dark={dark} onClick={next} label="Three curves you did not build →"/>
+                <LevelBadge dark={dark} label={L("Δ = b²−4ac: one number, everything", "Δ = b²−4ac: un numero, tutto")}/>
+                <Next dark={dark} onClick={next} label={L("Three curves you did not build →", "Tre curve che non hai costruito tu →")}/>
               </motion.div>
             )}
           </motion.div>
@@ -4106,8 +4232,8 @@ function QuadS3({next, dark}) {
       // taken off the option it was picked from: an option label is written
       // to be pressed ("2", "1, touches once") and reads as a loose digit
       // once it is standing in a row of settled facts.
-      saw:"two crossings",
-      topic:"Count by eye", flavour:"quick",
+      saw:L("two crossings", "due attraversamenti"),
+      topic:L("Count by eye", "Conta a occhio"), flavour:"quick",
       // The opening clause said "counting crossings needs no algebra at
       // all", which is the lead card above it almost word for word ("three
       // curves, no algebra"). The only thing this line adds is the REASON
@@ -4116,38 +4242,40 @@ function QuadS3({next, dark}) {
       // the algebra against later", was a reason to do the task rather than
       // part of it, and it arrived in a paler block of its own above the
       // ask. Nothing to merge it into, so it is gone.
-      stuck:"Put your finger on the curve at the far left and run it right, counting only the moments it is exactly on the line. Time spent below the line is not a meeting.",
+      stuck:L("Put your finger on the curve at the far left and run it right, counting only the moments it is exactly on the line. Time spent below the line is not a meeting.", "Metti il dito sulla curva all'estrema sinistra e fallo scorrere verso destra, contando solo i momenti in cui è esattamente sulla linea. Il tempo passato sotto la linea non è un incontro."),
       // The stuck line is Pi's, and only after three wrong picks. This is
       // the one that shows at once, in the card, and it has to name the
       // slip rather than repeat the instruction.
-      wrongNote:"A curve that is above the line at both ends and below it in the middle has already been on the line twice: once on the way down and once on the way back up. Being below the line is not the same event as being on it.",
+      wrongNote:L("A curve that is above the line at both ends and below it in the middle has already been on the line twice: once on the way down and once on the way back up. Being below the line is not the same event as being on it.", "Una curva che sta sopra la linea ai due estremi e sotto in mezzo è già stata sulla linea due volte: una scendendo e una risalendo. Stare sotto la linea non è lo stesso evento di starci sopra."),
       // THE PAGE HEADING ALREADY ASKS THIS. "Look at the curve. How many
       // times does it touch the x-axis?" sits at the top of the slide, and
       // this card repeated it word for word while the two cards under it
       // each say something about their own curve. It now does the same:
       // it names which one this is and asks in the shape the others use.
-      title:"Start with this one. How many roots does it have?",
-      coachTip:"Nothing here needs solving. What is being tested is whether you will trust a picture in front of you more than an equation you have not been given.",
-      hint:"Trace the curve left to right with your finger and mark every moment it is exactly on the line. How long it spends above or below the line is not what is being counted.",
+      title:L("Start with this one. How many roots does it have?", "Comincia da questa. Quante radici ha?"),
+      coachTip:L("Nothing here needs solving. What is being tested is whether you will trust a picture in front of you more than an equation you have not been given.", "Qui non c'è niente da risolvere. Si mette alla prova se ti fidi di più di un disegno che hai davanti che di un'equazione che non ti è stata data."),
+      hint:L("Trace the curve left to right with your finger and mark every moment it is exactly on the line. How long it spends above or below the line is not what is being counted.", "Percorri la curva da sinistra a destra con il dito e segna ogni momento in cui è esattamente sulla linea. Quanto tempo passa sopra o sotto la linea non è quello che si conta."),
       correct:2,
       opts:[{n:0,label:"0"},{n:1,label:"1"},{n:2,label:"2"}],
       // One note per option, in the order written above. Zero and one are two
       // different misreadings of the same picture, so one shared line would
       // have to be vague enough to fit both.
       wrongNotes:[
-        "The curve is below the line in the middle of the picture and above it at both ends. Nought meetings would need it to stay on one side the whole way across.",
-        "One meeting is the case where the curve grazes the line and turns back. This one goes through, spends a stretch on the far side, and comes back through: two separate moments.",
+        L("The curve is below the line in the middle of the picture and above it at both ends. Nought meetings would need it to stay on one side the whole way across.", "La curva è sotto la linea in mezzo al disegno e sopra ai due estremi. Zero incontri richiederebbero che restasse da una parte per tutto il percorso."),
+        L("One meeting is the case where the curve grazes the line and turns back. This one goes through, spends a stretch on the far side, and comes back through: two separate moments.", "Un incontro solo è il caso in cui la curva sfiora la linea e torna indietro. Questa la attraversa, passa un tratto dall'altra parte, e la riattraversa: due momenti separati."),
         null,
       ],
-      takeaway:<>A parabola that is above the axis somewhere and below it somewhere else has already crossed twice: once on the way down, once on the way back. Both arms travel the same way, so there is no third option.</>,
+      takeaway:L(<>A parabola that is above the axis somewhere and below it somewhere else has already crossed twice: once on the way down, once on the way back. Both arms travel the same way, so there is no third option.</>, <>Una parabola che sta sopra l'asse da qualche parte e sotto da qualche altra lo ha già attraversato due volte: una scendendo, una risalendo. I due bracci vanno nella stessa direzione, quindi non c'è una terza possibilità.</>),
       // The takeaway above already makes the crossing argument. Saying it
       // again as two steps and a third time as a note was the same sentence
       // three times; what is left is the part the takeaway does not carry.
       explanation:<>
-        <ExNote dark={dark} accent={pal.warm} label="Notice what you did not do">
-          The crossings are at <strong>x = 1</strong> and <strong>x = 4</strong>, and you never
+        <ExNote dark={dark} accent={pal.warm} label={L("Notice what you did not do", "Nota cosa non hai fatto")}>
+          {L(<>The crossings are at <strong>x = 1</strong> and <strong>x = 4</strong>, and you never
           solved <strong>x² − 5x + 4 = 0</strong> to find them. The equation turned up afterwards,
-          agreeing with a count you had already made.
+          agreeing with a count you had already made.</>, <>Gli attraversamenti sono in <strong>x = 1</strong> e <strong>x = 4</strong>, e non hai mai
+          risolto <strong>x² − 5x + 4 = 0</strong> per trovarli. L'equazione è arrivata dopo,
+          d'accordo con un conteggio che avevi già fatto.</>)}
         </ExNote>
       </>,
     },
@@ -4155,31 +4283,34 @@ function QuadS3({next, dark}) {
       eq:"x² − 4x + 4",
       a:1,b:-4,c:4, col:pal.sand,
       disc:0,
-      saw:"one touch",
-      topic:"The awkward one", flavour:"predict",
+      saw:L("one touch", "un contatto"),
+      topic:L("The awkward one", "Quella scomoda"), flavour:"predict",
       // THE SET-UP AND THE ASK ARE ONE BLOCK NOW. Simone: "uniscilo in
       // un'unica scritta compatta ... voglio che la compatti alla domanda e
       // che la scrivi come la stessa". A fact the question runs on is part
       // of the question.
-      stuck:"Zero would mean the curve never reaches the line, and the vertex is sitting on it. Two would mean it is on the line in two separate places. Check how many places there actually are.",
-      wrongNote:"The vertex is sitting on the line, so the curve does meet it. Now look to the left and to the right of that point: the curve is above the line everywhere else, so there is nowhere for a second meeting to happen.",
-      title:"The last one crossed cleanly at two whole numbers. This one has its vertex sitting exactly on the axis. How many roots?",
-      coachTip:"Count the places, not the directions. A meeting and a crossing are not automatically the same event.",
-      hint:"Find the lowest point of the curve, then find the axis. Now ask whether the curve is anywhere else on that line, to the left or to the right of that point.",
+      stuck:L("Zero would mean the curve never reaches the line, and the vertex is sitting on it. Two would mean it is on the line in two separate places. Check how many places there actually are.", "Zero vorrebbe dire che la curva non raggiunge mai la linea, e il vertice ci sta sopra. Due vorrebbe dire che è sulla linea in due punti separati. Controlla quanti punti ci sono davvero."),
+      wrongNote:L("The vertex is sitting on the line, so the curve does meet it. Now look to the left and to the right of that point: the curve is above the line everywhere else, so there is nowhere for a second meeting to happen.", "Il vertice sta sulla linea, quindi la curva la incontra. Ora guarda a sinistra e a destra di quel punto: dappertutto altrove la curva sta sopra la linea, quindi non c'è nessun posto per un secondo incontro."),
+      title:L("The last one crossed cleanly at two whole numbers. This one has its vertex sitting exactly on the axis. How many roots?", "La precedente attraversava netta in due numeri interi. Questa ha il vertice esattamente sull'asse. Quante radici?"),
+      coachTip:L("Count the places, not the directions. A meeting and a crossing are not automatically the same event.", "Conta i punti, non le direzioni. Un incontro e un attraversamento non sono automaticamente lo stesso evento."),
+      hint:L("Find the lowest point of the curve, then find the axis. Now ask whether the curve is anywhere else on that line, to the left or to the right of that point.", "Trova il punto più basso della curva, poi trova l'asse. Ora chiediti se la curva sta su quella linea in qualche altro punto, a sinistra o a destra di quello."),
       correct:1,
-      opts:[{n:0,label:"0, never touches"},{n:1,label:"1, touches once"},{n:2,label:"2, crosses twice"}],
+      opts:[{n:0,label:L("0, never touches", "0, non tocca mai")},{n:1,label:L("1, touches once", "1, tocca una volta")},{n:2,label:L("2, crosses twice", "2, attraversa due volte")}],
       wrongNotes:[
-        "The lowest point of the curve is sitting ON the line, so there is one moment of contact. Never touching is the case where the whole curve stays clear of it.",
+        L("The lowest point of the curve is sitting ON the line, so there is one moment of contact. Never touching is the case where the whole curve stays clear of it.", "Il punto più basso della curva sta SULLA linea, quindi c'è un momento di contatto. Non toccare mai è il caso in cui tutta la curva ne resta lontana."),
         null,
-        "Two meetings need the curve to be on the far side of the line somewhere between them. The vertex is the lowest this curve ever gets and it is already on the line, so there is no far side to get to.",
+        L("Two meetings need the curve to be on the far side of the line somewhere between them. The vertex is the lowest this curve ever gets and it is already on the line, so there is no far side to get to.", "Due incontri richiedono che tra loro la curva stia dall'altra parte della linea. Il vertice è il punto più basso che questa curva raggiunga ed è già sulla linea, quindi non c'è un'altra parte da raggiungere."),
       ],
-      takeaway:<>The vertex is the only point that can sit on the axis without the curve passing through, and that is exactly what a single repeated root looks like.</>,
+      takeaway:L(<>The vertex is the only point that can sit on the axis without the curve passing through, and that is exactly what a single repeated root looks like.</>, <>Il vertice è l'unico punto che può stare sull'asse senza che la curva lo attraversi, ed è esattamente così che appare una radice doppia.</>),
       explanation:<>
-        <ExNote dark={dark} accent={pal.sand} label="Why it counts as one and not as none">
-          Sitting the vertex on the axis means the curve never reaches the far side, so the two
+        <ExNote dark={dark} accent={pal.sand} label={L("Why it counts as one and not as none", "Perché conta come una e non come nessuna")}>
+          {L(<>Sitting the vertex on the axis means the curve never reaches the far side, so the two
           crossings slide together into <strong>one</strong>, at x = 2. It does meet the line, so
           this is not the empty case: x² − 4x + 4 is <strong>(x − 2)²</strong>, the same bracket
-          twice where there are normally two different ones.
+          twice where there are normally two different ones.</>, <>Con il vertice sull'asse la curva non raggiunge mai l'altra parte, quindi i due
+          attraversamenti scivolano insieme in <strong>uno</strong>, in x = 2. La linea la incontra, quindi
+          non è il caso vuoto: x² − 4x + 4 è <strong>(x − 2)²</strong>, la stessa parentesi
+          due volte dove di solito ce ne sono due diverse.</>)}
         </ExNote>
       </>,
     },
@@ -4187,22 +4318,22 @@ function QuadS3({next, dark}) {
       eq:"−x² + 3",
       a:-1,b:0,c:3, col:pal.sage,
       disc:12,
-      saw:"two crossings",
-      topic:"Upside down", flavour:"trap",
+      saw:L("two crossings", "due attraversamenti"),
+      topic:L("Upside down", "Capovolta"), flavour:"trap",
       // THE SET-UP AND THE ASK ARE ONE BLOCK NOW. Simone: "uniscilo in
       // un'unica scritta compatta ... voglio che la compatti alla domanda e
       // che la scrivi come la stessa". A fact the question runs on is part
       // of the question.
-      stuck:"Cover the top of the picture with your hand so the direction the arms point is hidden. Count the meetings from what is left, then uncover it and ask whether the direction changed the count.",
-      wrongNote:"Which way the arms point is not the thing that decides. The vertex has not moved, it is at (0, 3), above the axis, and the arms now run downward from it. Ask where arms running down from a point above the line are forced to end up.",
-      title:"The first two opened upward and nothing else has changed. This one opens downward. How many roots does it have?",
-      coachTip:"Two things about this curve changed at once. Decide which of them the axis actually cares about.",
-      hint:"Cover the top of the picture with your hand so you cannot see which way the arms point. Count the meetings with the line from whatever is left.",
+      stuck:L("Cover the top of the picture with your hand so the direction the arms point is hidden. Count the meetings from what is left, then uncover it and ask whether the direction changed the count.", "Copri la parte alta del disegno con la mano, così la direzione dei bracci resta nascosta. Conta gli incontri da quello che resta, poi scoprila e chiediti se la direzione ha cambiato il conteggio."),
+      wrongNote:L("Which way the arms point is not the thing that decides. The vertex has not moved, it is at (0, 3), above the axis, and the arms now run downward from it. Ask where arms running down from a point above the line are forced to end up.", "Non è la direzione dei bracci a decidere. Il vertice non si è mosso, è in (0, 3), sopra l'asse, e adesso i bracci scendono da lì. Chiediti dove sono costretti ad arrivare dei bracci che scendono da un punto sopra la linea."),
+      title:L("The first two opened upward and nothing else has changed. This one opens downward. How many roots does it have?", "Le prime due si aprivano verso l'alto e nient'altro è cambiato. Questa si apre verso il basso. Quante radici ha?"),
+      coachTip:L("Two things about this curve changed at once. Decide which of them the axis actually cares about.", "Di questa curva sono cambiate due cose insieme. Decidi quale delle due interessa davvero all'asse."),
+      hint:L("Cover the top of the picture with your hand so you cannot see which way the arms point. Count the meetings with the line from whatever is left.", "Copri la parte alta del disegno con la mano, così non vedi dove puntano i bracci. Conta gli incontri con la linea da quello che resta."),
       correct:2,
-      opts:[{n:0,label:"0, opens down, so none"},{n:1,label:"1"},{n:2,label:"2, crosses twice"}],
+      opts:[{n:0,label:L("0, opens down, so none", "0, si apre in giù, quindi nessuna")},{n:1,label:"1"},{n:2,label:L("2, crosses twice", "2, attraversa due volte")}],
       wrongNotes:[
-        "Opening downward decides where the arms END UP, not whether they cross on the way. The vertex is at (0, 3), above the line, and arms running down from above it have to pass through it.",
-        "One meeting means grazing and turning back, which happens only when the vertex is on the line. This vertex is a clear 3 above it, so the curve reaches the line already moving and goes straight through, once on each side.",
+        L("Opening downward decides where the arms END UP, not whether they cross on the way. The vertex is at (0, 3), above the line, and arms running down from above it have to pass through it.", "Aprirsi verso il basso decide dove FINISCONO i bracci, non se attraversano lungo la strada. Il vertice è in (0, 3), sopra la linea, e dei bracci che scendono da lì devono attraversarla."),
+        L("One meeting means grazing and turning back, which happens only when the vertex is on the line. This vertex is a clear 3 above it, so the curve reaches the line already moving and goes straight through, once on each side.", "Un incontro solo vuol dire sfiorare e tornare indietro, e succede solo quando il vertice è sulla linea. Questo vertice sta ben 3 sopra, quindi la curva arriva alla linea già in movimento e la attraversa dritta, una volta per lato."),
         null,
       ],
       // EIGHTY-NINE WORDS IS NOT A TAKEAWAY. This was the whole argument
@@ -4210,7 +4341,7 @@ function QuadS3({next, dark}) {
       // line worth carrying off the slide, which makes it the line nobody
       // carries off. The argument moves down into the explanation, where
       // there is room for it; what stays here is the claim.
-      takeaway:<>Which way a parabola opens never settles the root count by itself. The direction of the arms and the side of the axis the vertex sits on decide it together, and neither one alone.</>,
+      takeaway:L(<>Which way a parabola opens never settles the root count by itself. The direction of the arms and the side of the axis the vertex sits on decide it together, and neither one alone.</>, <>Da che parte si apre una parabola non decide mai da solo il numero di radici. La direzione dei bracci e il lato dell'asse su cui sta il vertice lo decidono insieme, e nessuno dei due da solo.</>),
       // The reason leads, not the comparison. Opening with the two-row
       // contrast leaves the reader to work out for themselves why the rows
       // have to move together, when the answer is a single visible minus
@@ -4218,23 +4349,25 @@ function QuadS3({next, dark}) {
       explanation:<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>
-          Here b is 0, so Δ is nothing but <strong>−4ac</strong>, with a sitting inside it behind a
-          minus sign. Turn a over and Δ turns over with it.
+          {L(<>Here b is 0, so Δ is nothing but <strong>−4ac</strong>, with a sitting inside it behind a
+          minus sign. Turn a over and Δ turns over with it.</>, <>Qui b vale 0, quindi Δ non è altro che <strong>−4ac</strong>, con a dentro dietro un
+          segno meno. Capovolgi a e Δ si capovolge con lui.</>)}
         </div>
         <ExFacts dark={dark} accent={pal.sage} items={[
-          { term:"a: +1 → −1", read:"turns the curve over, x² + 3 becoming −x² + 3, arms up to arms down." },
-          { term:"the vertex: (0, 3) → (0, 3)", read:"does not move at all. Only the direction the arms leave it in has changed." },
-          { term:"Δ: −12 → +12", read:"turns the count over too, the same flip read as crossings, none becoming two.", color:pal.warmT },
+          { term:"a: +1 → −1", read:L("turns the curve over, x² + 3 becoming −x² + 3, arms up to arms down.", "capovolge la curva, x² + 3 diventa −x² + 3, bracci in su diventano bracci in giù.") },
+          { term:L("the vertex: (0, 3) → (0, 3)", "il vertice: (0, 3) → (0, 3)"), read:L("does not move at all. Only the direction the arms leave it in has changed.", "non si muove affatto. È cambiata solo la direzione in cui i bracci lo lasciano.") },
+          { term:"Δ: −12 → +12", read:L("turns the count over too, the same flip read as crossings, none becoming two.", "capovolge anche il conteggio, lo stesso ribaltamento letto come attraversamenti, nessuno diventa due."), color:pal.warmT },
         ]}/>
-        <ExNote dark={dark} accent={pal.sage} label="Why this is the point">
+        <ExNote dark={dark} accent={pal.sage} label={L("Why this is the point", "Perché è questo il punto")}>
           {/* The closing sentence here, "the arms and the side the vertex
               sits on only ever decide together", is word for word the
               takeaway printed a few centimetres below it. The example is
               what this card has that the takeaway cannot: two curves with
               the same arms and opposite answers. So it keeps the example and
               lets the takeaway say the rule. */}
-          x² + 3 genuinely does miss the axis, so the instinct is not stupid: it reads the arms.
-          Move the vertex instead, to −x²−3, and the same downward arms miss completely.
+          {L(<>x² + 3 genuinely does miss the axis, so the instinct is not stupid: it reads the arms.
+          Move the vertex instead, to −x²−3, and the same downward arms miss completely.</>, <>x² + 3 manca davvero l'asse, quindi l'istinto non è stupido: legge i bracci.
+          Sposta invece il vertice, in −x²−3, e gli stessi bracci rivolti in giù lo mancano del tutto.</>)}
         </ExNote>
       </>,
     },
@@ -4295,17 +4428,18 @@ function QuadS3({next, dark}) {
         note on the first of them, in QuadS1. */}
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Hands off the algebra for this one." },
+        text:L("Hands off the algebra for this one.", "Giù le mani dall'algebra, per questa.") },
     ]}/>
     <div ref={topRef}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="Reading Roots by Eye" eyebrowColor={pal.warm}>
-        Counting the answers is a far easier job than finding them.
+      <SectionTitle dark={dark} eyebrow={L("Reading Roots by Eye", "Leggere le radici a occhio")} eyebrowColor={pal.warm}>
+        {L("Counting the answers is a far easier job than finding them.", "Contare le risposte è un lavoro molto più facile che trovarle.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        Here are three curves you have never seen, dealt without warning. Count the crossings
-        on each one by eye, with no algebra and no help.
+        {L(<>Here are three curves you have never seen, dealt without warning. Count the crossings
+        on each one by eye, with no algebra and no help.</>, <>Ecco tre curve che non hai mai visto, date senza preavviso. Conta gli attraversamenti
+        di ognuna a occhio, senza algebra e senza aiuto.</>)}
       </div>
     </motion.div>
 
@@ -4318,7 +4452,7 @@ function QuadS3({next, dark}) {
         borderRadius:"0 14px 14px 0",padding:"0.9rem 1.1rem",marginBottom:"1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
         color:pal.ink,lineHeight:1.5}}>
-        Three curves, no algebra. Your eye is enough for all three.
+        {L("Three curves, no algebra. Your eye is enough for all three.", "Tre curve, niente algebra. Per tutte e tre basta il tuo occhio.")}
       </div>
     </motion.div>
 
@@ -4346,7 +4480,7 @@ function QuadS3({next, dark}) {
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sand, dark),
         marginBottom:"0.5rem"}}>
-        {done?"The three of them, side by side":"Settled so far"}
+        {done?L("The three of them, side by side", "Tutte e tre, una accanto all'altra"):L("Settled so far", "Risolte finora")}
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
         {rounds.map((r,i)=>((i<round||done)&&solvedR[i])?(
@@ -4380,7 +4514,7 @@ function QuadS3({next, dark}) {
               <div style={{flex:narrow?"1 1 0":"0 0 134px",minWidth:0,padding:"0.35rem 0.85rem",
                 borderWidth:narrow?"0":"0 0 0 1px",borderStyle:"solid",borderColor:`${r.col}33`}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.92rem",fontWeight:800,
-                  letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>Your eye</div>
+                  letterSpacing:"0.08em",textTransform:"uppercase",color:pal.ink2}}>{L("Your eye", "Il tuo occhio")}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,
                   color:pal.ink,lineHeight:1.35,whiteSpace:"nowrap"}}>{r.saw}</div>
               </div>
@@ -4418,7 +4552,7 @@ function QuadS3({next, dark}) {
             borderRadius:20,padding:"0.4rem 1rem"}}>
             <motion.span animate={{opacity:[1,0.35,1]}} transition={{duration:1.6,repeat:Infinity,ease:"easeInOut"}}
               style={{display:"inline-block"}}>👁</motion.span>
-            Just look
+            {L("Just look", "Guarda e basta")}
           </div>
         </div>
       )}
@@ -4435,16 +4569,16 @@ function QuadS3({next, dark}) {
             same moment they appear on screen. */}
         <svg role="img" aria-label={(()=>{
             const up=cur.a>0, vy=cur.c-cur.b*cur.b/(4*cur.a)
-            const where=Math.abs(vy)<1e-9?"resting exactly on the axis"
-              :vy<0?"below the axis":"above the axis"
-            const seen=`A parabola on a numbered frame. It opens ${up?"upward":"downward"}, and its ${up?"lowest":"highest"} point is ${where}.`
+            const where=Math.abs(vy)<1e-9?L("resting exactly on the axis", "appoggiato esattamente sull'asse")
+              :vy<0?L("below the axis", "sotto l'asse"):L("above the axis", "sopra l'asse")
+            const seen=L(`A parabola on a numbered frame. It opens ${up?"upward":"downward"}, and its ${up?"lowest":"highest"} point is ${where}.`, `Una parabola su una griglia numerata. Si apre verso ${up?"l'alto":"il basso"}, e il suo punto più ${up?"basso":"alto"} è ${where}.`)
             if(!curSolved) return seen
             const roots=cur.disc<0?[]:cur.disc===0?[-cur.b/(2*cur.a)]
               :[(-cur.b-Math.sqrt(cur.disc))/(2*cur.a),(-cur.b+Math.sqrt(cur.disc))/(2*cur.a)]
-            const said=roots.map(r=>say(r,2)).join(" and ")
-            return `${seen} ${roots.length===0?"Nothing is marked on the axis, because the curve never reaches it."
-              :roots.length===1?`One filled dot marks the single place it meets the axis, at x equals ${said}.`
-              :`Two open dots mark where it crosses the axis, at x equals ${said}.`}`
+            const said=roots.map(r=>say(r,2)).join(L(" and ", " e "))
+            return `${seen} ${roots.length===0?L("Nothing is marked on the axis, because the curve never reaches it.", "Sull'asse non è segnato niente, perché la curva non lo raggiunge mai.")
+              :roots.length===1?L(`One filled dot marks the single place it meets the axis, at x equals ${said}.`, `Un punto pieno segna l'unico posto in cui incontra l'asse, in x uguale a ${said}.`)
+              :L(`Two open dots mark where it crosses the axis, at x equals ${said}.`, `Due punti vuoti segnano dove attraversa l'asse, in x uguale a ${said}.`)}`
           })()}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block",minHeight:240}}>
           {/* The first round's reveal names the roots ("at x=1 and x=4"), so
@@ -4491,7 +4625,7 @@ function QuadS3({next, dark}) {
               {cur.disc}
             </motion.span>
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(cur.col, dark)}}>
-              {cur.disc>0?"positive, so 2 roots":cur.disc===0?"zero, so 1 root":"negative, so 0 roots"}
+              {cur.disc>0?L("positive, so 2 roots", "positivo, quindi 2 radici"):cur.disc===0?L("zero, so 1 root", "zero, quindi 1 radice"):L("negative, so 0 roots", "negativo, quindi 0 radici")}
             </span>
           </motion.div>
         )}
@@ -4524,13 +4658,13 @@ coachTip={cur.coachTip}
               style={{padding:"0.6rem 1.4rem",background:"transparent",
                 border:`2px solid ${cur.col}`,borderRadius:9,color:TXT(cur.col, dark),
                 fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>
-              Next →
+              {L("Next →", "Avanti →")}
             </motion.button>
           ) : (
             <motion.button whileTap={{scale:0.97}} whileHover={{y:-2,boxShadow:`0 6px 18px ${pal.sage}55`}} onClick={finish}
               style={{padding:"0.6rem 1.4rem",background:pal.sageF,border:"none",
                 borderRadius:9,color:"#fff",fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>
-              See the pattern →
+              {L("See the pattern →", "Vedi lo schema →")}
             </motion.button>
           )}
         </motion.div>
@@ -4553,15 +4687,17 @@ coachTip={cur.coachTip}
           background:dark?"rgba(168,137,62,0.1)":"rgba(168,137,62,0.11)",
           border:`1.5px solid ${pal.sand}`}}>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.6,marginBottom:"0.7rem"}}>
-            At the scrubber you watched Δ move under your hand. Here you never computed it once,
+            {L(<>At the scrubber you watched Δ move under your hand. Here you never computed it once,
             and the three lines above show it agreeing with your eye every time. Δ is what your
-            eye was reading.
+            eye was reading.</>, <>Con il cursore hai visto Δ muoversi sotto la tua mano. Qui non l'hai mai calcolato,
+            e le tre righe sopra lo mostrano d'accordo con il tuo occhio ogni volta. Δ è quello che il tuo
+            occhio stava leggendo.</>)}
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(110px, 100%),1fr))",gap:"0.5rem"}}>
             {[
-              {sign:"Δ > 0",col:pal.warm,what:"two crossings"},
-              {sign:"Δ = 0",col:pal.sand,what:"one tangent touch"},
-              {sign:"Δ < 0",col:pal.sage,what:"never reaches it"},
+              {sign:"Δ > 0",col:pal.warm,what:L("two crossings", "due attraversamenti")},
+              {sign:"Δ = 0",col:pal.sand,what:L("one tangent touch", "un contatto tangente")},
+              {sign:"Δ < 0",col:pal.sage,what:L("never reaches it", "non lo raggiunge mai")},
             ].map(({sign,col,what})=>(
               <div key={sign} style={{borderRadius:12,padding:"0.65rem 0.5rem",textAlign:"center",
                 border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -4572,8 +4708,9 @@ coachTip={cur.coachTip}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,fontWeight:700,
             lineHeight:1.45,marginTop:"0.9rem",textAlign:"center"}}>
-            Which way it opens doesn’t matter.{" "}
-            <span style={{color:pal.sandT}}>Only Δ decides.</span>
+            {L(<>Which way it opens doesn’t matter.{" "}
+            <span style={{color:pal.sandT}}>Only Δ decides.</span></>, <>Da che parte si apre non conta.{" "}
+            <span style={{color:pal.sandT}}>Decide solo Δ.</span></>)}
           </div>
           {/* Rules 1 and 3. The point worth carrying off this slide is WHY
               one number can do this and what it buys: Δ is built from a, b
@@ -4584,18 +4721,21 @@ coachTip={cur.coachTip}
               down beyond the three cases. */}
           <div style={{marginTop:"0.9rem",paddingTop:"0.9rem",borderTop:`1px solid ${pal.sand}55`}}>
             <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-              Δ is assembled out of <b style={{color:pal.warmT}}>a</b>, <b style={{color:pal.sageT}}>b</b>{" "}
+              {L(<>Δ is assembled out of <b style={{color:pal.warmT}}>a</b>, <b style={{color:pal.sageT}}>b</b>{" "}
               and <b style={{color:pal.sandT}}>c</b> and nothing else, which is why counting the roots
-              is <b style={{color:pal.sandT}}>a separate, easier job</b> than finding them.
+              is <b style={{color:pal.sandT}}>a separate, easier job</b> than finding them.</>, <>Δ è costruito con <b style={{color:pal.warmT}}>a</b>, <b style={{color:pal.sageT}}>b</b>{" "}
+              e <b style={{color:pal.sandT}}>c</b> e nient'altro, ed è per questo che contare le radici
+              è <b style={{color:pal.sandT}}>un lavoro separato e più facile</b> che trovarle.</>)}
             </div>
             <div style={{fontSize:"1.3rem",fontWeight:600,color:TXT(pal.sand, dark),lineHeight:1.75,marginTop:"0.55rem"}}>
-              So you can answer “does this even have a solution” for an equation with coefficients
-              far too ugly to factor, in one subtraction, before committing to any work at all.
+              {L(<>So you can answer “does this even have a solution” for an equation with coefficients
+              far too ugly to factor, in one subtraction, before committing to any work at all.</>, <>Quindi puoi rispondere a “ha almeno una soluzione” per un'equazione con coefficienti
+              troppo brutti da scomporre, con una sottrazione, prima di impegnarti in qualsiasi lavoro.</>)}
             </div>
           </div>
         </div>
-        <LevelBadge dark={dark} label="Δ: see it before you compute it"/>
-        <Next dark={dark} onClick={next} label="Where those roots hide in the equation →"/>
+        <LevelBadge dark={dark} label={L("Δ: see it before you compute it", "Δ: vederlo prima di calcolarlo")}/>
+        <Next dark={dark} onClick={next} label={L("Where those roots hide in the equation →", "Dove si nascondono quelle radici nell'equazione →")}/>
       </motion.div>
     )}
   </>
@@ -4634,19 +4774,24 @@ function QuadS4({next, dark}) {
         note on the first of them, in QuadS1. */}
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Drag the two roots around, and keep one eye on the equation underneath them." },
+        text:L("Drag the two roots around, and keep one eye on the equation underneath them.", "Trascina in giro le due radici, e tieni un occhio sull'equazione sotto di loro.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}} transition={{duration:0.4}}>
-      <SectionTitle dark={dark} eyebrow="Vieta’s Formulas" eyebrowColor={pal.sage}>
-        The answers were inside the equation all along.
+      <SectionTitle dark={dark} eyebrow={L("Vieta’s Formulas", "Le formule di Viète")} eyebrowColor={pal.sage}>
+        {L("The answers were inside the equation all along.", "Le risposte erano dentro l'equazione fin dall'inizio.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        The roots of an equation and the numbers written inside it are not two separate things
+        {L(<>The roots of an equation and the numbers written inside it are not two separate things
         that happen to agree. They are{" "}
         <b style={{color:pal.sageT}}>the same information, written twice</b>, and once you can
         read the translation you can go either way: roots from the numbers, or numbers from the
-        roots.
+        roots.</>,
+        <>Le radici di un'equazione e i numeri scritti dentro di lei non sono due cose separate
+        che per caso vanno d'accordo. Sono{" "}
+        <b style={{color:pal.sageT}}>la stessa informazione, scritta due volte</b>, e una volta che sai
+        leggere la traduzione puoi andare in entrambe le direzioni: dalle radici ai numeri, o dai numeri alle
+        radici.</>)}
       </div>
     </motion.div>
 
@@ -4667,14 +4812,19 @@ function QuadS4({next, dark}) {
           framing, the reader arrives at a four-marker picture with no idea
           what to do or what to watch. */}
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,fontWeight:500}}>
-        You are about to set <strong style={{color:pal.sandT}}>b</strong> and{" "}
-        <strong style={{color:pal.ink}}>c</strong> without ever touching them.
+        {L(<>You are about to set <strong style={{color:pal.sandT}}>b</strong> and{" "}
+        <strong style={{color:pal.ink}}>c</strong> without ever touching them.</>, <>Stai per fissare <strong style={{color:pal.sandT}}>b</strong> e{" "}
+        <strong style={{color:pal.ink}}>c</strong> senza mai toccarli.</>)}
       </div>
       <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7,marginTop:"0.35rem"}}>
-        Drag the two roots anywhere along the x-axis. Two other marks follow them
+        {L(<>Drag the two roots anywhere along the x-axis. Two other marks follow them
         on their own: a <b style={{color:pal.sandT}}>dashed line</b> and the point
         where the curve <b style={{color:pal.ink}}>crosses the y-axis</b>. Those two
-        are b and c.
+        are b and c.</>,
+        <>Trascina le due radici dove vuoi lungo l'asse x. Altri due segni le seguono
+        da soli: una <b style={{color:pal.sandT}}>linea tratteggiata</b> e il punto
+        in cui la curva <b style={{color:pal.ink}}>attraversa l'asse y</b>. Quei due
+        sono b e c.</>)}
       </div>
     </motion.div>
 
@@ -4685,7 +4835,7 @@ function QuadS4({next, dark}) {
         // Pi names the mechanism rather than repeating the slide's own lead
         // line word for word: a spoken copy of a sentence already on screen
         // adds nothing and talks over the reading of it.
-        coachSay("correct","The dashed line tracks the sum of your two roots and the dot tracks their product. b and c are read straight off those two.")
+        coachSay("correct",L("The dashed line tracks the sum of your two roots and the dot tracks their product. b and c are read straight off those two.", "La linea tratteggiata segue la somma delle tue due radici e il punto segue il loro prodotto. b e c si leggono direttamente da quei due."))
       }
     }}/>
 
@@ -4702,8 +4852,9 @@ function QuadS4({next, dark}) {
           border:`2px solid ${pal.sand}`}}>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.45,marginBottom:"0.8rem"}}>
-            Two roots, and the whole equation was already decided. It falls out of{" "}
-            <span style={{color:pal.sandT}}>one multiplication</span>.
+            {L(<>Two roots, and the whole equation was already decided. It falls out of{" "}
+            <span style={{color:pal.sandT}}>one multiplication</span>.</>, <>Due radici, e tutta l'equazione era già decisa. Viene fuori da{" "}
+            <span style={{color:pal.sandT}}>una moltiplicazione</span>.</>)}
           </div>
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
             fontSize:"clamp(1.4rem, 5.5vw, 2rem)",fontWeight:700,letterSpacing:"-0.015em",
@@ -4712,17 +4863,21 @@ function QuadS4({next, dark}) {
             <span style={{color:pal.warmT}}>+ x₁x₂</span>
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            Line that up against <b>x² + bx + c</b> term by term. The x-coefficient has to be{" "}
+            {L(<>Line that up against <b>x² + bx + c</b> term by term. The x-coefficient has to be{" "}
             <b style={{color:pal.sageT}}>−(x₁+x₂)</b> and the constant has to be{" "}
             <b style={{color:pal.warmT}}>x₁x₂</b>, because two expressions of this
-            shape that agree for every x agree term by term. There is nothing left to prove.
+            shape that agree for every x agree term by term. There is nothing left to prove.</>,
+            <>Mettila accanto a <b>x² + bx + c</b> termine per termine. Il coefficiente di x deve essere{" "}
+            <b style={{color:pal.sageT}}>−(x₁+x₂)</b> e il termine noto deve essere{" "}
+            <b style={{color:pal.warmT}}>x₁x₂</b>, perché due espressioni di questa
+            forma che coincidono per ogni x coincidono termine per termine. Non resta niente da dimostrare.</>)}
           </div>
           <div style={{display:"inline-flex",alignItems:"center",gap:"0.45rem",marginTop:"0.75rem",
             padding:"0.3rem 0.8rem",borderRadius:999,border:`1.5px solid ${pal.sand}`,
             background:dark?`${pal.sand}1c`:`${pal.sand}12`}}>
             <span style={{fontSize:"1.12rem"}}>📜</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.sandT}}>
-              Vieta saw this in 1591
+              {L("Vieta saw this in 1591", "Viète lo vide nel 1591")}
             </span>
           </div>
         </div>
@@ -4730,10 +4885,10 @@ function QuadS4({next, dark}) {
         {/* Two formula cards */}
         <div style={{display:"flex",gap:"0.8rem",marginBottom:"1rem"}}>
           {[
-            {title:"➕ Sum of roots",formula:"x₁+x₂ = −b/a",col:pal.sage,
-             why:"the x term of the expansion is −(x₁+x₂)"},
-            {title:"✖️ Product of roots",formula:"x₁·x₂ = c/a",col:pal.warm,
-             why:"the constant term of the expansion is x₁x₂"},
+            {title:L("➕ Sum of roots", "➕ Somma delle radici"),formula:"x₁+x₂ = −b/a",col:pal.sage,
+             why:L("the x term of the expansion is −(x₁+x₂)", "il termine in x dello sviluppo è −(x₁+x₂)")},
+            {title:L("✖️ Product of roots", "✖️ Prodotto delle radici"),formula:"x₁·x₂ = c/a",col:pal.warm,
+             why:L("the constant term of the expansion is x₁x₂", "il termine noto dello sviluppo è x₁x₂")},
           ].map(({title,formula,col,why},i)=>(
             <motion.div key={i} initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}
               whileHover={{y:-3,boxShadow:`0 8px 22px ${col}35`}}
@@ -4779,15 +4934,15 @@ function QuadS4({next, dark}) {
             read with a question already sitting under it asking to be
             answered. One thing at a time: the proof, then the question. */}
         <ContinueButton dark={dark} done={asked} onClick={()=>setAsked(true)}
-          color={pal.sand} label="Answer one without the roots"/>
+          color={pal.sand} label={L("Answer one without the roots", "Rispondi a una senza le radici")}/>
 
         {asked && (
         <div className="kaus-cardx" style={{padding:"1.1rem 1.2rem",borderRadius:12,marginBottom:"0.8rem",
           background:dark?"rgba(168,137,62,0.11)":"rgba(168,137,62,0.11)",
           border:`1.5px solid ${pal.sand}`,boxShadow:`0 3px 14px ${pal.sand}20`}}>
           <MCQ dark={dark} accent={pal.sand}
-            topic="Answer it without the roots" flavour="prove"
-            coachTip="Nothing in this one needs either root, and that is the part worth noticing before you start."
+            topic={L("Answer it without the roots", "Rispondi senza le radici")} flavour="prove"
+            coachTip={L("Nothing in this one needs either root, and that is the part worth noticing before you start.", "Qui non serve nessuna delle due radici, ed è la cosa da notare prima di cominciare.")}
             prompt={<>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
                 color:pal.sandT,lineHeight:1.2,marginBottom:"0.5rem"}}>x² − 5x + 6 = 0</div>
@@ -4800,7 +4955,7 @@ function QuadS4({next, dark}) {
               </div>
               <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,
                 marginBottom:"0.7rem"}}>
-                Find <strong style={{color:pal.warmT}}>x₁² + x₂²</strong> without ever finding x₁ or x₂.
+                {L(<>Find <strong style={{color:pal.warmT}}>x₁² + x₂²</strong> without ever finding x₁ or x₂.</>, <>Trova <strong style={{color:pal.warmT}}>x₁² + x₂²</strong> senza mai trovare x₁ o x₂.</>)}
               </div>
               {/* THE IDENTITY IS GIVEN, NOT HIDDEN IN A HINT.
                   Asked cold, with no paper, this wants the reader to invent
@@ -4820,7 +4975,7 @@ function QuadS4({next, dark}) {
                   flexShrink:0}}>🪧</span>
                 <span style={{flex:1,minWidth:0,fontSize:"1.12rem",color:pal.ink,
                   lineHeight:1.6,fontWeight:400}}>
-                  Use this: the square of the sum, minus twice the product.
+                  {L("Use this: the square of the sum, minus twice the product.", "Usa questa: il quadrato della somma, meno il doppio del prodotto.")}
                   <span style={{display:"block",marginTop:"0.4rem",
                     fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700}}>
                     x₁² + x₂² = (x₁+x₂)² − 2·x₁x₂
@@ -4828,23 +4983,23 @@ function QuadS4({next, dark}) {
                 </span>
               </div>
             </>}
-            say="You are given the sum of the roots and their product. Find the sum of their squares, without ever finding either root."
+            say={L("You are given the sum of the roots and their product. Find the sum of their squares, without ever finding either root.", "Ti vengono date la somma delle radici e il loro prodotto. Trova la somma dei loro quadrati, senza mai trovare nessuna delle due radici.")}
             options={["25","13","11","36"]}
         wrongNotes={[
-          "That is the sum squared, and squaring the sum pays for more than you asked: (x₁+x₂)² carries 2x₁x₂ as well, which is 12 here and has to come back out.",
+          L("That is the sum squared, and squaring the sum pays for more than you asked: (x₁+x₂)² carries 2x₁x₂ as well, which is 12 here and has to come back out.", "Quello è il quadrato della somma, e il quadrato della somma ti dà più di quanto hai chiesto: (x₁+x₂)² porta anche 2x₁x₂, che qui fa 12 e va tolto."),
           null,
-          "The product came out once instead of twice. The expansion carries 2x₁x₂, not x₁x₂, so what leaves 25 is 12 and not 6.",
-          "That is the product squared. It is the SUM that gets squared here, because only the square of the sum produces the two squared roots you are after."
+          L("The product came out once instead of twice. The expansion carries 2x₁x₂, not x₁x₂, so what leaves 25 is 12 and not 6.", "Il prodotto è uscito una volta invece di due. Lo sviluppo porta 2x₁x₂, non x₁x₂, quindi quello che va tolto da 25 è 12 e non 6."),
+          L("That is the product squared. It is the SUM that gets squared here, because only the square of the sum produces the two squared roots you are after.", "Quello è il quadrato del prodotto. Qui va elevata al quadrato la SOMMA, perché solo il quadrato della somma produce i due quadrati delle radici che cerchi.")
         ]}
             correct={1}
-            hint="Square the sum first: (x₁+x₂)² multiplies out to x₁² + 2x₁x₂ + x₂², which is what you want plus one extra piece, and that piece is twice the product. Subtract it. Here that is 5 squared, which is 25, minus twice 6, which is 12."
-            wrongNote="Square the sum before anything else: (x₁+x₂)² comes out as x₁² + 2x₁x₂ + x₂², which is exactly what you want plus one extra piece. That piece is built from the product, and the product is one of the two numbers you were handed."
-            takeaway={<>Anything built evenly out of both roots can be rebuilt from their sum and their product, so this pair answers far more questions than the two it was written for.</>}
+            hint={L("Square the sum first: (x₁+x₂)² multiplies out to x₁² + 2x₁x₂ + x₂², which is what you want plus one extra piece, and that piece is twice the product. Subtract it. Here that is 5 squared, which is 25, minus twice 6, which is 12.", "Prima eleva al quadrato la somma: (x₁+x₂)² si sviluppa in x₁² + 2x₁x₂ + x₂², che è quello che vuoi più un pezzo in più, e quel pezzo è il doppio del prodotto. Toglilo. Qui fa 5 al quadrato, cioè 25, meno il doppio di 6, cioè 12.")}
+            wrongNote={L("Square the sum before anything else: (x₁+x₂)² comes out as x₁² + 2x₁x₂ + x₂², which is exactly what you want plus one extra piece. That piece is built from the product, and the product is one of the two numbers you were handed.", "Prima di tutto eleva al quadrato la somma: (x₁+x₂)² viene x₁² + 2x₁x₂ + x₂², che è esattamente quello che vuoi più un pezzo in più. Quel pezzo è fatto con il prodotto, e il prodotto è uno dei due numeri che ti sono stati dati.")}
+            takeaway={L(<>Anything built evenly out of both roots can be rebuilt from their sum and their product, so this pair answers far more questions than the two it was written for.</>, <>Qualunque cosa costruita in modo simmetrico con le due radici si può ricostruire dalla loro somma e dal loro prodotto, quindi questa coppia risponde a molte più domande delle due per cui è stata scritta.</>)}
             explanation={<>
               <ExFormula dark={dark} accent={pal.sand} formula="x₁² + x₂² = (x₁+x₂)² − 2x₁x₂"
-                caption={<>25 − 12 = <strong>13</strong>, and neither root was ever needed.</>}/>
+                caption={L(<>25 − 12 = <strong>13</strong>, and neither root was ever needed.</>, <>25 − 12 = <strong>13</strong>, e nessuna delle due radici è mai servita.</>)}/>
             </>}
-            onAnswer={(right)=>{ if(!right){ pi.bumpWrong("Stop trying to factor it. The two numbers already on the table are enough on their own, and the move is to square one of them and see what falls out.") } }}
+            onAnswer={(right)=>{ if(!right){ pi.bumpWrong(L("Stop trying to factor it. The two numbers already on the table are enough on their own, and the move is to square one of them and see what falls out.", "Smetti di cercare di scomporla. I due numeri già sul tavolo bastano da soli, e la mossa è elevarne uno al quadrato e vedere cosa viene fuori.")) } }}
             onDone={()=>{
               setQ1Done(true)
               pi.clearWrong()
@@ -4871,8 +5026,8 @@ function QuadS4({next, dark}) {
                 is now a numbered step inside the worked example above,
                 which is where somebody actually meets it. */}
             <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}} style={{marginTop:"1.2rem"}}>
-              <LevelBadge dark={dark} label="Vieta: sum=−b/a, product=c/a"/>
-              <Next dark={dark} onClick={next} label="Stop reading them, start computing them →"/>
+              <LevelBadge dark={dark} label={L("Vieta: sum=−b/a, product=c/a", "Viète: somma=−b/a, prodotto=c/a")}/>
+              <Next dark={dark} onClick={next} label={L("Stop reading them, start computing them →", "Basta leggerle, cominciamo a calcolarle →")}/>
             </motion.div>
           </motion.div>
         )}
@@ -4883,17 +5038,18 @@ function QuadS4({next, dark}) {
       <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{delay:2}}
         style={{textAlign:"center"}}>
         <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,marginBottom:"0.6rem"}}>
-          Drag the roots.{" "}
-          <strong style={{color:TXT(pal.sage, dark)}}>The equation keeps up on its own.</strong>
+          {L(<>Drag the roots.{" "}
+          <strong style={{color:TXT(pal.sage, dark)}}>The equation keeps up on its own.</strong></>, <>Trascina le radici.{" "}
+          <strong style={{color:TXT(pal.sage, dark)}}>L'equazione tiene il passo da sola.</strong></>)}
         </div>
         <motion.button whileTap={{scale:0.96}}
           initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:3,type:"spring",stiffness:200}}
           whileHover={{y:-3,boxShadow:`0 6px 20px rgba(200,96,42,0.3)`}}
-          onClick={()=>{setPlayed(true);playSound("discover");coachSay("exploring","The middle number followed the sum of your two roots, and the last one followed their product. That pattern has a name.")}}
+          onClick={()=>{setPlayed(true);playSound("discover");coachSay("exploring",L("The middle number followed the sum of your two roots, and the last one followed their product. That pattern has a name.", "Il numero in mezzo ha seguito la somma delle tue due radici, e l'ultimo il loro prodotto. Questo schema ha un nome."))}}
           style={{padding:"0.65rem 1.4rem",background:pal.warmF,border:"none",
             borderRadius:12,color:"#fff",fontSize:"1.03rem",fontWeight:700,
             cursor:"pointer",letterSpacing:"0.01em"}}>
-          I’ve noticed the pattern →
+          {L("I’ve noticed the pattern →", "Ho notato lo schema →")}
         </motion.button>
       </motion.div>
     )}
@@ -4948,7 +5104,7 @@ function QuadS5({next, dark}) {
 
   const pi = useCoachCompanion({
     dark,
-    hint: "Once the x² term is on its own with a coefficient of 1, one number completes the square every time. Halve the x-coefficient, then square it.",
+    hint: L("Once the x² term is on its own with a coefficient of 1, one number completes the square every time. Halve the x-coefficient, then square it.", "Quando il termine in x² è da solo con coefficiente 1, un solo numero completa il quadrato ogni volta. Dimezza il coefficiente di x, poi elevalo al quadrato."),
     wrongThreshold: 3,
     enabled: true,
   })
@@ -4965,18 +5121,22 @@ function QuadS5({next, dark}) {
         // slot is left over, and the hole turns out to be (b/2)². Telling a
         // reader the rest is clerical, four lines above the best thing on
         // the page, is the same move as asking them to bear with you.
-        text:"The number that finishes it is not a rule to learn. It is a hole in a picture, and you are about to find it with your hands." },
+        text:L("The number that finishes it is not a rule to learn. It is a hole in a picture, and you are about to find it with your hands.", "Il numero che lo completa non è una regola da imparare. È un buco in un disegno, e stai per trovarlo con le tue mani.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="Completing the Square" eyebrowColor={pal.warm}>
-        One missing number turns a quadratic into a square.
+      <SectionTitle dark={dark} eyebrow={L("Completing the Square", "Completare il quadrato")} eyebrowColor={pal.warm}>
+        {L("One missing number turns a quadratic into a square.", "Un numero mancante trasforma un'equazione di secondo grado in un quadrato.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        Nobody is going to draw you a curve in an exam, or at two in the morning when a bridge
+        {L(<>Nobody is going to draw you a curve in an exam, or at two in the morning when a bridge
         cable needs checking. The roots have to be{" "}
         <b style={{color:pal.warmT}}>computed</b>, and there is one move that does it. Learn
-        this move and everything that comes after it is the same move wearing a different hat.
+        this move and everything that comes after it is the same move wearing a different hat.</>,
+        <>Nessuno ti disegnerà una curva in un compito, o alle due di notte quando bisogna controllare il cavo
+        di un ponte. Le radici vanno{" "}
+        <b style={{color:pal.warmT}}>calcolate</b>, e c'è una mossa che lo fa. Impara
+        questa mossa e tutto quello che viene dopo è la stessa mossa con un cappello diverso.</>)}
       </div>
     </motion.div>
 
@@ -4988,7 +5148,7 @@ function QuadS5({next, dark}) {
       style={{marginBottom:"1.1rem"}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
         color:pal.ink,lineHeight:1.5,marginBottom:"0.7rem"}}>
-        The whole method is one move: find the missing number.
+        {L("The whole method is one move: find the missing number.", "Tutto il metodo è una mossa: trovare il numero mancante.")}
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px, 100%), 1fr))",gap:"0.6rem"}}>
         {/* These two cards used to run on x²+6x, the same expression the
@@ -4998,8 +5158,8 @@ function QuadS5({next, dark}) {
             pair still shows the shape, on a number the reader is not about
             to be asked for. */}
         {[
-          {tag:"a perfect square",col:pal.warm,body:<>(x+5)² = x²+10x+<strong>25</strong></>},
-          {tag:"almost one",col:pal.sage,body:<>x²+10x+<strong>?</strong>, missing a single number</>},
+          {tag:L("a perfect square", "un quadrato perfetto"),col:pal.warm,body:<>(x+5)² = x²+10x+<strong>25</strong></>},
+          {tag:L("almost one", "quasi uno"),col:pal.sage,body:L(<>x²+10x+<strong>?</strong>, missing a single number</>, <>x²+10x+<strong>?</strong>, manca un solo numero</>)},
         ].map(({tag,col,body})=>(
           <div key={tag} style={{borderRadius:12,padding:"0.75rem 0.9rem",
             border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -5042,7 +5202,7 @@ function QuadS5({next, dark}) {
                 blank. */}
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
               whiteSpace:"nowrap",color:"rgba(255,255,255,0.92)"}}>
-              {ideaOk ? "that is the number" : "not a square yet"}
+              {ideaOk ? L("that is the number", "è quello il numero") : L("not a square yet", "non è ancora un quadrato")}
             </div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
               whiteSpace:"nowrap",color:"#fff"}}>{ideaOk ? "✓" : "x² + 6x + ?"}</div>
@@ -5076,16 +5236,21 @@ function QuadS5({next, dark}) {
                 unconditionally spoils the box's own dashed "?" from directly
                 underneath it.*/}
             {!ideaOk ? (
-              <>(x+<em>k</em>)² always gives a middle term of 2<em>k</em>·x.
+              L(<>(x+<em>k</em>)² always gives a middle term of 2<em>k</em>·x.
                 Here the middle term is 6x, so what’s <em>k</em>? And once you
-                have k, what does that make the missing piece?</>
+                have k, what does that make the missing piece?</>, <>(x+<em>k</em>)² dà sempre un termine centrale 2<em>k</em>·x.
+                Qui il termine centrale è 6x, quindi quanto vale <em>k</em>? E una volta trovato
+                k, cosa diventa il pezzo mancante?</>)
             ) : (
               /* One route, stated once: as a fact and again as its own
                  derivation is the same thing twice. */
-              <>The middle term of (x+<em>k</em>)² is always 2<em>k</em>·x, so <em>k</em> is half
+              L(<>The middle term of (x+<em>k</em>)² is always 2<em>k</em>·x, so <em>k</em> is half
                 of whatever sits in front of x. Half of 6 is 3, and the piece that finishes the
                 square is <strong style={{color:pal.warmT}}>3²</strong> ={" "}
-                <strong style={{color:pal.sageT}}>9</strong>. There was never a second candidate.</>
+                <strong style={{color:pal.sageT}}>9</strong>. There was never a second candidate.</>, <>Il termine centrale di (x+<em>k</em>)² è sempre 2<em>k</em>·x, quindi <em>k</em> è la metà
+                di quello che sta davanti alla x. Metà di 6 è 3, e il pezzo che completa il
+                quadrato è <strong style={{color:pal.warmT}}>3²</strong> ={" "}
+                <strong style={{color:pal.sageT}}>9</strong>. Non c'è mai stato un secondo candidato.</>)
             )}
           </div>
           </div>
@@ -5098,7 +5263,7 @@ function QuadS5({next, dark}) {
             working is theirs to do. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
           fontWeight:700,marginBottom:"0.7rem",lineHeight:1.45}}>
-          What fills the blank above?
+          {L("What fills the blank above?", "Cosa riempie lo spazio vuoto qui sopra?")}
         </div>
 
         {dealIdea.map(o=>{ const opt=[6,36,9,12][o]
@@ -5112,9 +5277,9 @@ function QuadS5({next, dark}) {
               if(ideaAns===2) return
               setIdeaAns(o)
               tally.mark("idea", right)
-              if(right){pi.clearWrong();playSound("discover");coachSay("correct","Half of b, squared. That works every single time.");
+              if(right){pi.clearWrong();playSound("discover");coachSay("correct",L("Half of b, squared. That works every single time.", "Metà di b, al quadrato. Funziona ogni singola volta."));
                 later(()=>setPhase(1),1100)}
-              else{pi.bumpWrong();playSound("wrong");coachSay("challenge","Take half of 6, then square that. That’s your number.");
+              else{pi.bumpWrong();playSound("wrong");coachSay("challenge",L("Take half of 6, then square that. That’s your number.", "Prendi metà di 6, poi elevala al quadrato. Quello è il tuo numero."));
                 }
             }}
             style={{display:"block",width:"100%",padding:"0.75rem 1rem",marginBottom:"0.4rem",
@@ -5135,13 +5300,16 @@ function QuadS5({next, dark}) {
         {ideaAns!==null && !ideaOk && (
           <WrongNote dark={dark} top>
             {ideaAns===0
-              ? <>That is the number in front of x, carried across with neither step done to it.
-                  It has to be <b>halved</b> and then <b>squared</b>.</>
+              ? L(<>That is the number in front of x, carried across with neither step done to it.
+                  It has to be <b>halved</b> and then <b>squared</b>.</>, <>Quello è il numero davanti alla x, portato così com'è senza fare nessuno dei due passaggi.
+                  Va <b>dimezzato</b> e poi <b>elevato al quadrato</b>.</>)
               : ideaAns===1
-              ? <>That squares the 6 without halving it first. Multiply (x + 6)² out and the middle
-                  term comes to 12x, not 6x, so the bracket it builds is the wrong one.</>
-              : <>That doubles the 6 where the rule halves it, and the squaring never happens at
-                  all. Half of 6 is 3, and 3² is the number you want.</>}
+              ? L(<>That squares the 6 without halving it first. Multiply (x + 6)² out and the middle
+                  term comes to 12x, not 6x, so the bracket it builds is the wrong one.</>, <>Così elevi al quadrato il 6 senza dimezzarlo prima. Sviluppa (x + 6)² e il termine
+                  centrale viene 12x, non 6x, quindi la parentesi che costruisce è quella sbagliata.</>)
+              : L(<>That doubles the 6 where the rule halves it, and the squaring never happens at
+                  all. Half of 6 is 3, and 3² is the number you want.</>, <>Così raddoppi il 6 dove la regola lo dimezza, e il quadrato non arriva mai.
+                  Metà di 6 è 3, e 3² è il numero che cerchi.</>)}
           </WrongNote>
         )}
       </motion.div>
@@ -5156,8 +5324,9 @@ function QuadS5({next, dark}) {
           fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
           {/* The recap names the number the reader actually just found
               (6x → 9), not some other worked example. */}
-          ✓ (half of 6)² = 3² = <strong style={{color:pal.sageT}}>9</strong>.
-          One rule: <strong>take half the x-coefficient, square it.</strong>
+          {L(<>✓ (half of 6)² = 3² = <strong style={{color:pal.sageT}}>9</strong>.
+          One rule: <strong>take half the x-coefficient, square it.</strong></>, <>✓ (metà di 6)² = 3² = <strong style={{color:pal.sageT}}>9</strong>.
+          Una regola: <strong>prendi metà del coefficiente di x, elevala al quadrato.</strong></>)}
         </div>
 
         {/* The move pays twice and the slide only ever collected once. Once
@@ -5169,14 +5338,19 @@ function QuadS5({next, dark}) {
             consequence of the line above it, which a paragraph hides. */}
         <div style={{marginTop:"0.6rem",marginBottom:"0.3rem"}}>
           <ExSteps dark={dark} accent={pal.sage} steps={[
-            <>Once it reads (x + b/2)² + k, <strong>x appears in one place only</strong>.</>,
-            <>A square is never negative, so the whole thing is at its smallest when that square
+            L(<>Once it reads (x + b/2)² + k, <strong>x appears in one place only</strong>.</>, <>Quando si legge (x + b/2)² + k, <strong>la x compare in un solo posto</strong>.</>),
+            L(<>A square is never negative, so the whole thing is at its smallest when that square
               is zero, which happens at <strong>x = −b/2</strong>, which is the vertex you met
-              on the anatomy slide.</>,
-            <>Everything on this slide runs with a leading coefficient of 1. Put a general
+              on the anatomy slide.</>, <>Un quadrato non è mai negativo, quindi tutto è al minimo quando quel quadrato
+              vale zero, cioè in <strong>x = −b/2</strong>, che è il vertice che hai incontrato
+              nella slide sull'anatomia.</>),
+            L(<>Everything on this slide runs with a leading coefficient of 1. Put a general
               <strong> a</strong> back in front and the same move lands on <strong>x = −b/2a</strong>,
               which is the vertex of any parabola there is. It is not a second fact to learn:
-              it is <strong>this move, read off</strong>.</>,
+              it is <strong>this move, read off</strong>.</>, <>Tutto in questa slide usa un coefficiente direttore 1. Rimetti davanti una
+              <strong> a</strong> qualsiasi e la stessa mossa arriva a <strong>x = −b/2a</strong>,
+              che è il vertice di qualunque parabola esista. Non è un secondo fatto da imparare:
+              è <strong>questa mossa, letta</strong>.</>),
           ]}/>
         </div>
 
@@ -5194,13 +5368,16 @@ function QuadS5({next, dark}) {
           borderRadius:"0 14px 14px 0",padding:"0.9rem 1.1rem",margin:"1rem 0 0.9rem"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.4rem"}}>
-            why that number and no other
+            {L("why that number and no other", "perché quel numero e nessun altro")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,
             color:pal.ink,lineHeight:1.55}}>
-            Halving and squaring is a recipe until you see what it is doing. Below, x² + 6x is
+            {L(<>Halving and squaring is a recipe until you see what it is doing. Below, x² + 6x is
             laid out as the area it is, and the number that completes it turns out to be the
-            shape of the corner that is missing.
+            shape of the corner that is missing.</>,
+            <>Dimezzare ed elevare al quadrato è una ricetta finché non vedi cosa fa. Qui sotto, x² + 6x è
+            disposto come l'area che è, e il numero che lo completa si rivela la
+            forma dell'angolo che manca.</>)}
           </div>
         </div>
         {/* THE DOOR CLOSES BEHIND THE READER. This button sets phase to 2,
@@ -5217,7 +5394,7 @@ function QuadS5({next, dark}) {
               onClick={()=>{setPhase(2);playSound("tick")}}
               style={{padding:"0.65rem 1.5rem",background:pal.warmF,border:"none",
                 borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
-              Build it with your hands →
+              {L("Build it with your hands →", "Costruiscilo con le tue mani →")}
             </motion.button>
           </div>
         )}
@@ -5239,7 +5416,7 @@ function QuadS5({next, dark}) {
                 lines of stage directions say less. */}
             <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.4rem",
               color:pal.ink,fontWeight:700,lineHeight:1.4,marginBottom:"0.55rem"}}>
-              One slot stays empty. What belongs there?
+              {L("One slot stays empty. What belongs there?", "Uno spazio resta vuoto. Cosa ci va?")}
             </div>
             {/* FIVE LINES OF STAGE DIRECTIONS, SAYING THREE THINGS. A pill
                 reading "drag the pieces in", a parenthetical about the
@@ -5257,7 +5434,7 @@ function QuadS5({next, dark}) {
                 justifyContent:"space-between",alignItems:"center",gap:"0.8rem"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
                   color:"rgba(255,255,255,0.92)"}}>
-                  build the square
+                  {L("build the square", "costruisci il quadrato")}
                 </div>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
                   color:"#fff"}}>x² + 6x</div>
@@ -5267,7 +5444,7 @@ function QuadS5({next, dark}) {
                 onProgress={(n)=>{ if(n>0) setTouchedSquare(true) }}
                 onComplete={()=>{
                   setSquareDone(true)
-                  coachSay("correct","Now the same thing in algebra, one line at a time.")
+                  coachSay("correct",L("Now the same thing in algebra, one line at a time.", "Ora la stessa cosa in algebra, una riga alla volta."))
                 }}/>
               </div>
             </div>
@@ -5287,12 +5464,12 @@ function QuadS5({next, dark}) {
                 <motion.button whileTap={{scale:0.97}} whileHover={{y:-1}}
                   onClick={()=>{
                     setSquareDone(true)
-                    coachSay("idle","The empty corner is a 3 by 3 square, which is 9. Half of the 6, squared.")
+                    coachSay("idle",L("The empty corner is a 3 by 3 square, which is 9. Half of the 6, squared.", "L'angolo vuoto è un quadrato 3 per 3, cioè 9. Metà del 6, al quadrato."))
                   }}
                   style={{padding:"0.5rem 1.1rem",borderRadius:9,background:"transparent",
                     border:`1.5px solid ${pal.sage}66`,color:TXT(pal.sage, dark),
                     fontSize:"1.03rem",fontWeight:700,cursor:"pointer"}}>
-                  I cannot drag these, show me →
+                  {L("I cannot drag these, show me →", "Non riesco a trascinarli, mostramelo →")}
                 </motion.button>
               </motion.div>
             )}
@@ -5316,7 +5493,7 @@ function QuadS5({next, dark}) {
               border:`1.5px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}0a`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.45rem"}}>
-              the same move, now in symbols
+              {L("the same move, now in symbols", "la stessa mossa, adesso in simboli")}
             </div>
             {/* The chain used to be a two-column grid, equation beside
                 reason, with the equations set to never wrap: on a phone the
@@ -5325,13 +5502,13 @@ function QuadS5({next, dark}) {
                 reads the same at any width and gives each move a place in
                 an order instead of a place in a list. */}
             <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginBottom:"0.8rem"}}>
-              Nothing new below. Every line is the corner you just placed, written down.
+              {L("Nothing new below. Every line is the corner you just placed, written down.", "Niente di nuovo qui sotto. Ogni riga è l'angolo che hai appena messo, scritto.")}
             </div>
             <div style={{textAlign:"center",padding:"0.55rem 0.5rem",borderRadius:12,
               background:dark?`${pal.sage}18`:`${pal.sage}10`,marginBottom:"0.85rem"}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
                 letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.15rem"}}>
-                solve
+                {L("solve", "risolvi")}
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:700,
                 letterSpacing:"-0.02em",color:pal.ink,lineHeight:1.2}}>
@@ -5348,10 +5525,10 @@ function QuadS5({next, dark}) {
                 in the corner, so a reader can point at one of them. */}
             <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
               {[
-                ["x² + 6x = −5", "move the 5", <>the <b>5 goes across</b>, leaving exactly the shape you filled</>],
-                ["x² + 6x + 9 = 4", "add the corner", <>add the corner you placed, <b>to both sides</b>, so the equation still holds</>],
-                ["(x + 3)² = 4", "write the square", <>the left side is the completed square, and <b>x is now in one place only</b></>],
-                ["x + 3 = ±2", "undo the square", <>a square root undoes it, and it carries <b>both signs</b></>],
+                ["x² + 6x = −5", L("move the 5", "sposta il 5"), L(<>the <b>5 goes across</b>, leaving exactly the shape you filled</>, <>il <b>5 passa dall'altra parte</b>, lasciando esattamente la forma che hai riempito</>)],
+                ["x² + 6x + 9 = 4", L("add the corner", "aggiungi l'angolo"), L(<>add the corner you placed, <b>to both sides</b>, so the equation still holds</>, <>aggiungi l'angolo che hai messo, <b>a entrambi i lati</b>, così l'equazione resta vera</>)],
+                ["(x + 3)² = 4", L("write the square", "scrivi il quadrato"), L(<>the left side is the completed square, and <b>x is now in one place only</b></>, <>a sinistra c'è il quadrato completato, e <b>la x adesso sta in un solo posto</b></>)],
+                ["x + 3 = ±2", L("undo the square", "annulla il quadrato"), L(<>a square root undoes it, and it carries <b>both signs</b></>, <>la radice quadrata lo annulla, e porta <b>entrambi i segni</b></>)],
               ].map(([eq,move,why],i)=>(
                 <div key={eq} style={{display:"flex",alignItems:"flex-start",gap:"0.75rem",
                   padding:"0.75rem 0.85rem",borderRadius:12,
@@ -5382,7 +5559,7 @@ function QuadS5({next, dark}) {
             waits to be asked for. */}
         {squareDone && (
           <ContinueButton dark={dark} done={phase>=3} onClick={()=>setPhase(3)}
-            color={pal.sage} label="The answer it hands you"/>
+            color={pal.sage} label={L("The answer it hands you", "La risposta che ti consegna")}/>
         )}
 
         {phase >= 3 && (
@@ -5394,16 +5571,16 @@ function QuadS5({next, dark}) {
               border:`1.5px solid ${pal.sage}`,textAlign:"center"}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",fontWeight:700,
                 letterSpacing:"-0.02em",color:pal.sageT,lineHeight:1.2}}>
-                x = −1 or x = −5
+                {L("x = −1 or x = −5", "x = −1 oppure x = −5")}
               </div>
               <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.4rem"}}>
-                and it came out of the exact square you placed with your hands a minute ago.
+                {L("and it came out of the exact square you placed with your hands a minute ago.", "ed è venuta fuori proprio dal quadrato che hai messo con le tue mani un minuto fa.")}
               </div>
             </div>
 
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
               fontWeight:700,marginBottom:"0.5rem",lineHeight:1.45}}>
-              For any x²+bx, the completing number is always:
+              {L("For any x²+bx, the completing number is always:", "Per qualunque x²+bx, il numero che completa è sempre:")}
             </div>
 
             {dealGen.map(o=>{ const opt=["(b/2)²","b²","(b/4)²","2b"][o]
@@ -5417,8 +5594,8 @@ function QuadS5({next, dark}) {
                   if(genAns===0) return
                   setGenAns(o)
                   tally.mark("general", right)
-                  if(right){pi.clearWrong();playSound("discover");coachSay("correct","Every time, no exceptions. That’s the whole trick, right there.")}
-                  else{pi.bumpWrong();playSound("wrong");coachSay("challenge","Half of b, then square it. That’s the piece you’re missing.");
+                  if(right){pi.clearWrong();playSound("discover");coachSay("correct",L("Every time, no exceptions. That’s the whole trick, right there.", "Ogni volta, senza eccezioni. Tutto il trucco è lì."))}
+                  else{pi.bumpWrong();playSound("wrong");coachSay("challenge",L("Half of b, then square it. That’s the piece you’re missing.", "Metà di b, poi al quadrato. È quello il pezzo che ti manca."));
                     }
                 }}
                 style={{display:"block",width:"100%",padding:"0.75rem 1rem",marginBottom:"0.4rem",
@@ -5439,15 +5616,19 @@ function QuadS5({next, dark}) {
             {genAns!==null && !genOk && (
               <WrongNote dark={dark} top>
                 {genAns===1
-                  ? <>That squares b without halving it first. Test it on the case you worked by
-                      hand: b was <b>6</b> and the piece was <b>9</b>, and b² comes back 36.</>
+                  ? L(<>That squares b without halving it first. Test it on the case you worked by
+                      hand: b was <b>6</b> and the piece was <b>9</b>, and b² comes back 36.</>, <>Così elevi al quadrato b senza dimezzarlo prima. Provalo sul caso che hai fatto a
+                      mano: b era <b>6</b> e il pezzo era <b>9</b>, e b² dà 36.</>)
                   : genAns===2
-                  ? <>That quarters b where the rule halves it. Test it on the case you worked by
+                  ? L(<>That quarters b where the rule halves it. Test it on the case you worked by
                       hand: b was <b>6</b> and the piece was <b>9</b>, and (6/4)² comes back 2.25.
-                      The middle term of (x + k)² is 2k·x, so k is half of b.</>
-                  : <>That doubles b and never squares anything at all. Test it on the case you
+                      The middle term of (x + k)² is 2k·x, so k is half of b.</>, <>Così dividi b per quattro dove la regola lo dimezza. Provalo sul caso che hai fatto a
+                      mano: b era <b>6</b> e il pezzo era <b>9</b>, e (6/4)² dà 2,25.
+                      Il termine centrale di (x + k)² è 2k·x, quindi k è metà di b.</>)
+                  : L(<>That doubles b and never squares anything at all. Test it on the case you
                       worked by hand: b was <b>6</b> and the piece was <b>9</b>, and 2b comes
-                      back 12.</>}
+                      back 12.</>, <>Così raddoppi b e non elevi al quadrato niente. Provalo sul caso che hai
+                      fatto a mano: b era <b>6</b> e il pezzo era <b>9</b>, e 2b dà 12.</>)}
               </WrongNote>
             )}
 
@@ -5465,18 +5646,22 @@ function QuadS5({next, dark}) {
                   <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                     letterSpacing:"0.14em",textTransform:"uppercase",color:pal.warmT,
                     textAlign:"center",marginBottom:"0.45rem"}}>
-                    The rule, for any x² + bx
+                    {L("The rule, for any x² + bx", "La regola, per qualunque x² + bx")}
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2rem, 8vw, 2.6rem)",
                     fontWeight:800,letterSpacing:"-0.02em",color:pal.ink,
                     textAlign:"center",lineHeight:1.2,marginBottom:"0.8rem"}}>
-                    add (b/2)²
+                    {L("add (b/2)²", "aggiungi (b/2)²")}
                   </div>
                   <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-                    What it really does is <b style={{color:pal.warmT}}>rewrite the expression around
+                    {L(<>What it really does is <b style={{color:pal.warmT}}>rewrite the expression around
                     its own vertex</b>. Once it reads (x + b/2)² + something, the squared part is the
                     only place x appears, and a square is a thing you can undo. That is why the method
-                    turns an equation you cannot solve into one you can.
+                    turns an equation you cannot solve into one you can.</>,
+                    <>Quello che fa davvero è <b style={{color:pal.warmT}}>riscrivere l'espressione attorno
+                    al suo vertice</b>. Quando si legge (x + b/2)² + qualcosa, la parte al quadrato è
+                    l'unico posto in cui compare la x, e un quadrato si può annullare. Ecco perché il metodo
+                    trasforma un'equazione che non sai risolvere in una che sai risolvere.</>)}
                   </div>
                   {/* THE THREE "YOU WILL MEET THIS AGAIN" CARDS ARE GONE.
                       They promised the same move in Derivatives, in
@@ -5490,13 +5675,17 @@ function QuadS5({next, dark}) {
                 <div className="kaus-cardx" style={{padding:"1rem 1.1rem",borderRadius:12,marginBottom:"0.9rem",
                   background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
                   border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-                  <strong style={{color:pal.sageT}}>This is why the quadratic formula has b²−4ac.</strong>{" "}
+                  {L(<><strong style={{color:pal.sageT}}>This is why the quadratic formula has b²−4ac.</strong>{" "}
                   Completing the square on ax²+bx+c=0 generates that exact expression, on its own,
                   with nobody putting it there. The formula is not a thing to memorise. It is this
-                  move, done once, in general.
+                  move, done once, in general.</>,
+                  <><strong style={{color:pal.sageT}}>Ecco perché la formula risolutiva contiene b²−4ac.</strong>{" "}
+                  Completare il quadrato su ax²+bx+c=0 genera esattamente quell'espressione, da sola,
+                  senza che nessuno ce la metta. La formula non è una cosa da imparare a memoria. È questa
+                  mossa, fatta una volta, in generale.</>)}
                 </div>
-                <LevelBadge dark={dark} label="✓ Completing the square"/>
-                <Next dark={dark} onClick={next} label="A shortcut, when the numbers are kind →"/>
+                <LevelBadge dark={dark} label={L("✓ Completing the square", "✓ Completare il quadrato")}/>
+                <Next dark={dark} onClick={next} label={L("A shortcut, when the numbers are kind →", "Una scorciatoia, quando i numeri sono gentili →")}/>
               </motion.div>
             )}
           </motion.div>
@@ -5546,7 +5735,7 @@ function QuadS6({next, dark}) {
 
   const pi = useCoachCompanion({
     dark,
-    hint: "Every candidate already multiplies to −12, so the product tells you nothing. Add each pair up and hunt for 1.",
+    hint: L("Every candidate already multiplies to −12, so the product tells you nothing. Add each pair up and hunt for 1.", "Ogni candidato moltiplicato fa già −12, quindi il prodotto non ti dice niente. Somma ogni coppia e cerca 1."),
     wrongThreshold: 3,
     enabled: true,
   })
@@ -5556,11 +5745,11 @@ function QuadS6({next, dark}) {
     setTried(t => [...t, i])
     if (i === winner) {
       setFound(true); playSound("discover")
-      coachSay("correct", "That is the pair. The factorisation writes itself from here.")
+      coachSay("correct", L("That is the pair. The factorisation writes itself from here.", "È quella la coppia. Da qui la scomposizione si scrive da sola."))
     } else {
       pi.bumpWrong(); playSound("tick")
       const { m, n } = PAIRS[i]
-      coachSay("challenge", "Those two do not add to the number you are after. Keep going.")
+      coachSay("challenge", L("Those two do not add to the number you are after. Keep going.", "Quei due sommati non danno il numero che cerchi. Continua."))
     }
   }
 
@@ -5584,16 +5773,18 @@ function QuadS6({next, dark}) {
         note on the first of them, in QuadS1. */}
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"A short list of pairs, and one of them works. Do the search before I name the winner." },
+        text:L("A short list of pairs, and one of them works. Do the search before I name the winner.", "Una breve lista di coppie, e una funziona. Fai la ricerca prima che ti dica chi vince.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="Factoring by Inspection" eyebrowColor={pal.sage}>
-        There are only ever a handful of pairs to try.
+      <SectionTitle dark={dark} eyebrow={L("Factoring by Inspection", "Scomporre a occhio")} eyebrowColor={pal.sage}>
+        {L("There are only ever a handful of pairs to try.", "Le coppie da provare sono sempre una manciata.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        Completing the square always works, and it is not always the fastest thing in the room.
-        When the numbers are kind there is <b style={{color:pal.sandT,fontWeight:800}}>a shortcut that costs about four seconds</b>, and you already own every piece of it. It is Vieta, read in the other direction.
+        {L(<>Completing the square always works, and it is not always the fastest thing in the room.
+        When the numbers are kind there is <b style={{color:pal.sandT,fontWeight:800}}>a shortcut that costs about four seconds</b>, and you already own every piece of it. It is Vieta, read in the other direction.</>,
+        <>Completare il quadrato funziona sempre, ma non è sempre la cosa più veloce a disposizione.
+        Quando i numeri sono gentili c'è <b style={{color:pal.sandT,fontWeight:800}}>una scorciatoia che costa circa quattro secondi</b>, e ne possiedi già ogni pezzo. È Viète, letto nell'altra direzione.</>)}
       </div>
     </motion.div>
 
@@ -5612,7 +5803,8 @@ function QuadS6({next, dark}) {
           thing to find, and the connection is its own line underneath. */}
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginTop:"0.7rem",
         maxWidth:560,margin:"0.7rem auto 0"}}>
-        <b style={{color:pal.sageT}}>Factoring is a search for two numbers</b>, nothing more.
+        {L(<><b style={{color:pal.sageT}}>Factoring is a search for two numbers</b>, nothing more.</>,
+        <><b style={{color:pal.sageT}}>Scomporre è cercare due numeri</b>, niente di più.</>)}
       </div>
 
       <div style={{maxWidth:420,margin:"0.9rem auto 0",display:"grid",gap:"0.5rem",
@@ -5648,11 +5840,16 @@ function QuadS6({next, dark}) {
 
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7,
         maxWidth:560,margin:"0.9rem auto 0"}}>
-        Those two numbers are the roots. Call them{" "}
+        {L(<>Those two numbers are the roots. Call them{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>x₁</span> and{" "}
         <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>x₂</span>, and the factored
         form is <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
-        whiteSpace:"nowrap"}}>(x − x₁)(x − x₂)</span>.
+        whiteSpace:"nowrap"}}>(x − x₁)(x − x₂)</span>.</>,
+        <>Quei due numeri sono le radici. Chiamale{" "}
+        <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>x₁</span> e{" "}
+        <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>x₂</span>, e la forma
+        scomposta è <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700,
+        whiteSpace:"nowrap"}}>(x − x₁)(x − x₂)</span>.</>)}
       </div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65,
         maxWidth:560,margin:"0.55rem auto 0",textAlign:"left"}}>
@@ -5660,8 +5857,10 @@ function QuadS6({next, dark}) {
             other direction, so "you already know this search, it is
             Vieta" was that sentence again four lines later. What this one
             is for is the two halves of the search. */}
-        Vieta, run forwards: the roots add to −b
-        and multiply to c, so <b style={{color:pal.sandT,fontWeight:800}}>a pair with the right sum and the right product is not like the roots, it is the roots</b>.
+        {L(<>Vieta, run forwards: the roots add to −b
+        and multiply to c, so <b style={{color:pal.sandT,fontWeight:800}}>a pair with the right sum and the right product is not like the roots, it is the roots</b>.</>,
+        <>Viète, usato in avanti: le radici sommate danno −b
+        e moltiplicate danno c, quindi <b style={{color:pal.sandT,fontWeight:800}}>una coppia con la somma giusta e il prodotto giusto non somiglia alle radici, è le radici</b>.</>)}
       </div>
     </motion.div>
 
@@ -5677,30 +5876,30 @@ function QuadS6({next, dark}) {
           grandi, che evidenzino cio che e importante comprendere". */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
         color:pal.ink,lineHeight:1.35,marginBottom:"0.25rem"}}>
-        Read the two signs before you search
+        {L("Read the two signs before you search", "Leggi i due segni prima di cercare")}
       </div>
       <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.6,marginBottom:"0.7rem"}}>
-        They throw away most of the candidates before you add anything up.
+        {L("They throw away most of the candidates before you add anything up.", "Eliminano quasi tutti i candidati prima ancora di sommare qualcosa.")}
       </div>
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.6rem"}}>
-        {ruleCard(<><Sym>c</Sym> is −12, below zero</>,
-          <>The two roots have opposite signs.</>,
-          <>A plus times a minus is the only way a product can land below zero.</>,
+        {ruleCard(L(<><Sym>c</Sym> is −12, below zero</>, <><Sym>c</Sym> vale −12, sotto zero</>),
+          L(<>The two roots have opposite signs.</>, <>Le due radici hanno segni opposti.</>),
+          L(<>A plus times a minus is the only way a product can land below zero.</>, <>Un più per un meno è l'unico modo in cui un prodotto può finire sotto zero.</>),
           pal.warmT)}
-        {ruleCard(<>the sum is +1, above zero</>,
-          <>The one further from zero is the positive one.</>,
-          <>The larger of the two is what decides which way the sum leans.</>,
+        {ruleCard(L(<>the sum is +1, above zero</>, <>la somma è +1, sopra zero</>),
+          L(<>The one further from zero is the positive one.</>, <>Quella più lontana dallo zero è la positiva.</>),
+          L(<>The larger of the two is what decides which way the sum leans.</>, <>È la più grande delle due a decidere da che parte pende la somma.</>),
           pal.sandT)}
       </div>
     </div>
 
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.13em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.15rem"}}>
-      Your move
+      {L("Your move", "Tocca a te")}
     </div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink,
       lineHeight:1.4,marginBottom:"0.75rem"}}>
-      Every pair below multiplies to {fmt(PROD)}. Tap the one that adds to {fmt(SUM)}.
+      {L(<>Every pair below multiplies to {fmt(PROD)}. Tap the one that adds to {fmt(SUM)}.</>, <>Ogni coppia qui sotto moltiplicata dà {fmt(PROD)}. Tocca quella che sommata dà {fmt(SUM)}.</>)}
     </div>
 
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(150px, 100%), 1fr))",
@@ -5723,7 +5922,7 @@ function QuadS6({next, dark}) {
             </div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",marginTop:"0.3rem",
               color: TXT(win ? pal.sageT : done ? pal.ink2 : pal.warmT, dark), fontWeight:700}}>
-              {done ? `sum ${fmt(m+n)} ${win?"✓":"✗"}` : "sum ?"}
+              {done ? `${L("sum", "somma")} ${fmt(m+n)} ${win?"✓":"✗"}` : L("sum ?", "somma ?")}
             </div>
           </motion.button>
         )
@@ -5750,45 +5949,53 @@ function QuadS6({next, dark}) {
         question. */}
     {found && (
       <MCQ dark={dark} accent={pal.sand}
-        topic="Why the list is short"
-        coachTip="Two conditions came out of the expansion, and only one of them can be checked before you know the answer. That is the one doing the shortening."
-        prompt="Why is it only ever worth trying pairs that divide c?"
+        topic={L("Why the list is short", "Perché la lista è corta")}
+        coachTip={L("Two conditions came out of the expansion, and only one of them can be checked before you know the answer. That is the one doing the shortening.", "Dallo sviluppo sono uscite due condizioni, e solo una si può controllare prima di conoscere la risposta. È quella che accorcia la lista.")}
+        prompt={L("Why is it only ever worth trying pairs that divide c?", "Perché conviene provare solo coppie che dividono c?")}
         options={[
-          "They multiply to c, and whole numbers that multiply to c divide it",
-          "They have to add to −b, and anything adding to −b divides c",
-          "The quadratic formula only ever produces divisors of c",
-          "c is the constant term, and constants come in pairs",
+          L("They multiply to c, and whole numbers that multiply to c divide it", "Moltiplicate danno c, e i numeri interi che moltiplicati danno c lo dividono"),
+          L("They have to add to −b, and anything adding to −b divides c", "Devono sommare a −b, e tutto ciò che somma a −b divide c"),
+          L("The quadratic formula only ever produces divisors of c", "La formula risolutiva produce sempre e solo divisori di c"),
+          L("c is the constant term, and constants come in pairs", "c è il termine noto, e i termini noti vanno a coppie"),
         ]}
         wrongNotes={[
           null,
-          "The sum does have to come to −b, and that is the test that picks the winner out of the list. It cannot write the list, because −b has no reason to divide c: in x² − 5x + 6 the sum is 5 and 5 does not divide 6.",
-          "The formula produces whatever the discriminant hands it, roots like (1 ± √5)/2 included, and those are not divisors of anything. The short list comes from looking for WHOLE numbers, not from the formula.",
-          "A constant is one number, not a pair. What comes in pairs here is the two roots, and what they do to c is multiply to it."
+          L("The sum does have to come to −b, and that is the test that picks the winner out of the list. It cannot write the list, because −b has no reason to divide c: in x² − 5x + 6 the sum is 5 and 5 does not divide 6.", "La somma deve davvero fare −b, ed è la prova che sceglie il vincitore dalla lista. Non può scrivere la lista, perché −b non ha nessun motivo di dividere c: in x² − 5x + 6 la somma è 5 e 5 non divide 6."),
+          L("The formula produces whatever the discriminant hands it, roots like (1 ± √5)/2 included, and those are not divisors of anything. The short list comes from looking for WHOLE numbers, not from the formula.", "La formula produce qualunque cosa le dia il discriminante, comprese radici come (1 ± √5)/2, che non sono divisori di niente. La lista corta viene dal cercare numeri INTERI, non dalla formula."),
+          L("A constant is one number, not a pair. What comes in pairs here is the two roots, and what they do to c is multiply to it.", "Un termine noto è un numero solo, non una coppia. Quello che qui va in coppia sono le due radici, e quello che fanno a c è dare c come prodotto.")
         ]}
         correct={0}
-        hint="Multiply (x − x₁)(x − x₂) out on paper and set it beside x² − x − 12, term by term. Two separate conditions fall out of that comparison, and the question is which of the two can narrow the list before you have found anything."
-        wrongNote="Both conditions are true of the winning pair, so being true is not the test. Ask which one you could check against a candidate pair without already knowing whether it is the right one."
+        hint={L("Multiply (x − x₁)(x − x₂) out on paper and set it beside x² − x − 12, term by term. Two separate conditions fall out of that comparison, and the question is which of the two can narrow the list before you have found anything.", "Sviluppa (x − x₁)(x − x₂) su carta e mettilo accanto a x² − x − 12, termine per termine. Da quel confronto escono due condizioni separate, e la domanda è quale delle due può restringere la lista prima che tu abbia trovato qualcosa.")}
+        wrongNote={L("Both conditions are true of the winning pair, so being true is not the test. Ask which one you could check against a candidate pair without already knowing whether it is the right one.", "Entrambe le condizioni sono vere per la coppia vincente, quindi essere vere non è la prova. Chiediti quale potresti controllare su una coppia candidata senza sapere già se è quella giusta.")}
         explanation={<>
           <ExFormula dark={dark} accent={pal.sand} formula="(x − x₁)(x − x₂) = x² − (x₁+x₂)x + x₁x₂"
-            caption={<>Two conditions, not one: the pair must <strong>add to −b</strong> and
-              <strong> multiply to c</strong>.</>}/>
+            caption={L(<>Two conditions, not one: the pair must <strong>add to −b</strong> and
+              <strong> multiply to c</strong>.</>, <>Due condizioni, non una: la coppia deve <strong>sommare a −b</strong> e
+              <strong> moltiplicata dare c</strong>.</>)}/>
           <ExSteps dark={dark} accent={pal.sand} steps={[
-            <>Whole numbers whose product is c are, by definition, <strong>divisors of c</strong>.
+            L(<>Whole numbers whose product is c are, by definition, <strong>divisors of c</strong>.
               So the product condition names the entire list of candidates before you add
-              anything up.</>,
-            <>The sum condition cannot do that. It <strong>picks the winner out of the list</strong>,
-              which is a different job and a later one.</>,
+              anything up.</>, <>I numeri interi il cui prodotto è c sono, per definizione, <strong>divisori di c</strong>.
+              Quindi la condizione sul prodotto dà tutta la lista dei candidati prima di sommare
+              qualsiasi cosa.</>),
+            L(<>The sum condition cannot do that. It <strong>picks the winner out of the list</strong>,
+              which is a different job and a later one.</>, <>La condizione sulla somma non può farlo. <strong>Sceglie il vincitore dalla lista</strong>,
+              che è un lavoro diverso e successivo.</>),
           ]}/>
-          <ExNote dark={dark} accent={pal.sand} label="Where the other three come from">
-            <strong>−b divides c</strong> happens to be true here, because −b = 1 divides
+          <ExNote dark={dark} accent={pal.sand} label={L("Where the other three come from", "Da dove vengono le altre tre")}>
+            {L(<><strong>−b divides c</strong> happens to be true here, because −b = 1 divides
             everything. Take x² + 5x + 6: the sum is −5, which divides neither 6 nor either of
             2 and 3.{" "}
             <strong>The formula</strong> hands back (−b ± √Δ)/2a, a divisor of c only by accident:
             x² + 5x + 5 gives (−5 ± √5)/2, which divides nothing. And <strong>constants</strong> do
-            not come in pairs; what comes in a pair is the factorisation.
+            not come in pairs; what comes in a pair is the factorisation.</>, <><strong>−b divide c</strong> qui è vero per caso, perché −b = 1 divide
+            tutto. Prendi x² + 5x + 6: la somma è −5, che non divide né 6 né 2 né 3.{" "}
+            <strong>La formula</strong> restituisce (−b ± √Δ)/2a, un divisore di c solo per caso:
+            x² + 5x + 5 dà (−5 ± √5)/2, che non divide niente. E i <strong>termini noti</strong> non
+            vanno a coppie; quello che va in coppia è la scomposizione.</>)}
           </ExNote>
         </>}
-        takeaway={<>Two conditions come out of one expansion, and they do two different jobs. The product says which pairs are worth writing down, the sum says which one of them is the answer.</>}
+        takeaway={L(<>Two conditions come out of one expansion, and they do two different jobs. The product says which pairs are worth writing down, the sum says which one of them is the answer.</>, <>Da un solo sviluppo escono due condizioni, e fanno due lavori diversi. Il prodotto dice quali coppie vale la pena scrivere, la somma dice quale di queste è la risposta.</>)}
         onDone={()=>setWhyDiv("prod")}
       />
     )}
@@ -5802,9 +6009,12 @@ function QuadS6({next, dark}) {
             x² − x − 12 = (x {M<0?"+":"−"} {Math.abs(M)})(x {N<0?"+":"−"} {Math.abs(N)})
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,textAlign:"left",marginTop:"0.5rem"}}>
-            A product is zero when a bracket is, so the roots are the two numbers you found:{" "}
+            {L(<>A product is zero when a bracket is, so the roots are the two numbers you found:{" "}
             <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>x₁ = {fmt(M)}</b> and{" "}
-            <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>x₂ = {fmt(N)}</b>.
+            <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>x₂ = {fmt(N)}</b>.</>,
+            <>Un prodotto è zero quando lo è una parentesi, quindi le radici sono i due numeri che hai trovato:{" "}
+            <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>x₁ = {fmt(M)}</b> e{" "}
+            <b style={{fontFamily:"'DM Mono',monospace",color:pal.sageT}}>x₂ = {fmt(N)}</b>.</>)}
           </div>
         </div>
 
@@ -5815,7 +6025,7 @@ function QuadS6({next, dark}) {
             border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}09`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.45rem"}}>
-              Why the search works
+              {L("Why the search works", "Perché la ricerca funziona")}
             </div>
             {/* Broken where it should break. On one line this expression ran
                 past the card and wrapped after the plus, leaving x₁x₂ alone
@@ -5826,7 +6036,8 @@ function QuadS6({next, dark}) {
               <div>= x² − <span style={{color:pal.sandT}}>(x₁+x₂)</span>x + <span style={{color:pal.warmT}}>x₁x₂</span></div>
             </div>
             <div style={{fontSize:"1.3rem",fontWeight:600,color:TXT(pal.sand, dark),lineHeight:1.6}}>
-              −b and c <b style={{color:pal.sandT}}>are</b> the sum and the product. You were never guessing.
+              {L(<>−b and c <b style={{color:pal.sandT}}>are</b> the sum and the product. You were never guessing.</>,
+              <>−b e c <b style={{color:pal.sandT}}>sono</b> la somma e il prodotto. Non stavi mai tirando a indovinare.</>)}
             </div>
             {/* The a-not-1 case used to be appended here, as the divisor pairs
                 of a·c. This slide says twice that it runs with a leading
@@ -5835,30 +6046,34 @@ function QuadS6({next, dark}) {
                 told this now". */}
             <div className="kaus-prose" style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,
               marginTop:"0.4rem"}}>
-              That is Vieta, used as a search rather than as a fact, and it is why the list is
+              {L(<>That is Vieta, used as a search rather than as a fact, and it is why the list is
               short:{" "}
               <b style={{color:pal.sandT}}>only the divisor pairs of c can ever work</b>, as long as
-              the leading coefficient is 1 and the coefficients are whole numbers.
+              the leading coefficient is 1 and the coefficients are whole numbers.</>,
+              <>È Viète, usato come ricerca invece che come fatto, ed è per questo che la lista è
+              corta:{" "}
+              <b style={{color:pal.sandT}}>possono funzionare solo le coppie di divisori di c</b>, purché
+              il coefficiente direttore sia 1 e i coefficienti siano interi.</>)}
             </div>
           </div>
           <div style={{flex:1,minWidth:230,borderRadius:12,padding:"0.95rem 1rem",
             border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",color:pal.warmT,marginBottom:"0.45rem"}}>
-              When to stop searching
+              {L("When to stop searching", "Quando smettere di cercare")}
             </div>
             <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
               fontWeight:700,color:pal.ink,lineHeight:1.35,marginBottom:"0.45rem"}}>
-              Δ not a perfect square
+              {L("Δ not a perfect square", "Δ non è un quadrato perfetto")}
             </div>
             <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.6}}>
-              Then no whole pair exists, and staring harder will not make one. Go to the formula.
+              {L("Then no whole pair exists, and staring harder will not make one. Go to the formula.", "Allora non esiste nessuna coppia intera, e guardare più a lungo non la farà apparire. Passa alla formula.")}
             </div>
           </div>
         </div>
 
-        <LevelBadge dark={dark} label="✓ Factoring by inspection"/>
-        <Next dark={dark} onClick={next} label="Do it once, with letters, for ever →"/>
+        <LevelBadge dark={dark} label={L("✓ Factoring by inspection", "✓ Scomporre a occhio")}/>
+        <Next dark={dark} onClick={next} label={L("Do it once, with letters, for ever →", "Fallo una volta, con le lettere, per sempre →")}/>
       </motion.div>
     )}
   </>
@@ -5934,7 +6149,7 @@ function DerivationWalk({ dark, steps, shown, limit, onNext, accent, accentT }) 
             border:`2px solid ${col}`,background:dark ? `${col}16` : `${col}0c`,
             color:TXT(colT, dark),fontFamily:"'DM Mono',monospace",fontSize:"1.02rem",
             fontWeight:800,letterSpacing:"0.07em",textTransform:"uppercase"}}>
-          {shown === 0 ? "start the derivation" : "next move \u2192"}
+          {shown === 0 ? L("start the derivation", "inizia la derivazione") : L("next move \u2192", "mossa successiva \u2192")}
         </motion.button>
       )}
     </div>
@@ -5945,30 +6160,31 @@ function DerivationWalk({ dark, steps, shown, limit, onNext, accent, accentT }) 
 // move away from the line above it, which is the whole discipline here: the
 // moment two things happen at once the reader is reading a result instead of
 // following an argument.
-const DERIV_STEPS = [
+// A function, not a constant: its words follow the reader's language.
+const derivSteps = () => [
   { eq:"ax\u00b2 + bx + c = 0",
-    why:"Every quadratic there is, written the one way they are all written." },
+    why:L("Every quadratic there is, written the one way they are all written.", "Ogni equazione di secondo grado esistente, scritta nell'unico modo in cui si scrivono tutte.") },
   { eq:"x\u00b2 + (b/a)x + c/a = 0",
-    why:"Divide the whole line by a. Completing a square needs a bare x\u00b2 at the front, and a cannot be zero or this was never a quadratic in the first place." },
+    why:L("Divide the whole line by a. Completing a square needs a bare x\u00b2 at the front, and a cannot be zero or this was never a quadratic in the first place.", "Dividi tutta la riga per a. Per completare un quadrato serve una x\u00b2 nuda davanti, e a non può essere zero, altrimenti questa non è mai stata un'equazione di secondo grado.") },
   { eq:"x\u00b2 + (b/a)x = \u2212c/a",
-    why:"Send the constant across, exactly the way the 5 went across when you did this with numbers." },
+    why:L("Send the constant across, exactly the way the 5 went across when you did this with numbers.", "Porta il termine noto dall'altra parte, esattamente come è passato il 5 quando l'hai fatto con i numeri.") },
   { eq:"x\u00b2 + (b/a)x + (b/2a)\u00b2 = (b/2a)\u00b2 \u2212 c/a",
-    why:"Add the completing term to both sides: half the x-coefficient, squared, which is what you just worked out." },
+    why:L("Add the completing term to both sides: half the x-coefficient, squared, which is what you just worked out.", "Aggiungi il termine che completa a entrambi i lati: metà del coefficiente di x, al quadrato, che è quello che hai appena trovato.") },
   { eq:"(x + b/2a)\u00b2 = (b/2a)\u00b2 \u2212 c/a",
-    why:"The left-hand side was built to be a square, so write it as one. x now stands in a single place on the whole line, and that is the entire point of the move." },
+    why:L("The left-hand side was built to be a square, so write it as one. x now stands in a single place on the whole line, and that is the entire point of the move.", "Il lato sinistro è stato costruito per essere un quadrato, quindi scrivilo come tale. Adesso la x sta in un solo posto in tutta la riga, ed è tutto il senso della mossa.") },
   { eq:"(x + b/2a)\u00b2 = b\u00b2/4a\u00b2 \u2212 c/a",
-    why:"Square the bracket on the right: b over 2a, squared, is b\u00b2 over 4a\u00b2." },
+    why:L("Square the bracket on the right: b over 2a, squared, is b\u00b2 over 4a\u00b2.", "Eleva al quadrato la parentesi a destra: b fratto 2a, al quadrato, è b\u00b2 fratto 4a\u00b2.") },
   { eq:"(x + b/2a)\u00b2 = (b\u00b2 \u2212 4ac) / 4a\u00b2",
-    why:"Put the right-hand side over one denominator: c/a is 4ac/4a\u00b2, so the two tops meet over 4a\u00b2.",
-    flag:<>Look at that top. <strong>b² − 4ac</strong> is the same Δ you were reading off the scrubber earlier in this chapter. Nobody defined it here and nobody chose it: it is what c/a turned into the moment it was put over 4a².</> },
+    why:L("Put the right-hand side over one denominator: c/a is 4ac/4a\u00b2, so the two tops meet over 4a\u00b2.", "Porta il lato destro a un solo denominatore: c/a è 4ac/4a\u00b2, quindi i due numeratori si incontrano sopra 4a\u00b2."),
+    flag:L(<>Look at that top. <strong>b² − 4ac</strong> is the same Δ you were reading off the scrubber earlier in this chapter. Nobody defined it here and nobody chose it: it is what c/a turned into the moment it was put over 4a².</>, <>Guarda quel numeratore. <strong>b² − 4ac</strong> è lo stesso Δ che leggevi dal cursore prima in questo capitolo. Nessuno l'ha definito qui e nessuno l'ha scelto: è quello che è diventato c/a nel momento in cui l'hai messo sopra 4a².</>) },
   { eq:"x + b/2a = \u00b1\u221a(b\u00b2 \u2212 4ac) / 2a",
-    why:"Square root both sides. The 4a\u00b2 underneath comes out as 2a, and a square root hands back both signs at once.",
-    flag:<>Strictly √(4a²) is <strong>2|a|</strong> rather than 2a, since a square root is never negative. The ± is already offering both signs, so flipping the sign of the fraction only swaps which one it picks: same pair of answers either way, and the bars come off.</> },
+    why:L("Square root both sides. The 4a\u00b2 underneath comes out as 2a, and a square root hands back both signs at once.", "Fai la radice quadrata di entrambi i lati. Il 4a\u00b2 sotto esce come 2a, e una radice quadrata restituisce entrambi i segni insieme."),
+    flag:L(<>Strictly √(4a²) is <strong>2|a|</strong> rather than 2a, since a square root is never negative. The ± is already offering both signs, so flipping the sign of the fraction only swaps which one it picks: same pair of answers either way, and the bars come off.</>, <>A rigore √(4a²) è <strong>2|a|</strong> e non 2a, perché una radice quadrata non è mai negativa. Il ± offre già entrambi i segni, quindi cambiare il segno della frazione scambia solo quale dei due sceglie: la stessa coppia di risposte in ogni caso, e il valore assoluto si può togliere.</>) },
   { eq:"x = \u2212b/2a \u00b1 \u221a(b\u00b2 \u2212 4ac) / 2a",
-    why:"Send b/2a across, and it changes sign on the way.",
-    flag:<>Read that line as it stands. Two answers, the same distance either side of <strong>−b/2a</strong>. A parabola is symmetric, so that midpoint is exactly where it folds: it is the x of the vertex, and you have just derived it instead of being handed it.</> },
+    why:L("Send b/2a across, and it changes sign on the way.", "Porta b/2a dall'altra parte, e lungo la strada cambia segno."),
+    flag:L(<>Read that line as it stands. Two answers, the same distance either side of <strong>−b/2a</strong>. A parabola is symmetric, so that midpoint is exactly where it folds: it is the x of the vertex, and you have just derived it instead of being handed it.</>, <>Leggi quella riga così com'è. Due risposte, alla stessa distanza ai due lati di <strong>−b/2a</strong>. Una parabola è simmetrica, quindi quel punto medio è esattamente dove si piega: è la x del vertice, e l'hai appena ricavata invece di riceverla.</>) },
   { eq:"x = (\u2212b \u00b1 \u221a(b\u00b2 \u2212 4ac)) / 2a",
-    why:"Both terms already sit over 2a, so they fold into one fraction." },
+    why:L("Both terms already sit over 2a, so they fold into one fraction.", "Entrambi i termini stanno già sopra 2a, quindi si uniscono in una sola frazione.") },
 ]
 
 function QuadS7({next, dark}) {
@@ -6002,17 +6218,20 @@ function QuadS7({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"The quadratic formula is not a thing to memorise. It is this slide, finished." },
+        text:L("The quadratic formula is not a thing to memorise. It is this slide, finished.", "La formula risolutiva non è una cosa da imparare a memoria. È questa slide, finita.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="The Quadratic Formula" eyebrowColor={pal.warm}>
-        The quadratic formula isn’t magic. It’s a consequence.
+      <SectionTitle dark={dark} eyebrow={L("The Quadratic Formula", "La formula risolutiva")} eyebrowColor={pal.warm}>
+        {L("The quadratic formula isn’t magic. It’s a consequence.", "La formula risolutiva non è magia. È una conseguenza.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        You completed a square on <b className="kaus-nowrap" style={{color:pal.warmT}}>x² + 6x</b> with real numbers in
+        {L(<>You completed a square on <b className="kaus-nowrap" style={{color:pal.warmT}}>x² + 6x</b> with real numbers in
         it. Somebody once did that same move on an equation with no numbers in it at all, just
-        a, b and c, and never had to do it again. That is the whole story of this slide.
+        a, b and c, and never had to do it again. That is the whole story of this slide.</>,
+        <>Hai completato un quadrato su <b className="kaus-nowrap" style={{color:pal.warmT}}>x² + 6x</b> con dei numeri
+        veri dentro. Qualcuno una volta ha fatto la stessa mossa su un'equazione senza nessun numero, solo
+        a, b e c, e non ha mai più dovuto rifarla. È tutta la storia di questa slide.</>)}
       </div>
     </motion.div>
 
@@ -6028,7 +6247,8 @@ function QuadS7({next, dark}) {
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:600,
         color:pal.ink,lineHeight:1.5,marginTop:"0.6rem"}}>
-        Complete the square on <em>this</em>, and you solve every quadratic at once.
+        {L(<>Complete the square on <em>this</em>, and you solve every quadratic at once.</>,
+        <>Completa il quadrato su <em>questa</em>, e risolvi ogni equazione di secondo grado in una volta.</>)}
       </div>
     </motion.div>
 
@@ -6044,7 +6264,7 @@ function QuadS7({next, dark}) {
         padding:"0.65rem 1.2rem",display:"flex",
         justifyContent:"space-between",alignItems:"center",gap:"0.8rem"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
-          color:"rgba(255,255,255,0.92)"}}>side by side</div>
+          color:"rgba(255,255,255,0.92)"}}>{L("side by side", "una accanto all'altra")}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
           color:"#fff"}}>numbers · letters</div>
       </div>
@@ -6054,12 +6274,12 @@ function QuadS7({next, dark}) {
           of the slide. As two sentences in one block they are not. */}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(200px, 100%), 1fr))",gap:"0.7rem"}}>
         {[
-          {tag:"with numbers",col:pal.sage,
+          {tag:L("with numbers", "con i numeri"),col:pal.sage,
            eq:"x² + 6x = −5",
-           note:<>the x-coefficient was <strong style={{color:TXT(pal.sage, dark)}}>6</strong>, and you added (6/2)² = <strong style={{color:TXT(pal.sage, dark)}}>9</strong></>},
-          {tag:"with letters",col:pal.warm,
+           note:L(<>the x-coefficient was <strong style={{color:TXT(pal.sage, dark)}}>6</strong>, and you added (6/2)² = <strong style={{color:TXT(pal.sage, dark)}}>9</strong></>, <>il coefficiente di x era <strong style={{color:TXT(pal.sage, dark)}}>6</strong>, e hai aggiunto (6/2)² = <strong style={{color:TXT(pal.sage, dark)}}>9</strong></>)},
+          {tag:L("with letters", "con le lettere"),col:pal.warm,
            eq:"x² + (b/a)x = −c/a",
-           note:<>after dividing by a, the x-coefficient is <strong style={{color:TXT(pal.warm, dark)}}>b/a</strong></>},
+           note:L(<>after dividing by a, the x-coefficient is <strong style={{color:TXT(pal.warm, dark)}}>b/a</strong></>, <>dopo aver diviso per a, il coefficiente di x è <strong style={{color:TXT(pal.warm, dark)}}>b/a</strong></>)},
         ].map(({tag,col,eq,note})=>(
           <div key={tag} style={{borderRadius:12,padding:"0.8rem 0.9rem",
             border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -6084,9 +6304,9 @@ function QuadS7({next, dark}) {
         same sentence already, drawn. Simone: "la scritta piccola sopra la
         domanda ti ho detto che non la voglio piu vedere da nessuna parte".
         Pi still reads the question itself out loud. */}
-    <MCQ dark={dark} accent={pal.warm} topic="The completing term" flavour="listen"
-      coachTip="Halving and squaring are two separate moves, and the order they happen in decides the answer."
-      prompt={<>So what do you add to <strong style={{color:pal.warmT}}>complete the square</strong> here?</>}
+    <MCQ dark={dark} accent={pal.warm} topic={L("The completing term", "Il termine che completa")} flavour="listen"
+      coachTip={L("Halving and squaring are two separate moves, and the order they happen in decides the answer.", "Dimezzare ed elevare al quadrato sono due mosse separate, e l'ordine in cui avvengono decide la risposta.")}
+      prompt={L(<>So what do you add to <strong style={{color:pal.warmT}}>complete the square</strong> here?</>, <>Allora cosa aggiungi qui per <strong style={{color:pal.warmT}}>completare il quadrato</strong>?</>)}
       /* The glosses are gone. "half the coefficient then squared" is the
          rule from Completing the Square, two slides back in the build order
          and not one, and printing it on the correct option made the question
@@ -6094,21 +6314,21 @@ function QuadS7({next, dark}) {
          moves into the explanation. */
       options={["(b/a)²","(b/2a)²","b/2a"]}
         wrongNotes={[
-          "That squares without halving. On x² + 6x you halved 6 to get 3 and then squared it to get 9; skip the halving and you get 36, and x² + 6x + 36 is not a square.",
+          L("That squares without halving. On x² + 6x you halved 6 to get 3 and then squared it to get 9; skip the halving and you get 36, and x² + 6x + 36 is not a square.", "Così elevi al quadrato senza dimezzare. Su x² + 6x hai dimezzato 6 per avere 3 e poi l'hai elevato al quadrato per avere 9; salta il dimezzamento e ottieni 36, e x² + 6x + 36 non è un quadrato."),
           null,
-          "That is the halving without the squaring. b/2a is the number that goes INSIDE the bracket, and what gets added to the line is its square."
+          L("That is the halving without the squaring. b/2a is the number that goes INSIDE the bracket, and what gets added to the line is its square.", "Quello è il dimezzamento senza il quadrato. b/2a è il numero che va DENTRO la parentesi, e quello che si aggiunge alla riga è il suo quadrato.")
         ]}
       correct={1}
-      hint="Write down the two operations you performed on x²+6x, in order, then run those same two on b/a."
-      wrongNote="You did this on x² + 6x and got 9 out of the 6. Write down the two operations that took you from 6 to 9, in that order, and then run the same pair on b/a without changing the order."
-      takeaway="A rule proved on numbers holds on letters unchanged, which is the entire reason algebra is worth the trouble."
+      hint={L("Write down the two operations you performed on x²+6x, in order, then run those same two on b/a.", "Scrivi le due operazioni che hai fatto su x²+6x, in ordine, poi fai le stesse due su b/a.")}
+      wrongNote={L("You did this on x² + 6x and got 9 out of the 6. Write down the two operations that took you from 6 to 9, in that order, and then run the same pair on b/a without changing the order.", "L'hai fatto su x² + 6x e dal 6 hai ottenuto 9. Scrivi le due operazioni che ti hanno portato da 6 a 9, in quell'ordine, e poi fai la stessa coppia su b/a senza cambiare l'ordine.")}
+      takeaway={L("A rule proved on numbers holds on letters unchanged, which is the entire reason algebra is worth the trouble.", "Una regola dimostrata sui numeri vale identica sulle lettere, ed è tutto il motivo per cui l'algebra vale la fatica.")}
       explanation={<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
-          <>Halve the x-coefficient: half of b/a is <strong>b/2a</strong>.</>,
-          <>Square it: <strong>(b/2a)²</strong>. That is the piece that completes the square.</>,
+          L(<>Halve the x-coefficient: half of b/a is <strong>b/2a</strong>.</>, <>Dimezza il coefficiente di x: metà di b/a è <strong>b/2a</strong>.</>),
+          L(<>Square it: <strong>(b/2a)²</strong>. That is the piece that completes the square.</>, <>Elevalo al quadrato: <strong>(b/2a)²</strong>. È quello il pezzo che completa il quadrato.</>),
         ]}/>
       </>}
-      onAnswer={(right)=>{ if(!right){ pi.bumpWrong("Two moves, and they do not commute. Squaring first and halving after does not land in the same place.") } }}
+      onAnswer={(right)=>{ if(!right){ pi.bumpWrong(L("Two moves, and they do not commute. Squaring first and halving after does not land in the same place.", "Due mosse, e non si possono scambiare. Elevare al quadrato prima e dimezzare dopo non porta nello stesso posto.")) } }}
       onDone={()=>{
         setPhase(1)
         pi.clearWrong()
@@ -6121,12 +6341,14 @@ function QuadS7({next, dark}) {
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.1}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",color:pal.ink,
           lineHeight:1.72,marginBottom:"0.85rem"}}>
-          Then do it. <b style={{color:pal.warmT}}>Ten moves</b>, none of them skipped, and at the
-          end of them you are holding the formula.
+          {L(<>Then do it. <b style={{color:pal.warmT}}>Ten moves</b>, none of them skipped, and at the
+          end of them you are holding the formula.</>,
+          <>Allora fallo. <b style={{color:pal.warmT}}>Dieci mosse</b>, nessuna saltata, e alla
+          fine hai in mano la formula.</>)}
         </div>
 
-        <DerivationWalk dark={dark} steps={DERIV_STEPS} shown={walked}
-          limit={phase >= 2 ? DERIV_STEPS.length : 8}
+        <DerivationWalk dark={dark} steps={derivSteps()} shown={walked}
+          limit={phase >= 2 ? derivSteps().length : 8}
           accent={pal.warm} accentT={pal.warmT}
           onNext={()=>setWalked(w => w + 1)}/>
 
@@ -6137,26 +6359,27 @@ function QuadS7({next, dark}) {
             qui". It stays mounted once answered, and answering it is what
             unlocks the last two moves above. */}
         {walked >= 8 && (
-          <MCQ dark={dark} accent={pal.warm} topic="Finishing the derivation" flavour="predict"
-            coachTip="Only two things can go wrong in this step, and both of them are bookkeeping rather than algebra."
-            prompt={<>Two moves left, and you can see both of them from here. So{" "}
-              <strong style={{color:pal.warmT}}>x = ?</strong></>}
+          <MCQ dark={dark} accent={pal.warm} topic={L("Finishing the derivation", "Finire la derivazione")} flavour="predict"
+            coachTip={L("Only two things can go wrong in this step, and both of them are bookkeeping rather than algebra.", "In questo passaggio possono andare storte solo due cose, e sono entrambe contabilità più che algebra.")}
+            prompt={L(<>Two moves left, and you can see both of them from here. So{" "}
+              <strong style={{color:pal.warmT}}>x = ?</strong></>, <>Mancano due mosse, e da qui le vedi tutte e due. Quindi{" "}
+              <strong style={{color:pal.warmT}}>x = ?</strong></>)}
             options={["(\u2212b \u00b1 \u221a(b\u00b2\u22124ac)) / 2a","(b \u00b1 \u221a(b\u00b2\u22124ac)) / 2a","\u2212b/2a \u00b1 \u221a(b\u00b2\u22124ac)"]}
             wrongNotes={[
               null,
-              "Watch the sign as b/2a crosses over. It was added on the left, so it arrives on the right subtracted, and what stands in front of the root is \u2212b rather than b.",
-              "Those two pieces are not over the same denominator yet. The root arrives as \u221a(b\u00b2\u22124ac)/2a, because the right-hand side was over 4a\u00b2 before the square was undone."
+              L("Watch the sign as b/2a crosses over. It was added on the left, so it arrives on the right subtracted, and what stands in front of the root is \u2212b rather than b.", "Guarda il segno quando b/2a passa dall'altra parte. Era aggiunto a sinistra, quindi arriva a destra sottratto, e davanti alla radice c'è \u2212b e non b."),
+              L("Those two pieces are not over the same denominator yet. The root arrives as \u221a(b\u00b2\u22124ac)/2a, because the right-hand side was over 4a\u00b2 before the square was undone.", "Quei due pezzi non hanno ancora lo stesso denominatore. La radice arriva come \u221a(b\u00b2\u22124ac)/2a, perché il lato destro stava sopra 4a\u00b2 prima di annullare il quadrato.")
             ]}
             correct={0}
-            hint="Move the b/2a term across, mind what that does to its sign, then ask whether the two terms left could be written over one denominator."
-            wrongNote="Carry b/2a across to the right-hand side and watch the sign it arrives with. Then look at the two terms you are left with: check whether they are already over the same denominator before deciding how to write them."
-            takeaway="The \u00b1 is not decoration: squaring destroyed a sign, so undoing the square has to hand both possibilities back."
+            hint={L("Move the b/2a term across, mind what that does to its sign, then ask whether the two terms left could be written over one denominator.", "Porta il termine b/2a dall'altra parte, attento a cosa succede al suo segno, poi chiediti se i due termini rimasti si possono scrivere con un solo denominatore.")}
+            wrongNote={L("Carry b/2a across to the right-hand side and watch the sign it arrives with. Then look at the two terms you are left with: check whether they are already over the same denominator before deciding how to write them.", "Porta b/2a sul lato destro e guarda con che segno arriva. Poi guarda i due termini che restano: controlla se hanno già lo stesso denominatore prima di decidere come scriverli.")}
+            takeaway={L("The \u00b1 is not decoration: squaring destroyed a sign, so undoing the square has to hand both possibilities back.", "Il \u00b1 non è decorazione: il quadrato ha distrutto un segno, quindi annullare il quadrato deve restituire entrambe le possibilità.")}
             explanation={<>
               <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-                Both of those moves are waiting for you above. Press on and watch them land.
+                {L("Both of those moves are waiting for you above. Press on and watch them land.", "Entrambe quelle mosse ti aspettano qui sopra. Vai avanti e guardale arrivare.")}
               </div>
             </>}
-            onAnswer={(right)=>{ if(!right){ pi.bumpWrong("Everything you need is on the last line of the derivation. Move one term and read what is left.") } }}
+            onAnswer={(right)=>{ if(!right){ pi.bumpWrong(L("Everything you need is on the last line of the derivation. Move one term and read what is left.", "Tutto quello che ti serve è nell'ultima riga della derivazione. Sposta un termine e leggi cosa resta.")) } }}
             onDone={()=>{
               setPhase(2)
               pi.clearWrong()
@@ -6168,7 +6391,7 @@ function QuadS7({next, dark}) {
     )}
 
     {/* Phase 2: the formula, earned rather than given */}
-    {phase >= 2 && walked >= DERIV_STEPS.length && (
+    {phase >= 2 && walked >= derivSteps().length && (
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.1}}>
         <motion.div
           initial={{opacity:0,scale:0.92}} animate={{opacity:1,scale:1}}
@@ -6186,16 +6409,19 @@ function QuadS7({next, dark}) {
             color:pal.warmT,borderTop:`1px solid ${pal.warm}44`,
             marginTop:"0.5rem",paddingTop:"0.5rem"}}>2a</div>
           <div style={{fontSize:"1.3rem",color:pal.ink2,marginTop:"0.6rem",fontStyle:"italic"}}>
-            Nobody handed you that. You built it.
+            {L("Nobody handed you that. You built it.", "Nessuno te l'ha consegnata. L'hai costruita tu.")}
           </div>
         </motion.div>
 
         <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"1rem",
           background:dark?"rgba(45,90,78,0.1)":"rgba(45,90,78,0.11)",
           border:`1.5px solid ${pal.sage}`,fontSize:"1.3rem",color:pal.ink,lineHeight:1.85}}>
-          <strong style={{color:pal.sageT}}>If you ever forget it:</strong> complete the square on
+          {L(<><strong style={{color:pal.sageT}}>If you ever forget it:</strong> complete the square on
           ax²+bx+c=0. Three lines and the formula is back, so nobody has to hold four symbols in the
-          right order for the rest of their life.
+          right order for the rest of their life.</>,
+          <><strong style={{color:pal.sageT}}>Se mai la dimentichi:</strong> completa il quadrato su
+          ax²+bx+c=0. Tre righe e la formula è tornata, quindi nessuno deve tenere a mente quattro simboli nel
+          giusto ordine per il resto della vita.</>)}
         </div>
 
         {/* THE CLOSING DRILL IS GONE, AND THE SLIDE ENDS WHERE IT SHOULD.
@@ -6211,15 +6437,19 @@ function QuadS7({next, dark}) {
           borderLeft:`4px solid ${pal.warm}`,
           background:dark?`${pal.warm}14`:`${pal.warm}0a`,
           fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-          One warning before you use it. In x²<strong>−</strong>x<strong>−</strong>6=0 the coefficients
+          {L(<>One warning before you use it. In x²<strong>−</strong>x<strong>−</strong>6=0 the coefficients
           are a=1, <strong style={{color:pal.warmT}}>b=−1</strong>, <strong style={{color:pal.warmT}}>c=−6</strong>:
           the minus signs belong to b and c, they are not something you deal with afterwards.
-          Nearly every formula mistake happens here, before any arithmetic starts.
+          Nearly every formula mistake happens here, before any arithmetic starts.</>,
+          <>Un avvertimento prima di usarla. In x²<strong>−</strong>x<strong>−</strong>6=0 i coefficienti
+          sono a=1, <strong style={{color:pal.warmT}}>b=−1</strong>, <strong style={{color:pal.warmT}}>c=−6</strong>:
+          i segni meno appartengono a b e c, non sono qualcosa di cui occuparsi dopo.
+          Quasi ogni errore con la formula succede qui, prima ancora che cominci l'aritmetica.</>)}
         </div>
 
         <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.2}}>
-          <LevelBadge dark={dark} label="✓ The Quadratic Formula"/>
-          <Next dark={dark} onClick={next} label="So which road do you take? →"/>
+          <LevelBadge dark={dark} label={L("✓ The Quadratic Formula", "✓ La formula risolutiva")}/>
+          <Next dark={dark} onClick={next} label={L("So which road do you take? →", "Allora quale strada prendi? →")}/>
         </motion.div>
       </motion.div>
     )}
@@ -6255,65 +6485,65 @@ function QuadS8({next, dark, onGoToPractice}) {
       // needs. x² − 10x + 25 is the same shape on the easiest numbers there
       // are: 25 is a square everyone knows, and 10 is visibly twice 5.
       // Δ = 100 − 100 = 0, so the one repeated root is still the point.
-      wrongNote:"Look at the three numbers on their own before thinking about roots at all: 25 is a square, and 10 is exactly twice its root. Those two facts together are a shape, and the shape is what decides the rest.",
+      wrongNote:L("Look at the three numbers on their own before thinking about roots at all: 25 is a square, and 10 is exactly twice its root. Those two facts together are a shape, and the shape is what decides the rest.", "Guarda i tre numeri da soli prima di pensare alle radici: 25 è un quadrato, e 10 è esattamente il doppio della sua radice. Questi due fatti insieme sono una forma, ed è la forma a decidere il resto."),
       eq:"x² − 10x + 25 = 0",
-      teaser:"1, −10 and 25. Do those three look related to you?",
+      teaser:L("1, −10 and 25. Do those three look related to you?", "1, −10 e 25. Ti sembrano imparentati?"),
       types: [
-        {key:"perfect", label:"It’s a perfect square in disguise", correct:true},
-        {key:"two",     label:"Looks normal, probably two distinct roots"},
-        {key:"none",    label:"Coefficients too big, so no real roots"},
+        {key:"perfect", label:L("It’s a perfect square in disguise", "È un quadrato perfetto travestito"), correct:true},
+        {key:"two",     label:L("Looks normal, probably two distinct roots", "Sembra normale, probabilmente due radici distinte")},
+        {key:"none",    label:L("Coefficients too big, so no real roots", "Coefficienti troppo grandi, quindi nessuna radice reale")},
       ],
       reveal:{
         title:"(x − 5)² = 0",
-        body:"25 = 5², 10 = 2×5, and the middle term is negative, so the bracket is a minus: x²−10x+25 = (x−5)², and the only root is x=5. A perfect square puts its vertex exactly on the x-axis, so you get one tangent touch and nothing more.",
+        body:L("25 = 5², 10 = 2×5, and the middle term is negative, so the bracket is a minus: x²−10x+25 = (x−5)², and the only root is x=5. A perfect square puts its vertex exactly on the x-axis, so you get one tangent touch and nothing more.", "25 = 5², 10 = 2×5, e il termine centrale è negativo, quindi nella parentesi c'è un meno: x²−10x+25 = (x−5)², e l'unica radice è x=5. Un quadrato perfetto mette il vertice esattamente sull'asse x, quindi hai un solo contatto tangente e niente di più."),
         disc:0, col:pal.sand,
       }
     },
     {
       id:"B",
-      wrongNote:"There is no x term here, so move the 1 across and the equation reads x² = −1. Ask what values x² is allowed to take before asking how many solutions there are.",
+      wrongNote:L("There is no x term here, so move the 1 across and the equation reads x² = −1. Ask what values x² is allowed to take before asking how many solutions there are.", "Qui non c'è il termine in x, quindi sposta l'1 dall'altra parte e l'equazione diventa x² = −1. Chiediti quali valori può assumere x² prima di chiederti quante soluzioni ci sono."),
       eq:"x² + 1 = 0",
-      teaser:"No x term at all. Just x² and a positive constant.",
+      teaser:L("No x term at all. Just x² and a positive constant.", "Nessun termine in x. Solo x² e un termine noto positivo."),
       types: [
-        {key:"two",  label:"Two roots, one positive and one negative"},
-        {key:"none", label:"No real roots, since x² can’t equal a negative number", correct:true},
-        {key:"one",  label:"One root at x=0"},
+        {key:"two",  label:L("Two roots, one positive and one negative", "Due radici, una positiva e una negativa")},
+        {key:"none", label:L("No real roots, since x² can’t equal a negative number", "Nessuna radice reale, perché x² non può valere un numero negativo"), correct:true},
+        {key:"one",  label:L("One root at x=0", "Una radice in x=0")},
       ],
       reveal:{
-        title:"x² = −1, impossible in ℝ",
-        body:"x² is never negative, so x²+1 is at least 1. There is no algebra to do here and no algebra that would help: the curve sits a full unit above the axis and stays there. It does have solutions, just not real ones: x=±i.",
+        title:L("x² = −1, impossible in ℝ", "x² = −1, impossibile in ℝ"),
+        body:L("x² is never negative, so x²+1 is at least 1. There is no algebra to do here and no algebra that would help: the curve sits a full unit above the axis and stays there. It does have solutions, just not real ones: x=±i.", "x² non è mai negativo, quindi x²+1 vale almeno 1. Qui non c'è algebra da fare e nessuna algebra aiuterebbe: la curva sta un'unità intera sopra l'asse e ci resta. Le soluzioni ci sono, solo che non sono reali: x=±i."),
         disc:-4, col:"#A32D2D",
       }
     },
     {
       id:"C",
-      wrongNote:"No x term again, so this is x² = 9, and 9 is a square. Ask how many numbers square to 9, and then whether a product of two brackets could say the same thing.",
+      wrongNote:L("No x term again, so this is x² = 9, and 9 is a square. Ask how many numbers square to 9, and then whether a product of two brackets could say the same thing.", "Di nuovo niente termine in x, quindi è x² = 9, e 9 è un quadrato. Chiediti quanti numeri al quadrato danno 9, e poi se un prodotto di due parentesi potrebbe dire la stessa cosa."),
       eq:"x² − 9 = 0",
-      teaser:"No x term. The constant is −9. Notice anything about 9?",
+      teaser:L("No x term. The constant is −9. Notice anything about 9?", "Nessun termine in x. Il termine noto è −9. Noti qualcosa su 9?"),
       types: [
-        {key:"diff",  label:"It’s a difference of squares: (x−3)(x+3)", correct:true},
-        {key:"none",  label:"Negative constant, so no real roots"},
-        {key:"one",   label:"One root at x=3"},
+        {key:"diff",  label:L("It’s a difference of squares: (x−3)(x+3)", "È una differenza di quadrati: (x−3)(x+3)"), correct:true},
+        {key:"none",  label:L("Negative constant, so no real roots", "Termine noto negativo, quindi nessuna radice reale")},
+        {key:"one",   label:L("One root at x=3", "Una radice in x=3")},
       ],
       reveal:{
         title:"(x−3)(x+3) = 0",
-        body:"a²−b² = (a−b)(a+b). So x²−9 = (x−3)(x+3), and the roots are x=3 and x=−3. The difference of two squares is one of the most useful factoring tricks there is, and once you see it there is nothing left to do.",
+        body:L("a²−b² = (a−b)(a+b). So x²−9 = (x−3)(x+3), and the roots are x=3 and x=−3. The difference of two squares is one of the most useful factoring tricks there is, and once you see it there is nothing left to do.", "a²−b² = (a−b)(a+b). Quindi x²−9 = (x−3)(x+3), e le radici sono x=3 e x=−3. La differenza di due quadrati è uno dei trucchi di scomposizione più utili che esistano, e una volta che la vedi non resta niente da fare."),
         disc:36, col:pal.sage,
       }
     },
     {
       id:"D",
-      wrongNote:"Simple coefficients do not make an equation easy. Work Δ = b² − 4ac out with a = 1, b = 1 and c = 1 before deciding anything from how the thing looks.",
+      wrongNote:L("Simple coefficients do not make an equation easy. Work Δ = b² − 4ac out with a = 1, b = 1 and c = 1 before deciding anything from how the thing looks.", "Coefficienti semplici non rendono facile un'equazione. Calcola Δ = b² − 4ac con a = 1, b = 1 e c = 1 prima di decidere qualsiasi cosa dal suo aspetto."),
       eq:"x² + x + 1 = 0",
-      teaser:"The simplest possible coefficients: 1, 1, 1. Surely solvable?",
+      teaser:L("The simplest possible coefficients: 1, 1, 1. Surely solvable?", "I coefficienti più semplici possibili: 1, 1, 1. Sicuramente risolvibile?"),
       types: [
-        {key:"easy",  label:"Three 1s, so definitely integer roots"},
-        {key:"two",   label:"Two real roots, it’s just a normal quadratic"},
-        {key:"none",  label:"No real roots: Δ<0 despite the simple look", correct:true},
+        {key:"easy",  label:L("Three 1s, so definitely integer roots", "Tre 1, quindi di sicuro radici intere")},
+        {key:"two",   label:L("Two real roots, it’s just a normal quadratic", "Due radici reali, è solo un'equazione normale")},
+        {key:"none",  label:L("No real roots: Δ<0 despite the simple look", "Nessuna radice reale: Δ<0 nonostante l'aspetto semplice"), correct:true},
       ],
       reveal:{
-        title:"x² + x + 1 = 0 has no real solution",
-        body:"Three ones, and Δ = 1 − 4 = −3 before you have finished reading the thing. x²+x+1 can’t be factored over ℝ at all. Its roots are x=(−1±i√3)/2, which means the plainest-looking quadratic on this slide is the one that needs a whole new kind of number.",
+        title:L("x² + x + 1 = 0 has no real solution", "x² + x + 1 = 0 non ha soluzioni reali"),
+        body:L("Three ones, and Δ = 1 − 4 = −3 before you have finished reading the thing. x²+x+1 can’t be factored over ℝ at all. Its roots are x=(−1±i√3)/2, which means the plainest-looking quadratic on this slide is the one that needs a whole new kind of number.", "Tre uni, e Δ = 1 − 4 = −3 prima ancora di finire di leggerla. x²+x+1 non si può scomporre affatto in ℝ. Le sue radici sono x=(−1±i√3)/2, il che vuol dire che l'equazione dall'aspetto più semplice di questa slide è quella che ha bisogno di un tipo di numero tutto nuovo."),
         disc:-3, col:"#A32D2D",
       }
     },
@@ -6347,7 +6577,7 @@ function QuadS8({next, dark, onGoToPractice}) {
   // property of the call order rather than of the code.
   const pi = useCoachCompanion({
     dark,
-    hint: "Read the numbers before you do any arithmetic. Is one of them a perfect square, or is a whole term missing?",
+    hint: L("Read the numbers before you do any arithmetic. Is one of them a perfect square, or is a whole term missing?", "Leggi i numeri prima di fare qualsiasi conto. Uno di loro è un quadrato perfetto, o manca un termine intero?"),
     wrongThreshold: 4,
     enabled: !done,
   })
@@ -6377,7 +6607,7 @@ function QuadS8({next, dark, onGoToPractice}) {
       pi.bumpWrong()
       playSound("wrong")
       setWrongFor(w=>({...w,[id]:key}))
-      coachSay("challenge","Each of these four gives itself away through a missing term or a perfect square. Check whether there is an x term at all before you decide anything about the roots.")
+      coachSay("challenge",L("Each of these four gives itself away through a missing term or a perfect square. Check whether there is an x term at all before you decide anything about the roots.", "Ognuna di queste quattro si tradisce con un termine mancante o un quadrato perfetto. Controlla se c'è almeno il termine in x prima di decidere qualsiasi cosa sulle radici."))
       later(()=>setSpotted(s=>{const n={...s};delete n[id];return n}),900)
     }
   }
@@ -6395,18 +6625,22 @@ function QuadS8({next, dark, onGoToPractice}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:"Four equations, one glance each. Read the numbers before you touch the algebra." },
+        text:L("Four equations, one glance each. Read the numbers before you touch the algebra.", "Quattro equazioni, un'occhiata ciascuna. Leggi i numeri prima di toccare l'algebra.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} eyebrow="Structural Fluency" eyebrowColor={pal.sage}>
-        Learn to read an equation.
+      <SectionTitle dark={dark} eyebrow={L("Structural Fluency", "Fluidità strutturale")} eyebrowColor={pal.sage}>
+        {L("Learn to read an equation.", "Impara a leggere un'equazione.")}
       </SectionTitle>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,marginTop:"0.5rem"}}>
-        You now have three ways into the same equation: hunt the pair, complete the square, or
+        {L(<>You now have three ways into the same equation: hunt the pair, complete the square, or
         run the formula. All three always work. The thing nobody is taught, and the only thing
         left to learn here, is <b style={{color:pal.sageT}}>which one to reach for</b>, and
-        that is decided before you write a single line, by looking.
+        that is decided before you write a single line, by looking.</>,
+        <>Adesso hai tre modi per entrare nella stessa equazione: cercare la coppia, completare il quadrato, o
+        usare la formula. Tutti e tre funzionano sempre. La cosa che nessuno insegna, e l'unica cosa
+        che resta da imparare qui, è <b style={{color:pal.sageT}}>quale scegliere</b>, e
+        si decide prima di scrivere una sola riga, guardando.</>)}
       </div>
     </motion.div>
 
@@ -6419,7 +6653,8 @@ function QuadS8({next, dark, onGoToPractice}) {
           rather than a three clause paragraph. */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.5,fontWeight:600}}>
-        A mathematician <strong style={{color:pal.sageT}}>recognises the type</strong> before solving anything.
+        {L(<>A mathematician <strong style={{color:pal.sageT}}>recognises the type</strong> before solving anything.</>,
+        <>Un matematico <strong style={{color:pal.sageT}}>riconosce il tipo</strong> prima di risolvere qualsiasi cosa.</>)}
       </div>
     </motion.div>
 
@@ -6486,7 +6721,7 @@ function QuadS8({next, dark, onGoToPractice}) {
             borderRadius:20,padding:"0.4rem 1rem"}}>
             <motion.span animate={{opacity:[1,0.35,1]}} transition={{duration:1.6,repeat:Infinity,ease:"easeInOut"}}
               style={{display:"inline-block"}}>👁</motion.span>
-            Spot the type
+            {L("Spot the type", "Riconosci il tipo")}
           </div>
         )}
       </div>
@@ -6564,7 +6799,7 @@ function QuadS8({next, dark, onGoToPractice}) {
                 color:TXT(cur.reveal.col, dark)}}>{String(cur.reveal.disc).replace("-","\u2212")}</span>
               <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,
                 color:TXT(cur.reveal.col, dark)}}>
-                {cur.reveal.disc>0?"two real roots":cur.reveal.disc===0?"one repeated root":"no real roots"}
+                {cur.reveal.disc>0?L("two real roots", "due radici reali"):cur.reveal.disc===0?L("one repeated root", "una radice doppia"):L("no real roots", "nessuna radice reale")}
               </span>
             </div>
             {/* No reveal ends with a clause naming Δ's sign and what it
@@ -6581,7 +6816,7 @@ function QuadS8({next, dark, onGoToPractice}) {
               style={{padding:"0.65rem 1.6rem",background:pal.warmF,border:"none",
                 borderRadius:12,color:"#fff",fontSize:"1.12rem",fontWeight:700,
                 cursor:"pointer"}}>
-              Next equation →
+              {L("Next equation →", "Prossima equazione →")}
             </motion.button>
           ) : null}
         </motion.div>
@@ -6605,14 +6840,14 @@ function QuadS8({next, dark, onGoToPractice}) {
               a set of tells rather than as a paragraph with line breaks. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",
             color:pal.sageT,fontWeight:700,marginBottom:"0.7rem"}}>
-            You can now read equations.
+            {L("You can now read equations.", "Adesso sai leggere le equazioni.")}
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(230px, 100%), 1fr))",gap:"0.55rem"}}>
             {[
-              {col:pal.sand,tell:"perfect square",then:"one root, vertex on the axis"},
-              {col:"#A32D2D",tell:"no x term, constant with the same sign as a",then:"no real roots"},
-              {col:pal.sage,tell:"difference of squares",then:"two roots, symmetric around 0"},
-              {col:"#A32D2D",tell:"simple-looking but Δ < 0",then:"complex roots only"},
+              {col:pal.sand,tell:L("perfect square", "quadrato perfetto"),then:L("one root, vertex on the axis", "una radice, vertice sull'asse")},
+              {col:"#A32D2D",tell:L("no x term, constant with the same sign as a", "niente termine in x, termine noto con lo stesso segno di a"),then:L("no real roots", "nessuna radice reale")},
+              {col:pal.sage,tell:L("difference of squares", "differenza di quadrati"),then:L("two roots, symmetric around 0", "due radici, simmetriche rispetto a 0")},
+              {col:"#A32D2D",tell:L("simple-looking but Δ < 0", "aspetto semplice ma Δ < 0"),then:L("complex roots only", "solo radici complesse")},
             ].map(({col,tell,then})=>(
               <div key={tell} style={{borderRadius:12,padding:"0.6rem 0.8rem",
                 border:`2px solid ${col}`,background:dark?`${col}14`:`${col}0a`}}>
@@ -6630,7 +6865,7 @@ function QuadS8({next, dark, onGoToPractice}) {
               tells, so what is left is the single line the slide exists to
               leave behind. */}
           <div style={{fontSize:"1.3rem",fontWeight:600,color:TXT(pal.sage, dark),lineHeight:1.75,marginTop:"0.9rem"}}>
-            Fluent people are not faster at the algebra. They do less of it, because they looked first.
+            {L("Fluent people are not faster at the algebra. They do less of it, because they looked first.", "Chi è fluido non è più veloce con l'algebra. Ne fa di meno, perché prima ha guardato.")}
           </div>
         </div>
 
@@ -6645,7 +6880,7 @@ function QuadS8({next, dark, onGoToPractice}) {
             tells above. Nothing new has to be learned to follow it, which is
             why it belongs at the end rather than at the start. */}
         <ContinueButton dark={dark} done={lastThing} onClick={()=>setLastThing(true)}
-          color={pal.sand} label="Nobody will hand you ax² + bx + c = 0"/>
+          color={pal.sand} label={L("Nobody will hand you ax² + bx + c = 0", "Nessuno ti darà ax² + bx + c = 0")}/>
 
         {lastThing && (
         <motion.div initial={{opacity:0}} animate={{opacity:1}} transition={{duration:0.25}}
@@ -6654,37 +6889,45 @@ function QuadS8({next, dark, onGoToPractice}) {
           border:`2px solid ${pal.sand}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.95rem",fontWeight:800,
             letterSpacing:"0.16em",textTransform:"uppercase",color:pal.ink2,
-            marginBottom:"0.6rem"}}>one last thing</div>
+            marginBottom:"0.6rem"}}>{L("one last thing", "un'ultima cosa")}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",
             color:pal.sandT,fontWeight:700,lineHeight:1.35,marginBottom:"0.5rem"}}>
-            Nobody will hand you ax² + bx + c = 0.
+            {L("Nobody will hand you ax² + bx + c = 0.", "Nessuno ti darà ax² + bx + c = 0.")}
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.3rem"}}>
-            They will hand you a sentence. Here is one.
+            {L("They will hand you a sentence. Here is one.", "Ti daranno una frase. Eccone una.")}
           </div>
           <div style={{borderRadius:12,padding:"0.8rem 1rem",marginBottom:"0.2rem",
             background:dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.035)",
             borderStyle:"solid",borderWidth:1,borderColor:`${pal.sand}3d`,
             fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
             lineHeight:1.7,fontStyle:"italic"}}>
-            A rectangular plot has a perimeter of 26 metres and an area of 40 square metres.
-            How long are its sides?
+            {L(<>A rectangular plot has a perimeter of 26 metres and an area of 40 square metres.
+            How long are its sides?</>,
+            <>Un terreno rettangolare ha un perimetro di 26 metri e un'area di 40 metri quadrati.
+            Quanto sono lunghi i suoi lati?</>)}
           </div>
           <ExSteps dark={dark} accent={pal.sand} steps={[
-            <>Two sides, so two unknowns. Call them x₁ and x₂.</>,
-            <>Perimeter 26 means the two sides together come to 13, so{" "}
-              <strong>x₁ + x₂ = 13</strong>.</>,
-            <>Area 40 means <strong>x₁ · x₂ = 40</strong>.</>,
-            <>You have met that pair before. A sum and a product are exactly what a
-              quadratic keeps in its coefficients.</>,
+            L(<>Two sides, so two unknowns. Call them x₁ and x₂.</>, <>Due lati, quindi due incognite. Chiamale x₁ e x₂.</>),
+            L(<>Perimeter 26 means the two sides together come to 13, so{" "}
+              <strong>x₁ + x₂ = 13</strong>.</>, <>Perimetro 26 vuol dire che i due lati insieme fanno 13, quindi{" "}
+              <strong>x₁ + x₂ = 13</strong>.</>),
+            L(<>Area 40 means <strong>x₁ · x₂ = 40</strong>.</>, <>Area 40 vuol dire <strong>x₁ · x₂ = 40</strong>.</>),
+            L(<>You have met that pair before. A sum and a product are exactly what a
+              quadratic keeps in its coefficients.</>, <>Questa coppia l'hai già incontrata. Una somma e un prodotto sono esattamente quello che
+              un'equazione di secondo grado tiene nei suoi coefficienti.</>),
           ]}/>
           <ExFormula dark={dark} accent={pal.sand} formula="x² − 13x + 40 = 0"
-            caption={<>The sum enters negated, the product enters as it stands. And by the tells
+            caption={L(<>The sum enters negated, the product enters as it stands. And by the tells
               above you never solve this: 5 and 8 multiply to 40 and add to 13, so the plot
-              is <strong>5 by 8</strong>.</>}/>
+              is <strong>5 by 8</strong>.</>, <>La somma entra cambiata di segno, il prodotto entra così com'è. E con i segnali
+              qui sopra non la risolvi nemmeno: 5 e 8 moltiplicati danno 40 e sommati 13, quindi il terreno
+              è <strong>5 per 8</strong>.</>)}/>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.85rem"}}>
-            The sentence never said the word quadratic. It gave you a sum and a product, and
-            that <b style={{color:pal.sandT}}>is</b> a quadratic, already written down.
+            {L(<>The sentence never said the word quadratic. It gave you a sum and a product, and
+            that <b style={{color:pal.sandT}}>is</b> a quadratic, already written down.</>,
+            <>La frase non ha mai detto “secondo grado”. Ti ha dato una somma e un prodotto, e
+            quello <b style={{color:pal.sandT}}>è</b> un'equazione di secondo grado, già scritta.</>)}
           </div>
         </motion.div>
         )}
@@ -6693,14 +6936,14 @@ function QuadS8({next, dark, onGoToPractice}) {
             This is the chapter's last slide, so the only way forward is the
             practice button: hiding it behind an optional extra would leave a
             reader who does not press the seam with nowhere to go. */}
-        <LevelBadge dark={dark} label="✓ Quadratic Equations, complete"/>
+        <LevelBadge dark={dark} label={L("✓ Quadratic Equations, complete", "✓ Equazioni di secondo grado, completato")}/>
         <motion.button onClick={()=>onGoToPractice?.()}
           whileHover={{y:-2,boxShadow:"0 6px 20px rgba(200,96,42,0.3)"}}
           whileTap={{scale:0.97}}
           style={{display:"block",width:"100%",padding:"0.9rem",
             background:pal.warmF,border:"none",borderRadius:12,color:"#fff",
             fontSize:"1.12rem",fontWeight:700,cursor:"pointer",marginTop:"0.8rem"}}>
-          Go to Practice →
+          {L("Go to Practice →", "Vai alla Pratica →")}
         </motion.button>
       </motion.div>
     )}
@@ -6922,16 +7165,17 @@ export default function QuadraticModule({sent,mode,darkMode,onComplete,onGoToPra
       </div>
 
       <ChapterTitle dark={darkMode} pal={pal}
-        title={<>Where a straight line<br/>starts to bend.</>}
-        blurb={<>The Babylonians were solving these on clay tablets four thousand years ago, with no symbols and no algebra, because somebody needed the side of a field from its area. <strong style={{color:pal.warmT}}>The same curve turns up in a thrown ball and in a satellite dish</strong>, and neither of them knows about the other.</>}/>
+        title={L(<>Where a straight line<br/>starts to bend.</>, <>Dove una retta<br/>comincia a piegarsi.</>)}
+        blurb={L(<>The Babylonians were solving these on clay tablets four thousand years ago, with no symbols and no algebra, because somebody needed the side of a field from its area. <strong style={{color:pal.warmT}}>The same curve turns up in a thrown ball and in a satellite dish</strong>, and neither of them knows about the other.</>,
+          <>I Babilonesi risolvevano queste equazioni su tavolette d'argilla quattromila anni fa, senza simboli e senza algebra, perché qualcuno aveva bisogno del lato di un campo partendo dalla sua area. <strong style={{color:pal.warmT}}>La stessa curva compare in una palla lanciata e in un'antenna parabolica</strong>, e nessuna delle due sa dell'altra.</>)}/>
 
       {/* Applications row: a few real places this exact shape shows up,
           each one its own item staggering in on load, rather than a list
           named inside a sentence. */}
 
 <ChapterDoors n={1} dark={darkMode} pal={pal}
-        learnDesc={"From what a parabola actually is to the formula, built rather than handed over, with the discriminant, Vieta, completing the square and factoring on the way."}
-        practiceDesc={"Get a few right in a row and it starts handing you the harder ones."}
+        learnDesc={L("From what a parabola actually is to the formula, built rather than handed over, with the discriminant, Vieta, completing the square and factoring on the way.", "Da cos'è davvero una parabola fino alla formula, costruita invece che consegnata, passando per il discriminante, Viète, il completamento del quadrato e la scomposizione.")}
+        practiceDesc={L("Get a few right in a row and it starts handing you the harder ones.", "Indovinane qualcuna di fila e comincia a darti quelle più difficili.")}
         onLearn={()=>enterLearn()} onPractice={()=>onGoToPractice?.()}/>
 
       
@@ -6959,7 +7203,7 @@ export default function QuadraticModule({sent,mode,darkMode,onComplete,onGoToPra
               textTransform:"uppercase",cursor:"pointer",minHeight:40,
               display:"flex",alignItems:"center",gap:"0.4rem",
               boxShadow:`0 2px 8px ${pal.warm}14`}}>
-            ← Previous
+            {L("← Previous", "← Indietro")}
           </motion.button>
           {/* NOTHING BETWEEN THE TWO. There was a progress bar here, and
             before that a hairline doing nothing. Simone: "non mi piace

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback, Component } from "react"
+import { tQ, tQText, tOpt, tOptOf, tField, tFieldOf, tHow, tViz, tPoint } from "./poolIt"
 import { L, chName } from "./lang"
 import { motion, AnimatePresence } from "framer-motion"
 import { useSounds } from "./useSounds"
@@ -875,7 +876,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               </span>
               <span style={{ fontFamily:"'Fraunces',serif", fontSize:"1rem", fontWeight:600,
                              color:pal.ink, lineHeight:1.5, minWidth:0 }}>
-                {e.point}
+                {tPoint(e.point)}
               </span>
             </div>
           ))}
@@ -1083,7 +1084,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                     so it keeps the serif the questions themselves wear. */}
                 <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.02rem",
                               fontWeight:600, color:pal.ink, lineHeight:1.45 }}>
-                  {r.q}
+                  {tQText(r.q)}
                 </div>
                 {!r.correct && (
                   <>
@@ -1094,8 +1095,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                         right one was. */}
                     <div style={{ fontSize:"0.95rem", color:pal.ink2, lineHeight:1.55,
                                   marginTop:"0.35rem" }}>
-                      {r.chose != null && <>{L("You said", "Hai detto")} <strong style={{ color:textSafe(pal.warm, dark) }}>{r.chose}</strong>. </>}
-                      {r.was != null && <>{L("It was", "Era")} <strong style={{ color:textSafe(pal.sage, dark) }}>{r.was}</strong>.</>}
+                      {r.chose != null && <>{L("You said", "Hai detto")} <strong style={{ color:textSafe(pal.warm, dark) }}>{tOptOf(r.q, r.chose)}</strong>. </>}
+                      {r.was != null && <>{L("It was", "Era")} <strong style={{ color:textSafe(pal.sage, dark) }}>{tOptOf(r.q, r.was)}</strong>.</>}
                     </div>
                     {r.explanation && (
                       <div style={{ fontSize:"1rem", color:pal.ink, lineHeight:1.6,
@@ -1108,7 +1109,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                             printed them raw, so the review of a fixture
                             showed "<strong>3</strong>" on the page, in full,
                             as text. Found on a screenshot. */}
-                        <RichText>{r.explanation}</RichText>
+                        <RichText>{tFieldOf(r.q, "explanation", r.explanation)}</RichText>
                       </div>
                     )}
                   </>
@@ -2266,7 +2267,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
     // lands hardest right after the sting. That withheld it from exactly
     // the reader it is worth most to: somebody who got the answer by the
     // long road and has no idea a short one exists. It shows either way.
-    const championMove = q?.championMove || null
+    const championMove = q?.championMove ? tField(q, "championMove") : null
 
     // `point` is the sentence worth keeping, and it shows on a wrong answer
     // too, which is the order the Learn slides use. Read off the question
@@ -2277,7 +2278,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
     // a reader who got it wrong would otherwise be told at length why an
     // answer was right without ever being told which one it was.
     const answerWas = !correct
-      ? (Array.isArray(q?.options) && Number.isInteger(q?.correct) ? q.options[q.correct]
+      ? (Array.isArray(q?.options) && Number.isInteger(q?.correct) ? tOpt(q, q.options[q.correct])
          : (q?.answer != null ? q.answer : null))
       : null
     // The belief is looked up here rather than carried as an id, so a tag
@@ -2286,7 +2287,8 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
     let belief = null
     try { belief = pickedBelief ? getMisconception(pickedBelief) : null } catch { belief = null }
     verdictForRef.current = askedCountRef.current
-    setFeedback({ correct, explanation, how: q?.how || null, point: q?.point || null, answerWas,
+    setFeedback({ correct, explanation: (q && explanation === q.explanation) ? tField(q, "explanation") : explanation,
+                  how: q?.how ? tHow(q) : null, point: q?.point ? tField(q, "point") : null, answerWas,
                   msg: coach.text, sub: coach.sub, ratingEvent, championMove, belief,
                   // Only in a mixed run, and only once the pick is made.
                   fromChapter: (kind === "cross" && q?.mod)
@@ -2895,7 +2897,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 AskBlock's own eyebrow would be a second label stacked on
                 the first: two lines of small caps before the reader reaches
                 a single word of the question. */}
-            <AskBlock node={q.q} given={q.given} col={pal.warmT || pal.warm} dark={dark} label={null}/>
+            <AskBlock node={tQ(q)} given={q.given} col={pal.warmT || pal.warm} dark={dark} label={null}/>
 
             {/* qText and revealed are what let the picture hold back a label
                 that would answer the question: see maskAnswerLabels. */}
@@ -2906,7 +2908,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 card appeared around them. It reaches the card's own edges
                 instead, which is both the width it had before and the way a
                 figure wants to sit in a card. */}
-            <PracticeVisual tag={q.visual} viz={q.viz} dark={dark} seed={q.skill || q.q}
+            <PracticeVisual tag={q.visual} viz={tViz(q)} dark={dark} seed={q.skill || q.q}
                             qText={q.q} revealed={!!feedback}
                             answerText={q.options ? q.options[q.correct] : ""}
                             bare style={{ margin:"0.95rem -0.95rem -0.95rem", width:"auto",
@@ -2981,11 +2983,11 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           {!feedback && q.hint && hintRevealedForCurrent && (
             <motion.div initial={{ opacity:0, y:6 }} animate={{ opacity:1, y:0 }}
               style={{ marginBottom:"1.15rem" }}>
-              <PiSays text={typeof q.hint === "string" ? q.hint : ""} mood="idle" dark={dark} bubble
+              <PiSays text={typeof q.hint === "string" ? tField(q, "hint") : ""} mood="idle" dark={dark} bubble
                       size={44} speakNow id={`hint-${questionsShown}`} markCol={textSafe(pal.sage, dark)}>
                 <span style={{ display:"block", fontSize:"1.18rem", lineHeight:1.55,
                                fontFamily:"'Fraunces',serif", color:pal.ink, fontWeight:400 }}>
-                  {q.hint}
+                  {tField(q, "hint")}
                 </span>
               </PiSays>
             </motion.div>
@@ -3027,7 +3029,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
           {q.type === "mcq" && (!blind || feedback) && (
             <div style={{ display:"flex", flexDirection:"column", gap:"0.7rem" }}>
               {q.options.map((opt, i) => (
-                <OptionBtn key={i} label={opt} letter={String.fromCharCode(65+i)}
+                <OptionBtn key={i} label={tOpt(q, opt)} letter={String.fromCharCode(65+i)}
                   onClick={() => handleMCQ(i)}
                   state={optStates[i] ?? null}
                   dark={dark}/>

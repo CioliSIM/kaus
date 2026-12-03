@@ -31,7 +31,7 @@
 // Nothing here invents data: every number comes from the same store the old
 // page read, and a chapter nobody has answered anything in draws nothing
 // rather than a zero.
-import { L, chName, catName, isIt } from "./lang"
+import { L, chName, catName, isIt, chapterItalian } from "./lang"
 import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getAllSkills, getOverallRating, tierForRating, TIERS, overallFrom, speedOf } from "./useSkillRating"
@@ -2031,11 +2031,12 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
 
         {/* In Italian the screen is translated and the sentences on file are
             not yet: they are the beliefs, which arrive with the chapters. */}
-        {view === "beliefs" && isIt() && d.beliefs.length > 0 && (
+        {view === "beliefs" && isIt() && d.beliefs.some(b => !chapterItalian(beliefSpine(b.id)?.mod).practice) && (
+
           <div role="note" style={{ gridColumn: "1 / -1", fontSize: ".95rem", color: PAL.ink2,
                                     lineHeight: 1.45, padding: ".45rem .7rem", borderRadius: 10,
                                     background: `${PAL.clay}0d`, border: `1px solid ${PAL.clay}2e` }}>
-            Le frasi delle convinzioni sono ancora in inglese: arrivano tradotte insieme ai capitoli.
+            Alcune di queste frasi sono ancora in inglese: arrivano tradotte insieme ai loro capitoli.
           </div>
         )}
         {view === "beliefs" && (
@@ -2280,7 +2281,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                         {b.m.fix?.what && (
                           <div style={{ fontSize: ".98rem", color: PAL.ink2, lineHeight: 1.5,
                                         marginTop: ".4rem" }}>
-                            The repair opens on {b.m.fix.what}.
+                            {L(<>The repair opens on {b.m.fix.what}.</>, <>La riparazione si apre su {b.m.fix.what}.</>)}
                           </div>
                         )}
                       </div>

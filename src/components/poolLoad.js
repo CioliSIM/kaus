@@ -1,3 +1,5 @@
+import { isIt } from "./lang"
+import { ensureItalianPool, watchCachedChapters } from "./poolIt"
 // ── Fetching one chapter of the question bank ────────────────────────────────
 // The bank used to be one module. Opening any chapter downloaded all
 // twenty-two of them, 572 KB, to deal sixteen questions out of one: the
@@ -16,6 +18,7 @@
 
 const cache = new Map()
 const inflight = new Map()
+watchCachedChapters(() => [...cache.entries()])
 
 // The chapter's questions if they are already here, and null if they are
 // not. Synchronous, for the places that have to answer during a render.
@@ -49,11 +52,20 @@ async function fetchChapter(k) {
   }
 }
 
+// In Italian a chapter is not ready until its Italian has had its chance to
+// arrive too (poolIt.js), so the first question of a session is never shown
+// in English and then swapped. A chapter with no Italian costs one failed
+// lookup, once.
+function withItalian(k, qs) {
+  return isIt() ? ensureItalianPool(k, qs).then(() => qs) : Promise.resolve(qs)
+}
+
 export function loadChapter(n) {
   const k = Number(n)
-  if (cache.has(k)) return Promise.resolve(cache.get(k))
+  if (cache.has(k)) return withItalian(k, cache.get(k))
   if (inflight.has(k)) return inflight.get(k)
   const p = fetchChapter(k)
+    .then(qs => withItalian(k, qs))
     .then(qs => { cache.set(k, qs); inflight.delete(k); return qs })
     .catch(e => {
       inflight.delete(k)
