@@ -719,7 +719,7 @@ function PiNote({ T, hue, mood, figure, label = "Pi", children }) {
   )
 }
 
-function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }) {
+function PiPanel({ T, mood, text, say, size = 54, label = "Pi", big, wait, children }) {
   const { pal, warmT, dark } = T
   const narrow = usePhonePanel()
   if (!text && !children) return null
@@ -728,7 +728,7 @@ function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }
   // speaks at once and takes priority; the one at the foot of the season,
   // which can sit unseen for a while, still waits (`wait`).
   const figure = (
-    <Coach mood={mood} size={narrow ? 17 : 40} showBubble={false} message={text}
+    <Coach mood={mood} size={narrow ? 17 : 40} showBubble={false} message={text} say={say || null}
            autoSpeak speakOnVisible={!!wait} dark={dark} />
   )
   return (
@@ -740,7 +740,7 @@ function PiPanel({ T, mood, text, size = 54, label = "Pi", big, wait, children }
           {text}
           {/* AND A WAY TO HEAR IT AGAIN, the control every slide carries. */}
           <span style={{ display: "inline-flex", verticalAlign: "-0.25em", marginLeft: "0.55rem" }}>
-            <SpeakThis text={text} mood={mood} dark={dark} col={warmT} size={17}/>
+            <SpeakThis text={say || text} mood={mood} dark={dark} col={warmT} size={17}/>
           </span>
         </p>
       )}
@@ -1410,6 +1410,7 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
     fieldName ? `you want ${fieldName.toLowerCase()}` : null,
     GOAL_CLAUSE[goal] || null,
   ].filter(Boolean)
+  const CLOSING_SAID = "That is your season. Nothing in it is locked, and I am in every chapter of it with you."
   const closing = back.length === 3
     ? `So: ${back[0]}, ${back[1]}, and ${back[2]}. This is what those three add up to. Nothing in it is locked, and I am in every chapter of it with you.`
     : "Nothing in here is locked and nothing is a wall. This is the road I would take, and I am in every chapter of it with you."
@@ -1508,7 +1509,13 @@ function Season({ season, T, pending, onStart, rung, field, goal, onRedo }) {
         </p>
       </div>
 
-      <PiPanel T={T} mood="challenge" size={62} wait text={closing} />
+      {/* SAID, NOT ONLY SHOWN. The line on screen is built from the
+          reader's three answers, so there is no recording of it and it was
+          the one silent line of the whole flow, holding the voice for six
+          seconds into the training ground behind it. What he SAYS is the
+          part of it that is the same for everybody, which is recorded. */}
+      <PiPanel T={T} mood="challenge" size={62} wait text={closing}
+        say={back.length === 3 ? CLOSING_SAID : null} />
 
       {/* TWO DOORS, THE SAME SIZE, IN TWO COLOURS.
           It was one filled button, one outlined button and an underlined

@@ -585,6 +585,13 @@ export default function App() {
   // chapters, and reached for one. There is no skip on them, for the same
   // reason there is none on the case.
   function onOnboardingDone(p, openN) {
+    // THE LAST LINE OF THE QUESTIONS DOES NOT FOLLOW THE READER IN.
+    // Leaving the season used to keep its closing line in the voice queue,
+    // and the training ground's first lines waited behind it; Pi's arrival
+    // then moved its bubble on before its own voice came round, so the
+    // first things he said in there were never heard unless the reader
+    // pressed his speaker. Every other change of screen already stops him.
+    stopSpeaking()
     setProfile(p)
     setPendingModule(null)
     setReturnFrom(null)

@@ -54,6 +54,32 @@ function setAudioBlocked(v) {
   try { window.dispatchEvent(new Event(BLOCKED_EVT)) } catch {}
 }
 export function isAudioBlocked() { return _audioBlocked }
+
+// ── HAS THE READER HEARD HIM YET ──────────────────────────────────────────
+// True from the first moment a line actually makes a sound, recorded or
+// spoken, and not before. Until then every speaker button on the page is a
+// labelled "Hear Pi" pill rather than a small grey icon, because a reader on
+// a phone whose browser is still holding the sound back has no other way to
+// know there is a voice to be had. Simone: make it obvious that the volume
+// can be pressed, otherwise nobody understands.
+let _heardOnce = false
+const HEARD_EVT = "kaus-heard-once"
+function markHeard() {
+  if (_heardOnce) return
+  _heardOnce = true
+  try { window.dispatchEvent(new Event(HEARD_EVT)) } catch {}
+}
+export function useHeardOnce() {
+  const [h, setH] = useState(_heardOnce)
+  useEffect(() => {
+    if (h) return
+    const f = () => setH(_heardOnce)
+    window.addEventListener(HEARD_EVT, f)
+    f()
+    return () => window.removeEventListener(HEARD_EVT, f)
+  }, [h])
+  return h
+}
 export function useAudioBlocked() {
   const [b, setB] = useState(_audioBlocked)
   useEffect(() => {
@@ -773,12 +799,13 @@ async function _drainQueue() {
   // plays and the engine below is never asked; when it is not, nothing is
   // lost and the browser speaks the line as it always did. A reader never
   // hears both and never hears neither.
-  const heard = await playRecorded(spoken, { onStart: announce, isStale: () => gen !== _speechGen })
+  const heard = await playRecorded(spoken, { onStart: () => { markHeard(); announce() }, isStale: () => gen !== _speechGen })
   // REFUSED BY THE BROWSER is not the same as NOT RECORDED. The file is
   // there and the tab is not allowed to play it yet: the gate is closed
   // after all, so it is marked closed again and the line waits for the
   // first real press, exactly like a line that came before any gesture.
   if (heard === "blocked") {
+    setAudioBlocked(true)
     _userGestured = false
     _engineUnlocked = false
     try { unlockAudioFilesAgain() } catch {}
@@ -851,7 +878,7 @@ async function _drainQueue() {
   const sentences = [spoken]
   for (let i = 0; i < sentences.length; i++) {
     if (gen !== _speechGen) { release(); return } // interrupted mid-speech
-    await _speakOne(sentences[i], mood, speed, announce, () => gen !== _speechGen)
+    await _speakOne(sentences[i], mood, speed, () => { markHeard(); announce() }, () => gen !== _speechGen)
     if (gen !== _speechGen) { release(); return }
     if (i < sentences.length - 1) await new Promise(r => setTimeout(r, 240))
   }
@@ -3103,8 +3130,31 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
 export function SpeakThis({ text, mood = "idle", dark = false, col, size = 16, style }) {
   const on = useVoiceOn()
   const speaking = useSpeaking()
+  const heard = useHeardOnce()
+  const blocked = useAudioBlocked()
   if (!on || !text) return null
   const c = col || (dark ? "#e8e0d4" : "#1a1814")
+  // UNTIL HE HAS BEEN HEARD, THE BUTTON SAYS WHAT IT IS. A labelled pill
+  // that breathes, in the line's own colour; once a line has made a sound
+  // anywhere on the page it settles back into the small speaker.
+  if ((!heard || blocked) && !speaking) {
+    return (
+      <motion.button type="button"
+        onClick={e => { e.stopPropagation(); piSpeak(String(text), mood, null, true).catch(() => {}) }}
+        aria-label="Hear Pi say this line"
+        animate={{ boxShadow: [`0 0 0 0 ${c}40`, `0 0 0 6px ${c}00`] }}
+        transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+        style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", flexShrink: 0,
+          minHeight: 32, padding: "0 0.7rem 0 0.55rem", borderRadius: 999, cursor: "pointer",
+          background: `${c}14`, border: `1.5px solid ${c}66`, color: c,
+          fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.78rem)", fontWeight: 800,
+          letterSpacing: "0.06em", lineHeight: 1, whiteSpace: "nowrap", verticalAlign: "middle",
+          ...(style || {}), margin: 0, width: "auto", height: "auto" }}>
+        <SpeakerGlyph size={15} state="idle" col={c}/>
+        Hear Pi
+      </motion.button>
+    )
+  }
   return (
     <button
       onClick={e => {
@@ -3194,6 +3244,8 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
   glyph = true, bubble = false }) {
   const on = useVoiceOn()
   const narrow = usePiNarrow()
+  const heardOnce = useHeardOnce()
+  const blockedNow = useAudioBlocked()
   const ref = useRef(null)
   const said = useRef(null)
   const [busy, setBusy] = useState(false)
@@ -3281,7 +3333,7 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
   const mc = markCol || (dark ? "#d4703a" : "#c8602a")
   // The switch: a click replays the line, or turns the voice back on when
   // it is off, and a right-click toggles the voice preference.
-  const speaker = (
+  const speakerIcon = (
     <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
     <button
       onClick={() => { if (on) {
@@ -3314,6 +3366,23 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
     )}
     </span>
   )
+  // Until a line has been heard on this page, the speaker is a labelled
+  // pill (see SpeakThis): a small grey icon is not something a reader on a
+  // phone knows to press.
+  const mcPill = mc
+  const speaker = (on && (!heardOnce || blockedNow) && !busy) ? (
+    <motion.button type="button" onClick={() => say(true)} aria-label="Hear Pi say this line"
+      animate={{ boxShadow: [`0 0 0 0 ${mcPill}40`, `0 0 0 6px ${mcPill}00`] }}
+      transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", flexShrink: 0,
+        minHeight: 32, padding: "0 0.7rem 0 0.55rem", borderRadius: 999, cursor: "pointer",
+        background: `${mcPill}14`, border: `1.5px solid ${mcPill}66`, color: mcPill,
+        fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.78rem)", fontWeight: 800,
+        letterSpacing: "0.06em", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <SpeakerGlyph size={15} state="idle" col={mcPill}/>
+      Hear Pi
+    </motion.button>
+  ) : speakerIcon
 
   // The mark mode. A full portrait of Pi inside a question card is a third
   // Pi on a screen that already has one in the hand-over bubble above and
