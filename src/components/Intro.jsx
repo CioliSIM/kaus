@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import Coach, { piSpeak } from "./Coach"
 import KausMark from "./KausMark"
@@ -81,7 +81,7 @@ const CARDS = [
     eyebrow: "What this is",
     title: ["You ", { em: "work" }, " the mathematics. You do not read it."],
     steps: [
-      ["Drag the thing", "and watch what changes"],
+      ["Drag the curve", "in the picture, and watch what changes"],
       ["Pick the answer", "and hear what you did"],
       ["Then the formula", "after the problem it was invented for"],
     ],
@@ -110,9 +110,9 @@ const CARDS = [
 
 // The panel every stage stands on: the gradient, a soft light in one corner
 // and a faint grid, so a drawing in white reads as drawn on something.
-function Stage({ from, to, children, label }) {
+function Stage({ from, to, children, label, live }) {
   return (
-    <div role="img" aria-label={label}
+    <div role={live ? "group" : "img"} aria-label={label}
       style={{ position: "relative", alignSelf: "stretch", borderRadius: 26, overflow: "hidden",
                background: `linear-gradient(140deg, ${from} 0%, ${to} 100%)`,
                boxShadow: `0 18px 40px ${from}38, 0 2px 6px ${from}22` }}>
@@ -159,26 +159,117 @@ function FigPi({ piSize }) {
   )
 }
 
-// A parabola being dragged until it meets the axis twice: the first thing
-// the first chapter asks a reader to do, drawn in white on sage.
+// THE PARABOLA YOU CAN ACTUALLY DRAG. It was a drawing of one being dragged,
+// with a little hand on it and "Drag the thing" written underneath, and the
+// people Simone sent it to did exactly what it said: they put a finger on it
+// and pulled. Nothing moved, and on a phone a finger pulled down a page is
+// the browser's own gesture for reloading it, so the card they were trying
+// to use threw them back to the start, again and again. So the picture is
+// now the thing it promised. The low point follows the finger, the places
+// where the curve meets the axis light up as it crosses, and a line on the
+// stage says how many there are: the first move of the first chapter, done
+// before the reader has opened anything. `touch-action: none` keeps the
+// finger on the curve instead of on the page.
+const AX = 104                    // the x axis, in drawing units
+const CURVE = 0.0176              // how wide it opens
+const VX0 = 110, VY0 = 124        // where the low point starts
+function crossings(vx, vy) {
+  if (Math.abs(vy - AX) < 0.5) return [vx]
+  if (vy < AX) return []
+  const d = Math.sqrt((vy - AX) / CURVE)
+  return [vx - d, vx + d]
+}
+function curvePath(vx, vy) {
+  let d = ""
+  for (let x = 4; x <= 216; x += 4) {
+    const y = vy - CURVE * (x - vx) * (x - vx)
+    d += (d ? " L" : "M") + x + " " + y.toFixed(1)
+  }
+  return d
+}
 function FigWork() {
+  const [v, setV] = useState({ x: VX0, y: VY0 })
+  const [touched, setTouched] = useState(false)
+  const drag = useRef(null)
+  const svg = useRef(null)
+  const toSvg = e => {
+    const el = svg.current
+    if (!el || !el.getScreenCTM) return null
+    const m = el.getScreenCTM()
+    if (!m) return null
+    const pt = el.createSVGPoint()
+    pt.x = e.clientX; pt.y = e.clientY
+    return pt.matrixTransform(m.inverse())
+  }
+  const place = (x, y) => {
+    let ny = Math.max(46, Math.min(140, y))
+    if (Math.abs(ny - AX) < 3.5) ny = AX          // a little magnet at "just touches"
+    setV({ x: Math.max(62, Math.min(158, x)), y: ny })
+  }
+  const onDown = e => {
+    const p = toSvg(e)
+    if (!p) return
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch {}
+    drag.current = { dx: v.x - p.x, dy: v.y - p.y }
+    setTouched(true)
+  }
+  const onMove = e => {
+    if (!drag.current) return
+    const p = toSvg(e)
+    if (p) place(p.x + drag.current.dx, p.y + drag.current.dy)
+  }
+  const onUp = () => { drag.current = null }
+  const onKey = e => {
+    const step = { ArrowUp: [0, -4], ArrowDown: [0, 4], ArrowLeft: [-4, 0], ArrowRight: [4, 0] }[e.key]
+    if (!step) return
+    e.preventDefault(); setTouched(true); place(v.x + step[0], v.y + step[1])
+  }
+  const roots = crossings(v.x, v.y)
+  const say = roots.length === 2 ? "It crosses the axis twice"
+    : roots.length === 1 ? "It just touches the axis, once"
+    : "It misses the axis completely"
   return (
-    <Stage from="#3d7262" to={PAL.sage} label="A parabola being dragged until it crosses the axis in two places">
-      <svg viewBox="0 0 220 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <line x1="16" y1="104" x2="204" y2="104" stroke="rgba(255,255,255,0.55)" strokeWidth="2" />
-        <line x1="110" y1="20" x2="110" y2="128" stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeDasharray="4 5" />
-        <motion.path d="M40 30 Q110 202 180 30" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinecap="round"
-          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, ease: "easeOut" }} />
-        <motion.g initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9, type: "spring", stiffness: 300 }}>
-          <circle cx="84" cy="104" r="7" fill={PAL.warm} stroke="#fff" strokeWidth="2.5" />
-          <circle cx="136" cy="104" r="7" fill={PAL.warm} stroke="#fff" strokeWidth="2.5" />
-        </motion.g>
-        <motion.g initial={{ x: 0 }} animate={{ x: [0, 10, 0] }}
-          transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}>
-          <circle cx="180" cy="30" r="12" fill="#fff" opacity="0.25" />
-          <circle cx="180" cy="30" r="6" fill="#fff" />
-          <path d="M192 44 l7 7 M199 44 v7 h-7" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" />
-        </motion.g>
+    <Stage from="#3d7262" to={PAL.sage} label="A parabola you can drag" live>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 12, display: "flex",
+                    justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
+        <span aria-live="polite" style={{ padding: "0.38rem 0.85rem", borderRadius: 999,
+          background: "rgba(255,255,255,0.94)", color: PAL.sage, fontFamily: SERIF, fontWeight: 700,
+          fontSize: "clamp(0.98rem, 3.9vw, 1.1rem)", boxShadow: "0 6px 16px rgba(10,40,30,0.18)",
+          display: "inline-flex", alignItems: "center", gap: "0.5rem" }}>
+          <span aria-hidden="true" style={{ minWidth: 24, height: 24, borderRadius: 8, display: "grid",
+            placeItems: "center", background: roots.length ? PAL.warm : "#8c9a93", color: "#fff",
+            fontFamily: MONO, fontSize: "0.9rem", fontWeight: 800 }}>{roots.length}</span>
+          {touched ? say : "Drag the curve up and down"}
+        </span>
+      </div>
+      <svg ref={svg} viewBox="0 0 220 150" width="100%" height="100%" preserveAspectRatio="xMidYMid meet"
+        role="slider" tabIndex={0} aria-label="The parabola's lowest point. Drag it, or use the arrow keys."
+        aria-valuetext={say} aria-valuenow={Math.round(AX - v.y)} aria-valuemin={-36} aria-valuemax={58}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        onKeyDown={onKey}
+        style={{ touchAction: "none", cursor: drag.current ? "grabbing" : "grab", outline: "none",
+                 userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", display: "block" }}>
+        <line x1="8" y1={AX} x2="212" y2={AX} stroke="rgba(255,255,255,0.6)" strokeWidth="2" />
+        <line x1={v.x} y1="22" x2={v.x} y2="146" stroke="rgba(255,255,255,0.3)" strokeWidth="1.6" strokeDasharray="4 5" />
+        <path d={curvePath(v.x, v.y)} fill="none" stroke="#fff" strokeWidth="3.6"
+              strokeLinecap="round" strokeLinejoin="round" />
+        {roots.map((x, n) => (
+          <motion.circle key={roots.length + "-" + n} cx={x} cy={AX} r="7" fill={PAL.warm} stroke="#fff" strokeWidth="2.5"
+            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 16 }}
+            style={{ transformBox: "fill-box", transformOrigin: "center" }} />
+        ))}
+        {/* The handle: the low point, with a ring that breathes until the
+            first touch, so it is plain what to take hold of. */}
+        {!touched && (
+          <motion.circle cx={v.x} cy={v.y} r="12" fill="none" stroke="#fff" strokeWidth="2"
+            style={{ transformBox: "fill-box", transformOrigin: "center" }}
+            animate={{ opacity: [0.85, 0.1, 0.85], scale: [0.9, 1.6, 0.9] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }} />
+        )}
+        <circle cx={v.x} cy={v.y} r="22" fill="rgba(255,255,255,0.001)" />
+        <circle cx={v.x} cy={v.y} r="8" fill="#fff" stroke={PAL.sage} strokeWidth="2" />
+        <path d={`M${v.x - 3.4} ${v.y - 1.6} l3.4 -3.6 l3.4 3.6 M${v.x - 3.4} ${v.y + 1.6} l3.4 3.6 l3.4 -3.6`}
+              stroke={PAL.sage} strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </Stage>
   )
@@ -227,35 +318,66 @@ function Figure({ kind, piSize }) {
 // sentence about percentages people carry into every discount they see.
 const TASTE = {
   belief: "ten per cent is always the same ten euros",
+  // THE REASONING, ONE STEP AT A TIME, AND BIG ENOUGH TO FOLLOW. Simone:
+  // here everything is too small, make it bigger and present the reasoning
+  // better. It was three lines of monospaced sums at phone-caption size with
+  // a grey note under each, which is a receipt, not an argument. Now each
+  // step says what is being done, shows the sum in the serif at reading
+  // size, and says in a full sentence why. The wrong step is struck through
+  // where it goes wrong, and the last one, the one that settles it, stands
+  // on its own panel.
   rows: [
-    { mark: "✓", col: PAL.sage,
-      line: "€100 + 10% = €110",
-      gloss: "true, and nobody gets this part wrong" },
-    { mark: "✗", col: PAL.warm,
-      line: "€110 − 10% = €100",
-      gloss: "ten euros went on, so ten euros come off: that is the whole mistake" },
-    { mark: "∴", col: PAL.sand,
-      line: "€110 − €11 = €99",
-      gloss: "a percentage is always of something, and the something got bigger" },
+    { mark: "✓", col: PAL.sage, step: "Up 10%",
+      sum: ["€100", " + 10% = ", "€110"],
+      why: "10% of €100 is €10. Nobody gets this part wrong." },
+    { mark: "✗", col: PAL.warm, step: "Down 10%, the usual way",
+      sum: ["€110", " − €10 = ", "€100"], wrong: true,
+      why: "Ten euros went on, so ten euros come off. That is the mistake." },
+    { mark: "✓", col: PAL.sage, step: "Down 10%, done properly", settle: true,
+      sum: ["€110", " − €11 = ", "€99"],
+      why: "10% of €110 is €11. The second percentage is taken from the new, bigger price." },
   ],
+  // The middle step for a reader who answered €99: the trap, named as the
+  // one they walked past.
+  dodged: { mark: "○", col: PAL.sand, step: "Where most people go",
+    sum: ["€110", " − €10 = ", "€100"], wrong: true,
+    why: "Most people take ten euros off again. You did not, and that is the whole difference." },
 }
 
-function TasteRow({ row, delay }) {
+function TasteRow({ row, delay, lastRow }) {
+  const ink = row.col === PAL.sand ? "#7d6427" : row.col === PAL.warm ? "#b0531f" : PAL.sage
   return (
-    <motion.div initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.32, ease: "easeOut" }}
-      style={{ display: "flex", gap: "0.7rem", alignItems: "flex-start" }}>
-      <span aria-hidden="true" style={{ flexShrink: 0, width: 26, height: 26, borderRadius: 8,
-        display: "grid", placeItems: "center", background: `${row.col}1c`,
-        fontFamily: MONO, fontSize: "0.95rem", fontWeight: 800, color: row.col }}>{row.mark}</span>
-      <span style={{ minWidth: 0 }}>
-        <span style={{ display: "block", fontFamily: MONO,
-          fontSize: "max(13px, 0.95rem)", color: PAL.ink, lineHeight: 1.35 }}>
-          {row.line}
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ delay, duration: 0.34, ease: "easeOut" }}
+      style={{ display: "flex", gap: "0.8rem", alignItems: "stretch" }}>
+      {/* The rail: a numbered stop, and the line that joins it to the next. */}
+      <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center",
+                                         flexShrink: 0, width: 34 }}>
+        <span style={{ width: 34, height: 34, borderRadius: 11, display: "grid", placeItems: "center",
+          background: row.settle ? row.col : `${row.col}1f`, color: row.settle ? "#fffdf8" : ink,
+          fontFamily: SERIF, fontSize: "1.08rem", fontWeight: 800,
+          boxShadow: row.settle ? `0 6px 14px ${row.col}40` : "none" }}>{row.mark}</span>
+        {!lastRow && <span style={{ flex: 1, width: 2, minHeight: 14, marginTop: 4, borderRadius: 2,
+                                    background: `${PAL.bdr}` }} />}
+      </span>
+      <span style={{ minWidth: 0, flex: 1, paddingBottom: lastRow ? 0 : "0.35rem",
+                     ...(row.settle ? { padding: "0.7rem 0.85rem", borderRadius: 14,
+                         background: `${row.col}0f`, border: `1.5px solid ${row.col}38` } : null) }}>
+        <span style={{ display: "block", fontFamily: MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 800,
+                       letterSpacing: "0.08em", textTransform: "uppercase", color: ink, marginBottom: "0.2rem" }}>
+          {row.step}
         </span>
-        <span style={{ display: "block", fontSize: "max(12.4px, 0.86rem)",
-          color: PAL.ink2, lineHeight: 1.45, marginTop: "0.1rem" }}>
-          {row.gloss}
+        <span style={{ display: "block", fontFamily: SERIF, fontWeight: 700, color: PAL.ink,
+                       fontSize: "clamp(1.3rem, 5.6vw, 1.55rem)", lineHeight: 1.2, letterSpacing: "-0.01em",
+                       fontVariantNumeric: "tabular-nums" }}>
+          {row.sum[0]}<span style={{ color: PAL.ink2, fontWeight: 600 }}>{row.sum[1]}</span>
+          <span style={row.wrong
+            ? { color: ink, textDecoration: "line-through", textDecorationThickness: "2px" }
+            : { color: row.settle ? ink : PAL.ink }}>{row.sum[2]}</span>
+        </span>
+        <span style={{ display: "block", fontSize: "clamp(1rem, 3.9vw, 1.08rem)",
+                       color: PAL.ink2, lineHeight: 1.45, marginTop: "0.25rem" }}>
+          {row.why}
         </span>
       </span>
     </motion.div>
@@ -352,15 +474,11 @@ function BeliefTaste({ picked, onPick }) {
                 borderLeft: `3px solid ${PAL.sand}` }}>
               {"“"}{TASTE.belief}{"”"}
             </motion.div>
-            <div className="taste-rows" style={{ marginTop: "0.9rem", display: "flex",
-              flexDirection: "column", gap: "0.6rem" }}>
+            <div className="taste-rows" style={{ marginTop: "1.1rem", display: "flex",
+              flexDirection: "column", gap: "0.35rem" }}>
               {TASTE.rows.map((row, n) => (
-                <TasteRow key={row.line} delay={0.55 + n * 0.32}
-                  row={right && n === 1
-                    ? { ...row, mark: "○", col: PAL.sand,
-                        line: "most people say €100",
-                        gloss: "you did not, and that is the whole difference" }
-                    : row} />
+                <TasteRow key={row.step} delay={0.55 + n * 0.35} lastRow={n === TASTE.rows.length - 1}
+                  row={right && n === 1 ? TASTE.dodged : row} />
               ))}
             </div>
           </>
@@ -376,8 +494,31 @@ function Title({ parts, hue }) {
     : <span key={i} style={{ color: hue }}>{p.em}</span>)
 }
 
+// WHERE THE READER WAS, IF THE PAGE IS RELOADED UNDER THEM. A reload in the
+// middle of the intro used to start it again from the first card, and on a
+// phone a reload can happen without anybody asking for one: the browser's
+// pull-to-refresh, a tab brought back from the background, the system
+// reclaiming memory. Simone's testers met exactly that, a page that kept
+// starting over and would not let them through. The card they were on is
+// kept for the life of the tab, so a reload puts them back on it.
+const AT_KEY = "kaus_intro_at"
+function savedCard() {
+  try {
+    const n = Number(sessionStorage.getItem(AT_KEY))
+    return Number.isInteger(n) && n > 0 && n < CARDS.length ? n : 0
+  } catch { return 0 }
+}
+
 export default function Intro({ onQuestions }) {
-  const [i, setI] = useState(0)
+  const [i, setI] = useState(savedCard)
+  useEffect(() => { try { sessionStorage.setItem(AT_KEY, String(i)) } catch {} }, [i])
+  // And no pull-to-refresh while the intro is up: there is nothing on these
+  // four cards to refresh, and one of them is a curve you pull with a finger.
+  useEffect(() => {
+    let el = null, before = ""
+    try { el = document.documentElement; before = el.style.overscrollBehaviorY; el.style.overscrollBehaviorY = "none" } catch {}
+    return () => { try { if (el) el.style.overscrollBehaviorY = before } catch {} }
+  }, [])
   const [picked, setPicked] = useState(null)
   const c = CARDS[i]
   const last = i === CARDS.length - 1
@@ -459,7 +600,8 @@ export default function Intro({ onQuestions }) {
              belongs under the words it answers, not at the foot of the
              window five hundred pixels away. */
           .intro-wrap { flex: 0 0 auto !important; }
-          .intro-foot-desk { display: flex; }
+          .intro-foot-desk { display: flex; position: sticky; bottom: 0; z-index: 2; padding-bottom: 1rem;
+                             background: linear-gradient(to bottom, rgba(250,247,240,0), ${PAL.paper} 1.4rem); }
           .intro-foot-phone { display: none !important; }
         }
       `}</style>
@@ -562,8 +704,14 @@ export default function Intro({ onQuestions }) {
           </motion.div>
         </AnimatePresence>
 
-        <div className="intro-foot-phone" style={{ width: "100%", maxWidth: 480, alignSelf: "center",
-                      marginTop: "auto" }}>{footer}</div>
+        {/* Stuck to the foot of the screen on a phone. Once the live card
+            has been answered it is taller than a phone, and a button that
+            has scrolled out of sight is a page that seems to have no way on. */}
+        <div className="intro-foot-phone" style={{ width: "calc(100% + 2rem)", maxWidth: "calc(480px + 2rem)", alignSelf: "center",
+                      boxSizing: "border-box", padding: "0 1rem", margin: "auto -1rem 0",
+                      marginTop: "auto", position: "sticky", bottom: 0, zIndex: 2,
+                      paddingBottom: "max(0.4rem, env(safe-area-inset-bottom))",
+                      background: `linear-gradient(to bottom, ${PAL.paper}00, ${PAL.paper} 1.4rem)` }}>{footer}</div>
       </div>
     </div>
   )
