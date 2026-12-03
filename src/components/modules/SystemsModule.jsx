@@ -3246,7 +3246,7 @@ function Bump({ label, value, set, col, colT, dark, min = 1, max = 6 }) {
           <motion.button key={sym} whileTap={spent?{}:{scale:0.9}}
             onClick={()=>set(v=>Math.min(max,Math.max(min,v+d)))}
             disabled={spent}
-            aria-label={`${d>0?"increase":"decrease"} ${label}`}
+            aria-label={tr(`${d>0?"increase":"decrease"} ${label}`, `${d>0?"aumenta":"diminuisci"} ${label}`)}
             style={{width:38,height:38,borderRadius:12,
               cursor:spent?"default":"pointer",
               border:`2px solid ${spent?P(dark).bdr:col}`,
@@ -3351,26 +3351,35 @@ function Slide3({next, dark}) {
   const [poured, setPoured] = useState(() => new Set())
   const POURS = {
     slip: { chip:"10 + 3y", col:pal.warm, colT:pal.warmT,
-      line:"4(10 + 3y) − y = 1", then:"40 + 11y = 1, so y = −39/11",
-      verdict:"legal arithmetic, wrong thing poured",
-      why:<>Nothing went wrong with the algebra. The trouble is upstream: (1) says x is 10{" "}
+      line:"4(10 + 3y) − y = 1", then:tr("40 + 11y = 1, so y = −39/11", "40 + 11y = 1, quindi y = −39/11"),
+      verdict:tr("legal arithmetic, wrong thing poured", "aritmetica lecita, versato la cosa sbagliata"),
+      why:tr(<>Nothing went wrong with the algebra. The trouble is upstream: (1) says x is 10{" "}
         <b style={{color:pal.warmT}}>minus</b> 3y, so 10 + 3y is not a thing x equals, and an
         equal has to be equal for the swap to be allowed. Everything after it is a careful
-        answer to a question nobody asked.</> },
+        answer to a question nobody asked.</>, <>Con l'algebra non è andato storto niente. Il problema sta a monte: la (1) dice che x è 10{" "}
+        <b style={{color:pal.warmT}}>meno</b> 3y, quindi 10 + 3y non è una cosa a cui x è uguale, e un
+        uguale deve essere uguale perché lo scambio sia permesso. Tutto quello che viene dopo è una risposta
+        accurata a una domanda che nessuno ha fatto.</>) },
     right:{ chip:"10 − 3y", col:pal.sage, colT:pal.sageT,
-      line:"4(10 − 3y) − y = 1", then:"40 − 13y = 1, so 13y = 39",
-      verdict:"one letter left",
-      why:<>(1) says x and 10 − 3y are <b style={{color:pal.sageT}}>the same number</b>, so
+      line:"4(10 − 3y) − y = 1", then:tr("40 − 13y = 1, so 13y = 39", "40 − 13y = 1, quindi 13y = 39"),
+      verdict:tr("one letter left", "resta una lettera"),
+      why:tr(<>(1) says x and 10 − 3y are <b style={{color:pal.sageT}}>the same number</b>, so
         putting one where the other stood changes nothing about which pairs are allowed. What
-        it does change is the count: (2) had two letters in it and now has one.</> },
+        it does change is the count: (2) had two letters in it and now has one.</>, <>La (1) dice che x e 10 − 3y sono <b style={{color:pal.sageT}}>lo stesso numero</b>, quindi
+        mettere l'uno dove stava l'altro non cambia niente su quali coppie sono permesse. Quello che
+        cambia è il conto: la (2) aveva due lettere e ora ne ha una.</>) },
     self: { chip:"(1 + y)/4", col:pal.sand, colT:pal.sandT,
       line:"4((1 + y)/4) − y = 1", then:"1 = 1",
-      verdict:"true, and it tells you nothing",
-      why:<>This one is worth the detour. (1 + y)/4 really is what x equals, but you read that
+      verdict:tr("true, and it tells you nothing", "vero, e non ti dice niente"),
+      why:tr(<>This one is worth the detour. (1 + y)/4 really is what x equals, but you read that
         off <b>(2)</b>, and then you poured it back into (2). An equation cannot tell you
         anything you did not already give it, so it answers with{" "}
         <b style={{color:pal.sandT}}>1 = 1</b> and no y at all. The new information has to come
-        from the <i>other</i> equation, which is why substitution always goes across.</> },
+        from the <i>other</i> equation, which is why substitution always goes across.</>, <>Questa vale la deviazione. (1 + y)/4 è davvero ciò a cui x è uguale, ma l'hai letto
+        dalla <b>(2)</b>, e poi l'hai rimesso nella (2). Un'equazione non può dirti
+        niente che non le hai già dato, quindi risponde con{" "}
+        <b style={{color:pal.sandT}}>1 = 1</b> e nessuna y. L'informazione nuova deve venire
+        dall'<i>altra</i> equazione, ed è per questo che la sostituzione va sempre da una all'altra.</>) },
   }
 
   // ── Phase 2 ──
@@ -3405,11 +3414,11 @@ function Slide3({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"A letter can leave the page in exactly two ways. You have seen one of them work when it was handed to you. Here is what to do when it is not." },
+        text:tr("A letter can leave the page in exactly two ways. You have seen one of them work when it was handed to you. Here is what to do when it is not.", "Una lettera può lasciare la pagina esattamente in due modi. Ne hai visto funzionare uno quando ti è stato servito. Ecco cosa fare quando non lo è.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Two moves, both yours">
-        Two ways to<br/><span style={{color:pal.sageT}}>lose a letter.</span>
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow={tr("Two moves, both yours", "Due mosse, entrambe tue")}>
+        {tr(<>Two ways to<br/><span style={{color:pal.sageT}}>lose a letter.</span></>, <>Due modi per<br/><span style={{color:pal.sageT}}>perdere una lettera.</span></>)}
       </SectionTitle>
     </motion.div>
       {/* THE THREAD: opens from what the last slide left behind. */}
@@ -3419,9 +3428,12 @@ function Slide3({next, dark}) {
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        The last pair was a gift: one line carried +y and the other carried −y, so adding them
+        {tr(<>The last pair was a gift: one line carried +y and the other carried −y, so adding them
         killed the y without you doing anything. Here is a pair that gives you nothing. The
-        coefficients are not fixed, though. They are yours.
+        coefficients are not fixed, though. They are yours.</>,
+        <>L'ultima coppia era un regalo: una riga portava +y e l'altra −y, quindi sommarle
+        ha ucciso la y senza che tu facessi niente. Ecco una coppia che non ti dà niente. Però
+        i coefficienti non sono fissi. Sono tuoi.</>)}
       </div>
 
     {/* ───────────────────────── PHASE 0: scale to match ───────────────────── */}
@@ -3441,10 +3453,14 @@ function Slide3({next, dark}) {
         <SystemCard dark={dark} eq1="2x + 3y = 12" eq2="5x + 2y = 19"/>
 
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          3 and 2 do not cancel. 2 and 5 do not cancel. But you are allowed to multiply a whole
+          {tr(<>3 and 2 do not cancel. 2 and 5 do not cancel. But you are allowed to multiply a whole
           equation by any number you like and it still says the same thing, because scaling both
           sides of a true statement keeps it true and <b style={{color:pal.sageT}}>every pair that
-          satisfied it still does</b>. So the coefficients are not fixed. They are yours to set.
+          satisfied it still does</b>. So the coefficients are not fixed. They are yours to set.</>,
+          <>3 e 2 non si annullano. 2 e 5 non si annullano. Ma puoi moltiplicare un'intera
+          equazione per qualunque numero ti piaccia e dice ancora la stessa cosa, perché scalare entrambi
+          i membri di un'affermazione vera la lascia vera e <b style={{color:pal.sageT}}>ogni coppia che
+          la soddisfaceva la soddisfa ancora</b>. Quindi i coefficienti non sono fissi. Sono tuoi da scegliere.</>)}
         </div>
 
         {/* THE PLAYGROUND. No target, no score, no "get the y to cancel in
@@ -3455,12 +3471,14 @@ function Slide3({next, dark}) {
           border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}10`:`${pal.sand}07`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>
-            Your dials
+            {tr("Your dials", "Le tue manopole")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
-            Scale the two equations until one column holds the{" "}
-            <span style={{color:pal.sandT}}>same number twice.</span>
+            {tr(<>Scale the two equations until one column holds the{" "}
+            <span style={{color:pal.sandT}}>same number twice.</span></>,
+            <>Scala le due equazioni finché una colonna contiene{" "}
+            <span style={{color:pal.sandT}}>lo stesso numero due volte.</span></>)}
           </div>
 
           <div style={{display:"grid",gap:"0.55rem",marginBottom:"0.85rem",
@@ -3505,11 +3523,11 @@ function Slide3({next, dark}) {
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.08em",textTransform:"uppercase",
                   color:on?TXT(pal.sandT,dark):pal.ink2,marginBottom:"0.15rem"}}>
-                  {k}-column
+                  {tr(`${k}-column`, `colonna ${k}`)}
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
                   color:on?TXT(pal.sandT,dark):pal.ink,lineHeight:1.3}}>
-                  {one} and {two} {on ? "· matched" : ""}
+                  {one} {tr("and", "e")} {two} {on ? tr("· matched", "· uguali") : ""}
                 </div>
               </div>
             ))}
@@ -3532,9 +3550,12 @@ function Slide3({next, dark}) {
                   <span style={{color:pal.ink}}>{"  →  "}{out.keep} = {num(out.val)}</span>
                 </div>
                 <div style={{marginTop:"0.45rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>
-                  The {hit}-column came to nothing, and what is left has one letter in it. Put it
+                  {tr(<>The {hit}-column came to nothing, and what is left has one letter in it. Put it
                   back into (1): <b style={{color:pal.sageT}}>{out.back.line}</b>, so{" "}
-                  <b style={{color:pal.sageT}}>{out.back.res}</b>.
+                  <b style={{color:pal.sageT}}>{out.back.res}</b>.</>,
+                  <>La colonna {hit} si è annullata, e quello che resta ha una sola lettera. Rimettila
+                  nella (1): <b style={{color:pal.sageT}}>{out.back.line}</b>, quindi{" "}
+                  <b style={{color:pal.sageT}}>{out.back.res}</b>.</>)}
                 </div>
               </motion.div>
             )}
@@ -3547,8 +3568,10 @@ function Slide3({next, dark}) {
               border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:700,
                 color:pal.ink,lineHeight:1.4,marginBottom:"0.55rem"}}>
-                Nothing about that pair was special. <span style={{color:pal.sageT}}>Any</span>{" "}
-                pair of equations can be made to cancel.
+                {tr(<>Nothing about that pair was special. <span style={{color:pal.sageT}}>Any</span>{" "}
+                pair of equations can be made to cancel.</>,
+                <>Quella coppia non aveva niente di speciale. <span style={{color:pal.sageT}}>Qualunque</span>{" "}
+                coppia di equazioni si può far annullare.</>)}
               </div>
               {/* ONE SENTENCE, NOT A PARAGRAPH. The rule is "swap the two
                   numbers in a column and use each as the other's
@@ -3557,10 +3580,14 @@ function Slide3({next, dark}) {
                   wrong. Simone: "stai sprecando tantissime parole per dire
                   un concetto breve e semplice." */}
               <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-                Pick a column and <b style={{color:pal.sageT}}>swap its two numbers</b>: multiply
+                {tr(<>Pick a column and <b style={{color:pal.sageT}}>swap its two numbers</b>: multiply
                 each equation by the other one’s. Both entries become the same product, so
                 subtracting kills the column. There are no multipliers to find, they are already
-                on the page.
+                on the page.</>,
+                <>Scegli una colonna e <b style={{color:pal.sageT}}>scambia i suoi due numeri</b>: moltiplica
+                ogni equazione per quello dell'altra. Entrambe le voci diventano lo stesso prodotto, quindi
+                sottrarre uccide la colonna. Non ci sono moltiplicatori da trovare, sono già
+                sulla pagina.</>)}
               </div>
               {/* The line for the un-closed case, "the other column lands on
                   the same crossing, bigger multipliers are not wrong, only
@@ -3568,7 +3595,7 @@ function Slide3({next, dark}) {
                   a question nobody had asked yet. */}
               {matched.size>1 && (
                 <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-                  Both columns closed, and both gave the same crossing. That is a free check.
+                  {tr("Both columns closed, and both gave the same crossing. That is a free check.", "Entrambe le colonne chiuse, ed entrambe hanno dato lo stesso incrocio. È un controllo gratis.")}
                 </div>
               )}
             </div>
@@ -3589,17 +3616,26 @@ function Slide3({next, dark}) {
             sicuro che non ti tradira mai, ma che a volte ti potrebbe costare
             qualche passaggio in piu." */}
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.6rem"}}>
-          Cancelling a letter against itself is called <b style={{color:pal.warmT}}>elimination</b>,
+          {tr(<>Cancelling a letter against itself is called <b style={{color:pal.warmT}}>elimination</b>,
           and it only works when the two numbers in a column cooperate. Look at the pair below:
           the x column is a 1 and a 4, the y column is a 3 and a −1, and adding or subtracting
           the rows as they stand cancels nothing. You can force it, by scaling a row first, and
-          that is lines you have to write and signs you can drop.
+          that is lines you have to write and signs you can drop.</>,
+          <>Annullare una lettera contro se stessa si chiama <b style={{color:pal.warmT}}>eliminazione</b>,
+          e funziona solo quando i due numeri di una colonna collaborano. Guarda la coppia qui sotto:
+          la colonna x è un 1 e un 4, la colonna y è un 3 e un −1, e sommare o sottrarre
+          le righe così come stanno non annulla niente. Puoi forzarlo, scalando prima una riga, e
+          sono righe che devi scrivere e segni che puoi perdere per strada.</>)}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.5rem"}}>
-          <b style={{color:pal.sageT}}>Substitution</b> asks the coefficients for nothing. Take
+          {tr(<><b style={{color:pal.sageT}}>Substitution</b> asks the coefficients for nothing. Take
           one letter, write down what it equals, and put that into the other equation. It works
           on every system there is, every time, and the only price is that it sometimes costs a
-          step or two more. It is the move that never lets you down.
+          step or two more. It is the move that never lets you down.</>,
+          <>La <b style={{color:pal.sageT}}>sostituzione</b> non chiede niente ai coefficienti. Prendi
+          una lettera, scrivi a che cosa è uguale, e mettilo nell'altra equazione. Funziona
+          su ogni sistema che esista, ogni volta, e l'unico prezzo è che a volte costa un
+          passaggio o due in più. È la mossa che non ti tradisce mai.</>)}
         </div>
 
         {/* THE SYSTEM IN COLUMNS FIRST. It used to be printed with (1) as
@@ -3612,10 +3648,13 @@ function Slide3({next, dark}) {
             what makes the substitution route visible at a glance. The
             slide compares the two, so it has to show both. */}
         <SystemCard dark={dark} eq1="x + 3y = 10" eq2="4x − y = 1"
-          note={<>Nothing cancels here. To eliminate y you would have to multiply (2) by{" "}
+          note={tr(<>Nothing cancels here. To eliminate y you would have to multiply (2) by{" "}
             <b style={{color:pal.warmT}}>3</b> first; to eliminate x, multiply (1) by{" "}
             <b style={{color:pal.warmT}}>4</b>. Either way the work starts before the method
-            does.</>}/>
+            does.</>, <>Qui non si annulla niente. Per eliminare y dovresti prima moltiplicare la (2) per{" "}
+            <b style={{color:pal.warmT}}>3</b>; per eliminare x, moltiplicare la (1) per{" "}
+            <b style={{color:pal.warmT}}>4</b>. In entrambi i casi il lavoro comincia prima del
+            metodo.</>)}/>
 
         {/* And the same equation (1), with y moved across. */}
         <div style={{borderRadius:12,padding:"0.85rem 1rem",marginBottom:"0.95rem",
@@ -3623,7 +3662,7 @@ function Slide3({next, dark}) {
           background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sageT,
-            marginBottom:"0.4rem"}}>but look at (1) again</div>
+            marginBottom:"0.4rem"}}>{tr("but look at (1) again", "ma guarda di nuovo la (1)")}</div>
           <div style={{display:"flex",alignItems:"center",gap:"0.7rem",flexWrap:"wrap",
             marginBottom:"0.45rem"}}>
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
@@ -3634,16 +3673,21 @@ function Slide3({next, dark}) {
               color:TXT(pal.sageT, dark)}}>x = 10 − 3y</span>
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            One move across and (1) stops being a condition to satisfy. It is already an answer:
+            {tr(<>One move across and (1) stops being a condition to satisfy. It is already an answer:
             whatever y turns out to be, <b style={{color:pal.sageT}}>that is what x is</b>. And
-            nothing had to be divided to get there, because the x was sitting behind a plain 1.
+            nothing had to be divided to get there, because the x was sitting behind a plain 1.</>,
+            <>Un passaggio dall'altra parte e la (1) smette di essere una condizione da soddisfare. È già una risposta:
+            qualunque cosa risulti essere y, <b style={{color:pal.sageT}}>quello è x</b>. E
+            non c'è stato niente da dividere per arrivarci, perché la x stava dietro un semplice 1.</>)}
           </div>
         </div>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.34rem,4.6vw,1.5rem)",
           fontWeight:700,color:pal.ink,lineHeight:1.42,marginBottom:"0.75rem"}}>
-          So take the x out of (2) and put something in the hole. Only one of the three leaves
-          you better off than you started.
+          {tr(<>So take the x out of (2) and put something in the hole. Only one of the three leaves
+          you better off than you started.</>,
+          <>Quindi togli la x dalla (2) e metti qualcosa nel buco. Solo una delle tre ti lascia
+          messo meglio di come hai cominciato.</>)}
         </div>
 
         {/* THE SLOT. The reader's tap is the mathematics: each of the three
@@ -3655,7 +3699,7 @@ function Slide3({next, dark}) {
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.5rem,6vw,2rem)",
             fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.8rem",
             overflowWrap:"anywhere"}}>
-            3x +{" "}
+            4(
             <span style={{display:"inline-block",minWidth:"5.2rem",textAlign:"center",
               borderRadius:12,padding:"0 0.45rem",
               border:`2.5px dashed ${pour?POURS[pour].col:pal.warm}`,
@@ -3733,7 +3777,7 @@ function Slide3({next, dark}) {
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
             {poured.size<3 && (
               <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.7,marginBottom:"0.7rem"}}>
-                The other two are still there if you want to see what they do.
+                {tr("The other two are still there if you want to see what they do.", "Le altre due sono ancora lì se vuoi vedere che cosa fanno.")}
               </div>
             )}
           </motion.div>
@@ -3745,8 +3789,10 @@ function Slide3({next, dark}) {
     {phase>=2&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.75rem"}}>
-          You have now done both of the two things anyone ever does to a system, and they have
-          names. Here they are, side by side, on the same pair of equations.
+          {tr(<>You have now done both of the two things anyone ever does to a system, and they have
+          names. Here they are, side by side, on the same pair of equations.</>,
+          <>Adesso hai fatto entrambe le due cose che chiunque fa a un sistema, e hanno
+          un nome. Eccole, una accanto all'altra, sulla stessa coppia di equazioni.</>)}
         </div>
 
         {/* THE TWO METHODS, NAMED. They were compared for a page and a half
@@ -3761,14 +3807,18 @@ function Slide3({next, dark}) {
         <div style={{display:"grid",gap:"0.6rem",marginBottom:"0.9rem",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))"}}>
           {[
-            { name:"Substitution", nick:"pouring", icon:"🎯", col:pal.sage, colT:pal.sageT,
-              what:<>Get one letter alone in one equation, then <b style={{color:pal.sageT}}>put
+            { name:tr("Substitution", "Sostituzione"), nick:tr("pouring", "versare"), icon:"🎯", col:pal.sage, colT:pal.sageT,
+              what:tr(<>Get one letter alone in one equation, then <b style={{color:pal.sageT}}>put
                 what it equals into the other</b>. The second equation loses that letter because
-                there is nothing of it left to lose.</> },
-            { name:"Elimination", nick:"mixing", icon:"⚡", col:pal.warm, colT:pal.warmT,
-              what:<>Scale one or both equations until a column matches, then{" "}
+                there is nothing of it left to lose.</>, <>Isola una lettera in un'equazione, poi <b style={{color:pal.sageT}}>metti
+                ciò a cui è uguale nell'altra</b>. La seconda equazione perde quella lettera perché
+                non ne resta niente da perdere.</>) },
+            { name:tr("Elimination", "Eliminazione"), nick:tr("mixing", "mescolare"), icon:"⚡", col:pal.warm, colT:pal.warmT,
+              what:tr(<>Scale one or both equations until a column matches, then{" "}
                 <b style={{color:pal.warmT}}>add or subtract the two rows</b>. That letter
-                cancels against itself and never has to be isolated at all.</> },
+                cancels against itself and never has to be isolated at all.</>, <>Scala una o entrambe le equazioni finché una colonna coincide, poi{" "}
+                <b style={{color:pal.warmT}}>somma o sottrai le due righe</b>. Quella lettera
+                si annulla contro se stessa e non va mai isolata.</>) },
           ].map(({name,nick,icon,col,colT,what})=>(
             <div key={name} style={{minWidth:0,borderRadius:16,padding:"0.9rem 0.95rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -3778,7 +3828,7 @@ function Slide3({next, dark}) {
                 <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
                   color:TXT(colT, dark),lineHeight:1.2}}>{name}</span>
                 <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-                  color:pal.ink2}}>also called {nick}</span>
+                  color:pal.ink2}}>{tr(`also called ${nick}`, `detta anche ${nick}`)}</span>
               </div>
               <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>{what}</div>
             </div>
@@ -3786,20 +3836,23 @@ function Slide3({next, dark}) {
         </div>
 
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.75rem"}}>
-          You ran substitution a moment ago and landed on{" "}
+          {tr(<>You ran substitution a moment ago and landed on{" "}
           <b style={{color:pal.sageT}}>13y = 39</b>. Here is elimination on the very same pair,
-          which has to do one thing first.
+          which has to do one thing first.</>,
+          <>Hai fatto la sostituzione un attimo fa e sei arrivato a{" "}
+          <b style={{color:pal.sageT}}>13y = 39</b>. Ecco l'eliminazione sulla stessa identica coppia,
+          che deve fare prima una cosa.</>)}
         </div>
 
         <div style={{display:"grid",gap:"0.6rem",marginBottom:"0.9rem",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(235px, 100%), 1fr))"}}>
           {[
-            { tag:"substitution", col:pal.sage, colT:pal.sageT, icon:"🎯", yours:true,
+            { tag:tr("substitution", "sostituzione"), col:pal.sage, colT:pal.sageT, icon:"🎯", yours:true,
               lines:["4(10 − 3y) − y = 1","40 − 13y = 1","13y = 39"],
-              foot:"Three lines, and nothing had to be rewritten first: x in (1) was already a step away from standing alone." },
-            { tag:"elimination", col:pal.warm, colT:pal.warmT, icon:"⚡", yours:false,
-              lines:["(2) × 3: 12x − 3y = 3","(1) + that: 13x = 13","x = 1"],
-              foot:"Four lines, because nothing cancelled on its own. The scaling in the first line is the price of making a column cooperate, and it is where a dropped sign usually happens." },
+              foot:tr("Three lines, and nothing had to be rewritten first: x in (1) was already a step away from standing alone.", "Tre righe, e non c'era niente da riscrivere prima: la x nella (1) era già a un passo dallo stare da sola.") },
+            { tag:tr("elimination", "eliminazione"), col:pal.warm, colT:pal.warmT, icon:"⚡", yours:false,
+              lines:["(2) × 3: 12x − 3y = 3",tr("(1) + that: 13x = 13", "(1) + questa: 13x = 13"),"x = 1"],
+              foot:tr("Four lines, because nothing cancelled on its own. The scaling in the first line is the price of making a column cooperate, and it is where a dropped sign usually happens.", "Quattro righe, perché niente si annullava da solo. Lo scalare nella prima riga è il prezzo per far collaborare una colonna, ed è lì che di solito si perde un segno.") },
           ].map(({tag,col,colT,icon,yours,lines,foot})=>(
             <div key={tag} style={{minWidth:0,borderRadius:16,padding:"0.9rem 0.95rem",
               border:`2px solid ${col}`,background:dark?`${col}12`:`${col}08`}}>
@@ -3811,7 +3864,7 @@ function Slide3({next, dark}) {
                 {yours && <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
                   fontWeight:800,letterSpacing:"0.06em",textTransform:"uppercase",
                   color:TXT(colT, dark),border:`1.5px solid ${col}`,borderRadius:999,
-                  padding:"0.05rem 0.5rem"}}>what you did</span>}
+                  padding:"0.05rem 0.5rem"}}>{tr("what you did", "quello che hai fatto")}</span>}
               </div>
               {lines.map((l,i)=>(
                 <div key={i} style={{fontFamily:"'Fraunces',serif",
@@ -3834,14 +3887,19 @@ function Slide3({next, dark}) {
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.5rem)",
             fontWeight:800,color:pal.sandT,textAlign:"center",lineHeight:1.2,
             letterSpacing:"-0.02em"}}>
-            The same crossing, both times
+            {tr("The same crossing, both times", "Lo stesso incrocio, tutte e due le volte")}
           </div>
           <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-            Substitution gave y = 3 and elimination gave x = 1, which is the same point
+            {tr(<>Substitution gave y = 3 and elimination gave x = 1, which is the same point
             (1, 3) read from two ends. One replaced a letter by something it already equalled,
             the other mixed two equations that were both already true, and{" "}
             <b style={{color:pal.sandT}}>neither of those can move the crossing</b>. What
-            differed was the price.
+            differed was the price.</>,
+            <>La sostituzione ha dato y = 3 e l'eliminazione ha dato x = 1, che è lo stesso punto
+            (1, 3) letto dai due capi. Una ha sostituito una lettera con qualcosa a cui era già uguale,
+            l'altra ha mescolato due equazioni che erano già entrambe vere, e{" "}
+            <b style={{color:pal.sandT}}>nessuna delle due può spostare l'incrocio</b>. Quello che
+            cambiava era il prezzo.</>)}
           </div>
         </motion.div>
 
@@ -3859,30 +3917,31 @@ function Slide3({next, dark}) {
               the pair in front of you. This pair is the cheap case for both
               moves, and noticing why is what makes the next pair, where one
               of them stops being cheap, mean anything. */}
-          <MCQCard dark={dark} topic="Choosing a method" flavour="predict" accent={pal.sand}
+          <MCQCard dark={dark} topic={tr("Choosing a method", "Scegliere un metodo")} flavour="predict" accent={pal.sand}
             pool="method" correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-            prompt={<>Look back at what each one made you write on <i>this</i> pair.
-              Which would you reach for again here?</>}
+            prompt={tr(<>Look back at what each one made you write on <i>this</i> pair.
+              Which would you reach for again here?</>, <>Riguarda che cosa ti ha fatto scrivere ciascuna su <i>questa</i> coppia.
+              Quale useresti di nuovo qui?</>)}
             options={[
-              "Substitution, because x sat behind a plain 1, while elimination had to scale a row before anything cancelled",
-              "Elimination, because lining the two rows up and cancelling a column is always the shorter route",
-              "Either one, because both end on the same crossing and so both cost you the same amount of writing",
-              "Whichever you learned first, because the choice is a habit and never changes how much there is to write",
+              tr("Substitution, because x sat behind a plain 1, while elimination had to scale a row before anything cancelled", "La sostituzione, perché la x stava dietro un semplice 1, mentre l'eliminazione ha dovuto scalare una riga prima che qualcosa si annullasse"),
+              tr("Elimination, because lining the two rows up and cancelling a column is always the shorter route", "L'eliminazione, perché allineare le due righe e annullare una colonna è sempre la strada più corta"),
+              tr("Either one, because both end on the same crossing and so both cost you the same amount of writing", "Una qualsiasi, perché entrambe finiscono sullo stesso incrocio e quindi ti costano la stessa quantità di scrittura"),
+              tr("Whichever you learned first, because the choice is a habit and never changes how much there is to write", "Quella che hai imparato per prima, perché la scelta è un'abitudine e non cambia mai quanto c'è da scrivere"),
             ]} correct={0}
-            hint="Count the lines each route actually took here, and ask what made each of them cheap. Then ask whether those two things would still be true if the numbers in front of the letters were different."
+            hint={tr("Count the lines each route actually took here, and ask what made each of them cheap. Then ask whether those two things would still be true if the numbers in front of the letters were different.", "Conta le righe che ogni strada ha preso davvero qui, e chiediti che cosa le ha rese economiche. Poi chiediti se quelle due cose sarebbero ancora vere se i numeri davanti alle lettere fossero diversi.")}
             wrongNotes={[
               null,
-              "Not here. Elimination is short when a column cancels for free, and on this pair nothing does, so it had to scale a row first. Change the numbers and it is elimination that comes out shorter.",
-              "They did not. Substitution cost three lines and elimination cost four, and the gap comes entirely from the numbers sitting in front of the letters.",
-              "It makes no difference to whether you are right. It makes a large difference to how much you write, and on some pairs one of the two routes is far cheaper than the other.",
+              tr("Not here. Elimination is short when a column cancels for free, and on this pair nothing does, so it had to scale a row first. Change the numbers and it is elimination that comes out shorter.", "Non qui. L'eliminazione è breve quando una colonna si annulla gratis, e su questa coppia non succede, quindi ha dovuto prima scalare una riga. Cambia i numeri ed è l'eliminazione a venire più corta."),
+              tr("They did not. Substitution cost three lines and elimination cost four, and the gap comes entirely from the numbers sitting in front of the letters.", "Non è così. La sostituzione è costata tre righe e l'eliminazione quattro, e la differenza viene tutta dai numeri che stanno davanti alle lettere."),
+              tr("It makes no difference to whether you are right. It makes a large difference to how much you write, and on some pairs one of the two routes is far cheaper than the other.", "Non fa differenza sul fatto che tu abbia ragione. Fa una grande differenza su quanto scrivi, e su certe coppie una delle due strade costa molto meno dell'altra."),
             ]}
             explanation={<>
               <ExSteps dark={dark} accent={pal.sand} steps={[
-                <>This pair hands substitution a free gift: x in (1) is behind a <strong>plain 1</strong>, so x = 10 − 3y costs one move and no division.</>,
-                <>It hands elimination nothing: no column cancels, so a row has to be scaled before the method can start. Reverse those two facts and the better choice reverses with them.</>,
+                tr(<>This pair hands substitution a free gift: x in (1) is behind a <strong>plain 1</strong>, so x = 10 − 3y costs one move and no division.</>, <>Questa coppia fa alla sostituzione un regalo gratis: la x nella (1) sta dietro un <strong>semplice 1</strong>, quindi x = 10 − 3y costa una mossa e nessuna divisione.</>),
+                tr(<>It hands elimination nothing: no column cancels, so a row has to be scaled before the method can start. Reverse those two facts and the better choice reverses with them.</>, <>All'eliminazione non dà niente: nessuna colonna si annulla, quindi bisogna scalare una riga prima che il metodo possa cominciare. Rovescia quei due fatti e la scelta migliore si rovescia con loro.</>),
               ]}/>
             </>}
-            takeaway={<>Both methods are always allowed, so the choice is never about correctness. It is about which one the numbers in front of the letters make cheap, and substitution is the one that never needs them to cooperate.</>}
+            takeaway={tr(<>Both methods are always allowed, so the choice is never about correctness. It is about which one the numbers in front of the letters make cheap, and substitution is the one that never needs them to cooperate.</>, <>Entrambi i metodi sono sempre permessi, quindi la scelta non riguarda mai la correttezza. Riguarda quale dei due rendono economico i numeri davanti alle lettere, e la sostituzione è quella che non ha mai bisogno che collaborino.</>)}
             onDone={()=>setMetDone(true)}/>
       </motion.div>
     )}
@@ -3891,16 +3950,18 @@ function Slide3({next, dark}) {
     {metDone && (
       <MoreHere dark={dark} accent={pal.sage} done={phase>=3}
         onClick={()=>{setOpenEffort(true);playSound("tick")}}>
-        So which one do I use?
+        {tr("So which one do I use?", "Quindi quale uso?")}
       </MoreHere>
     )}
 
     {phase>=3&&(
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <StageMark dark={dark} accent={pal.sage}>Which one to use</StageMark>
+        <StageMark dark={dark} accent={pal.sage}>{tr("Which one to use", "Quale usare")}</StageMark>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          What is left is a question about effort, and it is decided by one thing you can see
-          without writing anything down.
+          {tr(<>What is left is a question about effort, and it is decided by one thing you can see
+          without writing anything down.</>,
+          <>Quello che resta è una questione di fatica, e la decide una cosa che puoi vedere
+          senza scrivere niente.</>)}
         </div>
 
           {/* TWO SYSTEMS, NOT FOUR, AND A QUESTION YOU CAN ANSWER BY
@@ -3909,13 +3970,16 @@ function Slide3({next, dark}) {
               maths question's clothes. One comparison, written large, and
               the thing being compared is the only thing that decides it:
               the number in front of a letter. */}
-          <MCQCard dark={dark} topic="Read before you write" flavour="predict" accent={pal.sage}
+          <MCQCard dark={dark} topic={tr("Read before you write", "Leggi prima di scrivere")} flavour="predict" accent={pal.sage}
             pool="method" correctMsgRef={gCorrectRef} wrongMsgRef={gWrongRef}
-            bridge={<>Substitution starts by getting one letter on its own. That means taking the
+            bridge={tr(<>Substitution starts by getting one letter on its own. That means taking the
               other terms across and then <b>dividing the whole equation by the number in front of
               that letter</b>, which is the only division in sight: nothing is ever divided by the
-              other equation.</>}
-            coachTip="Nothing here needs solving. Look only at the number sitting in front of each letter, and ask what dividing the line by that number would do to the rest of it."
+              other equation.</>, <>La sostituzione comincia isolando una lettera. Vuol dire portare gli
+              altri termini dall'altra parte e poi <b>dividere tutta l'equazione per il numero davanti a
+              quella lettera</b>, che è l'unica divisione in vista: niente viene mai diviso per
+              l'altra equazione.</>)}
+            coachTip={tr("Nothing here needs solving. Look only at the number sitting in front of each letter, and ask what dividing the line by that number would do to the rest of it.", "Qui non c'è niente da risolvere. Guarda solo il numero davanti a ogni lettera, e chiediti che cosa farebbe al resto della riga dividerla per quel numero.")}
             given={<div style={{display:"grid",gap:"0.6rem",width:"100%",
               gridTemplateColumns:"repeat(auto-fit,minmax(min(185px, 100%), 1fr))"}}>
               {[["Ⓐ", ["x + 3y = 10","4x − y = 1"], pal.warm, pal.warmT],
@@ -3933,20 +3997,21 @@ function Slide3({next, dark}) {
                 </div>
               ))}
             </div>}
-            prompt={<>Get x on its own in the first line of each. In which one can you do it{" "}
-              <b style={{color:pal.sageT}}>without dividing</b>?</>}
+            prompt={tr(<>Get x on its own in the first line of each. In which one can you do it{" "}
+              <b style={{color:pal.sageT}}>without dividing</b>?</>, <>Isola la x nella prima riga di ciascuno. In quale puoi farlo{" "}
+              <b style={{color:pal.sageT}}>senza dividere</b>?</>)}
             options={[
-              "Ⓐ, because x sits behind a plain 1: take 3y across and x = 10 − 3y, with nothing divided",
-              "Ⓑ, because 3x = 11 − 5y divides down to whole numbers too",
-              "Both, since a fraction is just as easy to substitute as a whole number",
-              "Neither, because getting a letter on its own always costs a division",
+              tr("Ⓐ, because x sits behind a plain 1: take 3y across and x = 10 − 3y, with nothing divided", "Ⓐ, perché la x sta dietro un semplice 1: porta 3y dall'altra parte e x = 10 − 3y, senza dividere niente"),
+              tr("Ⓑ, because 3x = 11 − 5y divides down to whole numbers too", "Ⓑ, perché anche 3x = 11 − 5y si divide in numeri interi"),
+              tr("Both, since a fraction is just as easy to substitute as a whole number", "Entrambi, perché una frazione si sostituisce facilmente come un numero intero"),
+              tr("Neither, because getting a letter on its own always costs a division", "Nessuno dei due, perché isolare una lettera costa sempre una divisione"),
             ]} correct={0}
-            hint="Take the other terms across first, in both. Then look at what is still sitting in front of the x, and ask what dividing the whole line by that number does to the two terms on the other side."
+            hint={tr("Take the other terms across first, in both. Then look at what is still sitting in front of the x, and ask what dividing the whole line by that number does to the two terms on the other side.", "Porta prima dall'altra parte gli altri termini, in entrambi. Poi guarda che cosa sta ancora davanti alla x, e chiediti che cosa fa ai due termini dall'altra parte dividere tutta la riga per quel numero.")}
             wrongNotes={[
               null,
-              "Take 5y across and Ⓑ gives 3x = 11 − 5y. Now divide by 3: x = (11 − 5y)/3, and 3 goes into neither 11 nor 5. The fraction is real, and it goes into the second equation with you.",
-              "They are not equally easy. Substituting (11 − 5y)/3 means every line afterwards carries a denominator, and every slip in it is a slip you cannot see. 10 − 3y carries nothing.",
-              "Not when the number in front is 1. Ⓐ gives x = 10 − 3y with no division at all, which is why substitution is free there.",
+              tr("Take 5y across and Ⓑ gives 3x = 11 − 5y. Now divide by 3: x = (11 − 5y)/3, and 3 goes into neither 11 nor 5. The fraction is real, and it goes into the second equation with you.", "Porta 5y dall'altra parte e Ⓑ dà 3x = 11 − 5y. Ora dividi per 3: x = (11 − 5y)/3, e 3 non sta né in 11 né in 5. La frazione è vera, e entra con te nella seconda equazione."),
+              tr("They are not equally easy. Substituting (11 − 5y)/3 means every line afterwards carries a denominator, and every slip in it is a slip you cannot see. 10 − 3y carries nothing.", "Non sono facili allo stesso modo. Sostituire (11 − 5y)/3 vuol dire che ogni riga successiva porta un denominatore, e ogni svista lì dentro è una svista che non vedi. 10 − 3y non porta niente."),
+              tr("Not when the number in front is 1. Ⓐ gives x = 10 − 3y with no division at all, which is why substitution is free there.", "Non quando il numero davanti è 1. Ⓐ dà x = 10 − 3y senza nessuna divisione, ed è per questo che lì la sostituzione è gratis."),
             ]}
             explanation={<>
               {/* THE TWO ISOLATIONS, WORKED. The old explanation asserted
@@ -3955,8 +4020,8 @@ function Slide3({next, dark}) {
                   what "dividing" referred to had no way to find out. */}
               <div style={{display:"grid",gap:"0.55rem",marginBottom:"0.8rem",
                 gridTemplateColumns:"repeat(auto-fit,minmax(min(195px, 100%), 1fr))"}}>
-                {[[pal.sage, pal.sageT, "Ⓐ", "x + 3y = 10", "x = 10 − 3y", "nothing divided"],
-                  ["#A32D2D", "#A32D2D", "Ⓑ", "3x + 5y = 11", "x = (11 − 5y)/3", "a denominator, for good"]
+                {[[pal.sage, pal.sageT, "Ⓐ", "x + 3y = 10", "x = 10 − 3y", tr("nothing divided", "niente diviso")],
+                  ["#A32D2D", "#A32D2D", "Ⓑ", "3x + 5y = 11", "x = (11 − 5y)/3", tr("a denominator, for good", "un denominatore, per sempre")]
                 ].map(([c,ct,tag,from,to,note])=>(
                   <div key={tag} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.8rem",
                     border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
@@ -3975,18 +4040,18 @@ function Slide3({next, dark}) {
                 ))}
               </div>
               <ExSteps dark={dark} accent={pal.sage} steps={[
-                <>Both start the same way: take the other term across. Ⓐ gives <strong>x = 10 − 3y</strong> and Ⓑ gives <strong>3x = 11 − 5y</strong>.</>,
-                <>Ⓐ is finished, because the number in front of x was 1 and dividing by 1 changes nothing.</>,
-                <>Ⓑ still has a 3 to get rid of, and 3 goes into neither 11 nor 5. From here every line you write carries that denominator. <strong>Elimination never divides at all</strong>, which is why it is the one to reach for on a system like Ⓑ.</>,
+                tr(<>Both start the same way: take the other term across. Ⓐ gives <strong>x = 10 − 3y</strong> and Ⓑ gives <strong>3x = 11 − 5y</strong>.</>, <>Entrambi cominciano allo stesso modo: porta l'altro termine dall'altra parte. Ⓐ dà <strong>x = 10 − 3y</strong> e Ⓑ dà <strong>3x = 11 − 5y</strong>.</>),
+                tr(<>Ⓐ is finished, because the number in front of x was 1 and dividing by 1 changes nothing.</>, <>Ⓐ è finito, perché il numero davanti alla x era 1 e dividere per 1 non cambia niente.</>),
+                tr(<>Ⓑ still has a 3 to get rid of, and 3 goes into neither 11 nor 5. From here every line you write carries that denominator. <strong>Elimination never divides at all</strong>, which is why it is the one to reach for on a system like Ⓑ.</>, <>Ⓑ ha ancora un 3 di cui liberarsi, e 3 non sta né in 11 né in 5. Da qui ogni riga che scrivi porta quel denominatore. <strong>L'eliminazione non divide mai</strong>, ed è per questo che è quella da usare su un sistema come Ⓑ.</>),
               ]}/>
             </>}
-            takeaway={<>A letter sitting behind a 1 comes out free. Behind anything else it costs a division, and unless that number goes evenly into the rest of the line you carry a denominator to the end.</>}
+            takeaway={tr(<>A letter sitting behind a 1 comes out free. Behind anything else it costs a division, and unless that number goes evenly into the rest of the line you carry a denominator to the end.</>, <>Una lettera dietro un 1 esce gratis. Dietro qualunque altra cosa costa una divisione, e a meno che quel numero non stia esattamente nel resto della riga ti porti dietro un denominatore fino alla fine.</>)}
             onDone={()=>setGlanceDone(true)}/>
 
         {glanceDone && (
           <MoreHere dark={dark} accent={pal.sand} done={openGlance}
             onClick={()=>{setOpenGlance(true);playSound("tick")}}>
-            Put it in one line
+            {tr("Put it in one line", "Dillo in una riga")}
           </MoreHere>
         )}
 
@@ -3997,13 +4062,14 @@ function Slide3({next, dark}) {
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                 letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,
                 marginBottom:"0.5rem"}}>
-                One look, before you write anything
+                {tr("One look, before you write anything", "Un'occhiata, prima di scrivere qualunque cosa")}
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.8rem)",
                 fontWeight:800,color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",
                 marginBottom:"0.7rem"}}>
-                Is a letter already <span style={{color:pal.sandT}}>standing alone</span>, or one
-                easy step from it?
+                {tr(<>Is a letter already <span style={{color:pal.sandT}}>standing alone</span>, or one
+                easy step from it?</>, <>C'è una lettera che sta già <span style={{color:pal.sandT}}>da sola</span>, o a un
+                passo facile dallo starci?</>)}
               </div>
               {/* THE ANSWER, AS TWO CARDS AND SIX WORDS EACH. It used to be
                   three paragraphs saying the same thing at length: a reader
@@ -4013,8 +4079,8 @@ function Slide3({next, dark}) {
                   comprendere". */}
               <div style={{display:"grid",gap:"0.55rem",marginTop:"0.2rem",
                 gridTemplateColumns:"repeat(auto-fit,minmax(min(190px, 100%), 1fr))"}}>
-                {[[pal.sage, pal.sageT, "A 1 in front of a letter", "Substitute.", "Isolating it costs nothing."],
-                  ["#A32D2D", "#A32D2D", "No 1 anywhere", "Eliminate.", "Isolating means dividing, and the fraction rides every line after it."]
+                {[[pal.sage, pal.sageT, tr("A 1 in front of a letter", "Un 1 davanti a una lettera"), tr("Substitute.", "Sostituisci."), tr("Isolating it costs nothing.", "Isolarla non costa niente.")],
+                  ["#A32D2D", "#A32D2D", tr("No 1 anywhere", "Nessun 1 da nessuna parte"), tr("Eliminate.", "Elimina."), tr("Isolating means dividing, and the fraction rides every line after it.", "Isolare vuol dire dividere, e la frazione viaggia su ogni riga successiva.")]
                 ].map(([c,ct,when,verb,why])=>(
                   <div key={when} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.9rem",
                     border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
@@ -4029,8 +4095,10 @@ function Slide3({next, dark}) {
                 ))}
               </div>
               <div style={{marginTop:"0.75rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-                Pick wrong and nothing breaks. You write a few more lines and land in the same
-                place.
+                {tr(<>Pick wrong and nothing breaks. You write a few more lines and land in the same
+                place.</>,
+                <>Scegli male e non si rompe niente. Scrivi qualche riga in più e arrivi nello stesso
+                posto.</>)}
               </div>
               {/* "Elimination is also the same move on every row, which is why
                   it survives ten unknowns or a thousand. It has a name there:
@@ -4048,8 +4116,8 @@ function Slide3({next, dark}) {
                 slide whose job is to get the reader to choose between two
                 moves on a pair of straight lines. */}
 
-            <LevelBadge dark={dark} label="Two moves, one licence, your call"/>
-            <Next dark={dark} onClick={next} label="Strip the letters out →"/>
+            <LevelBadge dark={dark} label={tr("Two moves, one licence, your call", "Due mosse, un solo permesso, scegli tu")}/>
+            <Next dark={dark} onClick={next} label={tr("Strip the letters out →", "Togli via le lettere →")}/>
           </motion.div>
         )}
       </motion.div>
@@ -4122,7 +4190,7 @@ function MxCell({ ri, ci, v, dark, setters, onTouch }) {
   const pal = P(dark)
   return (
     <input type="text" inputMode="numeric" className="sm-numinput"
-      aria-label={`row ${ri+1} ${ci===0?"x":ci===1?"y":"constant"}`}
+      aria-label={tr(`row ${ri+1} ${ci===0?"x":ci===1?"y":"constant"}`, `riga ${ri+1} ${ci===0?"x":ci===1?"y":"termine noto"}`)}
       value={String(v).replace(/-/g, "\u2212")}
       onChange={ev=>{
         // A negative coefficient cannot be typed into an <input
@@ -4221,17 +4289,17 @@ function Slide4({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:"Strip the labels off and see what is actually carrying the information." },
+        text:tr("Strip the labels off and see what is actually carrying the information.", "Togli le etichette e guarda che cosa porta davvero l'informazione.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="Matrix form">
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow={tr("Matrix form", "Forma matriciale")}>
         {/* "x and y were always just noise" is contradicted two lines
             later by the slide itself: "the letters have exactly one job:
             saying which number multiplies which unknown". They are not
             noise, they are labels, and the point the slide is making is
             that your hands were never on them. That is what the heading
             says now, in the words the paragraph under it already uses. */}
-        Your hands were never<br/><span style={{color:pal.sageT}}>on the letters.</span>
+        {tr(<>Your hands were never<br/><span style={{color:pal.sageT}}>on the letters.</span></>, <>Le tue mani non sono mai state<br/><span style={{color:pal.sageT}}>sulle lettere.</span></>)}
       </SectionTitle>
     </motion.div>
       {/* THE THREAD: opens from what the last slide left behind. */}
@@ -4241,8 +4309,10 @@ function Slide4({next, dark}) {
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        Twice now you have scaled two equations and added them. Look at what your hands were
-        actually on while you did it: never the letters, only the numbers in front of them.
+        {tr(<>Twice now you have scaled two equations and added them. Look at what your hands were
+        actually on while you did it: never the letters, only the numbers in front of them.</>,
+        <>Già due volte hai scalato due equazioni e le hai sommate. Guarda su che cosa stavano davvero
+        le tue mani mentre lo facevi: mai sulle lettere, solo sui numeri davanti a loro.</>)}
       </div>
 
     {/* ───────────────────────── PHASE 0: the claim ────────────────────────── */}
@@ -4259,12 +4329,14 @@ function Slide4({next, dark}) {
               the reason is the whole idea of a matrix. */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,marginTop:"0.7rem",lineHeight:1.5}}>
-            The letters have exactly one job: saying which number multiplies which unknown.
+            {tr("The letters have exactly one job: saying which number multiplies which unknown.", "Le lettere hanno esattamente un compito: dire quale numero moltiplica quale incognita.")}
           </div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.45rem",textAlign:"left"}}>
-            A <b style={{color:pal.sageT}}>column</b> can do that job, and a column costs nothing
+            {tr(<>A <b style={{color:pal.sageT}}>column</b> can do that job, and a column costs nothing
             to write. Line the equations up so the x-terms sit above each other, and the letters
-            have nothing left to say.
+            have nothing left to say.</>, <>Una <b style={{color:pal.sageT}}>colonna</b> può fare quel compito, e una colonna non costa niente
+            da scrivere. Allinea le equazioni in modo che i termini in x stiano uno sopra l'altro, e le lettere
+            non hanno più niente da dire.</>)}
           </div>
         </div>
 
@@ -4274,7 +4346,7 @@ function Slide4({next, dark}) {
             background:dark?`${pal.warm}14`:`${pal.warm}09`,padding:"0.95rem 1rem"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
-              marginBottom:"0.5rem"}}>two equations</div>
+              marginBottom:"0.5rem"}}>{tr("two equations", "due equazioni")}</div>
             <div style={{display:"flex",flexDirection:"column",gap:"0.45rem"}}>
               <MxEqRow dark={dark} row={rows[0]} colT={pal.warmT} n="1"/>
               <MxEqRow dark={dark} row={rows[1]} colT={pal.warmT} n="2"/>
@@ -4297,10 +4369,10 @@ function Slide4({next, dark}) {
             <div style={{textAlign:"center",lineHeight:1.5}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                 color:pal.ink,lineHeight:1.4}}>
-                the same numbers,<br/>without the letters
+                {tr(<>the same numbers,<br/>without the letters</>, <>gli stessi numeri,<br/>senza le lettere</>)}
               </div>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                color:pal.ink2,marginTop:"0.3rem"}}>x, y and the + signs go</div>
+                color:pal.ink2,marginTop:"0.3rem"}}>{tr("x, y and the + signs go", "x, y e i segni + se ne vanno")}</div>
             </div>
           </div>
         </div>
@@ -4313,23 +4385,23 @@ function Slide4({next, dark}) {
             the reader met the identical object twice. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",color:pal.sageT,
           fontWeight:800,marginBottom:"0.7rem",lineHeight:1.35,textAlign:"center"}}>
-          Strip the letters out and what is left is a matrix: a grid of numbers, to start with.
+          {tr("Strip the letters out and what is left is a matrix: a grid of numbers, to start with.", "Togli le lettere e quello che resta è una matrice: una griglia di numeri, tanto per cominciare.")}
         </div>
 
         <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",marginBottom:"0.85rem"}}>
           {[
-            {k:"Each row", v:"one whole equation", col:pal.warm, colT:pal.warmT,
+            {k:tr("Each row", "Ogni riga"), v:tr("one whole equation", "un'equazione intera"), col:pal.warm, colT:pal.warmT,
              fig:<svg viewBox="0 0 54 30" width="54" height="30" aria-hidden="true">
                <rect x="2" y="4" width="50" height="10" rx="3" fill={pal.warm}/>
                <rect x="2" y="17" width="50" height="10" rx="3" fill={pal.warm} opacity="0.26"/>
              </svg>},
-            {k:"Each column", v:"one unknown, x then y", col:pal.sage, colT:pal.sageT,
+            {k:tr("Each column", "Ogni colonna"), v:tr("one unknown, x then y", "un'incognita, prima x poi y"), col:pal.sage, colT:pal.sageT,
              fig:<svg viewBox="0 0 54 30" width="54" height="30" aria-hidden="true">
                <rect x="4" y="3" width="13" height="24" rx="3" fill={pal.sage}/>
                <rect x="21" y="3" width="13" height="24" rx="3" fill={pal.sage} opacity="0.26"/>
                <rect x="38" y="3" width="13" height="24" rx="3" fill={pal.sage} opacity="0.26"/>
              </svg>},
-            {k:"After the bar", v:"what each one equals", col:pal.sand, colT:pal.sandT,
+            {k:tr("After the bar", "Dopo la sbarra"), v:tr("what each one equals", "a che cosa è uguale ciascuna"), col:pal.sand, colT:pal.sandT,
              fig:<svg viewBox="0 0 54 30" width="54" height="30" aria-hidden="true">
                <rect x="2" y="3" width="28" height="24" rx="3" fill={pal.sand} opacity="0.26"/>
                <line x1="34" y1="2" x2="34" y2="28" stroke={pal.sand} strokeWidth="2.5" strokeLinecap="round"/>
@@ -4356,9 +4428,11 @@ function Slide4({next, dark}) {
               which unknown", then "line the equations up and the letters
               have nothing left to say", then this. What is only here is the
               consequence, so the consequence leads. */}
-          Which is why <b style={{fontFamily:"'DM Mono',monospace"}}>3y + 2x = 7</b> has to be
+          {tr(<>Which is why <b style={{fontFamily:"'DM Mono',monospace"}}>3y + 2x = 7</b> has to be
           put back in order before it can become a row: <b style={{color:pal.sageT}}>position</b>{" "}
-          is doing the letters’ job now.
+          is doing the letters’ job now.</>, <>Ecco perché <b style={{fontFamily:"'DM Mono',monospace"}}>3y + 2x = 7</b> va
+          rimessa in ordine prima di poter diventare una riga: adesso è la <b style={{color:pal.sageT}}>posizione</b>{" "}
+          a fare il lavoro delle lettere.</>)}
         </div>
 
         {/* THE EDITOR, with its instruction inside its own border rather than
@@ -4371,21 +4445,22 @@ function Slide4({next, dark}) {
             marginBottom:"0.3rem"}}>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT}}>
-              Yours to change
+              {tr("Yours to change", "Tuoi da cambiare")}
             </span>
             {coefTouched && (
               <motion.span initial={{scale:0.8,opacity:0}} animate={{scale:1,opacity:1}}
                 style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(pal.sageT, dark),
                   border:`1.5px solid ${pal.sage}`,borderRadius:999,padding:"0.05rem 0.5rem"}}>
-                ✓ the cell followed
+                {tr("✓ the cell followed", "✓ la cella ha seguito")}
               </motion.span>
             )}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.4,marginBottom:"0.75rem"}}>
-            Type over any number on the left and watch{" "}
-            <span style={{color:pal.sandT}}>exactly one cell</span> move with it.
+            {tr(<>Type over any number on the left and watch{" "}
+            <span style={{color:pal.sandT}}>exactly one cell</span> move with it.</>, <>Scrivi sopra un numero qualsiasi a sinistra e guarda{" "}
+            <span style={{color:pal.sandT}}>esattamente una cella</span> muoversi con lui.</>)}
           </div>
 
           <div className="sys-mxgrid" style={{display:"grid",gap:"0.6rem",alignItems:"center"}}>
@@ -4414,8 +4489,9 @@ function Slide4({next, dark}) {
           </div>
 
           <div style={{marginTop:"0.75rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.7}}>
-            Nothing is lost in the translation, which is what lets you work on the grid instead of
-            the equations from here on.
+            {tr(<>Nothing is lost in the translation, which is what lets you work on the grid instead of
+            the equations from here on.</>, <>Nella traduzione non si perde niente, ed è ciò che ti permette da qui in poi di lavorare
+            sulla griglia invece che sulle equazioni.</>)}
           </div>
         </div>
       </motion.div>
@@ -4432,8 +4508,9 @@ function Slide4({next, dark}) {
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",color:pal.ink,
           fontWeight:800,marginBottom:"0.75rem",lineHeight:1.4}}>
-          One thing left to settle before the grid is safe to work on:{" "}
-          <span style={{color:pal.warmT}}>where does the bar stand?</span>
+          {tr(<>One thing left to settle before the grid is safe to work on:{" "}
+          <span style={{color:pal.warmT}}>where does the bar stand?</span></>, <>Resta una cosa da sistemare prima che si possa lavorare tranquilli sulla griglia:{" "}
+          <span style={{color:pal.warmT}}>da che parte sta la sbarra?</span></>)}
         </div>
 
         <div style={{display:"flex",alignItems:"center",gap:"0.75rem",flexWrap:"wrap",
@@ -4443,7 +4520,7 @@ function Slide4({next, dark}) {
             color:TXT(pal.warmT, dark),overflowWrap:"anywhere",minWidth:0}}>
             (1) {num(A)}x + {num(B)}y = {num(C)}
           </div>
-          <div style={{color:pal.ink2,fontSize:"1.2rem"}}>becomes the row</div>
+          <div style={{color:pal.ink2,fontSize:"1.2rem"}}>{tr("becomes the row", "diventa la riga")}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
             color:TXT(pal.sandT, dark),padding:"0.25rem 0.7rem",borderRadius:9,
             border:`1.5px solid ${pal.sand}`,
@@ -4465,13 +4542,13 @@ function Slide4({next, dark}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sage, dark),
             width:"100%"}}>
-            now triple the whole equation
+            {tr("now triple the whole equation", "ora triplica tutta l'equazione")}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
             color:TXT(pal.sageT, dark),overflowWrap:"anywhere",minWidth:0}}>
             {num(3*A)}x + {num(3*B)}y = {num(3*C)}
           </div>
-          <div style={{color:pal.ink2,fontSize:"1.2rem"}}>becomes the row</div>
+          <div style={{color:pal.ink2,fontSize:"1.2rem"}}>{tr("becomes the row", "diventa la riga")}</div>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
             color:TXT(pal.sandT, dark),padding:"0.25rem 0.7rem",borderRadius:9,
             border:`1.5px solid ${pal.sand}`,
@@ -4480,46 +4557,47 @@ function Slide4({next, dark}) {
           </div>
         </div>
 
-          <MCQCard dark={dark} topic="Where the bar stands" flavour="predict" accent={pal.warm}
+          <MCQCard dark={dark} topic={tr("Where the bar stands", "Dove sta la sbarra")} flavour="predict" accent={pal.warm}
             pool="read" correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-            coachTip="Ask what the bar actually is. Is it a wall between two kinds of number, or just somewhere to put the equals sign?"
-            prompt={<>Why did the number past the bar <strong>have</strong> to move with the
-              others?</>}
+            coachTip={tr("Ask what the bar actually is. Is it a wall between two kinds of number, or just somewhere to put the equals sign?", "Chiediti che cos'è davvero la sbarra. È un muro tra due tipi di numero, o solo un posto dove mettere l'uguale?")}
+            prompt={tr(<>Why did the number past the bar <strong>have</strong> to move with the
+              others?</>, <>Perché il numero oltre la sbarra <strong>doveva</strong> muoversi con gli
+              altri?</>)}
             options={[
-              "Because the bar is only a mark on the page, and what is past it is half of an equation saying two things are equal",
-              "Because a row in this system is always written with three numbers, so the third one has to change along with them",
-              "Because the convention for scaling a row is that its last number gets tripled along with the others",
-              "Because the bar separates the knowns from the unknowns, and only the unknown side is allowed to change",
+              tr("Because the bar is only a mark on the page, and what is past it is half of an equation saying two things are equal", "Perché la sbarra è solo un segno sulla pagina, e ciò che sta oltre è metà di un'equazione che dice che due cose sono uguali"),
+              tr("Because a row in this system is always written with three numbers, so the third one has to change along with them", "Perché una riga di questo sistema si scrive sempre con tre numeri, quindi il terzo deve cambiare insieme a loro"),
+              tr("Because the convention for scaling a row is that its last number gets tripled along with the others", "Perché la convenzione per scalare una riga è che anche il suo ultimo numero venga triplicato con gli altri"),
+              tr("Because the bar separates the knowns from the unknowns, and only the unknown side is allowed to change", "Perché la sbarra separa i noti dalle incognite, e solo la parte delle incognite può cambiare"),
             ]} correct={0}
-            hint={`Put the bar back and read the row as an equation again. ${num(A)}x + ${num(B)}y and ${num(C)} are the same number. What happens to that if you triple one of them and not the other?`}
+            hint={tr(`Put the bar back and read the row as an equation again. ${num(A)}x + ${num(B)}y and ${num(C)} are the same number. What happens to that if you triple one of them and not the other?`, `Rimetti la sbarra e rileggi la riga come un'equazione. ${num(A)}x + ${num(B)}y e ${num(C)} sono lo stesso numero. Che cosa succede se ne triplichi uno e non l'altro?`)}
             wrongNotes={[
               null,
-              "The shape of the row is not what forces it. Write the system with four unknowns and the row has five numbers; the last one still moves. What forces it is that the row is an equation, and both sides of an equation feel everything you do.",
-              "Nothing here is convention. Convention could have put the constants first, or left the bar out. What it could never do is let one side of an equality be tripled while the other is not, because then it stops being an equality.",
-              `Both sides are known here: ${num(A)}x + ${num(B)}y is a number too, as soon as x and y are. The bar marks where the equals sign used to be, and an equals sign does not protect anything from what you do to the other side.`,
+              tr("The shape of the row is not what forces it. Write the system with four unknowns and the row has five numbers; the last one still moves. What forces it is that the row is an equation, and both sides of an equation feel everything you do.", "Non è la forma della riga a imporlo. Scrivi il sistema con quattro incognite e la riga ha cinque numeri; l'ultimo si muove comunque. A imporlo è che la riga è un'equazione, ed entrambi i membri di un'equazione sentono tutto ciò che fai."),
+              tr("Nothing here is convention. Convention could have put the constants first, or left the bar out. What it could never do is let one side of an equality be tripled while the other is not, because then it stops being an equality.", "Qui niente è convenzione. Una convenzione avrebbe potuto mettere prima i termini noti, o togliere la sbarra. Quello che non potrebbe mai fare è lasciar triplicare un membro di un'uguaglianza e l'altro no, perché allora smette di essere un'uguaglianza."),
+              tr(`Both sides are known here: ${num(A)}x + ${num(B)}y is a number too, as soon as x and y are. The bar marks where the equals sign used to be, and an equals sign does not protect anything from what you do to the other side.`, `Qui entrambi i membri sono noti: anche ${num(A)}x + ${num(B)}y è un numero, appena lo sono x e y. La sbarra segna dove stava l'uguale, e un uguale non protegge niente da ciò che fai all'altro membro.`),
             ]}
             explanation={<>
               <ExSteps dark={dark} accent={pal.warm} steps={[
-                <>A row is an equation with the labels deleted, so <strong>{num(A)}x + {num(B)}y</strong> and <strong>{num(C)}</strong> are two names for one number.</>,
-                <>Triple one name for a number and not the other and they stop naming the same thing. The row would be making a claim the equation never made.</>,
-                <>So the bar is a place to write, not a wall. Everything you do to a row, you do to <strong>all</strong> of it.</>,
+                tr(<>A row is an equation with the labels deleted, so <strong>{num(A)}x + {num(B)}y</strong> and <strong>{num(C)}</strong> are two names for one number.</>, <>Una riga è un'equazione senza etichette, quindi <strong>{num(A)}x + {num(B)}y</strong> e <strong>{num(C)}</strong> sono due nomi per uno stesso numero.</>),
+                tr(<>Triple one name for a number and not the other and they stop naming the same thing. The row would be making a claim the equation never made.</>, <>Triplica un nome di un numero e non l'altro e smettono di nominare la stessa cosa. La riga farebbe un'affermazione che l'equazione non ha mai fatto.</>),
+                tr(<>So the bar is a place to write, not a wall. Everything you do to a row, you do to <strong>all</strong> of it.</>, <>Quindi la sbarra è un posto dove scrivere, non un muro. Tutto ciò che fai a una riga, lo fai a <strong>tutta</strong> la riga.</>),
               ]}/>
             </>}
-            takeaway={<>The bar marks where the equals sign was. It protects nothing on either side of it.</>}
+            takeaway={tr(<>The bar marks where the equals sign was. It protects nothing on either side of it.</>, <>La sbarra segna dove stava l'uguale. Non protegge niente da nessuna delle due parti.</>)}
             onDone={()=>setRowDone(true)}/>
 
         {rowDone && (
           <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
               color:pal.sageT,lineHeight:1.4,margin:"0.9rem 0 0.65rem"}}>
-              So the two moves you already own carry straight across.
+              {tr("So the two moves you already own carry straight across.", "Quindi le due mosse che già conosci passano pari pari sulla griglia.")}
             </div>
             <div style={{display:"grid",
               gridTemplateColumns:"repeat(auto-fit,minmax(min(185px, 100%), 1fr))",
               gap:"0.6rem",marginBottom:"0.9rem"}}>
               {[
-                {op:"Multiply the equation", res:"multiply every number in the row", col:pal.warm, colT:pal.warmT},
-                {op:"Add two equations", res:"add their rows, number by number", col:pal.sage, colT:pal.sageT},
+                {op:tr("Multiply the equation", "Moltiplica l'equazione"), res:tr("multiply every number in the row", "moltiplica ogni numero della riga"), col:pal.warm, colT:pal.warmT},
+                {op:tr("Add two equations", "Somma due equazioni"), res:tr("add their rows, number by number", "somma le loro righe, numero per numero"), col:pal.sage, colT:pal.sageT},
               ].map(({op,res,col,colT},i)=>(
                 <div key={i} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.9rem",
                   border:`2px solid ${col}`,background:dark?`${col}14`:`${col}09`}}>
@@ -4533,11 +4611,12 @@ function Slide4({next, dark}) {
             <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.9rem",
               border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`,
               fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-              Scaling and cancelling, the whole of the last two slides, with the clutter gone. From
-              here on you can run them on the grid and never write an x again.
+              {tr(<>Scaling and cancelling, the whole of the last two slides, with the clutter gone. From
+              here on you can run them on the grid and never write an x again.</>, <>Scalare e annullare, tutto il contenuto delle ultime due slide, senza il superfluo. Da
+              qui in poi puoi farlo sulla griglia e non scrivere mai più una x.</>)}
             </div>
-            <LevelBadge dark={dark} label="Matrix = equations without the x and y"/>
-            <Next dark={dark} onClick={next} label="The name the grid has →"/>
+            <LevelBadge dark={dark} label={tr("Matrix = equations without the x and y", "Matrice = equazioni senza x e y")}/>
+            <Next dark={dark} onClick={next} label={tr("The name the grid has →", "Il nome che ha la griglia →")}/>
           </motion.div>
         )}
       </motion.div>
@@ -4556,11 +4635,11 @@ function Slide4B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Somebody threw away every letter in the system, kept the numbers, and the grid left behind turned out to do all the work."},
+       text:tr("Somebody threw away every letter in the system, kept the numbers, and the grid left behind turned out to do all the work.", "Qualcuno ha buttato via ogni lettera del sistema, ha tenuto i numeri, e la griglia rimasta si è rivelata capace di fare tutto il lavoro.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>
-      What the grid is called
+      {tr("What the grid is called", "Come si chiama la griglia")}
     </div>
     {/* ────────────────────── PHASE 2: Ax = b, and why ─────────────────────── */}
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
@@ -4581,9 +4660,9 @@ function Slide4B({next, dark}) {
               width. */}
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
-              {sym:"A", col:pal.sage, colT:pal.sageT, line:"the grid, and the only part that does not change when the question does"},
-              {sym:"x", col:pal.warm, colT:pal.warmT, line:"the pair you are after, written as a column"},
-              {sym:"b", col:pal.sand, colT:pal.sandT, line:"the two numbers the equations have to come out to"},
+              {sym:"A", col:pal.sage, colT:pal.sageT, line:tr("the grid, and the only part that does not change when the question does", "la griglia, e l'unica parte che non cambia quando cambia la domanda")},
+              {sym:"x", col:pal.warm, colT:pal.warmT, line:tr("the pair you are after, written as a column", "la coppia che cerchi, scritta come colonna")},
+              {sym:"b", col:pal.sand, colT:pal.sandT, line:tr("the two numbers the equations have to come out to", "i due numeri a cui devono arrivare le equazioni")},
             ].map(({sym,col,colT,line})=>(
               <div key={sym} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.85rem",
                 display:"flex",alignItems:"center",gap:"0.75rem",
@@ -4609,11 +4688,15 @@ function Slide4B({next, dark}) {
           <div style={{marginTop:"0.75rem",paddingTop:"0.7rem",
             borderTop:`1.5px dashed ${pal.warm}66`,
             fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
-            Written out like that, <b style={{fontFamily:"'DM Mono',monospace"}}>Ax</b> looks
+            {tr(<>Written out like that, <b style={{fontFamily:"'DM Mono',monospace"}}>Ax</b> looks
             like a grid multiplied by a column, and nobody has shown you how to do that.{" "}
             <b style={{color:TXT(pal.warmT, dark)}}>Here it is, complete: take one row of A,
             lay it against the column, multiply the numbers that line up and add what you
-            get.</b>
+            get.</b></>, <>Scritto così, <b style={{fontFamily:"'DM Mono',monospace"}}>Ax</b> sembra
+            una griglia moltiplicata per una colonna, e nessuno ti ha mostrato come si fa.{" "}
+            <b style={{color:TXT(pal.warmT, dark)}}>Eccolo, per intero: prendi una riga di A,
+            appoggiala contro la colonna, moltiplica i numeri che si corrispondono e somma quello che
+            ottieni.</b></>)}
           </div>
           {/* The cells above are the reader's to retype, and PHASE 3 already
               reads them live for the same reason: a hard-coded 2 and 3 in the
@@ -4623,14 +4706,18 @@ function Slide4B({next, dark}) {
             <RowTimesColumn dark={dark} a={nz(a)} b={nz(b)}/>
           </div>
           <div style={{marginTop:"0.7rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
-            That is the left-hand side of equation (1), exactly as it read before the letters
-            came out. Do the same with the second row and equation (2) is back.
+            {tr(<>That is the left-hand side of equation (1), exactly as it read before the letters
+            came out. Do the same with the second row and equation (2) is back.</>, <>È il primo membro dell'equazione (1), esattamente com'era prima che le lettere
+            se ne andassero. Fai lo stesso con la seconda riga e torna l'equazione (2).</>)}
           </div>
           <div style={{marginTop:"0.5rem",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>
-            Nobody invented that rule and then went looking for a use for it:{" "}
+            {tr(<>Nobody invented that rule and then went looking for a use for it:{" "}
             <b style={{color:TXT(pal.warmT, dark)}}>it was built backwards</b>, out of the
             demand that <b style={{fontFamily:"'DM Mono',monospace"}}>Ax = b</b> say exactly
-            what the equations already said.
+            what the equations already said.</>, <>Nessuno ha inventato quella regola per poi cercarle un uso:{" "}
+            <b style={{color:TXT(pal.warmT, dark)}}>è stata costruita al contrario</b>, a partire dalla
+            richiesta che <b style={{fontFamily:"'DM Mono',monospace"}}>Ax = b</b> dicesse esattamente
+            ciò che le equazioni dicevano già.</>)}
           </div>
         </div>
 
@@ -4652,15 +4739,19 @@ function Slide4B({next, dark}) {
               here is the only part this slide's own question needs: what
               writing A buys over writing the equations. */}
           <div style={{marginTop:"0.85rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            An equation carries its <b style={{color:pal.sandT}}>constant term</b> with it, so it
+            {tr(<>An equation carries its <b style={{color:pal.sandT}}>constant term</b> with it, so it
             can only ever be about one answer. A holds the coefficients alone, so the same machine
             serves every constant term you care to feed it. And it lets you ask something the
             equations cannot: <b style={{color:pal.sandT}}>can this system be solved at all,
-            whatever two numbers turn up on the right?</b>
+            whatever two numbers turn up on the right?</b></>, <>Un'equazione si porta dietro il suo <b style={{color:pal.sandT}}>termine noto</b>, quindi
+            può riguardare sempre e solo una risposta. A contiene solo i coefficienti, quindi la stessa macchina
+            serve qualunque termine noto tu voglia darle. E ti permette di chiedere una cosa che le
+            equazioni non possono: <b style={{color:pal.sandT}}>questo sistema si può risolvere,
+            qualunque siano i due numeri che compaiono a destra?</b></>)}
           </div>
         </div>
       </motion.div>
-    <Next dark={dark} onClick={next} label="When there is no crossing →"/>
+    <Next dark={dark} onClick={next} label={tr("When there is no crossing →", "Quando non c'è nessun incrocio →")}/>
   </>
 }
 
@@ -4732,6 +4823,33 @@ const NAME_KEYS = [
   { k:"none", label:"No solution" },
   { k:"many", label:"Infinitely many" },
 ]
+// The same three rounds in Italian, in the same order, read by NameTheCase.
+const NAME_ROUNDS_IT = [
+  { eqs:["3x + y = 5", "6x + 2y = 10"], k:"many",
+    tell:"Ogni numero è raddoppiato: 3 in 6, 1 in 2, 5 in 10. Dividi la seconda per due e torna la prima. Una retta, scritta due volte.",
+    miss:{
+      one:"Un incrocio richiede che le due pendenze siano diverse. Confronta le colonne: da 3 a 6 e da 1 a 2 è lo stesso multiplo, quindi le pendenze sono identiche e queste due non possono mai avvicinarsi l'una all'altra.",
+      none:"Nessuna soluzione richiede la stessa pendenza E un'altezza diversa. Qui la pendenza coincide, ma è raddoppiato anche il termine noto, da 5 a 10, quindi la seconda retta sta sopra la prima invece che accanto.",
+    }, },
+  { eqs:["x + 2y = 6", "2x + 4y = 7"], k:"none",
+    tell:"Il primo membro è raddoppiato e il termine noto no. 6 raddoppiato farebbe 12, e invece dice 7. Stessa pendenza, altezza diversa.",
+    miss:{
+      one:"Un incrocio richiede pendenze diverse. Da 1 a 2 e da 2 a 4 è lo stesso multiplo, quindi queste due corrono parallele e non chiudono mai la distanza tra loro.",
+      many:"Infinite soluzioni richiedono che l'INTERA equazione sia raddoppiata, termine noto compreso. Il primo membro è raddoppiato e 6 non è diventato 12, quindi sono due rette parallele ad altezze diverse.",
+    }, },
+  { eqs:["2x + 5y = 9", "4x + 3y = 1"], k:"one",
+    tell:"Da 2 a 4 raddoppia la x, ma da 5 a 3 non raddoppia la y. Le pendenze sono diverse, quindi le rette si avvicinano e si incrociano.",
+    miss:{
+      none:"Nessuna soluzione richiede la stessa pendenza, cioè entrambe le colonne con lo stesso multiplo. Da 2 a 4 raddoppia e da 5 a 3 no, quindi le pendenze sono diverse, e due rette con pendenze diverse si incontrano sempre da qualche parte.",
+      many:"Infinite soluzioni richiedono che la seconda equazione sia la prima moltiplicata per intero. Da 2 a 4 chiede il moltiplicatore 2, e allora il 5 dovrebbe arrivare come 10 e non come 3.",
+    }, },
+]
+const NAME_KEYS_IT = [
+  { k:"one",  label:"Un incrocio" },
+  { k:"none", label:"Nessuna soluzione" },
+  { k:"many", label:"Infinite soluzioni" },
+]
+
 function NameTheCase({ dark, onDone }) {
   const pal = P(dark)
   const TONE = { one:pal.sage, none:"#A32D2D", many:pal.sand }
@@ -4744,9 +4862,10 @@ function NameTheCase({ dark, onDone }) {
   // cases end up on the page together, which is the whole point of the
   // exercise.
   const [settled, setSettled] = useState([])
-  const r = NAME_ROUNDS[i]
+  const ROUNDS = tr(NAME_ROUNDS, NAME_ROUNDS_IT), KEYS = tr(NAME_KEYS, NAME_KEYS_IT)
+  const r = ROUNDS[i]
   const right = pick === r.k
-  const last = i === NAME_ROUNDS.length - 1
+  const last = i === ROUNDS.length - 1
   return (
     <div style={{borderRadius:16,padding:"1.05rem 1.05rem 1.1rem",marginBottom:"0.9rem",
       border:`2.5px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
@@ -4754,9 +4873,9 @@ function NameTheCase({ dark, onDone }) {
         marginBottom:"0.7rem"}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.12em",textTransform:"uppercase",
-          color:TXT(pal.warmT, dark)}}>name the case</span>
+          color:TXT(pal.warmT, dark)}}>{tr("name the case", "dai un nome al caso")}</span>
         <span aria-hidden="true" style={{display:"flex",gap:"0.3rem",marginLeft:"auto"}}>
-          {NAME_ROUNDS.map((_,k)=>(
+          {ROUNDS.map((_,k)=>(
             <span key={k} style={{width:k===i?22:9,height:9,borderRadius:999,
               background:k<i||done?pal.warm:k===i?pal.warm:pal.bdr,
               opacity:k<=i||done?1:0.5,transition:"width 0.25s"}}/>
@@ -4768,7 +4887,7 @@ function NameTheCase({ dark, onDone }) {
           to be deleted by the next round, so the three cases the slide
           teaches were never on the page together. */}
       {settled.map(k=>{
-        const sr = NAME_ROUNDS[k]
+        const sr = ROUNDS[k]
         return <div key={`s${k}`} style={{borderRadius:12,padding:"0.6rem 0.8rem",marginBottom:"0.55rem",
           borderLeft:`4px solid ${TONE[sr.k]}`,
           background:dark?`${TONE[sr.k]}12`:`${TONE[sr.k]}09`}}>
@@ -4780,7 +4899,7 @@ function NameTheCase({ dark, onDone }) {
             ))}
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
               color:TXT(TONET[sr.k], dark),whiteSpace:"nowrap"}}>
-              ✓ {NAME_KEYS.find(x=>x.k===sr.k).label}
+              ✓ {KEYS.find(x=>x.k===sr.k).label}
             </span>
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",color:pal.ink2,lineHeight:1.6}}>{sr.tell}</div>
@@ -4817,14 +4936,15 @@ function NameTheCase({ dark, onDone }) {
       {!pick && (
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.6vw,1.5rem)",
           fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.75rem"}}>
-          One crossing, no solution, or infinitely many? Compare all three numbers
-          across, not just the two on the left.
+          {tr(<>One crossing, no solution, or infinitely many? Compare all three numbers
+          across, not just the two on the left.</>, <>Un incrocio, nessuna soluzione, o infinite? Confronta tutti e tre i numeri
+          tra le due righe, non solo i due a sinistra.</>)}
         </div>
       )}
 
       <div style={{display:"grid",gap:"0.5rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(155px, 100%), 1fr))"}}>
-        {NAME_KEYS.map(({k,label})=>{
+        {KEYS.map(({k,label})=>{
           const chosen = pick===k
           const isAnswer = pick && k===r.k
           const c = TONE[k], ct = TONET[k]
@@ -4869,8 +4989,8 @@ function NameTheCase({ dark, onDone }) {
           <Coach mood={right?"correct":"wrong"} size={34} showBubble autoSpeak dark={dark}
             key={`r${i}${pick}`}
             message={right
-              ? "Yes. You read it off the numbers and never drew a line."
-              : `Not that one. It is ${NAME_KEYS.find(x=>x.k===r.k).label.toLowerCase()}, and here is what gave it away.`}/>
+              ? tr("Yes. You read it off the numbers and never drew a line.", "Sì. L'hai letto dai numeri e non hai disegnato nessuna retta.")
+              : tr(`Not that one. It is ${KEYS.find(x=>x.k===r.k).label.toLowerCase()}, and here is what gave it away.`, `Non quello. È ${KEYS.find(x=>x.k===r.k).label.toLowerCase()}, ed ecco che cosa lo tradiva.`)}/>
           {/* The reading that was chosen, answered on its own terms, before
               the tell says what the right one was. */}
           {!right && r.miss && r.miss[pick] && (
@@ -4891,7 +5011,7 @@ function NameTheCase({ dark, onDone }) {
                 style={{padding:"0.72rem 1.8rem",borderRadius:12,border:"none",cursor:"pointer",
                   background:pal.warmF,color:"#fff",boxShadow:"0 4px 16px rgba(200,96,42,0.28)",
                   fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800}}>
-                Next pair →
+                {tr("Next pair →", "Coppia successiva →")}
               </motion.button>
             ) : !done ? (
               <motion.button data-hold="" whileHover={{y:-2,boxShadow:`0 8px 22px ${pal.sage}44`}}
@@ -4900,12 +5020,12 @@ function NameTheCase({ dark, onDone }) {
                 style={{padding:"0.72rem 1.8rem",borderRadius:12,border:"none",cursor:"pointer",
                   background:pal.sageF,color:"#fff",boxShadow:`0 4px 16px ${pal.sage}47`,
                   fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:800}}>
-                All three named →
+                {tr("All three named →", "Tutti e tre nominati →")}
               </motion.button>
             ) : (
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:800,
                 color:TXT(pal.sageT, dark),lineHeight:1.4,textAlign:"center"}}>
-                Three pairs, three different answers, and not one line drawn.
+                {tr("Three pairs, three different answers, and not one line drawn.", "Tre coppie, tre risposte diverse, e nemmeno una retta disegnata.")}
               </div>
             )}
           </div>
@@ -4986,10 +5106,10 @@ function CaseCard({ dark, tone, n, eqs, lines, cross, verdict, lead, why, scale,
 
       <svg role="img" viewBox={`0 0 ${CASE_W} ${CASE_H}`} width="100%"
         aria-label={tone==="one"
-          ? "Two lines of different slope, crossing at one marked point."
+          ? tr("Two lines of different slope, crossing at one marked point.", "Due rette di pendenza diversa, che si incrociano in un punto segnato.")
           : tone==="none"
-          ? "Two lines of the same slope running alongside each other and never touching."
-          : "Two lines lying exactly on top of each other, so only one is visible."}
+          ? tr("Two lines of the same slope running alongside each other and never touching.", "Due rette della stessa pendenza che corrono una accanto all'altra senza mai toccarsi.")
+          : tr("Two lines lying exactly on top of each other, so only one is visible.", "Due rette esattamente sovrapposte, quindi se ne vede una sola.")}
         style={{display:"block",borderRadius:12,margin:"0.2rem 0 0.7rem",
           background:dark?"#0e0c08":"#f5f0e8"}}>
         {[-2,-1,1,2,3,4].map(v=>(
@@ -5067,11 +5187,11 @@ function Slide5({next, dark}) {
            and only three things that can happen" is printed under the m and
            q cards, word for word. He says the thing the slide never states
            outright instead: a false line is a result, not a breakdown. */
-        text:"When there is nothing to find, the algebra does not fail. It hands you something plainly false, and that is the answer." },
+        text:tr("When there is nothing to find, the algebra does not fail. It hands you something plainly false, and that is the answer.", "Quando non c'è niente da trovare, l'algebra non si inceppa. Ti consegna qualcosa di chiaramente falso, ed è quella la risposta.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.warm} eyebrow="Special cases">
-        When the crossing<br/><span style={{color:pal.warmT}}>does not exist.</span>
+      <SectionTitle dark={dark} accent={pal.warm} eyebrow={tr("Special cases", "Casi particolari")}>
+        {tr(<>When the crossing<br/><span style={{color:pal.warmT}}>does not exist.</span></>, <>Quando l'incrocio<br/><span style={{color:pal.warmT}}>non esiste.</span></>)}
       </SectionTitle>
     </motion.div>
       {/* THE THREAD: opens from what the last slide left behind. */}
@@ -5081,8 +5201,10 @@ function Slide5({next, dark}) {
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        Every system so far has crossed somewhere, and the method always landed on it. So here
-        is the awkward question: what does elimination hand you when there is nothing to find?
+        {tr(<>Every system so far has crossed somewhere, and the method always landed on it. So here
+        is the awkward question: what does elimination hand you when there is nothing to find?</>,
+        <>Finora ogni sistema si incrociava da qualche parte, e il metodo ci arrivava sempre. Ecco quindi
+        la domanda scomoda: che cosa ti consegna l'eliminazione quando non c'è niente da trovare?</>)}
       </div>
 
     {/* ──────────── PHASE 0: what a line is, then the three cases ──────────── */}
@@ -5107,7 +5229,7 @@ function Slide5({next, dark}) {
               ones, where b = 0 and both m = −a / b and q = c / b fall over. */}
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-            marginBottom:"0.7rem"}}>a line that is not vertical has exactly two numbers</div>
+            marginBottom:"0.7rem"}}>{tr("a line that is not vertical has exactly two numbers", "una retta non verticale ha esattamente due numeri")}</div>
 
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
             fontSize:"clamp(1.9rem,7.4vw,2.5rem)",fontWeight:800,lineHeight:1.2,
@@ -5132,10 +5254,10 @@ function Slide5({next, dark}) {
                 m = 1, where the steeper line is the one with the smaller m.
                 What makes a line steep is its distance from zero, so that is
                 what the card says. */}
-            {[[pal.warm, pal.warmT, "m", "= −a / b", "the slope",
-               "How steeply it climbs or falls. The further m sits from zero, the steeper the line."],
-              [pal.sage, pal.sageT, "q", "= c / b", "the height",
-               "Where it cuts the y-axis, and nothing else. The lines chapter writes this number b; here b is already standing in front of the y, so it goes by q on this page."]
+            {[[pal.warm, pal.warmT, "m", "= −a / b", tr("the slope", "la pendenza"),
+               tr("How steeply it climbs or falls. The further m sits from zero, the steeper the line.", "Quanto ripidamente sale o scende. Più m è lontano da zero, più la retta è ripida.")],
+              [pal.sage, pal.sageT, "q", "= c / b", tr("the height", "l'altezza"),
+               tr("Where it cuts the y-axis, and nothing else. The lines chapter writes this number b; here b is already standing in front of the y, so it goes by q on this page.", "Dove taglia l'asse y, e nient'altro. Il capitolo sulle rette chiama questo numero b; qui b sta già davanti alla y, quindi su questa pagina si chiama q.")]
             ].map(([c,ct,sym,formula,name,body])=>(
               <div key={sym} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.9rem",
                 border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0b`}}>
@@ -5155,10 +5277,13 @@ function Slide5({next, dark}) {
 
           <div style={{marginTop:"0.85rem",fontFamily:"'Fraunces',serif",
             fontSize:"clamp(1.3rem,4.6vw,1.55rem)",fontWeight:700,color:pal.ink,lineHeight:1.5}}>
-            Two lines, four numbers. Everything that can happen to a system is
+            {tr(<>Two lines, four numbers. Everything that can happen to a system is
             decided by <span style={{color:TXT(pal.warmT, dark)}}>m</span> and{" "}
             <span style={{color:TXT(pal.sageT, dark)}}>q</span>, and there are
-            only three ways it can go.
+            only three ways it can go.</>, <>Due rette, quattro numeri. Tutto ciò che può succedere a un sistema lo
+            decidono <span style={{color:TXT(pal.warmT, dark)}}>m</span> e{" "}
+            <span style={{color:TXT(pal.sageT, dark)}}>q</span>, e ci sono
+            solo tre modi in cui può andare.</>)}
           </div>
         </div>
 
@@ -5190,13 +5315,14 @@ function Slide5({next, dark}) {
         looking at, so it is shown on four numbers you are looking at. */}
     {named && (
       <motion.div initial={{opacity:0,y:6}} animate={{opacity:1,y:0}}>
-        <StageMark dark={dark} accent={pal.warm}>Do it in your head</StageMark>
+        <StageMark dark={dark} accent={pal.warm}>{tr("Do it in your head", "Fallo a mente")}</StageMark>
 
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.85rem)",
           fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
           marginBottom:"0.6rem"}}>
-          You just did it by spotting a multiple. Here is the same check as
-          <span style={{color:TXT(pal.warmT, dark)}}> one subtraction.</span>
+          {tr(<>You just did it by spotting a multiple. Here is the same check as
+          <span style={{color:TXT(pal.warmT, dark)}}> one subtraction.</span></>, <>L'hai appena fatto individuando un multiplo. Ecco lo stesso controllo come
+          <span style={{color:TXT(pal.warmT, dark)}}> una sola sottrazione.</span></>)}
         </div>
         {/* WHY BOTHER, FIRST. The block opened on how to cross-multiply
             and never said what it buys, so Simone read the whole thing as
@@ -5206,10 +5332,13 @@ function Slide5({next, dark}) {
             with the division already done, and the number it produces is
             the one the next slide gives a name to. */}
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"1rem"}}>
-          Comparing two slopes means comparing two fractions, and fractions are where mistakes
+          {tr(<>Comparing two slopes means comparing two fractions, and fractions are where mistakes
           live. Cross the columns instead and the same comparison is{" "}
           <b style={{color:TXT(pal.warmT, dark)}}>one subtraction</b>, with no division anywhere
-          in it.
+          in it.</>, <>Confrontare due pendenze vuol dire confrontare due frazioni, e le frazioni sono dove vivono
+          gli errori. Incrocia invece le colonne e lo stesso confronto è{" "}
+          <b style={{color:TXT(pal.warmT, dark)}}>una sola sottrazione</b>, senza nessuna divisione
+          da nessuna parte.</>)}
         </div>
 
         {/* THE CROSS, DRAWN, ON ONE CONCRETE PAIR. */}
@@ -5217,7 +5346,7 @@ function Slide5({next, dark}) {
           border:`2.5px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
-            marginBottom:"0.6rem"}}>cross the x column with the y column</div>
+            marginBottom:"0.6rem"}}>{tr("cross the x column with the y column", "incrocia la colonna x con la colonna y")}</div>
 
           {[["(1)", "2x", "+ 3y", "= 7", pal.warm, pal.warmT],
             ["(2)", "4x", "+ 5y", "= 9", pal.sage, pal.sageT]].map(([tag,xs,ys,rhs,c,ct])=>(
@@ -5246,14 +5375,16 @@ function Slide5({next, dark}) {
             </div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2,
               letterSpacing:"0.06em",marginTop:"0.2rem"}}>
-              first x times second y, minus second x times first y
+              {tr("first x times second y, minus second x times first y", "prima x per seconda y, meno seconda x per prima y")}
             </div>
           </div>
 
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
-            <b style={{color:TXT(pal.sandT, dark)}}>Not zero</b>, so the slopes differ and the
+            {tr(<><b style={{color:TXT(pal.sandT, dark)}}>Not zero</b>, so the slopes differ and the
             lines cross. Zero would mean the slopes match, and then only the constant term
-            decides between the other two cases.
+            decides between the other two cases.</>, <><b style={{color:TXT(pal.sandT, dark)}}>Non zero</b>, quindi le pendenze sono diverse e le
+            rette si incrociano. Zero vorrebbe dire che le pendenze coincidono, e allora solo il termine noto
+            decide tra gli altri due casi.</>)}
           </div>
         </div>
 
@@ -5263,11 +5394,11 @@ function Slide5({next, dark}) {
           background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.66)"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-            marginBottom:"0.7rem"}}>two questions, in this order</div>
-          {[["1", pal.warm, pal.warmT, "Does the cross come out zero?",
-             "No, and you are done: the lines cross exactly once. Yes, and you are in one of the other two."],
-            ["2", pal.sand, pal.sandT, "Does the constant term carry the same multiple?",
-             "Yes, and the second equation is the first one rewritten: infinitely many. No, and the lines run alongside for ever: none."]
+            marginBottom:"0.7rem"}}>{tr("two questions, in this order", "due domande, in quest'ordine")}</div>
+          {[["1", pal.warm, pal.warmT, tr("Does the cross come out zero?", "L'incrocio viene zero?"),
+             tr("No, and you are done: the lines cross exactly once. Yes, and you are in one of the other two.", "No, e hai finito: le rette si incrociano esattamente una volta. Sì, e sei in uno degli altri due.")],
+            ["2", pal.sand, pal.sandT, tr("Does the constant term carry the same multiple?", "Il termine noto porta lo stesso multiplo?"),
+             tr("Yes, and the second equation is the first one rewritten: infinitely many. No, and the lines run alongside for ever: none.", "Sì, e la seconda equazione è la prima riscritta: infinite. No, e le rette corrono affiancate per sempre: nessuna.")]
           ].map(([n,c,ct,q,a])=>(
             <div key={n} style={{display:"flex",gap:"0.75rem",alignItems:"flex-start",
               padding:"0.6rem 0",borderBottom:n==="1"?`1px dashed ${pal.bdr}`:"none"}}>
@@ -5286,8 +5417,8 @@ function Slide5({next, dark}) {
           ))}
         </div>
 
-        <LevelBadge dark={dark} label="Cross the columns. Zero means the slopes match."/>
-        <Next dark={dark} onClick={next} label="The three cases, worked →"/>
+        <LevelBadge dark={dark} label={tr("Cross the columns. Zero means the slopes match.", "Incrocia le colonne. Zero vuol dire che le pendenze coincidono.")}/>
+        <Next dark={dark} onClick={next} label={tr("The three cases, worked →", "I tre casi, svolti →")}/>
       </motion.div>
     )}
   </>
@@ -5355,11 +5486,11 @@ function Slide5B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"thinking",eyebrow:"Coach Pi",
-       text:"Two lines have only three ways to behave, and the slopes tell you which one before you solve a thing."},
+       text:tr("Two lines have only three ways to behave, and the slopes tell you which one before you solve a thing.", "Due rette hanno solo tre modi di comportarsi, e le pendenze ti dicono quale prima che tu risolva qualunque cosa.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sand, dark),marginBottom:"0.3rem"}}>
-      The three cases, worked
+      {tr("The three cases, worked", "I tre casi, svolti")}
     </div>
         {/* AND HERE THEY ARE, after the naming. Same three cards: a case
             you can read is a case you can recall, and now it is a case you
@@ -5369,46 +5500,52 @@ function Slide5B({next, dark}) {
                 ["x − y = 2","y = x − 2","1","−2",pal.sage,pal.sageT]]}
           lines={[[2,1,4,pal.warm],[1,-1,2,pal.sage]]}
           cross={{x:2,y:0}}
-          verdict="One crossing"
-          lead={<>The slopes are <b>different</b>.</>}
-          why={<>One climbs, the other falls. Two lines of different slope are closing on
+          verdict={tr("One crossing", "Un incrocio")}
+          lead={tr(<>The slopes are <b>different</b>.</>, <>Le pendenze sono <b>diverse</b>.</>)}
+          why={tr(<>One climbs, the other falls. Two lines of different slope are closing on
             each other, and nothing can stop them meeting. They meet once, at{" "}
-            <b>(2, 0)</b>, and never again.</>}
-          coach="Put x = 2 and y = 0 into both equations. Both come out true, and no other pair does."/>
+            <b>(2, 0)</b>, and never again.</>, <>Una sale, l'altra scende. Due rette di pendenza diversa si stanno avvicinando
+            l'una all'altra, e niente può impedire che si incontrino. Si incontrano una volta, in{" "}
+            <b>(2, 0)</b>, e mai più.</>)}
+          coach={tr("Put x = 2 and y = 0 into both equations. Both come out true, and no other pair does.", "Metti x = 2 e y = 0 in entrambe le equazioni. Vengono vere tutte e due, e nessun'altra coppia lo fa.")}/>
 
         <MoreHere dark={dark} accent={pal.warm} done={seen>=2} step={1} of={4}
-          onClick={()=>setSeen(s=>Math.max(s,2))}>The second case, where the two never meet</MoreHere>
+          onClick={()=>setSeen(s=>Math.max(s,2))}>{tr("The second case, where the two never meet", "Il secondo caso, dove le due non si incontrano mai")}</MoreHere>
         {seen>=2 && <>
         <CaseCard dark={dark} tone="none" n="2"
           eqs={[["2x + y = 4","y = −2x + 4","−2","4",pal.warm,pal.warmT],
                 ["4x + 2y = 12","y = −2x + 6","−2","6","#A32D2D","#A32D2D"]]}
           lines={[[2,1,4,pal.warm],[4,2,12,"#A32D2D"]]}
           cross={null}
-          verdict="No solution"
-          lead={<>Same slope, <b>different height</b>.</>}
-          why={<>Both fall at exactly the same rate, so the gap between them never closes: it is
+          verdict={tr("No solution", "Nessuna soluzione")}
+          lead={tr(<>Same slope, <b>different height</b>.</>, <>Stessa pendenza, <b>altezza diversa</b>.</>)}
+          why={tr(<>Both fall at exactly the same rate, so the gap between them never closes: it is
             the same gap at x = 0 and at x = a million. Railway tracks. There is no pair (x, y)
-            that sits on both.</>}
-          coach="Try to force it: double the first equation and you get 4x + 2y = 8, against 4x + 2y = 12. The same thing cannot be 8 and 12."/>
+            that sits on both.</>, <>Scendono entrambe esattamente con la stessa rapidità, quindi la distanza tra loro non si chiude mai: è
+            la stessa distanza in x = 0 e in x = un milione. Binari del treno. Non c'è nessuna coppia (x, y)
+            che stia su tutte e due.</>)}
+          coach={tr("Try to force it: double the first equation and you get 4x + 2y = 8, against 4x + 2y = 12. The same thing cannot be 8 and 12.", "Prova a forzarlo: raddoppia la prima equazione e ottieni 4x + 2y = 8, contro 4x + 2y = 12. La stessa cosa non può valere 8 e 12.")}/>
 
         <MoreHere dark={dark} accent={pal.sand} done={seen>=3} step={2} of={4}
-          onClick={()=>setSeen(s=>Math.max(s,3))}>The third case, where there is only one line</MoreHere>
+          onClick={()=>setSeen(s=>Math.max(s,3))}>{tr("The third case, where there is only one line", "Il terzo caso, dove c'è una sola retta")}</MoreHere>
         {seen>=3 && <>
         <CaseCard dark={dark} tone="many" n="3"
           eqs={[["2x + y = 4","y = −2x + 4","−2","4",pal.warm,pal.warmT],
                 ["4x + 2y = 8","y = −2x + 4","−2","4",pal.sand,pal.sandT]]}
           lines={[[2,1,4,pal.warm],[4,2,8,pal.sand]]}
           cross={null}
-          scale="every number of (2) is (1) doubled: 2→4, 1→2, 4→8"
-          verdict="Infinitely many"
-          lead={<>Same slope, <b>same height</b>.</>}
-          why={<>Divide the second equation through by 2 and the first one comes back. It was
+          scale={tr("every number of (2) is (1) doubled: 2→4, 1→2, 4→8", "ogni numero della (2) è quello della (1) raddoppiato: 2→4, 1→2, 4→8")}
+          verdict={tr("Infinitely many", "Infinite soluzioni")}
+          lead={tr(<>Same slope, <b>same height</b>.</>, <>Stessa pendenza, <b>stessa altezza</b>.</>)}
+          why={tr(<>Divide the second equation through by 2 and the first one comes back. It was
             never a second line. One line, written out twice, and every point on it solves both
-            equations at once.</>}
-          coach="Pick any x you like, work out y from the first equation, then check it in the second. It will hold. Every single time."/>
+            equations at once.</>, <>Dividi tutta la seconda equazione per 2 e torna la prima. Non è mai stata
+            una seconda retta. Una retta, scritta due volte, e ogni suo punto risolve entrambe le
+            equazioni insieme.</>)}
+          coach={tr("Pick any x you like, work out y from the first equation, then check it in the second. It will hold. Every single time.", "Scegli una x qualsiasi, ricava y dalla prima equazione, poi controllala nella seconda. Reggerà. Ogni singola volta.")}/>
 
         <MoreHere dark={dark} accent={pal.sage} done={seen>=4} step={3} of={4}
-          onClick={()=>setSeen(s=>Math.max(s,4))}>Name the case from the numbers alone</MoreHere>
+          onClick={()=>setSeen(s=>Math.max(s,4))}>{tr("Name the case from the numbers alone", "Dai un nome al caso solo dai numeri")}</MoreHere>
         {/* This card tells the reader exactly how to call the three cases,
             and it used to sit open directly beneath the quiz that asks them
             to call three cases. It waits for the quiz, which is where a
@@ -5418,17 +5555,20 @@ function Slide5B({next, dark}) {
           background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sandT, dark),
-            marginBottom:"0.45rem"}}>read it without rearranging</div>
+            marginBottom:"0.45rem"}}>{tr("read it without rearranging", "leggilo senza riordinare")}</div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            Case 3 gave it away. Compare the two equations number by number: if{" "}
+            {tr(<>Case 3 gave it away. Compare the two equations number by number: if{" "}
             <b style={{color:TXT(pal.sandT, dark)}}>all three</b> carry the same multiple it is
             one line, and if the x and y numbers carry it but the{" "}
-            <b style={{color:"#A32D2D"}}>constant term does not</b>, they are parallel.
+            <b style={{color:"#A32D2D"}}>constant term does not</b>, they are parallel.</>, <>Il caso 3 l'ha tradito. Confronta le due equazioni numero per numero: se{" "}
+            <b style={{color:TXT(pal.sandT, dark)}}>tutti e tre</b> portano lo stesso multiplo è
+            una sola retta, e se lo portano i numeri di x e y ma il{" "}
+            <b style={{color:"#A32D2D"}}>termine noto no</b>, sono parallele.</>)}
           </div>
         </div>}
         </>}
         </>}
-    <Next dark={dark} onClick={next} label="One subtraction decides it →"/>
+    <Next dark={dark} onClick={next} label={tr("One subtraction decides it →", "Lo decide una sottrazione →")}/>
   </>
 }
 
@@ -5489,7 +5629,7 @@ function Slide6({next, dark}) {
       { mood:"idle", eyebrow:"Coach Pi",
         /* The coach cannot credit the reader with having built the number
            either, so it points at where the number is already sitting. */
-        text:"This number is already hiding inside the slope test. Now it gets its name, and a meaning you can see." },
+        text:tr("This number is already hiding inside the slope test. Now it gets its name, and a meaning you can see.", "Questo numero si nasconde già dentro il test delle pendenze. Ora riceve il suo nome, e un significato che puoi vedere.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
       {/* "THE NUMBER YOU ALREADY INVENTED" HAD NOTHING LEFT HOLDING IT UP.
@@ -5498,8 +5638,8 @@ function Slide6({next, dark}) {
           and it says nothing the reader built, which it cannot: a reader who
           has tapped nothing invented nothing. The heading is the thing the
           opener does claim. */}
-      <SectionTitle dark={dark} accent={pal.sage} eyebrow="The determinant">
-        Four numbers,<br/><span style={{color:pal.sageT}}>one subtraction.</span>
+      <SectionTitle dark={dark} accent={pal.sage} eyebrow={tr("The determinant", "Il determinante")}>
+        {tr(<>Four numbers,<br/><span style={{color:pal.sageT}}>one subtraction.</span></>, <>Quattro numeri,<br/><span style={{color:pal.sageT}}>una sottrazione.</span></>)}
       </SectionTitle>
     </motion.div>
       {/* THE THREAD: opens from what the last slide left behind. */}
@@ -5515,8 +5655,10 @@ function Slide6({next, dark}) {
             of the three cases you are in before you have solved anything".
             The hand-off keeps the charge against the old method and hands
             over. */}
-        You can now tell the three cases apart by solving and watching it go wrong. That is a
-        slow way to find out.
+        {tr(<>You can now tell the three cases apart by solving and watching it go wrong. That is a
+        slow way to find out.</>,
+        <>Adesso sai distinguere i tre casi risolvendo e guardando dove va storto. È un
+        modo lento di scoprirlo.</>)}
       </div>
 
     {/* ──────────────────── PHASE 0: the name and the letters ─────────────── */}
@@ -5541,14 +5683,20 @@ function Slide6({next, dark}) {
             slope link and the name both inside it. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.4vw,1.75rem)",
           fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.6rem"}}>
-          Whether two lines can cross is settled by their slopes, and the slopes are settled by
-          the four numbers already sitting in front of x and y.
+          {tr(<>Whether two lines can cross is settled by their slopes, and the slopes are settled by
+          the four numbers already sitting in front of x and y.</>,
+          <>Se due rette possono incrociarsi lo decidono le loro pendenze, e le pendenze le decidono
+          i quattro numeri che stanno già davanti a x e y.</>)}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          Cross those four, subtract, and the answer tells you which of the three cases you are
+          {tr(<>Cross those four, subtract, and the answer tells you which of the three cases you are
           in before you have solved anything. That subtraction is called the{" "}
           <b style={{color:TXT(pal.sageT, dark)}}>determinant</b>, and people who have never
-          seen a system of equations use it every day.
+          seen a system of equations use it every day.</>,
+          <>Incrocia quei quattro, sottrai, e la risposta ti dice in quale dei tre casi sei
+          prima di aver risolto qualunque cosa. Quella sottrazione si chiama{" "}
+          <b style={{color:TXT(pal.sageT, dark)}}>determinante</b>, e persone che non hanno mai
+          visto un sistema di equazioni la usano ogni giorno.</>)}
         </div>
 
         {/* THE FIGURE THAT USED TO BE A GREY CAPTION. Which letter is which
@@ -5557,7 +5705,7 @@ function Slide6({next, dark}) {
             struck through it in the colours the formula below uses. */}
         <div style={{borderRadius:16,padding:"1.1rem 1rem 1rem",marginBottom:"0.9rem",
           border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}12`:`${pal.sage}08`}}>
-          <svg role="img" aria-label="A two by two matrix in square brackets. The top row is a and b, the bottom row is c and d. A stroke runs through a and d from top left to bottom right, and another runs through b and c from top right to bottom left."
+          <svg role="img" aria-label={tr("A two by two matrix in square brackets. The top row is a and b, the bottom row is c and d. A stroke runs through a and d from top left to bottom right, and another runs through b and c from top right to bottom left.", "Una matrice due per due tra parentesi quadre. La riga in alto è a e b, quella in basso è c e d. Un tratto passa per a e d dall'alto a sinistra al basso a destra, e un altro passa per b e c dall'alto a destra al basso a sinistra.")}
             viewBox="0 0 190 132" style={{width:"100%",maxWidth:260,height:"auto",
             display:"block",margin:"0 auto 0.7rem"}}>
             <line x1={44} y1={34} x2={148} y2={110} stroke={pal.sand} strokeWidth={14}
@@ -5580,8 +5728,8 @@ function Slide6({next, dark}) {
               formula under them are not a thing to work out. */}
           <div style={{display:"flex",justifyContent:"center",gap:"0.5rem",flexWrap:"wrap",
             marginBottom:"0.7rem"}}>
-            {[{g:"↘", t:"a then d", col:pal.sand, colT:pal.sandT},
-              {g:"↙", t:"b then c", col:DIAG2, colT:DIAG2}].map(({g,t,col,colT})=>(
+            {[{g:"↘", t:tr("a then d", "a poi d"), col:pal.sand, colT:pal.sandT},
+              {g:"↙", t:tr("b then c", "b poi c"), col:DIAG2, colT:DIAG2}].map(({g,t,col,colT})=>(
               <span key={t} style={{display:"inline-flex",alignItems:"center",gap:"0.35rem",
                 borderRadius:999,padding:"0.25rem 0.75rem",
                 border:`2px solid ${col}`,background:dark?`${col}22`:`${col}14`,
@@ -5600,8 +5748,10 @@ function Slide6({next, dark}) {
           </div>
           <div style={{textAlign:"left",fontSize:"1.3rem",color:pal.ink,lineHeight:1.65,
             marginBottom:"0.85rem"}}>
-            One diagonal multiplied, minus the other. The letters keep their equation’s colour,
-            the two bands carry the two products.
+            {tr(<>One diagonal multiplied, minus the other. The letters keep their equation’s colour,
+            the two bands carry the two products.</>,
+            <>Una diagonale moltiplicata, meno l'altra. Le lettere tengono il colore della loro equazione,
+            le due fasce portano i due prodotti.</>)}
           </div>
 
           {/* THE CALLBACK POINTED AT A POSITION, "the same thing you found
@@ -5609,8 +5759,10 @@ function Slide6({next, dark}) {
               route nothing at all. It names the idea instead, and the idea
               is the only thing the callback was ever carrying. */}
           <div style={{marginTop:"0.8rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            No right-hand side appears anywhere in it, which is the same thing the slope test
-            says: this number sees the slopes and never the constants.
+            {tr(<>No right-hand side appears anywhere in it, which is the same thing the slope test
+            says: this number sees the slopes and never the constants.</>,
+            <>Non c'è nessun secondo membro da nessuna parte, che è la stessa cosa che dice il test delle
+            pendenze: questo numero vede le pendenze e mai i termini noti.</>)}
           </div>
         </div>
 
@@ -5628,31 +5780,41 @@ function Slide6({next, dark}) {
           border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,
-            marginBottom:"0.45rem"}}>the claim you are about to test</div>
+            marginBottom:"0.45rem"}}>{tr("the claim you are about to test", "l'affermazione che stai per mettere alla prova")}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.8vw,1.85rem)",
             fontWeight:800,color:pal.ink,lineHeight:1.3,letterSpacing:"-0.015em",
             marginBottom:"0.7rem"}}>
-            ad − bc is an <span style={{color:pal.sandT}}>area</span>.
+            {tr(<>ad − bc is an <span style={{color:pal.sandT}}>area</span>.</>, <>ad − bc è un'<span style={{color:pal.sandT}}>area</span>.</>)}
           </div>
           {/* The claim and the business about the sign are two different
               things to hold, and a reader who is still building the
               parallelogram in their head loses the second one. Two
               sentences, two lines. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-            Take the two rows of the grid and read each as an arrow from the origin:{" "}
+            {tr(<>Take the two rows of the grid and read each as an arrow from the origin:{" "}
             <b style={{color:pal.warmT}}>(a, b)</b> and <b style={{color:pal.sageT}}>(c, d)</b>.
             Two arrows sweep out a parallelogram, and the claim is that{" "}
             <b style={{color:pal.sandT}}>ad − bc counts the grid squares it covers</b>, give or
-            take a minus sign.
+            take a minus sign.</>,
+            <>Prendi le due righe della griglia e leggi ciascuna come una freccia dall'origine:{" "}
+            <b style={{color:pal.warmT}}>(a, b)</b> e <b style={{color:pal.sageT}}>(c, d)</b>.
+            Due frecce descrivono un parallelogramma, e l'affermazione è che{" "}
+            <b style={{color:pal.sandT}}>ad − bc conta i quadretti che copre</b>, a meno
+            di un segno meno.</>)}
           </div>
           <div style={{marginTop:"0.45rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-            That minus sign only records which arrow you took first. The size is the area,
-            the sign is the order. Watch both.
+            {tr(<>That minus sign only records which arrow you took first. The size is the area,
+            the sign is the order. Watch both.</>,
+            <>Quel segno meno registra solo quale freccia hai preso per prima. La grandezza è l'area,
+            il segno è l'ordine. Guardali entrambi.</>)}
           </div>
           <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            Row (1) is nailed at <b style={{color:pal.warmT}}>2, 3</b>. Move row (2) and watch
+            {tr(<>Row (1) is nailed at <b style={{color:pal.warmT}}>2, 3</b>. Move row (2) and watch
             three things at once: the shape, the number, and the two ratios underneath. The
-            question worth chasing is what the shape does when the ratios agree.
+            question worth chasing is what the shape does when the ratios agree.</>,
+            <>La riga (1) è fissata a <b style={{color:pal.warmT}}>2, 3</b>. Muovi la riga (2) e guarda
+            tre cose insieme: la forma, il numero, e i due rapporti sotto. La
+            domanda che vale la pena inseguire è che cosa fa la forma quando i rapporti coincidono.</>)}
           </div>
         </div>
 
@@ -5663,9 +5825,11 @@ function Slide6({next, dark}) {
           transition:"border-color 0.4s",marginBottom:"0.8rem"}}>
 
           <div className="sys-detfig">
-          <svg role="img" aria-label={`Two arrows leaving the same corner, with the parallelogram they sweep out shaded between them. ${
+          <svg role="img" aria-label={tr(`Two arrows leaving the same corner, with the parallelogram they sweep out shaded between them. ${
               det_live===0?"They are pointing the same way, so the shape has flattened to a line with no area left at all."
-              :`The patch is open, and its area is ${say(Math.abs(det_live),0)}.`}`}
+              :`The patch is open, and its area is ${say(Math.abs(det_live),0)}.`}`, `Due frecce che partono dallo stesso vertice, con il parallelogramma che descrivono ombreggiato tra loro. ${
+              det_live===0?"Puntano nella stessa direzione, quindi la forma si è appiattita in una retta senza più nessuna area."
+              :`La regione è aperta, e la sua area è ${say(Math.abs(det_live),0)}.`}`)}
             viewBox="0 0 150 200" style={{width:"100%",height:"auto",display:"block"}}>
             {/* The unit grid the prose has always referred to. "ad − bc
                 counts the grid squares it covers" was pointing at a frame
@@ -5708,15 +5872,15 @@ function Slide6({next, dark}) {
           <div style={{minWidth:0}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
               letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink2,marginBottom:"0.3rem"}}>
-              row of (2)
+              {tr("row of (2)", "riga della (2)")}
             </div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
               color:pal.sageT,lineHeight:1.2,marginBottom:"0.7rem",letterSpacing:"-0.01em"}}>
               {cVal}x + {dVal}y
             </div>
 
-            {[{l:"x-coefficient",v:cVal,set:setCVal,mn:C_MIN,mx:C_MAX},
-              {l:"y-coefficient",v:dVal,set:setDVal,mn:D_MIN,mx:D_MAX}].map(({l,v,set,mn,mx})=>(
+            {[{l:tr("x-coefficient", "coefficiente di x"),v:cVal,set:setCVal,mn:C_MIN,mx:C_MAX},
+              {l:tr("y-coefficient", "coefficiente di y"),v:dVal,set:setDVal,mn:D_MIN,mx:D_MAX}].map(({l,v,set,mn,mx})=>(
               <div key={l} style={{marginBottom:"0.6rem"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",
                   fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
@@ -5744,9 +5908,9 @@ function Slide6({next, dark}) {
                     color:TXT(det_color, dark),lineHeight:1}}>{num(det_live)}</motion.span>
                 <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                   letterSpacing:"0.06em",textTransform:"uppercase",color:TXT(det_color, dark)}}>
-                  {det_live===0 ? "flat: no area left"
-                    : det_live < 0 ? "area, taken the other way round"
-                    : "square units of area"}
+                  {det_live===0 ? tr("flat: no area left", "piatto: niente più area")
+                    : det_live < 0 ? tr("area, taken the other way round", "area, presa nell'altro verso")
+                    : tr("square units of area", "unità quadrate di area")}
                 </span>
               </div>
 
@@ -5761,10 +5925,10 @@ function Slide6({next, dark}) {
               <div style={{marginTop:"0.75rem"}}>
                 <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                   letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-                  marginBottom:"0.4rem"}}>which way each arrow points</div>
+                  marginBottom:"0.4rem"}}>{tr("which way each arrow points", "dove punta ciascuna freccia")}</div>
                 <div style={{display:"flex",gap:"0.5rem",flexWrap:"wrap"}}>
-                  {[{lab:"arrow 1", x:a, y:b, col:pal.warm, colT:pal.warmT},
-                    {lab:"arrow 2", x:cVal, y:dVal, col:pal.sage, colT:pal.sageT}].map(({lab,x,y,col,colT})=>(
+                  {[{lab:tr("arrow 1", "freccia 1"), x:a, y:b, col:pal.warm, colT:pal.warmT},
+                    {lab:tr("arrow 2", "freccia 2"), x:cVal, y:dVal, col:pal.sage, colT:pal.sageT}].map(({lab,x,y,col,colT})=>(
                     <div key={lab} style={{flex:"1 1 130px",minWidth:0,borderRadius:12,
                       padding:"0.5rem 0.7rem",border:`2px solid ${col}`,
                       background:dark?`${col}18`:`${col}0c`}}>
@@ -5774,15 +5938,15 @@ function Slide6({next, dark}) {
                       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",
                         fontWeight:800,color:TXT(colT, dark),lineHeight:1.2}}>{x} : {y}</div>
                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",
-                        color:pal.ink2}}>across : up</div>
+                        color:pal.ink2}}>{tr("across : up", "orizzontale : verticale")}</div>
                     </div>
                   ))}
                 </div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                   color:pal.ink,lineHeight:1.55,marginTop:"0.55rem"}}>
                   {det_live===0
-                    ? <>The two read the <b style={{color:TXT(det_color, dark)}}>same way</b>, so one arrow lies along the other and there is no patch between them.</>
-                    : <>The two read <b style={{color:TXT(det_color, dark)}}>differently</b>, so the arrows point apart and always enclose something.</>}
+                    ? tr(<>The two read the <b style={{color:TXT(det_color, dark)}}>same way</b>, so one arrow lies along the other and there is no patch between them.</>, <>I due si leggono allo <b style={{color:TXT(det_color, dark)}}>stesso modo</b>, quindi una freccia sta lungo l'altra e tra loro non c'è nessuna regione.</>)
+                    : tr(<>The two read <b style={{color:TXT(det_color, dark)}}>differently</b>, so the arrows point apart and always enclose something.</>, <>I due si leggono in modo <b style={{color:TXT(det_color, dark)}}>diverso</b>, quindi le frecce puntano in direzioni diverse e racchiudono sempre qualcosa.</>)}
                 </div>
               </div>
             </div>
@@ -5799,7 +5963,7 @@ function Slide6({next, dark}) {
             style={{display:"block",margin:"0 auto 0.9rem",padding:"0.72rem 1.6rem",
               borderRadius:12,background:pal.sageF,border:"none",color:"#fff",
               fontFamily:"inherit",fontSize:"1.12rem",fontWeight:700,cursor:"pointer"}}>
-            Put the two ratios level for me
+            {tr("Put the two ratios level for me", "Metti tu i due rapporti alla pari")}
           </motion.button>
         )}
 
@@ -5809,13 +5973,16 @@ function Slide6({next, dark}) {
               border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.5rem",fontWeight:800,
                 color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem",letterSpacing:"-0.015em"}}>
-                You flattened it, and both ways of doing it are the same way.
+                {tr("You flattened it, and both ways of doing it are the same way.", "L'hai appiattito, e i due modi per farlo sono lo stesso modo.")}
               </div>
               <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-                Every setting that killed the area put row (2) at the{" "}
+                {tr(<>Every setting that killed the area put row (2) at the{" "}
                 <b style={{color:pal.sandT}}>same 2 : 3 ratio</b> as row (1). That is what it
                 takes for one arrow to lie along the other. Point them anywhere else and they
-                enclose something.
+                enclose something.</>, <>Ogni impostazione che ha ucciso l'area ha messo la riga (2) allo{" "}
+                <b style={{color:pal.sandT}}>stesso rapporto 2 : 3</b> della riga (1). È ciò che
+                serve perché una freccia stia lungo l'altra. Puntale da qualunque altra parte e
+                racchiudono qualcosa.</>)}
               </div>
             </div>
 
@@ -5826,7 +5993,7 @@ function Slide6({next, dark}) {
               border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}0a`}}>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
                 color:TXT(pal.sageT, dark),lineHeight:1.4,marginBottom:"0.5rem"}}>
-                Why does it land on exactly zero, every time?
+                {tr("Why does it land on exactly zero, every time?", "Perché arriva esattamente a zero, ogni volta?")}
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem,5.4vw,1.8rem)",
                 fontWeight:800,color:pal.ink,textAlign:"center",lineHeight:1.35,
@@ -5834,10 +6001,14 @@ function Slide6({next, dark}) {
                 ad − bc = a(k·b) − b(k·a) = <span style={{color:pal.sageT}}>0</span>
               </div>
               <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-                Same ratio means c = k·a and d = k·b, so the two products are the same number
+                {tr(<>Same ratio means c = k·a and d = k·b, so the two products are the same number
                 with opposite signs. Any k at all. Yours was{" "}
                 <b style={{color:pal.sageT}}>{fc}, {fd}</b>, which is k = {fk}. Nothing was lucky
-                about the zero: you built it.
+                about the zero: you built it.</>,
+                <>Stesso rapporto vuol dire c = k·a e d = k·b, quindi i due prodotti sono lo stesso numero
+                con segni opposti. Qualunque k. Il tuo era{" "}
+                <b style={{color:pal.sageT}}>{fc}, {fd}</b>, cioè k = {fk}. Lo zero non ha avuto
+                niente di fortunato: l'hai costruito tu.</>)}
               </div>
               {/* THE SLIDE EXPLAINED WHAT THE NUMBER IS AND NEVER WHAT IT
                   ANSWERS. A reader could follow the area argument all the
@@ -5846,15 +6017,17 @@ function Slide6({next, dark}) {
               <div style={{marginTop:"0.65rem",paddingTop:"0.6rem",
                 borderTop:`1.5px dashed ${pal.sage}55`,fontSize:"1.3rem",
                 color:pal.ink,lineHeight:1.72}}>
-                <div className="kaus-prose">And that is the verdict, in one line.</div>
+                <div className="kaus-prose">{tr("And that is the verdict, in one line.", "Ed ecco il verdetto, in una riga.")}</div>
                 <ExBeats dark={dark} accent={pal.sage} beats={[
-                  {k:"ad − bc ≠ 0", read:<>The two slopes differ, so the lines cross once and the
-                    system has exactly one solution.</>},
-                  {k:"ad − bc = 0", read:<>The slopes match, so they are the same line or they
-                    never meet: infinitely many solutions, or none.</>},
+                  {k:"ad − bc ≠ 0", read:tr(<>The two slopes differ, so the lines cross once and the
+                    system has exactly one solution.</>, <>Le due pendenze sono diverse, quindi le rette si incrociano una volta e il
+                    sistema ha esattamente una soluzione.</>)},
+                  {k:"ad − bc = 0", read:tr(<>The slopes match, so they are the same line or they
+                    never meet: infinitely many solutions, or none.</>, <>Le pendenze coincidono, quindi sono la stessa retta o non si
+                    incontrano mai: infinite soluzioni, o nessuna.</>)},
                 ]}/>
                 <div className="kaus-prose" style={{marginTop:"0.5rem"}}>
-                  You know which before you have solved anything.
+                  {tr("You know which before you have solved anything.", "Sai quale prima di aver risolto qualunque cosa.")}
                 </div>
               </div>
             </div>
@@ -5876,14 +6049,14 @@ function Slide6({next, dark}) {
       border:`1.5px solid ${pal.bdr}`,background:dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-        marginBottom:"0.5rem"}}>which letter is which, if you need it</div>
+        marginBottom:"0.5rem"}}>{tr("which letter is which, if you need it", "quale lettera è quale, se ti serve")}</div>
           {/* Each letter named at full size, in its row's colour. */}
           <div style={{display:"flex",flexDirection:"column",gap:"0.4rem"}}>
             {[
-              {l:"a", col:pal.warm, colT:pal.warmT, t:<>the number in front of <b style={{color:pal.warmT}}>x</b> in equation (1)</>},
-              {l:"b", col:pal.warm, colT:pal.warmT, t:<>the number in front of <b style={{color:pal.warmT}}>y</b> in equation (1)</>},
-              {l:"c", col:pal.sage, colT:pal.sageT, t:<>the number in front of <b style={{color:pal.sageT}}>x</b> in equation (2)</>},
-              {l:"d", col:pal.sage, colT:pal.sageT, t:<>the number in front of <b style={{color:pal.sageT}}>y</b> in equation (2)</>},
+              {l:"a", col:pal.warm, colT:pal.warmT, t:tr(<>the number in front of <b style={{color:pal.warmT}}>x</b> in equation (1)</>, <>il numero davanti alla <b style={{color:pal.warmT}}>x</b> nell'equazione (1)</>)},
+              {l:"b", col:pal.warm, colT:pal.warmT, t:tr(<>the number in front of <b style={{color:pal.warmT}}>y</b> in equation (1)</>, <>il numero davanti alla <b style={{color:pal.warmT}}>y</b> nell'equazione (1)</>)},
+              {l:"c", col:pal.sage, colT:pal.sageT, t:tr(<>the number in front of <b style={{color:pal.sageT}}>x</b> in equation (2)</>, <>il numero davanti alla <b style={{color:pal.sageT}}>x</b> nell'equazione (2)</>)},
+              {l:"d", col:pal.sage, colT:pal.sageT, t:tr(<>the number in front of <b style={{color:pal.sageT}}>y</b> in equation (2)</>, <>il numero davanti alla <b style={{color:pal.sageT}}>y</b> nell'equazione (2)</>)},
             ].map(({l,col,colT,t})=>(
               <div key={l} style={{display:"flex",alignItems:"center",gap:"0.75rem",minWidth:0,
                 borderRadius:12,padding:"0.5rem 0.75rem",
@@ -5903,7 +6076,7 @@ function Slide6({next, dark}) {
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.3rem,4.8vw,1.6rem)",
           fontWeight:700,color:pal.ink,lineHeight:1.5,marginBottom:"0.9rem"}}>
-          You tested it and it held. Here is why, so there is nothing left to memorise.
+          {tr("You tested it and it held. Here is why, so there is nothing left to memorise.", "L'hai messo alla prova e ha retto. Ecco perché, così non resta niente da memorizzare.")}
         </div>
 
         {/* THE DISSECTION, DRAWN. This was seventy words of cut-away-the-two-
@@ -5915,9 +6088,9 @@ function Slide6({next, dark}) {
           border:`2px solid ${pal.sand}`,background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.5rem"}}>
-            Why that combination and no other
+            {tr("Why that combination and no other", "Perché quella combinazione e nessun'altra")}
           </div>
-          <svg role="img" aria-label="A rectangle four units wide and three tall. Inside it, the patch swept out by the two arrows is shaded, and the six triangles and rectangles filling the rest of the rectangle are tinted separately. The six come to seven, the rectangle to twelve, and the patch to five."
+          <svg role="img" aria-label={tr("A rectangle four units wide and three tall. Inside it, the patch swept out by the two arrows is shaded, and the six triangles and rectangles filling the rest of the rectangle are tinted separately. The six come to seven, the rectangle to twelve, and the patch to five.", "Un rettangolo largo quattro unità e alto tre. Dentro, la regione descritta dalle due frecce è ombreggiata, e i sei triangoli e rettangoli che riempiono il resto del rettangolo sono colorati a parte. I sei fanno sette, il rettangolo dodici, e la regione cinque.")}
             viewBox="0 0 130 118" style={{width:"100%",maxWidth:300,height:"auto",display:"block",
             margin:"0 auto 0.6rem"}}>
             {[
@@ -5939,13 +6112,18 @@ function Slide6({next, dark}) {
               fontSize="11" fontWeight="800" fill={pal.ink2}>12 − 7 = 5</text>
           </svg>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-            Box the two arrows in. Take the six dashed corner pieces off the rectangle and what
+            {tr(<>Box the two arrows in. Take the six dashed corner pieces off the rectangle and what
             is left is the patch: <b style={{color:pal.sandT}}>ad − bc</b>. No other combination
-            of those four numbers measures it.
+            of those four numbers measures it.</>,
+            <>Chiudi le due frecce in una scatola. Togli dal rettangolo i sei pezzi d'angolo tratteggiati e ciò che
+            resta è la regione: <b style={{color:pal.sandT}}>ad − bc</b>. Nessun'altra combinazione
+            di quei quattro numeri la misura.</>)}
           </div>
           <div style={{marginTop:"0.6rem",fontSize:"1.3rem",color:pal.ink2,lineHeight:1.75}}>
-            Swap the two rows and the answer turns negative, so only{" "}
-            <b style={{color:pal.sandT}}>whether it is zero</b> ever decides anything.
+            {tr(<>Swap the two rows and the answer turns negative, so only{" "}
+            <b style={{color:pal.sandT}}>whether it is zero</b> ever decides anything.</>,
+            <>Scambia le due righe e la risposta diventa negativa, quindi è solo{" "}
+            <b style={{color:pal.sandT}}>se è zero</b> a decidere qualcosa.</>)}
           </div>
         </div>
 
@@ -5956,22 +6134,27 @@ function Slide6({next, dark}) {
     {phase>=3&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8,marginBottom:"0.9rem"}}>
-          A grid of four numbers is also a machine that moves points, and a machine that moves
+          {tr(<>A grid of four numbers is also a machine that moves points, and a machine that moves
           points moves the patch between two arrows with them.{" "}
           <b style={{color:pal.sandT}}>det is how much that patch grows or shrinks on the way
-          through</b>. Here only one value matters.
+          through</b>. Here only one value matters.</>,
+          <>Una griglia di quattro numeri è anche una macchina che sposta punti, e una macchina che sposta
+          punti sposta con loro la regione tra due frecce.{" "}
+          <b style={{color:pal.sandT}}>det è quanto quella regione cresce o si restringe durante
+          il passaggio</b>. Qui conta un solo valore.</>)}
         </div>
 
         <div style={{display:"grid",gap:"0.7rem",marginBottom:"1rem",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))"}}>
           {[
-            { title:"det = 5", sub:"rows (3, 1) and (1, 2)", col:pal.sage,
-              note:<>The arrows point different ways, so they enclose <b style={{color:pal.sageT}}>real area</b>.</>,
+            { title:"det = 5", sub:tr("rows (3, 1) and (1, 2)", "righe (3, 1) e (1, 2)"), col:pal.sage,
+              note:tr(<>The arrows point different ways, so they enclose <b style={{color:pal.sageT}}>real area</b>.</>, <>Le frecce puntano in direzioni diverse, quindi racchiudono un'<b style={{color:pal.sageT}}>area vera</b>.</>),
               pts:"20,100 86,78 108,34 42,56",
               arrows:[[86,78,pal.warm],[42,56,pal.sage]], isFlat:false },
-            { title:"det = 0", sub:"rows (2, 3) and (4, 6)", col:"#A32D2D",
-              note:<>One arrow lies along the other, so the parallelogram is{" "}
-                <b style={{color:TXT("#A32D2D", dark)}}>squashed flat</b>.</>,
+            { title:"det = 0", sub:tr("rows (2, 3) and (4, 6)", "righe (2, 3) e (4, 6)"), col:"#A32D2D",
+              note:tr(<>One arrow lies along the other, so the parallelogram is{" "}
+                <b style={{color:TXT("#A32D2D", dark)}}>squashed flat</b>.</>, <>Una freccia sta lungo l'altra, quindi il parallelogramma è{" "}
+                <b style={{color:TXT("#A32D2D", dark)}}>schiacciato piatto</b>.</>),
               pts:"20,100 50,55 80,10 50,55",
               arrows:[[50,55,pal.warm],[80,10,pal.sage]], isFlat:true },
           ].map(({title,sub,col,note,pts,arrows,isFlat},i)=>(
@@ -5982,8 +6165,8 @@ function Slide6({next, dark}) {
                   collapse. Painting the long one over the short one would
                   leave a single arrow and nothing to point at. */}
               <svg role="img" aria-label={isFlat
-                  ? "Two arrows from the same corner lying along each other, one inside the other, with no patch of area between them at all."
-                  : "Two arrows from the same corner pointing different ways, with the parallelogram they sweep out shaded between them."}
+                  ? tr("Two arrows from the same corner lying along each other, one inside the other, with no patch of area between them at all.", "Due frecce dallo stesso vertice che stanno una lungo l'altra, una dentro l'altra, senza nessuna area tra loro.")
+                  : tr("Two arrows from the same corner pointing different ways, with the parallelogram they sweep out shaded between them.", "Due frecce dallo stesso vertice che puntano in direzioni diverse, con il parallelogramma che descrivono ombreggiato tra loro.")}
                 viewBox="0 0 130 115" style={{width:"100%",height:"auto",display:"block",
                 marginBottom:"0.5rem"}}>
                 <line x1={20} y1={100} x2={126} y2={100} stroke={pal.bdr} strokeWidth={1}/>
@@ -6006,33 +6189,35 @@ function Slide6({next, dark}) {
           ))}
         </div>
 
-          <MCQCard dark={dark} topic="What a flat det costs" flavour="predict" accent={pal.sand}
+          <MCQCard dark={dark} topic={tr("What a flat det costs", "Quanto costa un det nullo")} flavour="predict" accent={pal.sand}
             pool="read" correctMsgRef={correctRef} wrongMsgRef={wrongRef}
-            coachTip="Think about where the points go, not about the equations. If a whole plane of inputs arrives on a single line, how many of them share an output?"
-            prompt={<>det = 0 means the machine squashes the patch down to nothing: everything it
+            coachTip={tr("Think about where the points go, not about the equations. If a whole plane of inputs arrives on a single line, how many of them share an output?", "Pensa a dove vanno i punti, non alle equazioni. Se un intero piano di ingressi arriva su una sola retta, quanti di loro condividono un'uscita?")}
+            prompt={tr(<>det = 0 means the machine squashes the patch down to nothing: everything it
               is handed comes out on <strong>one line</strong>. Why does that make it impossible
-              to run backwards?</>}
+              to run backwards?</>, <>det = 0 vuol dire che la macchina schiaccia la regione fino a niente: tutto ciò che
+              riceve esce su <strong>una sola retta</strong>. Perché questo rende impossibile
+              farla andare all'indietro?</>)}
             options={[
-              "Because countless inputs now land on the same output, and nothing could say which one you started from",
-              "Because the arithmetic involves dividing by det, and dividing by zero is not something arithmetic allows",
-              "Because the machine stops working altogether at det = 0 and hands back nothing at all, whichever way you run it",
-              "Because the area has gone negative on the way through, and a negative area is not something you can turn back",
+              tr("Because countless inputs now land on the same output, and nothing could say which one you started from", "Perché ora innumerevoli ingressi arrivano sulla stessa uscita, e niente potrebbe dire da quale sei partito"),
+              tr("Because the arithmetic involves dividing by det, and dividing by zero is not something arithmetic allows", "Perché l'aritmetica richiede di dividere per det, e dividere per zero è una cosa che l'aritmetica non permette"),
+              tr("Because the machine stops working altogether at det = 0 and hands back nothing at all, whichever way you run it", "Perché con det = 0 la macchina smette del tutto di funzionare e non restituisce niente, in qualunque verso la fai andare"),
+              tr("Because the area has gone negative on the way through, and a negative area is not something you can turn back", "Perché durante il passaggio l'area è diventata negativa, e un'area negativa non si può riportare indietro"),
             ]} correct={0}
-            hint="Running it backwards means being shown an output and naming the input. Ask whether that question even has one answer when the whole plane has been flattened onto a line."
+            hint={tr("Running it backwards means being shown an output and naming the input. Ask whether that question even has one answer when the whole plane has been flattened onto a line.", "Farla andare all'indietro vuol dire vedere un'uscita e nominare l'ingresso. Chiediti se quella domanda ha anche solo una risposta quando tutto il piano è stato appiattito su una retta.")}
             wrongNotes={[
               null,
-              "That is the symptom rather than the reason. The formula divides by det because of what det means, not the other way round: if squashing lost nothing, there would be a formula that did not divide by it.",
-              "It works perfectly well going forwards. Hand it any pair and it hands you a point back, every time. What it cannot do is tell you which pair it was given.",
-              "A negative determinant is a perfectly good one: it just means the two rows are the other way round, and the machine undoes itself without any trouble. Only zero is fatal.",
+              tr("That is the symptom rather than the reason. The formula divides by det because of what det means, not the other way round: if squashing lost nothing, there would be a formula that did not divide by it.", "Questo è il sintomo più che il motivo. La formula divide per det per ciò che det significa, non il contrario: se schiacciare non perdesse niente, ci sarebbe una formula che non divide per lui."),
+              tr("It works perfectly well going forwards. Hand it any pair and it hands you a point back, every time. What it cannot do is tell you which pair it was given.", "In avanti funziona benissimo. Dalle una coppia qualsiasi e ti restituisce un punto, ogni volta. Quello che non può fare è dirti quale coppia le è stata data."),
+              tr("A negative determinant is a perfectly good one: it just means the two rows are the other way round, and the machine undoes itself without any trouble. Only zero is fatal.", "Un determinante negativo va benissimo: vuol dire solo che le due righe sono nell'ordine inverso, e la macchina si annulla senza nessun problema. Solo lo zero è fatale."),
             ]}
             explanation={<>
               <ExSteps dark={dark} accent={pal.sand} steps={[
-                <>Two dimensions of input went in and one dimension of output came out, so a whole direction of the plane was lost on the way through.</>,
-                <>Which means endlessly many different pairs arrive at exactly the same point. Information was destroyed, not hidden.</>,
-                <><strong>No rule could ever send them back</strong>, because there is no single answer to send. That is what the word <strong>singular</strong> is for, and it is why det = 0 ends unique solutions.</>,
+                tr(<>Two dimensions of input went in and one dimension of output came out, so a whole direction of the plane was lost on the way through.</>, <>Sono entrate due dimensioni di ingresso ed è uscita una dimensione di uscita, quindi un'intera direzione del piano si è persa durante il passaggio.</>),
+                tr(<>Which means endlessly many different pairs arrive at exactly the same point. Information was destroyed, not hidden.</>, <>Il che vuol dire che infinite coppie diverse arrivano esattamente nello stesso punto. L'informazione è stata distrutta, non nascosta.</>),
+                tr(<><strong>No rule could ever send them back</strong>, because there is no single answer to send. That is what the word <strong>singular</strong> is for, and it is why det = 0 ends unique solutions.</>, <><strong>Nessuna regola potrebbe mai rimandarle indietro</strong>, perché non c'è una sola risposta da mandare. È a questo che serve la parola <strong>singolare</strong>, ed è per questo che det = 0 mette fine alle soluzioni uniche.</>),
               ]}/>
             </>}
-            takeaway={<>Non-zero det, exactly one answer. Zero det, the plane was crushed and the right-hand sides decide between none and infinitely many.</>}
+            takeaway={tr(<>Non-zero det, exactly one answer. Zero det, the plane was crushed and the right-hand sides decide between none and infinitely many.</>, <>det diverso da zero, esattamente una risposta. det nullo, il piano è stato schiacciato e i secondi membri decidono tra nessuna e infinite.</>)}
             onDone={()=>setSingDone(true)}/>
 
         {singDone && (
@@ -6041,17 +6226,22 @@ function Slide6({next, dark}) {
               border:`2px solid ${pal.warm}`,background:dark?`${pal.warm}14`:`${pal.warm}09`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:800,
                 letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warmT, dark),
-                marginBottom:"0.35rem"}}>Preflight check</div>
+                marginBottom:"0.35rem"}}>{tr("Preflight check", "Controllo prima del decollo")}</div>
               <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>
-                Work out det before you solve anything. Non-zero, carry on: there is exactly one
+                {tr(<>Work out det before you solve anything. Non-zero, carry on: there is exactly one
                 answer waiting. Zero, stop and look at the constants, because the only two things
                 left are <b style={{color:pal.warmT}}>none</b> and{" "}
                 <b style={{color:pal.sageT}}>infinitely many</b>, and that is the
-                previous slide in one line.
+                previous slide in one line.</>,
+                <>Calcola det prima di risolvere qualunque cosa. Diverso da zero, vai avanti: c'è esattamente una
+                risposta che ti aspetta. Zero, fermati e guarda i termini noti, perché le uniche due cose
+                rimaste sono <b style={{color:pal.warmT}}>nessuna</b> e{" "}
+                <b style={{color:pal.sageT}}>infinite</b>, ed è la
+                slide precedente in una riga.</>)}
               </div>
             </div>
-            <LevelBadge dark={dark} label="det ≠ 0 → unique solution · det = 0 → singular"/>
-            <Next dark={dark} onClick={next} label="Where all of this is running →"/>
+            <LevelBadge dark={dark} label={tr("det ≠ 0 → unique solution · det = 0 → singular", "det ≠ 0 → soluzione unica · det = 0 → singolare")}/>
+            <Next dark={dark} onClick={next} label={tr("Where all of this is running →", "Dove sta funzionando tutto questo →")}/>
           </motion.div>
         )}
       </motion.div>
@@ -6112,19 +6302,24 @@ function Slide8({next, dark, onGoToPractice}) {
   const RING_COLT = [pal.warmT, pal.sageT, pal.sandT]
 
   const VERDICT = [
-    { head:"A whole circle of places",
-      body:<>One distance, and every point on that ring is still possible. Thousands of
-        them. One equation, two unknowns: the chapter’s very first lesson, drawn round.</>,
+    { head:tr("A whole circle of places", "Un'intera circonferenza di posti"),
+      body:tr(<>One distance, and every point on that ring is still possible. Thousands of
+        them. One equation, two unknowns: the chapter’s very first lesson, drawn round.</>, <>Una distanza, e ogni punto su quell'anello è ancora possibile. Migliaia
+        di punti. Un'equazione, due incognite: la primissima lezione del capitolo, disegnata in tondo.</>),
       col:pal.warm },
-    { head:"Down to two",
-      body:<>Two rings cross twice and nowhere else, so the map has gone from thousands of
+    { head:tr("Down to two", "Ridotti a due"),
+      body:tr(<>Two rings cross twice and nowhere else, so the map has gone from thousands of
         places to exactly <b>two</b>. Two equations, two unknowns, and still one question
-        left.</>,
+        left.</>, <>Due anelli si incrociano due volte e da nessun'altra parte, quindi la mappa è passata da migliaia di
+        posti a esattamente <b>due</b>. Due equazioni, due incognite, e ancora una domanda
+        aperta.</>),
       col:pal.sand },
-    { head:"One place. Found.",
-      body:<>The third ring passes through one of those two and misses the other.
+    { head:tr("One place. Found.", "Un posto. Trovato."),
+      body:tr(<>The third ring passes through one of those two and misses the other.
         <b> Three equations, two unknowns</b>, and the only point that satisfies all three
-        is where you are standing.</>,
+        is where you are standing.</>, <>Il terzo anello passa per uno di quei due e manca l'altro.
+        <b> Tre equazioni, due incognite</b>, e l'unico punto che le soddisfa tutte e tre
+        è dove ti trovi.</>),
       col:pal.sage },
   ]
   const v = VERDICT[Math.min(rings,3)-1]
@@ -6132,13 +6327,14 @@ function Slide8({next, dark, onGoToPractice}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:"Your phone runs this several times a second, and it needs a fourth satellite for a reason nobody guesses." },
+        text:tr("Your phone runs this several times a second, and it needs a fourth satellite for a reason nobody guesses.", "Il tuo telefono lo esegue diverse volte al secondo, e ha bisogno di un quarto satellite per un motivo che nessuno indovina.") },
     ]}/>
 
     <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-      <SectionTitle dark={dark} accent={pal.sand} eyebrow="Where this shows up">
-        Everything that knows where it is,<br/>
-        <span style={{color:pal.sandT}}>is solving a system.</span>
+      <SectionTitle dark={dark} accent={pal.sand} eyebrow={tr("Where this shows up", "Dove si vede")}>
+        {tr(<>Everything that knows where it is,<br/>
+        <span style={{color:pal.sandT}}>is solving a system.</span></>, <>Tutto ciò che sa dove si trova<br/>
+        <span style={{color:pal.sandT}}>sta risolvendo un sistema.</span></>)}
       </SectionTitle>
     </motion.div>
       {/* THE THREAD: opens from what the last slide left behind. */}
@@ -6148,9 +6344,12 @@ function Slide8({next, dark, onGoToPractice}) {
         padding:"0.85rem 1rem",borderRadius:14,
         borderLeft:`5px solid ${pal.sand}`,
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>
-        Nobody writes a system down for the pleasure of it. Every one of them comes from a
+        {tr(<>Nobody writes a system down for the pleasure of it. Every one of them comes from a
         situation where several things have to be true at the same moment, and the useful ones
-        are being solved by the thousand, continuously, a few centimetres from your hand.
+        are being solved by the thousand, continuously, a few centimetres from your hand.</>,
+        <>Nessuno scrive un sistema per il gusto di farlo. Ognuno nasce da una
+        situazione in cui più cose devono essere vere nello stesso momento, e quelli utili
+        vengono risolti a migliaia, di continuo, a pochi centimetri dalla tua mano.</>)}
       </div>
 
     {/* THE BRIDGE. The reader is not dropped among satellites: they are told,
@@ -6167,16 +6366,19 @@ function Slide8({next, dark, onGoToPractice}) {
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.45rem,5.6vw,1.85rem)",
         fontWeight:800,color:pal.ink,lineHeight:1.35,letterSpacing:"-0.015em",
         marginBottom:"0.55rem"}}>
-        Nothing can measure where it is.
+        {tr("Nothing can measure where it is.", "Niente può misurare dove si trova.")}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>
-        A receiver has no sense of place at all. What it can measure is{" "}
+        {tr(<>A receiver has no sense of place at all. What it can measure is{" "}
         <b style={{color:TXT(pal.sandT, dark)}}>how far away things are</b>, and that turns out
-        to be enough, because a distance is not a measurement. It is an equation.
+        to be enough, because a distance is not a measurement. It is an equation.</>,
+        <>Un ricevitore non ha nessun senso del luogo. Quello che può misurare è{" "}
+        <b style={{color:TXT(pal.sandT, dark)}}>quanto sono lontane le cose</b>, e si scopre
+        che basta, perché una distanza non è una misura. È un'equazione.</>)}
       </div>
     </motion.div>
 
-    <StageMark dark={dark} accent={pal.warm}>A distance is an equation</StageMark>
+    <StageMark dark={dark} accent={pal.warm}>{tr("A distance is an equation", "Una distanza è un'equazione")}</StageMark>
 
     <motion.div initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.2}}
       style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1rem",
@@ -6184,8 +6386,10 @@ function Slide8({next, dark, onGoToPractice}) {
       <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
         fontSize:"clamp(1.3rem,5.2vw,1.6rem)",fontWeight:700,color:pal.ink,
         lineHeight:1.4,marginBottom:"0.35rem"}}>
-        “I am <b style={{color:TXT(pal.warmT, dark)}}>5 km</b> from the tower
-        at <b style={{color:TXT(pal.warmT, dark)}}>(2, 1)</b>.”
+        {tr(<>“I am <b style={{color:TXT(pal.warmT, dark)}}>5 km</b> from the tower
+        at <b style={{color:TXT(pal.warmT, dark)}}>(2, 1)</b>.”</>,
+        <>“Sono a <b style={{color:TXT(pal.warmT, dark)}}>5 km</b> dall'antenna
+        in <b style={{color:TXT(pal.warmT, dark)}}>(2, 1)</b>.”</>)}
       </div>
       <div aria-hidden="true" style={{textAlign:"center",fontSize:"1.4rem",
         color:pal.ink2,lineHeight:1}}>↓</div>
@@ -6197,19 +6401,21 @@ function Slide8({next, dark, onGoToPractice}) {
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginTop:"0.6rem",
         textAlign:"left"}}>
-        That is all a measurement ever is. One sentence about where you are, written so it can
-        be solved with another.
+        {tr(<>That is all a measurement ever is. One sentence about where you are, written so it can
+        be solved with another.</>,
+        <>Una misura non è mai nient'altro. Una frase su dove ti trovi, scritta in modo che si possa
+        risolvere insieme a un'altra.</>)}
       </div>
     </motion.div>
 
-    <StageMark dark={dark} accent={pal.sage}>Close it in</StageMark>
+    <StageMark dark={dark} accent={pal.sage}>{tr("Close it in", "Stringi il cerchio")}</StageMark>
 
     {/* THE PICTURE, CLOSED IN BY THE READER. Three rings, one at a time, and
         the map going from thousands of places to one. This is the slide. */}
     <div style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"1rem",
       border:`2.5px solid ${pal.sage}`,background:dark?`${pal.sage}14`:`${pal.sage}09`}}>
       <svg ref={figRef} role="img" viewBox={`0 0 ${W} ${H}`} width="100%"
-        aria-label={`A map with ${rings} radio tower${rings>1?"s":""}, each with a ring drawn at its measured distance. ${rings===1?"The ring is a whole circle of possible places.":rings===2?"The two rings cross at two places.":"The three rings meet at one place."}`}
+        aria-label={tr(`A map with ${rings} radio tower${rings>1?"s":""}, each with a ring drawn at its measured distance. ${rings===1?"The ring is a whole circle of possible places.":rings===2?"The two rings cross at two places.":"The three rings meet at one place."}`, `Una mappa con ${rings} ${rings>1?"antenne":"antenna"} radio, ciascuna con un anello disegnato alla sua distanza misurata. ${rings===1?"L'anello è un'intera circonferenza di posti possibili.":rings===2?"I due anelli si incrociano in due posti.":"I tre anelli si incontrano in un solo posto."}`)}
         style={{display:"block",borderRadius:12,marginBottom:"0.75rem",
           background:dark?"#0e0c08":"#f3efe6"}}>
         {Array.from({length:7},(_,i)=>(
@@ -6258,8 +6464,8 @@ function Slide8({next, dark, onGoToPractice}) {
 
       <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",flexWrap:"wrap",
         marginBottom:"0.7rem"}}>
-        {[["− ring", ()=>setRings(n=>Math.max(1,n-1)), rings<=1],
-          ["+ ring", ()=>setRings(n=>Math.min(3,n+1)), rings>=3]].map(([lab,fn,off])=>(
+        {[[tr("− ring", "− anello"), ()=>setRings(n=>Math.max(1,n-1)), rings<=1],
+          [tr("+ ring", "+ anello"), ()=>setRings(n=>Math.min(3,n+1)), rings>=3]].map(([lab,fn,off])=>(
           <motion.button key={lab} whileHover={off?{}:{y:-2}} whileTap={off?{}:{scale:0.96}}
             onClick={()=>{ if(!off){ fn(); playSound("tick") } }} disabled={off}
             style={{padding:"0.58rem 1.2rem",borderRadius:999,cursor:off?"default":"pointer",
@@ -6292,7 +6498,7 @@ function Slide8({next, dark, onGoToPractice}) {
             border:`1.5px solid ${pal.bdr}`}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.ink2,
-            marginBottom:"0.4rem"}}>and on paper it is just this</div>
+            marginBottom:"0.4rem"}}>{tr("and on paper it is just this", "e sulla carta è solo questo")}</div>
           {TOWERS.map((t,i)=>(
             <div key={t.name} style={{fontFamily:"'Fraunces',serif",
               fontSize:"clamp(1.2rem,4.8vw,1.45rem)",fontWeight:800,
@@ -6301,8 +6507,10 @@ function Slide8({next, dark, onGoToPractice}) {
             </div>
           ))}
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.6,marginTop:"0.4rem"}}>
-            Three equations, two unknowns. One is spare, and a spare is how the answer gets
-            checked.
+            {tr(<>Three equations, two unknowns. One is spare, and a spare is how the answer gets
+            checked.</>,
+            <>Tre equazioni, due incognite. Una è in più, e una in più è il modo in cui la risposta viene
+            controllata.</>)}
           </div>
         </motion.div>
       )}
@@ -6312,7 +6520,7 @@ function Slide8({next, dark, onGoToPractice}) {
     {/* The two closings this slide used to carry, the three instances and
         the door into practice, moved to the slide the orbit went to: this
         one ends where the flat picture ends. */}
-    <Next dark={dark} onClick={next} label="One dimension up →"/>
+    <Next dark={dark} onClick={next} label={tr("One dimension up →", "Una dimensione in più →")}/>
   </>
 }
 
@@ -6323,20 +6531,20 @@ function Slide8B({next, dark, onGoToPractice}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:"Everything you just did to lines works on planes. Same picture, with room to stand up in."},
+       text:tr("Everything you just did to lines works on planes. Same picture, with room to stand up in.", "Tutto ciò che hai appena fatto alle rette funziona sui piani. Stessa figura, con lo spazio per stare in piedi.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.sand, dark),marginBottom:"0.3rem"}}>
-      Where this shows up · in orbit
+      {tr("Where this shows up · in orbit", "Dove si vede · in orbita")}
     </div>
-    <StageMark dark={dark} accent={pal.sand}>Towers in orbit</StageMark>
+    <StageMark dark={dark} accent={pal.sand}>{tr("Towers in orbit", "Antenne in orbita")}</StageMark>
 
     <motion.div initial={{opacity:0,y:8}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:0.2}}
       style={{borderRadius:16,padding:"1rem 1.05rem",marginBottom:"0.9rem",
         border:`2.5px solid ${pal.sand}`,background:dark?`${pal.sand}16`:`${pal.sand}0b`}}>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.4vw,1.75rem)",
         fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.5rem"}}>
-        Same picture, one dimension up.
+        {tr("Same picture, one dimension up.", "Stessa figura, una dimensione in più.")}
       </div>
       {/* THIS PARAGRAPH USED TO SAY "RINGS NEEDED THREE TO PIN A POINT ON A
           map", which is both the past tense of something the reader may not
@@ -6351,11 +6559,11 @@ function Slide8B({next, dark, onGoToPractice}) {
       <div style={{display:"grid",gap:"0.5rem",marginBottom:"0.6rem",
         gridTemplateColumns:"repeat(auto-fit, minmax(min(215px, 100%), 1fr))"}}>
         {[
-          {src:"A tower on the ground", shape:"a ring", col:pal.warm, colT:pal.warmT,
-           note:"flat map, flat answer"},
-          {src:"A satellite in orbit", shape:"a sphere", col:pal.sand, colT:TXT(pal.sandT, dark),
-           note:"you could be above the ground as well as along it"},
-        ].map(({src,shape,col,colT,note})=>(
+          {src:tr("A tower on the ground gives you", "Un'antenna a terra ti dà"), shape:tr("a ring", "un anello"), ring:true, col:pal.warm, colT:pal.warmT,
+           note:tr("flat map, flat answer", "mappa piatta, risposta piatta")},
+          {src:tr("A satellite in orbit gives you", "Un satellite in orbita ti dà"), shape:tr("a sphere", "una sfera"), ring:false, col:pal.sand, colT:TXT(pal.sandT, dark),
+           note:tr("you could be above the ground as well as along it", "potresti essere sopra il suolo oltre che lungo di esso")},
+        ].map(({src,shape,ring,col,colT,note})=>(
           <div key={shape} style={{borderRadius:12,padding:"0.6rem 0.8rem",minWidth:0,
             border:`1.5px solid ${col}33`,borderLeft:`4px solid ${col}`,
             background:dark?`${col}0d`:`${col}07`}}>
@@ -6365,10 +6573,10 @@ function Slide8B({next, dark, onGoToPractice}) {
                   between them is the whole comparison these two cards are
                   making. */}
               <svg viewBox="0 0 54 54" role="img"
-                aria-label={shape === "a ring" ? "a flat ring" : "a sphere, drawn as a ring with the far side curving behind it"}
+                aria-label={ring ? tr("a flat ring", "un anello piatto") : tr("a sphere, drawn as a ring with the far side curving behind it", "una sfera, disegnata come un anello con il lato lontano che curva dietro")}
                 style={{width:46,height:46,flexShrink:0}}>
                 <circle cx="27" cy="27" r="18" fill="none" stroke={col} strokeWidth="2.6"/>
-                {shape !== "a ring" && <>
+                {!ring && <>
                   <ellipse cx="27" cy="27" rx="18" ry="6.5" fill="none" stroke={col}
                     strokeWidth="1.6" opacity="0.55"/>
                   <ellipse cx="27" cy="27" rx="6.5" ry="18" fill="none" stroke={col}
@@ -6377,7 +6585,7 @@ function Slide8B({next, dark, onGoToPractice}) {
                 <circle cx="27" cy="27" r="2.6" fill={col}/>
               </svg>
               <div style={{minWidth:0}}>
-                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{src} gives you</div>
+                <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.55}}>{src}</div>
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
                   color:colT,lineHeight:1.3,margin:"0.1rem 0 0.15rem"}}>{shape}</div>
               </div>
@@ -6387,10 +6595,14 @@ function Slide8B({next, dark, onGoToPractice}) {
         ))}
       </div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.8rem"}}>
-        Rings close in on a flat map until a single place is left. Spheres are not as
+        {tr(<>Rings close in on a flat map until a single place is left. Spheres are not as
         tidy: three of them leave you with <b style={{color:TXT(pal.sandT, dark)}}>two
         points rather than one</b>, and one of those is out in space, so the receiver
-        keeps the one it could plausibly be standing on.
+        keeps the one it could plausibly be standing on.</>,
+        <>Su una mappa piatta gli anelli si stringono finché resta un solo posto. Le sfere non sono così
+        ordinate: tre di loro ti lasciano <b style={{color:TXT(pal.sandT, dark)}}>due
+        punti invece di uno</b>, e uno dei due è nello spazio, quindi il ricevitore
+        tiene quello su cui potrebbe plausibilmente trovarsi.</>)}
       </div>
 
       {/* THE CLOCK, FINALLY SAID WITH A NUMBER THAT LANDS. The old card gave
@@ -6402,27 +6614,35 @@ function Slide8B({next, dark, onGoToPractice}) {
         border:`2px solid #A32D2D`,background:dark?"rgba(163,45,45,0.16)":"rgba(163,45,45,0.09)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.1em",textTransform:"uppercase",color:TXT("#A32D2D", dark),
-          marginBottom:"0.4rem"}}>except the distances are guesses</div>
+          marginBottom:"0.4rem"}}>{tr("except the distances are guesses", "solo che le distanze sono stime")}</div>
         <ExBeats dark={dark} accent={"#A32D2D"} beats={[
-          {k:"The clock is the weak link", read:<>Every one of those distances came from a clock,
-            and the clock in your pocket is cheap.</>},
-          {k:"And a cheap clock costs you", read:<>Out by a <b>thousandth of a second</b> and the
+          {k:tr("The clock is the weak link", "L'orologio è l'anello debole"), read:tr(<>Every one of those distances came from a clock,
+            and the clock in your pocket is cheap.</>, <>Ognuna di quelle distanze viene da un orologio,
+            e l'orologio che hai in tasca è economico.</>)},
+          {k:tr("And a cheap clock costs you", "E un orologio economico ti costa"), read:tr(<>Out by a <b>thousandth of a second</b> and the
             distance it hands back is out by{" "}
             <b style={{color:TXT("#A32D2D", dark)}}>three hundred kilometres</b>, because that is
-            how far light travels in a thousandth of a second.</>},
+            how far light travels in a thousandth of a second.</>, <>Sbaglia di un <b>millesimo di secondo</b> e la
+            distanza che restituisce è sbagliata di{" "}
+            <b style={{color:TXT("#A32D2D", dark)}}>trecento chilometri</b>, perché è
+            la strada che la luce fa in un millesimo di secondo.</>)},
         ]}/>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.5rem"}}>
-          Nobody fixes the clock. They do the thing this chapter has been teaching:{" "}
+          {tr(<>Nobody fixes the clock. They do the thing this chapter has been teaching:{" "}
           <b style={{color:TXT(pal.sandT, dark)}}>call the error t and make it a fourth
           unknown</b>. A fourth unknown wants a fourth equation, and a fourth equation is a
-          fourth satellite.
+          fourth satellite.</>,
+          <>Nessuno aggiusta l'orologio. Si fa la cosa che questo capitolo ha insegnato:{" "}
+          <b style={{color:TXT(pal.sandT, dark)}}>chiama l'errore t e rendilo una quarta
+          incognita</b>. Una quarta incognita vuole una quarta equazione, e una quarta equazione è un
+          quarto satellite.</>)}
         </div>
       </div>
 
       <div style={{display:"grid",gap:"0.6rem",marginBottom:"0.7rem",
         gridTemplateColumns:"1fr 1fr"}}>
-        {[["unknowns",4,pal.warm,pal.warmT,"x, y, z and t"],
-          ["satellites",sats,pal.sage,pal.sageT,"one equation each"]].map(([lab,n,c,ct,sub])=>(
+        {[[tr("unknowns", "incognite"),4,pal.warm,pal.warmT,tr("x, y, z and t", "x, y, z e t")],
+          [tr("satellites", "satelliti"),sats,pal.sage,pal.sageT,tr("one equation each", "un'equazione ciascuno")]].map(([lab,n,c,ct,sub])=>(
           <div key={lab} style={{minWidth:0,borderRadius:12,padding:"0.7rem 0.6rem",
             textAlign:"center",border:`2px solid ${c}`,
             background:dark?`${c}1e`:`${c}10`}}>
@@ -6449,8 +6669,8 @@ function Slide8B({next, dark, onGoToPractice}) {
 
       <div style={{display:"flex",gap:"0.5rem",justifyContent:"center",flexWrap:"wrap",
         marginBottom:"0.7rem"}}>
-        {[["− satellite", ()=>setSats(n=>Math.max(2,n-1)), sats<=2],
-          ["+ satellite", ()=>setSats(n=>Math.min(5,n+1)), sats>=5]].map(([lab,fn,off])=>(
+        {[[tr("− satellite", "− satellite"), ()=>setSats(n=>Math.max(2,n-1)), sats<=2],
+          [tr("+ satellite", "+ satellite"), ()=>setSats(n=>Math.min(5,n+1)), sats>=5]].map(([lab,fn,off])=>(
           <motion.button key={lab} whileHover={off?{}:{y:-2}} whileTap={off?{}:{scale:0.96}}
             onClick={()=>{ if(!off){ fn(); playSound("tick") } }} disabled={off}
             style={{padding:"0.55rem 1.05rem",borderRadius:999,cursor:off?"default":"pointer",
@@ -6468,10 +6688,10 @@ function Slide8B({next, dark, onGoToPractice}) {
           fontWeight:800,lineHeight:1.4,textAlign:"center",
           color:sats<4?"#A32D2D":sats===4?TXT(pal.sageT, dark):TXT(pal.sandT, dark)}}>
         {sats<4
-          ? <>{4-sats} short. Still a whole {sats===3?"line":"patch"} of places that all fit.</>
+          ? tr(<>{4-sats} short. Still a whole {sats===3?"line":"patch"} of places that all fit.</>, <>Ne {sats===3?"manca uno":`mancano ${4-sats}`}. Ancora un'intera {sats===3?"linea":"regione"} di posti che vanno tutti bene.</>)
           : sats===4
-          ? <>Four and four. One point, and your watch gets corrected on the way.</>
-          : <>One spare, and the spare is a free check on the other four.</>}
+          ? tr(<>Four and four. One point, and your watch gets corrected on the way.</>, <>Quattro e quattro. Un punto, e intanto il tuo orologio viene corretto.</>)
+          : tr(<>One spare, and the spare is a free check on the other four.</>, <>Uno in più, e quello in più è un controllo gratis sugli altri quattro.</>)}
       </motion.div>
     </motion.div>
     {/* THE POINT OF THE SLIDE, SAID ONCE AT THE END. Three instances, so that
@@ -6482,16 +6702,16 @@ function Slide8B({next, dark, onGoToPractice}) {
         background:dark?"rgba(255,255,255,0.03)":"rgba(255,255,255,0.66)"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.12em",textTransform:"uppercase",color:pal.ink2,
-        marginBottom:"0.6rem"}}>the same three rings, elsewhere</div>
+        marginBottom:"0.6rem"}}>{tr("the same three rings, elsewhere", "gli stessi tre anelli, altrove")}</div>
       <div style={{display:"grid",gap:"0.55rem",
         gridTemplateColumns:"repeat(auto-fit,minmax(min(175px, 100%), 1fr))"}}>
-        {[["🌍", pal.warm, pal.warmT, "An earthquake", "Three seismometers time the shock. Three distances, one epicentre, found before anybody gets there."],
-          ["📶", pal.sage, pal.sageT, "A phone indoors", "No sky, so it uses the wifi routers it can hear instead. Same three rings, smaller room."],
+        {[["🌍", pal.warm, pal.warmT, tr("An earthquake", "Un terremoto"), tr("Three seismometers time the shock. Three distances, one epicentre, found before anybody gets there.", "Tre sismografi cronometrano la scossa. Tre distanze, un epicentro, trovato prima che qualcuno arrivi sul posto.")],
+          ["📶", pal.sage, pal.sageT, tr("A phone indoors", "Un telefono al chiuso"), tr("No sky, so it uses the wifi routers it can hear instead. Same three rings, smaller room.", "Niente cielo, quindi usa invece i router wifi che riesce a sentire. Stessi tre anelli, stanza più piccola.")],
           /* TWO STATIONS GIVE ONE HYPERBOLA, which locates nothing: a
              crossing wants two of them, so it wants two pairs of stations.
              Three is also the count the eyebrow above these cards is
              built on. */
-          ["⚓", pal.sand, pal.sandT, "A ship, in 1940", "Three radio stations and a paper chart. No satellites, no computer, and a navigator fixing a position in the middle of the Atlantic from where the curves crossed."]
+          ["⚓", pal.sand, pal.sandT, tr("A ship, in 1940", "Una nave, nel 1940"), tr("Three radio stations and a paper chart. No satellites, no computer, and a navigator fixing a position in the middle of the Atlantic from where the curves crossed.", "Tre stazioni radio e una carta nautica. Niente satelliti, niente computer, e un navigatore che fissa una posizione in mezzo all'Atlantico da dove si incrociavano le curve.")]
         ].map(([icon,c,ct,head,body])=>(
           <div key={head} style={{minWidth:0,borderRadius:12,padding:"0.8rem 0.85rem",
             border:`2px solid ${c}`,background:dark?`${c}16`:`${c}0a`}}>
@@ -6505,7 +6725,7 @@ function Slide8B({next, dark, onGoToPractice}) {
       <div style={{marginTop:"0.8rem",fontFamily:"'Fraunces',serif",
         fontSize:"clamp(1.4rem,5.4vw,1.75rem)",fontWeight:800,color:pal.ink,
         lineHeight:1.35,letterSpacing:"-0.015em"}}>
-        Different machines, different centuries, one piece of algebra.
+        {tr("Different machines, different centuries, one piece of algebra.", "Macchine diverse, secoli diversi, un solo pezzo di algebra.")}
       </div>
       {/* AND NOT A SENTENCE AFTER IT. "Write down what you know as
           equations, then find the one place they are all true together, you
@@ -6519,14 +6739,14 @@ function Slide8B({next, dark, onGoToPractice}) {
         spheres leave two points and that a fourth unknown wants a fourth
         satellite. The badge now carries the rule that survives both: count
         what you do not know, then go and measure that many distances. */}
-    <LevelBadge dark={dark} label="Count the unknowns, then measure that many distances"/>
+    <LevelBadge dark={dark} label={tr("Count the unknowns, then measure that many distances", "Conta le incognite, poi misura altrettante distanze")}/>
     <motion.button onClick={()=>onGoToPractice?.()}
       whileHover={{y:-2}} whileTap={{scale:0.97}}
       style={{display:"block", width:"100%", padding:"0.95rem",
         background:pal.warmF, border:"none", borderRadius:12, color:"#fff",
         fontSize:"1.2rem", fontWeight:700, cursor:"pointer", marginTop:"0.5rem",
         boxShadow:`0 6px 24px ${pal.warm}44`}}>
-      Go to Practice →
+      {tr("Go to Practice →", "Vai alla pratica →")}
     </motion.button>
   </>
 }
@@ -6597,11 +6817,11 @@ function RowTimesColumn({ dark, a, b }) {
   const mag = num(Math.abs(Number(b)))
   return (
     <svg ref={ref} viewBox="0 0 330 182" style={{width:"100%",display:"block"}} role="img"
-      aria-label={`One row of A written directly above the column. ${num(a)} sits over x and ${num(b)} sits over y, each pair multiplied, the two results added.`}>
+      aria-label={tr(`One row of A written directly above the column. ${num(a)} sits over x and ${num(b)} sits over y, each pair multiplied, the two results added.`, `Una riga di A scritta direttamente sopra la colonna. ${num(a)} sta sopra x e ${num(b)} sta sopra y, ogni coppia moltiplicata, i due risultati sommati.`)}>
       <text x={14} y={46} fontFamily="'DM Mono',monospace" fontSize={figPx(12.6, k, 15.5)} fontWeight={700}
-        letterSpacing="0.08em" fill={TXT(pal.sage, dark)}>ROW OF A</text>
+        letterSpacing="0.08em" fill={TXT(pal.sage, dark)}>{tr("ROW OF A", "RIGA DI A")}</text>
       <text x={14} y={112} fontFamily="'DM Mono',monospace" fontSize={figPx(12.6, k, 15.5)} fontWeight={700}
-        letterSpacing="0.08em" fill={TXT(pal.warm, dark)}>COLUMN</text>
+        letterSpacing="0.08em" fill={TXT(pal.warm, dark)}>{tr("COLUMN", "COLONNA")}</text>
       {pair(CX[0], num(a), "x", pal.sage, pal.warm)}
       {pair(CX[1], num(b), "y", pal.sage, pal.warm)}
       <line x1={120} y1={132} x2={290} y2={132} stroke={pal.ink2} strokeWidth={1.5} opacity={0.4}/>

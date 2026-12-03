@@ -141,7 +141,7 @@ export function catName(cat) {
 export const IT_READY = {
   1: { practice: true, learn: true },
   2: { practice: true, learn: true },
-  3: { practice: true, learn: false, slides: 3 },
+  3: { practice: true, learn: true },
   4: { practice: true, learn: false },
   5: { practice: true, learn: false },
   6: { practice: true, learn: false },
