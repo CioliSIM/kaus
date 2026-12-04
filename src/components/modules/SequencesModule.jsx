@@ -3608,7 +3608,7 @@ function Seq_S4({next, dark}) {
         color:TXT(p>1?pal.sageT:"#A32D2D", dark),lineHeight:1.6,textAlign:"center"}}>
         {p===1?tr("p = 1: the harmonic series. Each partial sum grows without bound.", "p = 1: la serie armonica. Ogni somma parziale cresce senza limiti.")
          :p<1?tr("p < 1: the terms shrink too slowly, so the sum diverges.", "p < 1: i termini si riducono troppo lentamente, quindi la somma diverge.")
-         :tr(`p = ${p.toFixed(1)} > 1: the terms shrink fast enough, so the sum converges.`, `p = ${p.toFixed(1)} > 1: i termini si riducono abbastanza in fretta, quindi la somma converge.`)}
+         :tr(`p = ${p.toFixed(1)} > 1: the terms shrink fast enough, so the sum converges.`, `p = ${p.toFixed(1).replace(".", ",")} > 1: i termini si riducono abbastanza in fretta, quindi la somma converge.`)}
       </div>
     </motion.div>
       </>},

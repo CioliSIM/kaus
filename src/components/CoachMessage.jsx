@@ -730,8 +730,11 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                 animate={{ opacity:1, scale:1, y:0 }}
                 transition={up ? { type:"spring", stiffness:430, damping:17, delay:0.14 }
                                : { duration:0.3, delay:0.1 }}
+                // Never wider than the column: "Disequazioni di secondo
+                // grado di base +23" is 363px on a 320px phone, so the name
+                // gives way (with an ellipsis) and the number always shows.
                 style={{ display:"inline-flex", alignItems:"center", gap:"0.5rem",
-                         flexShrink:0, marginTop:"0.3rem",
+                         flexShrink:1, minWidth:0, maxWidth:"100%", marginTop:"0.3rem",
                          padding:"0.3rem 0.4rem 0.3rem 0.72rem", borderRadius:999,
                          border:`1.5px solid ${hue}${best ? "aa" : "55"}`,
                          background:`${hue}${best ? "1f" : "14"}` }}>
@@ -743,8 +746,10 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                     the only way to read that is as the screen contradicting
                     itself. The skill's name is what separates them, and it is
                     the more useful thing to say anyway: it names what moved. */}
-                <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
-                               fontWeight:800, color:ink, letterSpacing:"0.03em" }}>
+                <span title={skillLabel(ratingEvent.skill) || undefined}
+                      style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.8rem)",
+                               fontWeight:800, color:ink, letterSpacing:"0.03em",
+                               minWidth:0, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
                   {skillLabel(ratingEvent.skill) || L("rating", "valutazione")}
                 </span>
                 {/* A real minus, not a hyphen. Every other number in this
@@ -752,7 +757,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
                     JavaScript number prints a hyphen, so the sign is written
                     rather than inherited. */}
                 <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"1.08rem",
-                               fontWeight:800, color:ink, lineHeight:1,
+                               fontWeight:800, color:ink, lineHeight:1, flexShrink:0,
                                letterSpacing:"-0.01em" }}>
                   {up ? "+" : "\u2212"}{Math.abs(ratingEvent.delta)}
                 </span>
@@ -788,7 +793,7 @@ export function CoachBanner({ correct, msg, explanation, how, point, answerWas, 
             <span style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.86rem)", fontWeight:800,
                            letterSpacing:"0.14em", textTransform:"uppercase",
                            color:textSafe(sand, dark) }}>
-              {L("That one was", "Quella era")} {fromChapter}
+              {L("That one was", "Veniva da")} {fromChapter}
             </span>
           </div>
         )}

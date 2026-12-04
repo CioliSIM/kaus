@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useId } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { litText } from "./textSafe"
-import { runningAudioCtx } from "./audio"
+import { runningAudioCtx, chimedRecently } from "./audio"
 import { voiceOn, writeVoicePref } from "./voicePref"
 import { speakable } from "./speakable"
 import { playRecorded, stopRecorded, unlockAudioFiles, unlockAudioFilesAgain, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
@@ -990,6 +990,8 @@ function tone(f,d,du,v,tp="sine") {
   } catch {}
 }
 export function piSound(mood) {
+  // The practice card has just chimed for this answer: see markChime.
+  if ((mood === "correct" || mood === "wrong") && chimedRecently()) return
   if(mood==="correct")  { tone(523,0,.14,.14);tone(659,.09,.14,.15);tone(784,.18,.14,.15);tone(1047,.30,.38,.19) }
   // Soft and curious rather than a harsh buzzer. A wrong answer is a
   // normal step in learning, not a penalty, so the sound does not scold.
@@ -1447,7 +1449,7 @@ const MESSAGES_IT = {
     "Bene. Siediti, qui dentro c'è una cosa che voglio farti vedere.",
     "Prima di quanto pensassi. Nessuna lamentela.",
     "Niente discorsi oggi. Dritti dentro, c'è una bella domanda che ci aspetta.",
-    "Stavo ripensando all'ultima domanda che hai preso. Al momento in cui l'hai presa.",
+    "Stavo ripensando all'ultima domanda che hai azzeccato. Al momento in cui l'hai azzeccata.",
     "Ancora tu. Mi piace questa cosa di te.",
     "Riprendiamo da dove l'avevi lasciata. Ti ha aspettato.",
     "Secondo giro. La versione di te che si è fermata ieri troverebbe oggi più facile di quanto si aspetta.",
@@ -1463,14 +1465,14 @@ const MESSAGES_IT = {
     "Sì. Leggi comunque il perché. La risposta è la metà piccola.",
     "Presa, con un'idea sola invece di tre. È così che sembra il capire visto da fuori.",
     "Giusto. Hai controllato qualcosa prima di rispondere. L'ho visto.",
-    "Sì. Quella ha fregato gente più brava di tutti e due noi.",
+    "Sì. Quella ha fregato gente più brava di noi due.",
     "Esatto. La prossima è la stessa idea con un cappello in testa.",
     "Bene. La risposta attenta invece di quella veloce, e l'attenzione diventa velocità da sola.",
     "Sì. Qualcuno ha lavorato per anni perché quel passaggio ti sembrasse normale proprio adesso.",
     "Giusto. Guarda quanto poco ti serviva sapere davvero per arrivarci.",
     "È la mossa che avrei fatto io.",
     "Sì, e non hai abboccato.",
-    "Esatto. Tieniti come l'hai fatto, non solo cosa hai ottenuto.",
+    "Esatto. Tieni a mente come l'hai fatto, non solo cosa hai ottenuto.",
     "Ecco. Quello che hai appena usato funziona allo stesso modo in ogni capitolo dopo questo.",
     "Giusto. Quasi tutto quello che hai fatto lì senza pensarci è costato a qualcuno una vita per trovarlo.",
     "Esatto. Niente da aggiungere, che detto da me è tutto il discorso.",
@@ -1478,7 +1480,7 @@ const MESSAGES_IT = {
   wrong: [
     "No, ed è il tipo di no che serve. Il motivo è una riga più sotto.",
     "Non quella. Vedo esattamente da dove viene, e tra un attimo lo vedrai anche tu.",
-    "Mancata, e qui la mancano quasi tutti. C'è un motivo se è costruita così.",
+    "Sbagliata, e qui la sbagliano quasi tutti. C'è un motivo se è costruita così.",
     "Non proprio. Un passaggio ha preso un'altra strada, e la spiegazione dice quale.",
     "No. Stavi ragionando, non tirando a indovinare, e il ragionamento è la parte che vale la pena aggiustare.",
     "Sbagliata, e sbagliata in modo utile. Sono quelle che cambiano qualcosa.",
@@ -1486,7 +1488,7 @@ const MESSAGES_IT = {
     "No. A tua difesa, la trappola di quella è costruita benissimo.",
     "Non è quella. Qualcosa di piccolo è andato storto, e piccolo è una buona notizia.",
     "No. Guarda cosa afferma davvero la risposta che hai scelto, ad alta voce se puoi.",
-    "Mancata. Niente da sentire, qualcosa da leggere.",
+    "Sbagliata. Niente di cui dispiacersi, qualcosa da leggere.",
     "No. Quasi tutti arrivano esattamente lì la prima volta, compresi quelli che poi diventano bravi.",
     "Sbagliata, e se ne vede la forma. Continua a leggere.",
     "No. Una risposta sbagliata con una ragione sotto vale più di una giusta senza.",
@@ -1517,7 +1519,7 @@ const MESSAGES_IT = {
     "Ne resta una. Prendi il respiro in più.",
     "Ne resta una. Rallenta per questa, ne vale la pena.",
     "L'ultima. Falla contare, e senza irrigidirti.",
-    "Una in piedi. Hai già tutto quello che serve a questa.",
+    "Ne resta una sola. Hai già tutto quello che serve per questa.",
   ],
   between: [
     "La prossima non è più difficile. È la stessa idea vista da un angolo peggiore, ed è così che scopri che è tua.",
@@ -1604,7 +1606,7 @@ const MESSAGES_IT = {
     "Non c'entra, ma un solo taglio dritto può dividere a metà un panino, il prosciutto e tutte e due le fette di pane insieme, comunque siano buttati sul piatto. Un taglio così esiste sempre, e la dimostrazione non ti dice dove sia.",
     "Già che ci siamo: una cura può battere un'altra in ogni gruppo di pazienti su cui è stata provata e perdere contro di lei su tutti i gruppi messi insieme. Nessuno contesta l'aritmetica, solo cosa ti è permesso concluderne.",
     "Una cosa a cui torno sempre: il teorema di Pitagora ha centinaia di dimostrazioni diverse, e una è stata trovata da un membro in carica del Congresso degli Stati Uniti, cinque anni prima che diventasse presidente.",
-    "Fuori copione. Misura una costa con un righello più corto e ottieni una costa più lunga, e continua a succedere più corto vai. La domanda quanto è lunga non ha una risposta che ti aspetta in fondo.",
+    "Fuori copione. Misura una costa con un righello più corto e ottieni una costa più lunga, e più accorci il righello più succede. La domanda quanto è lunga non ha una risposta che ti aspetta in fondo.",
     "Una cosa che mi piace: si possono costruire due tamburi di forme diverse che suonano esattamente le stesse note. Non sempre si sente la forma di una cosa, e ci sono voluti decenni per scoprirlo.",
     "Parentesi. Quasi tutti i numeri sono irrazionali, e quasi nessun numero che tu abbia mai scritto lo è. Le due cose sono vere insieme.",
     "Già che sei qui: una figura può avere volume finito e superficie infinita. Potresti riempirla di vernice e non finire mai di verniciarla.",
@@ -2754,8 +2756,8 @@ const MOOD_ICON  = { correct:"✓", wrong:"?", celebrate:"🎉", challenge:"π",
 // bubble is chosen per band and was always right; only this eyebrow lied.
 // The other two labels say what KIND of moment it is rather than what the
 // score was, and this one does the same now.
-const MOOD_LABEL = { correct:"Right", wrong:"Worth a look", celebrate:"Good run" }
-const MOOD_LABEL_IT = { correct:"Giusto", wrong:"Da guardare", celebrate:"Bel giro" }
+const MOOD_LABEL = { correct:"Got it", wrong:"Worth a look", celebrate:"Good run" }
+const MOOD_LABEL_IT = { correct:"Risposta giusta", wrong:"Da guardare", celebrate:"Bel giro" }
 
 const MOOD_COL = { correct:"#1A6830", wrong:"#C03208", celebrate:"#A87808",
                    challenge:"#7A3808", thinking:"#384878", idle:"#3A6018" }

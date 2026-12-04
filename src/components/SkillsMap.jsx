@@ -599,8 +599,8 @@ function SkillRow({ s, onOpen, compact }) {
                          color: thin ? PAL.ink2 : textSafe(t.color) }}>{s.rating}</span>
         </span>
       ) : (
-      <span style={{ fontFamily: SERIF, fontSize: "1.04rem", color: PAL.ink, minWidth: 0,
-                     lineHeight: 1.2, overflow: "hidden", display: "-webkit-box",
+      <span style={{ fontFamily: SERIF, fontSize: "1.1rem", color: PAL.ink, minWidth: 0,
+                     lineHeight: 1.22, overflow: "hidden", display: "-webkit-box",
                      WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflowWrap: "anywhere" }}>
         {s.label}
       </span>
@@ -615,7 +615,7 @@ function SkillRow({ s, onOpen, compact }) {
           panel is the narrow one: at three lines it cut the longest of them
           mid-word, with an ellipsis, which reads as a line that gave up. */}
       {!compact && skillWorld(s.id) && (
-        <span style={{ fontSize: ".95rem", color: PAL.ink2, lineHeight: 1.4,
+        <span style={{ fontSize: "1.04rem", color: PAL.ink2, lineHeight: 1.42,
                        minWidth: 0, overflow: "hidden", display: "-webkit-box",
                        WebkitBoxOrient: "vertical", WebkitLineClamp: 4,
                        overflowWrap: "anywhere" }}>
@@ -1434,10 +1434,16 @@ function SampleBelief() {
 // A PHONE IS NOT A NARROW DESKTOP. Below 760 the screen is one column: the
 // rail wraps, the map fills what is left, and choosing a chapter slides the
 // detail over the top of it with its own way back.
+// AND A TABLET IS NOT A DESKTOP EITHER. At 768 the desktop layout gave the
+// rail 250px and the side panel 268, which left the map or the figure a
+// column of 170: the empty figure's sentence ran one word to a line and the
+// sample drawing's labels came out at seven pixels. Below 1000 the screen is
+// the phone's single column, which at tablet width is simply roomier.
+const NARROW_BELOW = 1000
 function useNarrow() {
-  const [n, setN] = useState(typeof window !== "undefined" && window.innerWidth < 760)
+  const [n, setN] = useState(typeof window !== "undefined" && window.innerWidth < NARROW_BELOW)
   useEffect(() => {
-    const f = () => setN(window.innerWidth < 760)
+    const f = () => setN(window.innerWidth < NARROW_BELOW)
     window.addEventListener("resize", f)
     return () => window.removeEventListener("resize", f)
   }, [])
@@ -2320,7 +2326,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                        borderTop: `1px solid ${PAL.line}`,
                        background: `linear-gradient(0deg, #ffffff, ${PAL.card})`,
                        boxShadow: "0 -6px 18px #1a18140a", flexShrink: 0 }}>
-        {d.weakest && <Action narrow={narrow} hue={PAL.warm} mark="↑" label={L("cheapest hour", "l'ora più conveniente")}
+        {d.weakest && <Action narrow={narrow} hue={PAL.warm} mark="↑" label={L("best next hour", "dove rende di più")}
           note={d.weakest.label}
           onClick={() => askFor(d.weakest.chapter, d.weakest)}/>}
         {/* A NOTE THAT CLAMPS AFTER TWELVE CHARACTERS IS NOT A NOTE. Three

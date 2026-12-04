@@ -1654,7 +1654,7 @@ function PR_Intro({next,dark}){
           width:13,height:13,borderRadius:"50%",background:pal.gold,
           boxShadow:"0 2px 4px rgba(0,0,0,0.5)"}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
-          color:pal.blueT,letterSpacing:"0.12em",marginBottom:"0.3rem"}}>THE VERDICT</div>
+          color:pal.blueT,letterSpacing:"0.12em",marginBottom:"0.3rem"}}>{tr("THE VERDICT", "IL VERDETTO")}</div>
         {/* The one mathematical object on this slide, at hero size. */}
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",color:pal.ink,fontWeight:800,lineHeight:1.15}}>
           <span style={{color:pal.blueT}}>P</span> ⟹ <span style={{color:pal.tealT}}>Q</span>
@@ -6704,7 +6704,7 @@ function PR_S8({next,dark}){
               background:dark?`${col}1c`:`${col}10`,
               borderLeft:i>0?`1.5px solid ${pal.bdr}`:"none",
               fontFamily:"'DM Mono',monospace",
-              fontSize:"clamp(0.78rem, 3.3vw, 1.15rem)",fontWeight:800,
+              fontSize:"clamp(12.4px, 3.3vw, 1.15rem)",fontWeight:800,overflowWrap:"anywhere",
               color:TXT(col, dark)}}>
               {partName(part)}
             </div>

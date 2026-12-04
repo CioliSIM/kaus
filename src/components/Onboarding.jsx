@@ -6,6 +6,7 @@ import { CHAPTERS, CAT_COLOR } from "./skillChapters"
 import { textSafe } from "./PlayCard"
 import { whiteOn } from "./textSafe"
 import { HOOKS, HOOKS_IT } from "./chapterHooks"
+import { ModuleMotif } from "./moduleMotif"
 import Glyph from "./glyphs"
 
 // The recommendation engine and its tables live in recommend.js: Home needs
@@ -1292,11 +1293,15 @@ function Season({ season, T, pending, onStart, onRedo }) {
         style={{ position: "relative", overflow: "hidden", marginTop: "1.7rem", borderRadius: 26,
                  background: `linear-gradient(140deg, ${deep} 0%, ${hue} 100%)`,
                  boxShadow: `0 18px 44px ${hue}40, 0 2px 6px ${hue}2a`,
-                 padding: "1.6rem 1.5rem 1.7rem", color: "#fffdf8" }}>
-        <span aria-hidden="true"
-              style={{ position: "absolute", right: -30, top: -40, width: 200, height: 200,
-                       borderRadius: "50%", background: "radial-gradient(circle, #ffffff33, #ffffff00 70%)",
-                       pointerEvents: "none" }} />
+                 color: "#fffdf8" }}>
+        {/* The chapter's own drawing across the top, the one its card
+            carries on the training ground, so the reader meets it again. */}
+        <div aria-hidden="true" style={{ position: "relative", height: 92,
+                                         background: "linear-gradient(180deg, #ffffff14, #ffffff00)",
+                                         borderBottom: "1px solid #ffffff22" }}>
+          <ModuleMotif n={first} tint="rgba(255,255,255,0.6)" fade={1}/>
+        </div>
+        <div style={{ padding: "1.3rem 1.5rem 1.7rem" }}>
         <div style={{ fontFamily: MONO, fontSize: "max(12.4px, 0.82rem)", letterSpacing: "0.2em",
                       textTransform: "uppercase", fontWeight: 800, opacity: 0.92,
                       marginBottom: "1rem" }}>
@@ -1329,6 +1334,7 @@ function Season({ season, T, pending, onStart, onRedo }) {
             {hook}
           </p>
         )}
+        </div>
       </motion.div>
       <style>{`.onb-hook strong { font-weight: 700; color: #fffdf8;
         background: linear-gradient(transparent 62%, #ffffff40 62%); }`}</style>

@@ -14,6 +14,7 @@ export const IT = [
 
   { k: "Parametric equations x=cos(t), y=sin(t) ",
     q: "Le equazioni parametriche x=cos(t), y=sin(t) descrivono:",
+    options: ["Una circonferenza", "Una retta", "Una parabola"],
     hint: "Controlla quanto vale x²+y² per queste equazioni. È costante?",
     explanation: "Elevando al quadrato e sommando si ottiene x²+y²=cos²t+sin²t, che l'identità pitagorica fissa a <strong>1</strong> per ogni t. Una distanza dall'origine che non cambia mai è la definizione di circonferenza, quindi t non fa altro che portare il punto in giro a raggio 1.",
     point: "Una curva si identifica dalla relazione a cui obbediscono le sue coordinate, non dalle forme di x(t) e y(t) prese separatamente.",
@@ -41,6 +42,7 @@ export const IT = [
 
   { k: "Parametric equations x=5cos(t), y=3sin(t",
     q: "Le equazioni parametriche x=5cos(t), y=3sin(t) descrivono:",
+    options: ["Un'ellisse", "Una circonferenza", "Una parabola"],
     hint: "Controlla i coefficienti davanti a cos(t) e sin(t). Sono uguali?",
     explanation: "Dividendo prima di elevare al quadrato si ottiene (x/5)²+(y/3)²=cos²t+sin²t=1, quindi ogni punto soddisfa x²/25+y²/9=1. I denominatori <strong>25 e 9</strong> sono diversi, quindi un'estensione orizzontale di 5 e una verticale di 3 non possono coincidere, e nessun raggio unico descrive la curva.",
     point: "Coefficienti uguali su cos e sin danno una circonferenza, e coefficienti diversi la allungano in un'ellisse.",
@@ -145,6 +147,7 @@ export const IT = [
 
   { k: "x=t, y=t². How fast is the point moving ",
     q: "x=t, y=t². Quanto velocemente si muove il punto per t=1?",
+    options: ["√5, circa 2,24", null, null],
     hint: "Trova prima entrambe le componenti della velocità, poi combinale come faresti con due lati di un triangolo rettangolo.",
     explanation: "La velocità ha due componenti, dx/dt = 1 e dy/dt = 2t, che per t = 1 vale 2. La velocità scalare è la lunghezza di quella coppia: √(1² + 2²) = <strong>√5</strong> ≈ 2,24. Prendere solo la componente verticale dà 2 e solo quella orizzontale dà 1, e nessuna delle due è quanto velocemente il punto viaggia davvero lungo la curva.",
     point: "La velocità scalare è la lunghezza del vettore velocità, quindi bisogna trovare entrambe le componenti prima che Pitagora finisca il lavoro.",

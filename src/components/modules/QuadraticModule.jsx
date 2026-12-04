@@ -365,7 +365,7 @@ function VietaPlayground({ dark, onPlay }) {
           {bothMoved ? L("both roots moved", "entrambe le radici spostate") : L("drag either root", "trascina una delle radici")}
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-          color:"#fff"}}>{"sum · product"}</div>
+          color:"#fff"}}>{L("sum · product", "somma · prodotto")}</div>
       </div>
 
       {/* A LINE ABOUT NOTCH FILTERS USED TO SIT HERE: "the frequencies a
@@ -6266,7 +6266,7 @@ function QuadS7({next, dark}) {
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",
           color:"rgba(255,255,255,0.92)"}}>{L("side by side", "una accanto all'altra")}</div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
-          color:"#fff"}}>numbers · letters</div>
+          color:"#fff"}}>{L("numbers · letters", "numeri · lettere")}</div>
       </div>
       <div className="kaus-cardx" style={{padding:"1.1rem 1.3rem"}}>
       {/* Rule 5: the numbers case and the letters case sit side by side, so

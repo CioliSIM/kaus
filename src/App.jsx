@@ -483,11 +483,14 @@ export default function App() {
   // switch inside sfx.js, so turning the voice off still silences it.
   useEffect(() => {
     if (typeof document === "undefined") return
-    let off = () => {}
+    // `gone`: the cleanup can run before the import arrives (React runs
+    // every effect twice in development), and an install that lands after
+    // its own cleanup is never removed: every press then tapped twice.
+    let off = () => {}, gone = false
     import("./components/sfx")
-      .then(m => { off = m.installSfx(document) })
+      .then(m => { if (!gone) off = m.installSfx(document) })
       .catch(() => {})
-    return () => { try { off() } catch {} }
+    return () => { gone = true; try { off() } catch {} }
   }, [])
 
   // ── and the screen follows the address bar ────────────────────────────────

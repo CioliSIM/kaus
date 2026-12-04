@@ -21,7 +21,7 @@
 //                      clean answer is evidence; a wrong tagged pick raises
 //                      the belief again, exactly as it would in practice.
 //                      Nothing about this page is a sandbox.
-import { L as tr, markItalian, isIt, chName as chNameOf } from "./lang"
+import { L as tr, chName as chNameOf } from "./lang"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { getMisconception, beliefExists, beliefsFailed, beliefSpine, offeredBy, tagForOption } from "./misconceptions"
@@ -31,7 +31,7 @@ import { getRepair } from "./repairs"
 import { tQ, tOpt, tField, tViz } from "./poolIt"
 import { useBeliefText } from "./useBeliefText"
 import { CHAPTERS, CAT_COLOR, chapterOf } from "./skillChapters"
-import PracticeVisual from "./PracticeVisual"
+import PracticeVisual, { maskAnswerLabels } from "./PracticeVisual"
 import { PiSays } from "./Coach"
 import { useSounds } from "./useSounds"
 import BackPill from "./BackPill"
@@ -45,12 +45,6 @@ import VietaLab from "./repairs/VietaLab"
 
 const MONO = { fontFamily: "'DM Mono',monospace" }
 const SERIF = "'Fraunces',serif"
-// The three rooms every cause opens into, in the order they are walked. Named
-// here once because the index card and the stepper inside both print them and
-// they must never drift apart.
-const ROOMS = ["the cause", "the machine", "prove it"]
-// The same, in Italian.
-const ROOMS_IT = [markItalian("la causa"), markItalian("la macchina"), markItalian("dimostralo")]
 
 function ago(iso) {
   if (!iso) return ""
@@ -540,7 +534,6 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
   // a property of the chapter, open or closed is a property of this cause.
   const catC = (chapter && CAT_COLOR[chapter.cat]) || sand
   const catT = textSafe(catC, dark)
-  const acts = r && r.machine ? 3 : 2
   const marks = Math.min(hits, 7)
   return (
     <motion.button className="rf-card" initial={{ opacity: 0, y: 10 }}
@@ -614,26 +607,11 @@ function CauseCard({ b, m, r, ord, col, colT, closed, card, bdr, ink, ink2, sand
         {m.you}
       </div>
 
-      {/* What is actually behind the card, named. "3 acts · machine" was the
-          file's own vocabulary printed at a reader who has not opened one
-          yet, and "open the repair" does not say what a repair IS. The three
-          rooms say it in three words each, which is also the only honest
-          preview this page is allowed to give: it can say what happens, not
-          what any cause claims. */}
-      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap",
-                    marginTop: "auto", paddingTop: "0.3rem" }}>
-        {(acts === 3 ? tr(ROOMS, ROOMS_IT) : tr(ROOMS, ROOMS_IT).filter(r => r !== "the machine"))
-          .map((room, k) => (
-          <span key={room} style={{ ...MONO, fontSize: "max(12.4px, 0.8rem)", fontWeight: 700,
-                                    color: ink2, background: "transparent",
-                                    border: `1px solid ${bdr}`, borderRadius: 999,
-                                    padding: "0.16rem 0.55rem", whiteSpace: "nowrap" }}>
-            <span style={{ color: ink2, fontWeight: 800, opacity: 0.7 }}>{k + 1}</span>
-            &nbsp;{room}
-          </span>
-        ))}
-      </div>
-
+      {/* The three room chips ("1 the cause · 2 the machine · 3 prove it")
+          printed on every card of a list that can be forty long are gone:
+          Simone asked for the small repeated print to go, and the rooms are
+          named where they are walked, on the stepper inside the cause. */}
+      <div style={{ marginTop: "auto" }} />
       <div className="rf-go" style={{ alignSelf: "flex-start", fontFamily: SERIF,
                                       fontSize: "1.02rem", fontWeight: 800, color: catT,
                                       letterSpacing: "-0.01em", borderRadius: 999,
@@ -944,7 +922,10 @@ function ActOne({ mis, rep, traps, col, ink, ink2, bdr, card, sage, bad, dark, o
               instead of dominating the panel */}
           {(q.visual || q.viz) && (
             <div style={{ maxWidth: 520, margin: "0 auto 0.9rem" }}>
-              <PracticeVisual tag={q.visual} viz={tViz(q)} dark={dark} seed={q.skill || q.q} />
+              {/* The true answer is printed just above, so the picture is
+                  shown whole: masking it against an empty question hid every
+                  label and every marked point. */}
+              <PracticeVisual tag={q.visual} viz={tViz(q)} masked dark={dark} seed={q.skill || q.q} />
             </div>
           )}
           {traps.length > 1 && (
@@ -1502,7 +1483,10 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
         </>, <>Questa conta, esattamente come la pratica.</>)}</div>
         {(q.visual || q.viz) && (
           <div style={{ marginBottom: "1rem" }}>
-            <PracticeVisual tag={q.visual} viz={tViz(q)} dark={dark} seed={q.skill || q.q} />
+            {/* Held back the way practice holds it back: on the English spec,
+                against the question, before the words are translated. */}
+            <PracticeVisual tag={q.visual} masked dark={dark} seed={q.skill || q.q}
+              viz={tViz({ ...q, viz: maskAnswerLabels(q.viz, q.q, false, q.options ? q.options[q.correct] : "") })} />
           </div>
         )}
         <div style={{ fontFamily: SERIF, fontSize: "clamp(1.26rem,4vw,1.5rem)", fontWeight: 700,

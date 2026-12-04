@@ -5,7 +5,7 @@ import { textSafe } from "./PlayCard"
 import { getModuleStats } from "./useProgress"
 import { getAllSkills } from "./useSkillRating"
 import { chapterOf, CHAPTERS } from "./skillChapters"
-import { RunTerms, LearnTerms } from "./ui"
+import { RunTerms } from "./ui"
 
 // ── The two pieces every chapter landing opens with ─────────────────
 //
@@ -256,14 +256,11 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
               <RunTerms col={col} colT={colT} dark={dark} last={ratedHere}
                 style={{ marginTop:"0.8rem" }}/>
             )}
-            {/* AND THE SAME FOR THE DOOR BESIDE IT. The practice door has
-                carried the terms of a run for several rounds and this one
-                carried a sentence, so two halves of one training week read
-                as two tabs. See LearnTerms in ui.jsx for why these three. */}
-            {key === "learn" && (
-              <LearnTerms col={col} colT={colT} dark={dark}
-                style={{ marginTop:"0.8rem" }}/>
-            )}
+            {/* The three small pills that sat under the Learn door ("nothing
+                is scored", "the problem before the formula", "stop and come
+                back") are gone: Simone asked for the small print nobody reads
+                to go, and the door's own sentence already says what the half
+                is. The practice pills stay, because they are numbers. */}
           </motion.button>
         )
       })}

@@ -1870,7 +1870,7 @@ function Trig_S1({next,dark}){
           </span>
           <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,color:pal.sandT}}>
             always
-          </span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sandT}}>{(cosV*cosV+sinV*sinV).toFixed(3)}</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,color:pal.sandT}}>sempre</span></>)}
+          </span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,color:pal.sandT}}>{(cosV*cosV+sinV*sinV).toFixed(3).replace(".", ",")}</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.12rem",fontWeight:700,color:pal.sandT}}>sempre</span></>)}
         </div>
         {/* A playground states what it PROVES, not just what it does. One
             line, and it names the thing to keep an eye on. */}

@@ -1430,7 +1430,7 @@ function Log_S0({next,dark}){
             frame's own overflow:hidden. A word is not allowed to be
             hyphenated here, so the line scales until the longest word in
             it fits; it is back at full size by 390. */}
-        <div style={{fontSize:"clamp(0.85rem,3.6vw,1.12rem)",color:pal.ink2,
+        <div style={{fontSize:"clamp(12.4px,3.6vw,1.12rem)",color:pal.ink2,
           marginTop:"0.3rem",lineHeight:1.45}}>{tr(<>
           Asks back: how many multiplications got me here?
         </>, <>Chiede indietro: quante moltiplicazioni mi hanno portato qui?</>)}</div>
@@ -2667,7 +2667,7 @@ function Log_S3({next,dark}){
             {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>gap to e</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>
               {(Math.E-approx).toFixed(6)}
-            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>distanza da e</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>{(Math.E-approx).toFixed(6)}</span></>)}
+            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>distanza da e</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.sageT}}>{(Math.E-approx).toFixed(6).replace(".", ",")}</span></>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2,marginTop:"0.45rem"}}>{tr(<>
             e ≈ 2.718282. The gap keeps narrowing forever and never reaches zero.
@@ -3060,7 +3060,7 @@ function Log_S4({next,dark}){
         fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
         {sel===null
           ? <>{tr(<>Every dot on eˣ has a twin waiting on ln(x).</>, <>Ogni punto su eˣ ha un gemello che aspetta su ln(x).</>)}</>
-          : <>{tr(<>Dot at <strong style={{color:TXT(sd.col, dark)}}>({sd.x}, {Math.exp(sd.x).toFixed(3)})</strong> on eˣ mirrors to <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3)}, {sd.x})</strong> on ln(x). Coordinates swapped.</>, <>Il punto <strong style={{color:TXT(sd.col, dark)}}>({sd.x}, {Math.exp(sd.x).toFixed(3)})</strong> su eˣ si riflette in <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3)}, {sd.x})</strong> su ln(x). Coordinate scambiate.</>)}</>}
+          : <>{tr(<>Dot at <strong style={{color:TXT(sd.col, dark)}}>({sd.x}, {Math.exp(sd.x).toFixed(3)})</strong> on eˣ mirrors to <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3)}, {sd.x})</strong> on ln(x). Coordinates swapped.</>, <>Il punto <strong style={{color:TXT(sd.col, dark)}}>({String(sd.x).replace(".", ",")}; {Math.exp(sd.x).toFixed(3).replace(".", ",")})</strong> su eˣ si riflette in <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3).replace(".", ",")}; {String(sd.x).replace(".", ",")})</strong> su ln(x). Coordinate scambiate.</>)}</>}
       </div>
 
       {/* The strip above prints the two coordinate pairs and says they are
@@ -3714,12 +3714,12 @@ function Log_S6({next,dark}){
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.7rem",marginBottom:"0.9rem"}}>
           <div style={{textAlign:"center",padding:"0.65rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{tr(<>log<sub>{dialC.toFixed(1)}</sub>(64)</>, <>log<sub>{dialC.toFixed(1)}</sub>(64)</>)}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{tr(<>log<sub>{dialC.toFixed(1)}</sub>(64)</>, <>log<sub>{dialC.toFixed(1).replace(".", ",")}</sub>(64)</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{dialNumer.toFixed(3)}</div>
           </div>
           <div style={{textAlign:"center",padding:"0.65rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{tr(<>log<sub>{dialC.toFixed(1)}</sub>(2)</>, <>log<sub>{dialC.toFixed(1)}</sub>(2)</>)}</div>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{tr(<>log<sub>{dialC.toFixed(1)}</sub>(2)</>, <>log<sub>{dialC.toFixed(1).replace(".", ",")}</sub>(2)</>)}</div>
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{dialDenom.toFixed(3)}</div>
           </div>
         </div>
@@ -4694,7 +4694,7 @@ function Log_S8({next,dark,onGoToPractice}){
             </span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
               color:TXT(col, dark)}}>{gapNow.toFixed(2)} × A₀</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:pal.ink2}}>scarto in t = 10</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.5rem",fontWeight:800,
-              color:TXT(col, dark)}}>{gapNow.toFixed(2)} × A₀</span></>)}
+              color:TXT(col, dark)}}>{gapNow.toFixed(2).replace(".", ",")} × A₀</span></>)}
           </div>
           <div>
             {type==="growth"

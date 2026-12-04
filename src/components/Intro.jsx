@@ -455,8 +455,10 @@ function FigTrack() {
           </motion.g>
         ))}
         <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
-          <line x1="214" y1="26" x2="214" y2="122" stroke="#fff" strokeWidth="2.6" />
-          <path d="M214 26 L186 34 L214 44 Z" fill="#fff" />
+          {/* The pennant flies to the right, off the last hurdle: pointing
+              left, it was drawn straight over the ∞ above it. */}
+          <line x1="214" y1="22" x2="214" y2="122" stroke="#fff" strokeWidth="2.6" />
+          <path d="M214 22 L229 29.5 L214 37 Z" fill="#fff" />
         </motion.g>
       </svg>
     </Stage>

@@ -1746,7 +1746,7 @@ function Int_S1({next,dark}){
                 {bars<=5&&tr("Look at the gaps. The curve bulges over the box here and ducks under it there.", "Guarda i vuoti. La curva sporge sopra il rettangolo qui e ci passa sotto là.")}
                 {bars>5&&bars<=20&&tr("Better. They’re hugging the curve now, and the overshoot on one side of each midpoint is being paid for by the shortfall on the other.", "Meglio. Ora abbracciano la curva, e lo sforamento da un lato di ogni punto medio viene pagato dalla mancanza dall'altro.")}
                 {bars>20&&bars<=50&&tr("The rectangles have all but vanished and the sum has stopped wandering.", "I rettangoli sono quasi spariti e la somma ha smesso di vagare.")}
-                {bars>50&&<>{tr(<>The sum is now <strong style={{color:pal.sageT}}>{approx.toFixed(4)}</strong>. The true integral is </>, <>Ora la somma è <strong style={{color:pal.sageT}}>{approx.toFixed(4)}</strong>. L'integrale vero è </>)}{trueArea.toFixed(4)}{tr(<>. Push n further and that gap keeps closing. The limit of it <em>is</em> the integral, not a good guess at it.</>, <>. Spingi n più in là e quel divario continua a chiudersi. Il suo limite <em>è</em> l'integrale, non una buona stima.</>)}</>}
+                {bars>50&&<>{tr(<>The sum is now <strong style={{color:pal.sageT}}>{approx.toFixed(4)}</strong>. The true integral is </>, <>Ora la somma è <strong style={{color:pal.sageT}}>{approx.toFixed(4).replace(".", ",")}</strong>. L'integrale vero è </>)}{trueArea.toFixed(4)}{tr(<>. Push n further and that gap keeps closing. The limit of it <em>is</em> the integral, not a good guess at it.</>, <>. Spingi n più in là e quel divario continua a chiudersi. Il suo limite <em>è</em> l'integrale, non una buona stima.</>)}</>}
               </motion.div>
             </div>
           </div>
@@ -1843,7 +1843,7 @@ function Int_S1({next,dark}){
               above them printed whatever the reader had dragged to, so two
               different errors for the same sum sat on one screen. */}
           <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-            {[`n = ${bars} reads ${approx.toFixed(3)}`,tr(`true area ${trueArea.toFixed(3)}`, `area vera ${trueArea.toFixed(3)}`),`error ${Math.abs(approx-trueArea).toFixed(3)}`].map(t=>(
+            {[`n = ${bars} reads ${approx.toFixed(3)}`,tr(`true area ${trueArea.toFixed(3)}`, `area vera ${trueArea.toFixed(3).replace(".", ",")}`),`error ${Math.abs(approx-trueArea).toFixed(3)}`].map(t=>(
               <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                 fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
                 border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
@@ -2573,10 +2573,10 @@ function Int_S3({next,dark}){
             area behind it is <b style={{color:pal.sageT}}>{A(X_START).toFixed(3)}</b>. Say what
             happens when x goes out to <b style={{color:pal.sandT}}>{X_END.toFixed(2)}</b>, twice
             as far along the axis, before you are allowed to move it.
-          </>, <>x è fermo a <b style={{color:pal.sandT}}>{X_START.toFixed(2)}</b> e l'area ombreggiata dietro è <b style={{color:pal.sageT}}>{A(X_START).toFixed(3)}</b>. Di' che cosa succede quando x arriva a <b style={{color:pal.sandT}}>{X_END.toFixed(2)}</b>, il doppio più in là sull'asse, prima di poterlo muovere.</>)}</div>
+          </>, <>x è fermo a <b style={{color:pal.sandT}}>{X_START.toFixed(2).replace(".", ",")}</b> e l'area ombreggiata dietro è <b style={{color:pal.sageT}}>{A(X_START).toFixed(3).replace(".", ",")}</b>. Di' che cosa succede quando x arriva a <b style={{color:pal.sandT}}>{X_END.toFixed(2).replace(".", ",")}</b>, il doppio più in là sull'asse, prima di poterlo muovere.</>)}</div>
           {[
             {k:"pred",q:tr("1 · What does the shaded area do?", "1 · Che cosa fa l'area ombreggiata?"),v:pred,set:setPred,opts:[
-              {v:"double",t:tr(`Doubles, to about ${(2*A(X_START)).toFixed(2)}`, `Raddoppia, a circa ${(2*A(X_START)).toFixed(2)}`)},
+              {v:"double",t:tr(`Doubles, to about ${(2*A(X_START)).toFixed(2)}`, `Raddoppia, a circa ${(2*A(X_START)).toFixed(2).replace(".", ",")}`)},
               {v:"more",t:tr("More than doubles", "Più che raddoppia")},
               {v:"less",t:tr("Less than doubles", "Meno che raddoppia")}]},
             {k:"fast",q:tr("2 · And where is the area gaining fastest?", "2 · E dove l'area cresce più in fretta?"),v:fast,set:setFast,opts:[
@@ -4364,7 +4364,7 @@ function Int_S7({next,dark}){
           The strip’s height is the line minus the parabola,{" "}
           <strong style={{color:pal.sandT}}>{stripX.toFixed(2)} − {(stripX*stripX).toFixed(3)}</strong>,
           and that is the quantity the integral adds up.
-          </>, <>L'altezza della striscia è la retta meno la parabola, <strong style={{color:pal.sandT}}>{stripX.toFixed(2)} − {(stripX*stripX).toFixed(3)}</strong>, ed è la quantità che l'integrale somma.</>)}{gap<0.05&&tr(" Near the endpoints the gap vanishes: the curves meet at x=0 and x=1.", " Vicino agli estremi il divario sparisce: le curve si incontrano in x=0 e x=1.")}
+          </>, <>L'altezza della striscia è la retta meno la parabola, <strong style={{color:pal.sandT}}>{stripX.toFixed(2).replace(".", ",")} − {(stripX*stripX).toFixed(3).replace(".", ",")}</strong>, ed è la quantità che l'integrale somma.</>)}{gap<0.05&&tr(" Near the endpoints the gap vanishes: the curves meet at x=0 and x=1.", " Vicino agli estremi il divario sparisce: le curve si incontrano in x=0 e x=1.")}
           {gap>=0.05&&Math.abs(stripX-0.5)>=0.05&&stripX<0.5&&tr(" The gap is widening.", " Il divario si sta allargando.")}
           {Math.abs(stripX-0.5)<0.05&&<strong style={{color:pal.sageT}}>{tr(<> Widest gap at x=0.5.</>, <> Il divario più largo in x=0,5.</>)}</strong>}
           {gap>=0.05&&Math.abs(stripX-0.5)>=0.05&&stripX>=0.5&&tr(" Past the midpoint, the gap narrows back towards zero.", " Oltre il punto medio, il divario si restringe di nuovo verso zero.")}

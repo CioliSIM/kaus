@@ -1,3 +1,5 @@
+import { isIt } from "./lang"
+
 // ── Reading a number a person typed ─────────────────────────────────────────
 // Grading runs in the browser. There is no server in this project, so a
 // numeric answer is compared here and no network call is made to check it,
@@ -21,10 +23,23 @@
 // goes; any comma still standing is a decimal point, so "10,000" and "1,5"
 // both read the way they were written. The three dashes a keyboard or a
 // copy-paste can produce all read as a minus.
+//
+// AND IN ITALIAN THE COMMA IS THE DECIMAL POINT, ALWAYS. The rule above read
+// "0,577", which is exactly how the Italian options print sin 60° to three
+// places, as a thousands group: 577, and the right answer cost a life. In
+// Italian a comma is never a group separator; the dot is, but only in the
+// shape of one (1.250 or 12.500.000, with no leading zero), and any other
+// dot is a decimal point typed on a keypad. In English a comma after a
+// leading zero is never a group separator either: "0,577" is a decimal
+// whichever language the page is in.
 export function numeralText(text) {
-  return String(text)
-    .replace(/[−–—]/g, "-")
-    .replace(/\s+/g, "")
+  const s = String(text).replace(/[−–—]/g, "-").replace(/\s+/g, "")
+  if (isIt()) {
+    const grouped = /^[-+]?[$£€]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?[^\d.,]*$/.test(s)
+    return (grouped ? s.replace(/\.(?=\d{3})/g, "") : s).replace(",", ".")
+  }
+  return s
+    .replace(/(^|[^\d])0,(?=\d)/g, "$10.")
     .replace(/,(?=\d{3}(?:\D|$))/g, "")
     .replace(",", ".")
 }

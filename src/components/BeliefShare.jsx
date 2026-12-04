@@ -460,7 +460,7 @@ export default function BeliefShare({ narrow }) {
             {narrow ? <>{L("Make a card", "Fanne una scheda")} &rarr;</> : <>{L("Make a card of these", "Fanne una scheda")} &rarr;</>}
           </motion.button>
           {!narrow && (
-            <span style={{ fontSize: ".92rem", color: PAL.ink2, lineHeight: 1.45,
+            <span style={{ fontSize: "1rem", color: PAL.ink2, lineHeight: 1.45,
                            textAlign: "right", maxWidth: "46ch" }}>
               {L(<>One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
               on it, in your own words, to keep or to send.</>, <>Un'immagine con {totals.live + totals.shut === 1 ? "quella frase" : "queste frasi"},{" "}
@@ -469,7 +469,7 @@ export default function BeliefShare({ narrow }) {
           )}
         </div>
         {narrow && (
-          <span style={{ flex: "1 1 100%", fontSize: ".92rem", color: PAL.ink2,
+          <span style={{ flex: "1 1 100%", fontSize: "1rem", color: PAL.ink2,
                          lineHeight: 1.45, marginTop: "-.15rem" }}>
             {L(<>One image with {totals.live + totals.shut === 1 ? "that sentence" : "these sentences"}{" "}
             on it, in your own words, to keep or to send.</>, <>Un'immagine con {totals.live + totals.shut === 1 ? "quella frase" : "queste frasi"},{" "}

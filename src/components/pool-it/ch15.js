@@ -213,6 +213,7 @@ export const IT = [
 
   { k: "It is 9 o’clock. What time does a 12-hou",
     q: "Sono le 9. Che ora segna un orologio a 12 ore 100 ore dopo?",
+    options: ["L'una", "Le 9", "Le 4"],
     hint: "Prendi il resto di 100 nella divisione per 12 prima di sommare qualunque cosa.",
     explanation: "Il quadrante di un orologio conta modulo 12, quindi conta solo il resto di 100 nella divisione per 12: 100 = 8 × 12 + <strong>4</strong>. Otto giri completi non cambiano niente, e le 4 ore in più portano 9 a 13, cioè l'una. Calcolare 109 e poi prendere il resto dà la stessa cosa: 109 = 9 × 12 + 1.",
     point: "L'aritmetica modulare è contare su un cerchio, quindi i giri completi si possono scartare in qualunque punto di un calcolo senza cambiare la risposta.",

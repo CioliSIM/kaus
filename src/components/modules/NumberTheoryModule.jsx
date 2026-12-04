@@ -1176,7 +1176,7 @@ function NT_S1({next,dark}){
         display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
         boxShadow:"0 4px 18px rgba(0,0,0,0.3)",padding:"0.4rem",textAlign:"center"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,color:pal.ink2,
-          letterSpacing:"0.1em",marginBottom:"0.3rem"}}>COMBINATION FOR {VAULT_N}</div>
+          letterSpacing:"0.1em",marginBottom:"0.3rem"}}>{tr("COMBINATION FOR", "COMBINAZIONE PER")} {VAULT_N}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,color:pal.violT}}>
           {VAULT_SEQ.map((d,i)=>(
             <motion.span key={i} initial={{opacity:0}} animate={{opacity:1}} transition={{delay:0.9+i*0.22}}>
@@ -1984,7 +1984,7 @@ function NT_S2({next,dark}){
      rule:tr("divisible by 2 ↔ last digit is even", "divisibile per 2 ↔ l'ultima cifra è pari"),
      mod:tr("10 ≡ 0 (mod 2), so only the last digit determines the remainder.", "10 ≡ 0 (mod 2), quindi solo l'ultima cifra determina il resto.")},
     {d:3,  pass:n%3===0,
-     why:tr(`Digit sum = ${digits.join("+")} = ${digitSum}   →   ${digitSum} ÷ 3 = ${(digitSum/3).toFixed(2)}`, `Somma delle cifre = ${digits.join("+")} = ${digitSum}   →   ${digitSum} ÷ 3 = ${(digitSum/3).toFixed(2)}`),
+     why:tr(`Digit sum = ${digits.join("+")} = ${digitSum}   →   ${digitSum} ÷ 3 = ${(digitSum/3).toFixed(2)}`, `Somma delle cifre = ${digits.join("+")} = ${digitSum}   →   ${digitSum} ÷ 3 = ${(digitSum/3).toFixed(2).replace(".", ",")}`),
      rule:tr("divisible by 3 ↔ digit sum divisible by 3", "divisibile per 3 ↔ la somma delle cifre è divisibile per 3"),
      mod:tr("10 ≡ 1 (mod 3), so every power of 10 leaves remainder 1 and a number ≡ its digit sum (mod 3).", "10 ≡ 1 (mod 3), quindi ogni potenza di 10 lascia resto 1 e un numero ≡ la somma delle sue cifre (mod 3).")},
     {d:5,  pass:n%5===0,
@@ -1992,7 +1992,7 @@ function NT_S2({next,dark}){
      rule:tr("divisible by 5 ↔ last digit is 0 or 5", "divisibile per 5 ↔ l'ultima cifra è 0 o 5"),
      mod:tr("10 ≡ 0 (mod 5), so only the last digit matters, and 0 and 5 are the only options.", "10 ≡ 0 (mod 5), quindi conta solo l'ultima cifra, e 0 e 5 sono le uniche possibilità.")},
     {d:9,  pass:n%9===0,
-     why:tr(`Digit sum = ${digitSum}   →   ${digitSum} ÷ 9 = ${(digitSum/9).toFixed(2)}`, `Somma delle cifre = ${digitSum}   →   ${digitSum} ÷ 9 = ${(digitSum/9).toFixed(2)}`),
+     why:tr(`Digit sum = ${digitSum}   →   ${digitSum} ÷ 9 = ${(digitSum/9).toFixed(2)}`, `Somma delle cifre = ${digitSum}   →   ${digitSum} ÷ 9 = ${(digitSum/9).toFixed(2).replace(".", ",")}`),
      rule:tr("divisible by 9 ↔ digit sum divisible by 9", "divisibile per 9 ↔ la somma delle cifre è divisibile per 9"),
      mod:tr("10 ≡ 1 (mod 9), the same reasoning as 3. Digit sum ≡ n (mod 9).", "10 ≡ 1 (mod 9), lo stesso ragionamento del 3. Somma delle cifre ≡ n (mod 9).")},
     {d:10, pass:n%10===0,
@@ -2000,7 +2000,7 @@ function NT_S2({next,dark}){
      rule:tr("divisible by 10 ↔ last digit is 0", "divisibile per 10 ↔ l'ultima cifra è 0"),
      mod:tr("10 ≡ 0 (mod 10), so the last digit is exactly n mod 10.", "10 ≡ 0 (mod 10), quindi l'ultima cifra è esattamente n mod 10.")},
     {d:11, pass:n%11===0,
-     why:tr(`Alt. sum = ${digits.map((d,i)=>(i%2===0?"+":"-")+d).join(" ")} = ${altDigitSum}   →   ${altDigitSum} ÷ 11 = ${(altDigitSum/11).toFixed(2)}`, `Somma alterna = ${digits.map((d,i)=>(i%2===0?"+":"-")+d).join(" ")} = ${altDigitSum}   →   ${altDigitSum} ÷ 11 = ${(altDigitSum/11).toFixed(2)}`),
+     why:tr(`Alt. sum = ${digits.map((d,i)=>(i%2===0?"+":"-")+d).join(" ")} = ${altDigitSum}   →   ${altDigitSum} ÷ 11 = ${(altDigitSum/11).toFixed(2)}`, `Somma alterna = ${digits.map((d,i)=>(i%2===0?"+":"-")+d).join(" ")} = ${altDigitSum}   →   ${altDigitSum} ÷ 11 = ${(altDigitSum/11).toFixed(2).replace(".", ",")}`),
      rule:tr("divisible by 11 ↔ alternating digit sum divisible by 11", "divisibile per 11 ↔ la somma alterna delle cifre è divisibile per 11"),
      mod:tr("10 ≡ −1 (mod 11), so powers of 10 alternate ±1 and the digits alternate in sign.", "10 ≡ −1 (mod 11), quindi le potenze di 10 alternano ±1 e le cifre alternano il segno.")},
   ]
@@ -5464,18 +5464,8 @@ function NT_S6B({next, dark}) {
           color:pal.warmT,lineHeight:1.25,marginBottom:"0.4rem",textAlign:"center"}}>
           14x + 9y = 1
         </div>
-        <div style={{textAlign:"center",marginBottom:"0.5rem"}}>
-          {/* Same construction, same 34 characters: one line on a phone
-              only if the size follows the width. */}
-          {/* THE BADGE ANSWERED PART OF THE QUESTION AND MISSPELLED A
-              FUNCTION DOING IT. "gcd(14, 9) = 1, so solutions exist" ruled
-              out the third option before it was read, leaving a two-way
-              guess, and textTransform turned gcd into GCD. Bézout has just
-              been stated; the reader can apply it. */}
-          <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.8rem, 3.1vw, 1rem)",fontWeight:800,
-            letterSpacing:"0.05em",color:"#fff",background:pal.warmF,
-            padding:"0.3rem 0.85rem",borderRadius:999,display:"inline-block"}}>14x + 9y = 1</span>
-        </div>
+        {/* The pill under the heading repeated the same equation a second
+            time in small type, so it went: one equation, said once. */}
         <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           Which pair of <b style={{color:pal.warmT}}>integers</b> actually works?
         </>, <>Quale coppia di <b style={{color:pal.warmT}}>interi</b> funziona davvero?</>)}</div>

@@ -123,7 +123,7 @@ export const Q = [
       how:{ facts:[{ term:"log(ab)", read:"= log a + log b, because multiplying adds exponents." }, { term:"log(a/b)", read:"= log a − log b, because dividing subtracts them." }], steps:["Neither rule mentions a sum inside, and that is not an omission: <strong>nothing happens to exponents when numbers are added</strong>.", "The numbers confirm it. log(10) + log(10) = 2, while log(20) ≈ <strong>1.3</strong>."] } },
     { type:"mcq", q:"A sample halves every 8 days. What fraction is left after 24 days?", options:["1/8","1/3","1/6","1/24"], correct:0,
       explanation:"24 days is <strong>three</strong> halvings, not a third of one. Each halving acts on whatever is left rather than on the original, so the fractions multiply: 1/2 × 1/2 × 1/2 = <strong>1/8</strong>. Dividing 24 by 8 counts the halvings; it does not divide the sample.", skill:"exponential-growth", difficulty:1,
-      hint:"Count how many halvings fit into 24 days first, then ask what three halvings do one after another.", visual:"growth-curve",
+      hint:"Count how many halvings fit into 24 days first, then ask what three halvings do one after another.", visual:"growth-curve", viz:{ kind:"plot", f:x => Math.pow(0.5, x / 8), xmin:0, xmax:32, ymin:0, ymax:1.1, vlines:[8, 16, 24] },
       point:"Decay multiplies, so repeated halvings compound into 1/2ⁿ. The division by the half-life counts the steps, it is not the answer.",
       championMove:"Halving and doubling are the same arithmetic in opposite directions. <strong>n halvings leave 1/2ⁿ, n doublings give 2ⁿ</strong>, and the only work is counting n.",
       why:{"1/3": "exponent-is-a-multiplier", "1/24": "exponent-is-a-multiplier", "1/6": "exponent-is-a-multiplier"},

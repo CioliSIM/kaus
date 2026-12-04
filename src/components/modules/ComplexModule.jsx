@@ -2929,7 +2929,7 @@ function CxSlide5({next, dark}) {
   // Step-by-step payoff text, templated with the real numbers of THIS run
   const annotations = [
     null,
-    tr(`z¹: still just (1+i), with r=${r.toFixed(2)} and θ=45°. The starting point.`, `z¹: ancora solo (1+i), con r=${r.toFixed(2)} e θ=45°. Il punto di partenza.`),
+    tr(`z¹: still just (1+i), with r=${r.toFixed(2)} and θ=45°. The starting point.`, `z¹: ancora solo (1+i), con r=${r.toFixed(2).replace(".", ",")} e θ=45°. Il punto di partenza.`),
     // The rounded length times itself does not give the rounded product:
     // this line used to print "1.41×1.41=2.00", and 1.41² is 1.9881. The
     // card above the figure already names r as (√2)ⁿ, so the exact form is
@@ -2940,14 +2940,14 @@ function CxSlide5({next, dark}) {
     // make: "halfway around the spiral" hands over that there is a loop and
     // how long it is, and saying outright that one more click closes it
     // hands over the answer.
-    tr(`z³: multiply again. r=${rn.toFixed(2)}, θ=${thn}°.`, `z³: moltiplica ancora. r=${rn.toFixed(2)}, θ=${thn}°.`),
-    tr(`z⁴: r=${rn.toFixed(2)}, θ=${thn}°, which has swung the point onto the negative real axis.`, `z⁴: r=${rn.toFixed(2)}, θ=${thn}°, che ha fatto girare il punto sull'asse reale negativo.`),
+    tr(`z³: multiply again. r=${rn.toFixed(2)}, θ=${thn}°.`, `z³: moltiplica ancora. r=${rn.toFixed(2).replace(".", ",")}, θ=${thn}°.`),
+    tr(`z⁴: r=${rn.toFixed(2)}, θ=${thn}°, which has swung the point onto the negative real axis.`, `z⁴: r=${rn.toFixed(2).replace(".", ",")}, θ=${thn}°, che ha fatto girare il punto sull'asse reale negativo.`),
     `z⁵: r=${rn.toFixed(2)}, θ=${thn}°.`,
     `z⁶: r=${rn.toFixed(2)}, θ=${thn}°.`,
     `z⁷: r=${rn.toFixed(2)}, θ=${thn}°.`,
     // Templating thn into a sentence that also states 360° prints
     // "θ=360° = 360°".
-    tr(`z⁸: r=${rn.toFixed(2)}, θ=${thn}°, one whole turn: back on the real axis at exactly 16.`, `z⁸: r=${rn.toFixed(2)}, θ=${thn}°, un giro intero: di nuovo sull'asse reale esattamente a 16.`),
+    tr(`z⁸: r=${rn.toFixed(2)}, θ=${thn}°, one whole turn: back on the real axis at exactly 16.`, `z⁸: r=${rn.toFixed(2).replace(".", ",")}, θ=${thn}°, un giro intero: di nuovo sull'asse reale esattamente a 16.`),
   ]
 
   useEffect(()=>{
@@ -3676,7 +3676,7 @@ function Cx_S6({next, dark}) {
         {tr(<><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,flexShrink:0}}>fine-tune:</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,color:pal.ink2,flexShrink:0}}>regola fine:</span></>)}
         <div style={{flex:1}}>
           <DragTrack dark={dark} value={theta} min={0} max={359.9} step={0.1} col={pal.warm}
-            ariaLabel={tr("fine-tune the angle, in degrees", "regola finemente l'angolo, in gradi")} valueText={tr(`${theta.toFixed(1)} degrees`, `${theta.toFixed(1)} gradi`)}
+            ariaLabel={tr("fine-tune the angle, in degrees", "regola finemente l'angolo, in gradi")} valueText={tr(`${theta.toFixed(1)} degrees`, `${theta.toFixed(1).replace(".", ",")} gradi`)}
             onChange={v=>{setTheta(v);setTouched(true)}}/>
         </div>
       </div>

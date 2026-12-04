@@ -1452,7 +1452,7 @@ function Deriv_S1({next,dark}){
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#c83030", dark),fontWeight:700}}>
           run {isTangent?"→ 0":h.toFixed(3)}
         </span>
-        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#c83030", dark),fontWeight:700}}>salita {isTangent?"→ 0":(y1-y0).toFixed(3)}</span><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>/</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#c83030", dark),fontWeight:700}}>avanzamento {isTangent?"→ 0":h.toFixed(3)}</span><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span></>)}
+        <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#c83030", dark),fontWeight:700}}>salita {isTangent?"→ 0":(y1-y0).toFixed(3).replace(".", ",")}</span><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>/</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:TXT("#c83030", dark),fontWeight:700}}>avanzamento {isTangent?"→ 0":h.toFixed(3).replace(".", ",")}</span><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",color:pal.ink2}}>=</span></>)}
         <motion.span key={phase} initial={{scale:1.3}} animate={{scale:1}}
           transition={{type:"spring",stiffness:420,damping:17}}
           /* This quotient is rise over run, and both legs beside it are drawn
@@ -2138,7 +2138,7 @@ function Deriv_S2({next,dark}){
       <div style={{padding:"0.7rem 1.1rem",background:dark?"rgba(0,0,0,0.25)":"rgba(255,255,255,0.8)",
         borderTop:`1px solid ${dark?"rgba(255,255,255,0.05)":"rgba(0,0,0,0.05)"}`}}>
         <div style={{display:"grid",gridTemplateColumns:called?"1fr 1fr":"1fr",gap:"0.55rem"}}>
-          {(called?[{lab:tr("steepness of f here", "ripidità di f qui")},{lab:tr("height of f′ here", "altezza di f′ qui")}]:[{lab:tr(`steepness of f at x = ${xp.toFixed(2)}`, `ripidità di f in x = ${xp.toFixed(2)}`)}]).map(({lab},i)=>(
+          {(called?[{lab:tr("steepness of f here", "ripidità di f qui")},{lab:tr("height of f′ here", "altezza di f′ qui")}]:[{lab:tr(`steepness of f at x = ${xp.toFixed(2)}`, `ripidità di f in x = ${xp.toFixed(2).replace(".", ",")}`)}]).map(({lab},i)=>(
             <div key={i} style={{borderRadius:12,padding:"0.5rem 0.6rem",textAlign:"center",
               border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}16`:`${pal.sage}0a`}}>
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",color:pal.ink2}}>{lab}</div>
@@ -4629,7 +4629,10 @@ function Deriv_S7({next,dark}){
         marginBottom:"0.7rem"}}>{tr(<>
         How fast is the <span style={{color:pal.sandT}}>top</span> falling?
       </>, <>Quanto velocemente scende la <span style={{color:pal.sandT}}>cima</span>?</>)}</div>
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.8rem"}}>
+      {/* Side by side only while each card keeps a readable measure: two
+          columns at 320 left "The move" one word per line, and its longest
+          word pushed the page wider than the phone. */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 230px), 1fr))",gap:"0.6rem",marginBottom:"0.8rem"}}>
         {[
           {icon:"🪜",col:pal.sage,head:tr("The setup", "L'impostazione"),
            body:<>{tr(<>A 10 m ladder on a wall. The foot slides out at <strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>0.5 m/s</strong>.</>, <>Una scala di 10 m appoggiata a un muro. Il piede scivola via a <strong style={{color:pal.sageT,whiteSpace:"nowrap"}}>0,5 m/s</strong>.</>)}</>},
@@ -4664,7 +4667,7 @@ function Deriv_S7({next,dark}){
         display:"flex",justifyContent:"space-between",alignItems:"baseline",
         gap:"0.7rem",flexWrap:"wrap"}}>
         <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
-          color:pal.ink2,fontWeight:700}}>x²+y²=100 · dx/dt=0.5 m/s</span>
+          color:pal.ink2,fontWeight:700}}>{tr("x²+y²=100 · dx/dt=0.5 m/s", "x²+y²=100 · dx/dt=0,5 m/s")}</span>
         <div style={{display:"flex",gap:"0.5rem"}}>
           {!playing&&t<4&&<motion.button whileHover={{scale:1.05}} whileTap={{scale:0.95}}
             animate={{boxShadow:[`0 0 0 0 ${pal.sage}00`,`0 0 0 8px ${pal.sage}33`,`0 0 0 0 ${pal.sage}00`]}}
@@ -4815,7 +4818,7 @@ function Deriv_S7({next,dark}){
             .dv-step > :first-child { min-width:0 !important; display:block; } }
         `}</style>
         {[
-          ["Start:","x² + y² = 100"],
+          [tr("Start:", "Inizio:"),"x² + y² = 100"],
           [tr("Differentiate (time):", "Deriva (tempo):"),"2x(dx/dt) + 2y(dy/dt) = 0"],
           [tr("Solve for dy/dt:", "Ricava dy/dt:"),"dy/dt = −x(dx/dt) / y"],
           // The last row reads the formula, which is what the closing ExNote

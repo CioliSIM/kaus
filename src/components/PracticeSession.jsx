@@ -10,6 +10,7 @@ import Coach, { getMsg, PiSays, setCoachChapter, stopSpeaking } from "./Coach"
 // a hue chosen as a fill is not automatically legible as type on a wash of
 // itself: the wrong option measured 3.65:1 at 19.5px on its own tint.
 import { textSafe } from "./PlayCard"
+import { ctaStyle } from "./cta"
 import { mutedText } from "./textSafe"
 // Cross-Training hides which chapter a question came from, because working
 // that out IS the exercise. Once the answer is in, the exercise is over and
@@ -43,7 +44,7 @@ import { recordIdeas } from "./useEarnedIdeas"
 import { markSeen } from "./useQuestionMemory"
 import { offeredBy, tagForOption, getMisconception } from "./misconceptions"
 import { useBeliefText } from "./useBeliefText"
-import PracticeVisual from "./PracticeVisual"
+import PracticeVisual, { maskAnswerLabels } from "./PracticeVisual"
 import AskBlock from "./AskBlock"
 import { checkNumeric, numeralText } from "./checkNumeric"
 import { storageTrouble } from "./storageHealth"
@@ -218,7 +219,11 @@ function DifficultyBadge({ difficulty, dark, skill }) {
   // that is exactly what the engine assumes about them.
   const m = skill ? matchupFor(skill, d) : null
   return (
-    <div style={{ display:"flex", alignItems:"center", gap:"0.28rem", minWidth:0 }}>
+    // What "1000 v 980" means, said in full for a pointer that rests on it
+    // and for a screen reader, which otherwise hears two bare numbers.
+    <div style={{ display:"flex", alignItems:"center", gap:"0.28rem", minWidth:0 }}
+      title={m ? L(`Your rating ${m.you} against this question's ${m.it}`, `Il tuo rating ${m.you} contro il ${m.it} di questa domanda`) : undefined}
+      aria-label={m ? L(`Your rating ${m.you} against this question's ${m.it}: ${m.read}`, `Il tuo rating ${m.you} contro il ${m.it} di questa domanda: ${m.read}`) : undefined}>
       {[1,2,3].map(i => (
         <span key={i} style={{ width:8, height:8, borderRadius:"50%", flexShrink:0,
           background: i<=d ? cfg.col : pal.bdr, display:"inline-block" }}/>
@@ -592,7 +597,7 @@ const MIXED_ROUND = [
 const ROUGH_ROUND = [
   "That one bit. The explanations are the part that pays, and you read every one of them.",
   "Rough round, and none of it is lost: the misses are what the next one gets built out of.",
-  "Not the run you wanted. Stay in this chapter a little longer, it is worth the time.",
+  "Not the run you wanted. Run it again soon, while the explanations are still fresh.",
 ]
 const MIXED_ROUND_IT = [
   "Alcune sono andate, altre no. È così che sembra l'allenamento visto da dentro.",
@@ -600,9 +605,9 @@ const MIXED_ROUND_IT = [
   "Un giro misto, ed è lì che c'è il lavoro. Uno perfetto non ti insegna niente che non avessi già.",
 ]
 const ROUGH_ROUND_IT = [
-  "Questo ha morso. Le spiegazioni sono la parte che ripaga, e le hai lette tutte.",
+  "Questo giro è stato tosto. Le spiegazioni sono la parte che ripaga, e le hai lette tutte.",
   "Giro duro, e non è perso niente: gli errori sono il materiale con cui si costruisce il prossimo.",
-  "Non il giro che volevi. Resta un po' di più in questo capitolo, ne vale la pena.",
+  "Non il giro che volevi. Rifallo presto, finché le spiegazioni sono ancora fresche.",
 ]
 let _lastPick = null
 function pick(pool, poolIt) {
@@ -720,12 +725,12 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                       paddingLeft:"1rem", fontSize:"1.08rem", color:pal.ink, lineHeight:1.65 }}>
           {L(<><strong>This browser would not save it.</strong> The run was graded, but nothing from
           it was written down: this happens in a private window and when a browser is out of
-          room. Your record is on the home page, under “Your record”, where you can take a
-          copy of whatever is still there.</>,
+          room. Your record is in the training ground, under “Moving to another machine”, where
+          you can take a copy of whatever is still there.</>,
           <><strong>Questo browser non l'ha salvato.</strong> Il giro è stato valutato, ma niente
           è stato scritto: succede in una finestra privata e quando il browser ha finito lo
-          spazio. Il tuo fascicolo è nella pagina principale, sotto “Il tuo fascicolo”, dove puoi
-          fare una copia di quello che c'è ancora.</>)}
+          spazio. Il tuo registro è nel campo di allenamento, sotto “Passare a un altro dispositivo”,
+          dove puoi fare una copia di quello che c'è ancora.</>)}
         </div>
       )}
 
@@ -807,7 +812,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           )}
           {matchResult.unsaved && (
             <div style={{ fontSize:"0.98rem", color:pal.ink2, marginTop:"0.5rem", lineHeight:1.5 }}>
-              {L("This browser would not keep the result, so it is not in your record.", "Questo browser non ha tenuto il risultato, quindi non è nel tuo fascicolo.")}
+              {L("This browser would not keep the result, so it is not in your record.", "Questo browser non ha tenuto il risultato, quindi non è nel tuo registro.")}
             </div>
           )}
         </motion.div>
@@ -922,11 +927,11 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                   background: dark ? "rgba(212,112,58,0.10)" : "rgba(200,96,42,0.06)",
                   borderTop: `1px solid ${pal.warm}55`, borderRight: `1px solid ${pal.warm}55`, borderBottom: `1px solid ${pal.warm}55`, borderLeft:`4px solid ${pal.warm}`,
                   borderRadius:10, padding:"0.8rem 0.95rem", marginBottom:"0.5rem" }}>
-                  <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.02rem", fontWeight:700,
+                  <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.12rem", fontWeight:700,
                                 color:pal.ink, lineHeight:1.4, marginBottom:"0.3rem" }}>
                     {m.you}
                   </div>
-                  <div style={{ fontSize:"0.92rem", color:pal.ink2, lineHeight:1.55 }}>
+                  <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.55 }}>
                     {m.but}
                   </div>
                 </div>
@@ -934,7 +939,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             })}
 
             {cleared.length > 0 && (
-              <div style={{ fontSize:"0.92rem", color:pal.ink2, lineHeight:1.55,
+              <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.55,
                             marginTop: acted.length ? "0.6rem" : 0 }}>
                 {cleared.length === 1
                   ? L("One answer went clean past a trap you are still holding.", "Una risposta ha superato pulita una trappola in cui ancora credi.")
@@ -961,7 +966,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               style={{ marginTop:"0.9rem", width:"100%", minHeight:48, cursor:"pointer",
                        borderRadius:12, border:`1.5px solid ${pal.warm}66`,
                        background: dark ? "rgba(212,112,58,0.12)" : "rgba(200,96,42,0.08)",
-                       color: pal.ink, fontFamily:"'Fraunces',serif", fontSize:"1.04rem",
+                       color: pal.ink, fontFamily:"'Fraunces',serif", fontSize:"1.1rem",
                        fontWeight:700, letterSpacing:"-0.01em" }}>
               {acted.length === 1 ? L("Take this one apart", "Smontala") : L("Take these apart", "Smontale")} <span aria-hidden="true">&rarr;</span>
             </motion.button>
@@ -984,23 +989,10 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                 is actually felt. With only the slow path, a reader who has
                 just been told they believe something and disagrees has
                 nothing to do but wait three days. */}
-            {acted.length > 0 && (
-              <div style={{ fontSize:"0.92rem", color:pal.ink2, lineHeight:1.55,
-                            marginTop:"0.6rem" }}>
-                {/* Said once, and said as a shape rather than a count.
-                    "Three clean answers across three days" is not right:
-                    clean answers are worth a whole one each, ordinary ones
-                    less, and the last of them has to land at least three
-                    days after the slip. */}
-                {L(`Closing one the ordinary way takes several clean answers, on different
-                days, ending at least three days after the slip. If you read that back
-                and it is simply not what you think, the map lets you say so and settle
-                it in a single question.`, `Chiuderne una nel modo normale richiede diverse risposte pulite, in giorni
-                diversi, l'ultima almeno tre giorni dopo l'errore. Se rileggendola ti accorgi
-                che semplicemente non è quello che pensi, la mappa ti permette di dirlo e di
-                chiudere la questione con una sola domanda.`)}
-              </div>
-            )}
+            {/* The small paragraph about closing a belief the slow way, which
+                sat here in grey under the door, is gone: Simone asked for the
+                small print that nobody reads to go, and the repair file it
+                leads to explains it where it matters. */}
 
           </motion.div>
         )
@@ -1129,8 +1121,10 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           from a right border into a bottom one. See index.css. */}
       <div className="kaus-scoretiles"
            style={{ display:"flex", gap:0, justifyContent:"center",
-                    border:`1px solid ${pal.bdr}`, borderRadius:14, overflow:"hidden",
-                    maxWidth:420, margin:"1.5rem auto" }}>
+                    border:`1.5px solid ${pal.warmT}33`, borderRadius:18, overflow:"hidden",
+                    background:`linear-gradient(150deg, ${pal.warmT}14 0%, ${pal.card} 70%)`,
+                    boxShadow:`0 10px 26px ${pal.warmT}14`,
+                    maxWidth:460, margin:"1.6rem auto" }}>
         {(() => {
           // Score and Accuracy describe the session itself; Rating is the
           // one number that carries forward, the same live overall Elo
@@ -1154,15 +1148,16 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           const sign = delta > 0 ? `+${delta}` : delta < 0 ? `\u2212${Math.abs(delta)}` : ""
           const tiles = [{l:L("Score", "Punteggio"),v:`${score}/${total}`},{l:L("Accuracy", "Precisione"),v:`${pct}%`}]
           tiles.push(Number.isFinite(now)
-            ? { l: sign ? `${L("Rating", "Valutazione")} ${sign}` : L("Rating", "Valutazione"), v: `${now}` }
-            : { l: L("Rating", "Valutazione"), v: `${delta > 0 ? "+" : ""}${delta}` })
+            ? { l: sign ? `${"Rating"} ${sign}` : "Rating", v: `${now}` }
+            : { l: "Rating", v: `${delta > 0 ? "+" : ""}${delta}` })
           return tiles
         })().map(({l,v},i,arr)=>(
-          <div key={l} style={{ flex:1, padding:"1rem",
-                                borderRight:i<arr.length-1?`1px solid ${pal.bdr}`:"none",
+          <div key={l} style={{ flex:1, padding:"1.15rem 0.8rem",
+                                borderRight:i<arr.length-1?`1px solid ${pal.warmT}26`:"none",
                                 textAlign:"center" }}>
-            <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.5rem",
-                          color:pal.warmT, lineHeight:1 }}>{v}</div>
+            <div style={{ fontFamily:"'Fraunces',serif", fontSize:"clamp(1.9rem,6.4vw,2.3rem)",
+                          fontWeight:600, color:pal.warmT, lineHeight:1,
+                          fontVariantNumeric:"tabular-nums" }}>{v}</div>
             {/* These three words name the three numbers on the whole summary
                 screen, and they were set at 0.48rem, under eight pixels,
                 which is smaller than anything else the reader is given. A
@@ -1180,19 +1175,19 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
       {hasMilestones && (
         <motion.div initial={{ opacity:0, y:10 }} animate={{ opacity:1, y:0 }}
           transition={{ delay:0.3 }}
-          style={{ maxWidth:380, margin:"0 auto 1.6rem", textAlign:"left" }}>
+          style={{ maxWidth:460, margin:"0 auto 1.6rem", textAlign:"left" }}>
           {rankedUp && (
             <div style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#20140a" : "#fff3e6",
-              border:`1.5px solid ${pointsEvent.rank.color}`, borderRadius:10,
-              padding:"0.8rem 1rem", marginBottom:"0.5rem" }}>
-              <span style={{ fontSize:"1.5rem" }}>{pointsEvent.rank.icon}</span>
+              border:`1.5px solid ${pointsEvent.rank.color}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>{pointsEvent.rank.icon}</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1rem", color:pal.ink, fontWeight:600 }}>
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", color:pal.ink, fontWeight:700, lineHeight:1.3 }}>
                   {L("New rank", "Nuovo grado")}: {pointsEvent.rankAfter}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{L(pointsEvent.rank.blurb, RANK_BLURB_IT[pointsEvent.rank.name])}</div>
+                <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>{L(pointsEvent.rank.blurb, RANK_BLURB_IT[pointsEvent.rank.name])}</div>
               </div>
             </div>
           )}
@@ -1200,14 +1195,14 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div key={`tier-${i}`} style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#2b2410" : "#fdf6e3",
-              border:`1px solid ${pal.sand}`, borderRadius:10,
-              padding:"0.7rem 1rem", marginBottom:"0.5rem" }}>
-              <span style={{ fontSize:"1.3rem" }}>🎖️</span>
+              border:`1px solid ${pal.sand}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>🎖️</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", fontWeight:700, color:pal.ink, lineHeight:1.3 }}>
                   {skillLabel(e.skill)}: {e.tierBefore} → {e.tierAfter}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{L("Tier up: new ground.", "Livello su: terreno nuovo.")}</div>
+                <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>{L("Tier up: new ground.", "Livello su: terreno nuovo.")}</div>
               </div>
             </div>
           ))}
@@ -1215,12 +1210,12 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div key={`pb-${i}`} style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#0d2b1f" : "#e8f5ef",
-              border:`1px solid ${pal.sage}`, borderRadius:10,
-              padding:"0.7rem 1rem", marginBottom:"0.5rem" }}>
-              <span style={{ fontSize:"1.3rem" }}>📈</span>
+              border:`1px solid ${pal.sage}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>📈</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
-                  {skillLabel(e.skill)}: personal best
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", fontWeight:700, color:pal.ink, lineHeight:1.3 }}>
+                  {skillLabel(e.skill)}: {L("personal best", "record personale")}
                 </div>
                 {/* THE ARROW WAS READ AS WHERE THE SKILL ENDED UP, and it
                     is not: ratingBefore and ratingAfter belong to the ONE
@@ -1232,8 +1227,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                     same arrow the tier-up card above it uses for a finishing
                     state. The best itself never falls, so naming the number
                     as the best is true whatever the rest of the run does. */}
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
-                  A new best of {e.ratingAfter}, up from {e.ratingBefore}
+                <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>
+                  {L(<>A new best of {e.ratingAfter}, up from {e.ratingBefore}</>, <>Nuovo record: {e.ratingAfter}, da {e.ratingBefore}</>)}
                 </div>
               </div>
             </div>
@@ -1248,14 +1243,14 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div key={`t${i}`} style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#11252b" : "#e8f4f6",
-              border:`1px solid ${pal.sage}`, borderRadius:10,
-              padding:"0.7rem 1rem", marginBottom:"0.5rem" }}>
-              <span style={{ fontSize:"1.3rem" }}>⏱️</span>
+              border:`1px solid ${pal.sage}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>⏱️</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", fontWeight:700, color:pal.ink, lineHeight:1.3 }}>
                   {L("Quickest yet", "La più rapida finora")}: {skillLabel(e.skill)}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
+                <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>
                   {sayMs(e.ms)}{e.was ? L(<>, and your best on it was {sayMs(e.was)}.</>, <>, e il tuo record lì era {sayMs(e.was)}.</>) : "."}
                 </div>
               </div>
@@ -1271,16 +1266,16 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#2b1a12" : "#fdefe6",
-              border:`1px solid ${pal.warm}`, borderRadius:10,
-              padding:"0.7rem 1rem", marginBottom:"0.5rem" }}>
-              <span style={{ fontSize:"1.3rem" }}>🥊</span>
+              border:`1px solid ${pal.warm}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>🥊</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", fontWeight:700, color:pal.ink, lineHeight:1.3 }}>
                   {boss.state === "won" ? L("You took the last one", "Hai preso l'ultima")
                     : boss.state === "beaten" ? L("The last one took you", "L'ultima ha preso te")
                     : L("You never got to the last one", "Non sei arrivato all'ultima")}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
+                <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>
                   {boss.state === "won"
                     ? L(<>{skillLabel(boss.skill)} was the weakest thing in this run, rated above you, and you took it anyway.</>,
                         <>{skillLabel(boss.skill)} era il punto più debole di questo giro, valutato sopra di te, e l'hai presa lo stesso.</>)
@@ -1303,18 +1298,18 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#2a2208" : "#fdf6e3",
-              border:`1px solid ${pal.sand}`, borderRadius:10,
-              padding:"0.7rem 1rem", marginBottom:"0.5rem" }}>
+              border:`1px solid ${pal.sand}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
               {/* NOT THE GLOVE, WHICH THE CARD ABOVE THIS ONE WEARS. Two
                   cards in a row under one icon read as one card that broke
                   in half. The last one is the fight; this is the odds. */}
-              <span style={{ fontSize:"1.3rem" }}>🎲</span>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>🎲</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", fontWeight:700, color:pal.ink, lineHeight:1.3 }}>
                   {upset ? L("Best win of the run", "La vittoria migliore del giro") : L("You were the underdog", "Partivi sfavorito")}
                 </div>
                 {upset && (
-                  <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
+                  <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>
                     {L(<>A question rated {upset.it} against your {upset.you}, about one in{" "}
                     {Math.max(2, Math.round(1 / Math.max(0.01, upset.expected)))}.</>,
                     <>Una domanda valutata {upset.it} contro il tuo {upset.you}, circa una su{" "}
@@ -1326,7 +1321,7 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
                     half means, so the sentence is the arithmetic rather than
                     a reading of it. */}
                 {under && (
-                  <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>
+                  <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>
                     {L(<>{under.under} questions in this run were rated above you.</>, <>{under.under} domande di questo giro erano valutate sopra di te.</>)}{" "}
                     {under.underWon === 0 ? L("You took none of them.", "Non ne hai presa nessuna.")
                       : under.underWon === under.under ? L("You took every one.", "Le hai prese tutte.")
@@ -1347,14 +1342,14 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
             <div key={`ach-${i}`} style={{
               display:"flex", alignItems:"center", gap:"0.7rem",
               background: dark ? "#2b1a12" : "#fdefe6",
-              border:`1px solid ${pal.warm}`, borderRadius:10,
-              padding:"0.7rem 1rem", marginBottom:"0.5rem" }}>
-              <span style={{ fontSize:"1.3rem" }}>{a.icon}</span>
+              border:`1px solid ${pal.warm}`, borderRadius:14,
+              padding:"0.95rem 1.1rem", marginBottom:"0.6rem" }}>
+              <span style={{ fontSize:"1.75rem", flexShrink:0 }}>{a.icon}</span>
               <div>
-                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"0.95rem", color:pal.ink }}>
+                <div style={{ fontFamily:"'Fraunces',serif", fontSize:"1.1rem", fontWeight:700, color:pal.ink, lineHeight:1.3 }}>
                   {L("Achievement unlocked", "Traguardo sbloccato")}: {L(a.name, ACH_IT[a.id] && ACH_IT[a.id][0])}
                 </div>
-                <div style={{ fontSize:"0.95rem", color:pal.ink2 }}>{L(a.desc, ACH_IT[a.id] && ACH_IT[a.id][1])}</div>
+                <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.5, marginTop:"0.15rem" }}>{L(a.desc, ACH_IT[a.id] && ACH_IT[a.id][1])}</div>
               </div>
             </div>
           ))}
@@ -1393,36 +1388,29 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
           The emphasis does not change: whoever lost three lives wants
           another run and gets it filled, whoever finished the set is done
           and gets the door filled, with the second go beside it, quiet. */}
-      <div style={{ display:"flex", flexWrap:"wrap", gap:"0.7rem", justifyContent:"center" }}>
+      {/* THE HOUSE BUTTONS, AND A ROW THAT FILLS THE WIDTH. Two hand-rolled
+          pills of different widths centred on a phone read as leftovers;
+          the same two at full width, side by side where there is room,
+          read as the two ways out of the screen. */}
+      <div style={{ display:"flex", flexWrap:"wrap", gap:"0.7rem", justifyContent:"center",
+                    maxWidth:460, margin:"0 auto" }}>
         {stoppedEarly && onRetry && (
-          <motion.button whileHover={{ scale:1.04 }} whileTap={{ scale:0.96 }}
+          <motion.button whileHover={{ y:-2 }} whileTap={{ scale:0.97 }}
             onClick={onRetry}
-            style={{ background:pal.warmF, border:"none", borderRadius:12,
-                     padding:"0.9rem 2.2rem", color:"#fff", fontSize:"1rem",
-                     fontWeight:700, cursor:"pointer",
-                     boxShadow:"0 6px 20px rgba(200,96,42,0.3)" }}>
-            {L("Another run at it", "Un altro giro")}
+            style={{ ...ctaStyle(pal.warm, { dark, size:"lg" }), flex:"1 1 12rem" }}>
+            {L("Another run at it", "Un altro giro")} &rarr;
           </motion.button>
         )}
-        <motion.button whileHover={{ scale:1.04 }} whileTap={{ scale:0.96 }}
+        <motion.button whileHover={{ y:-2 }} whileTap={{ scale:0.97 }}
           onClick={onDone}
-          style={ stoppedEarly && onRetry
-            ? { background:"transparent", border:`2px solid ${pal.warm}`,
-                borderRadius:12, padding:"0.9rem 1.8rem", color:textSafe(pal.warm, dark),
-                fontSize:"1rem", fontWeight:700, cursor:"pointer" }
-            : { background:pal.warmF, border:"none", borderRadius:12,
-                padding:"0.9rem 2.2rem", color:"#fff", fontSize:"1rem",
-                fontWeight:700, cursor:"pointer",
-                boxShadow:"0 6px 20px rgba(200,96,42,0.3)" } }>
+          style={{ ...ctaStyle(pal.warm, { dark, size:"lg", kind: stoppedEarly && onRetry ? "ghost" : "solid" }),
+                   flex:"1 1 12rem" }}>
           {doneLabel}
         </motion.button>
         {!stoppedEarly && onRetry && (
-          <motion.button whileHover={{ scale:1.04 }} whileTap={{ scale:0.96 }}
+          <motion.button whileHover={{ y:-2 }} whileTap={{ scale:0.97 }}
             onClick={onRetry}
-            style={{ background:"transparent", border:`2px solid ${pal.warm}`,
-                     borderRadius:12, padding:"0.9rem 1.8rem",
-                     color:textSafe(pal.warm, dark), fontSize:"1rem",
-                     fontWeight:700, cursor:"pointer" }}>
+            style={{ ...ctaStyle(pal.warm, { dark, size:"lg", kind:"ghost" }), flex:"1 1 12rem" }}>
             {L("Another run at it", "Un altro giro")}
           </motion.button>
         )}
@@ -2315,7 +2303,9 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
 
   function handleMCQ(i) {
     if (feedback || answeredRef.current) return
-    sounds.click()
+    // No click of its own: the press already ticks through the app-wide
+    // listener in sfx.js, and the verdict chime follows at once. Three
+    // sounds for one tap was a rattle.
     const correct = i === q.correct
     // In a match the chosen tile is marked chosen and the others go quiet.
     // Nothing here may say which one was right: the old line below set the
@@ -2391,7 +2381,8 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
     // chapter ticks, because Module wires one listener over the whole
     // chapter; this panel is portalled to the body, outside it, so the
     // press that ends a question was the only silent one in a run.
-    try { sounds.click() } catch {}
+    // Now that sfx.js listens on the whole document, the portalled panel
+    // ticks like everything else, and a second click here doubled it.
     // AND THE LINE BELONGED TO THE ANSWER, NOT TO WHAT COMES AFTER IT.
     // Pi reads the verdict and, when a belief was named, the thought
     // underneath it, which can run ten seconds or more. Measured: on every
@@ -2897,7 +2888,7 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 AskBlock's own eyebrow would be a second label stacked on
                 the first: two lines of small caps before the reader reaches
                 a single word of the question. */}
-            <AskBlock node={tQ(q)} given={q.given} col={pal.warmT || pal.warm} dark={dark} label={null}/>
+            <AskBlock node={tQ(q)} given={q.given} col={pal.warmT || pal.warm} dark={dark} label=""/>
 
             {/* qText and revealed are what let the picture hold back a label
                 that would answer the question: see maskAnswerLabels. */}
@@ -2908,18 +2899,25 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 card appeared around them. It reaches the card's own edges
                 instead, which is both the width it had before and the way a
                 figure wants to sit in a card. */}
-            <PracticeVisual tag={q.visual} viz={tViz(q)} dark={dark} seed={q.skill || q.q}
-                            qText={q.q} revealed={!!feedback}
-                            answerText={q.options ? q.options[q.correct] : ""}
-                            bare style={{ margin:"0.95rem -0.95rem -0.95rem", width:"auto",
-                                          maxWidth:"none", borderRadius:0,
+            {/* AND THE BAND IS THE CARD'S WIDTH, NOT THE DRAWING'S. Capped at
+                320 tall, the figure keeps its own shape and is narrower than
+                a desktop card, and it sat at the left with the band ending
+                where it did and the rest of the card white. The tint is on a
+                full-width band now and the figure centres in it. */}
+            <div style={{ margin:"0.95rem -0.95rem -0.95rem",
+                          background: dark ? "linear-gradient(160deg,#1c1712,#161310)" : "linear-gradient(160deg,#fcf9f3,#f0eade)" }}>
+            <PracticeVisual tag={q.visual} masked dark={dark} seed={q.skill || q.q}
+                            viz={tViz({ ...q, viz: maskAnswerLabels(q.viz, q.q, !!feedback,
+                                                                    q.options ? q.options[q.correct] : "") })}
+                            bare style={{ margin:"0 auto", width:"100%",
+                                          maxWidth:512, borderRadius:0, background:"transparent",
                                           // ON A DESKTOP THE PICTURE PUSHED THE ANSWERS OFF
                                           // THE SCREEN. Full bleed across an 860px card it
                                           // was 516px tall, and the first option landed at
                                           // 1095 in a 900px window: the reader had to scroll
-                                          // to answer. The band stays full width; the height
-                                          // stops at 320 and the drawing centres in it.
+                                          // to answer. The height stops at 320.
                                           maxHeight:320 }}/>
+            </div>
           </div>
 
           {/* THE TWO OPTIONAL TOOLS, ON ONE LINE, AND NOT IN THE WAY.

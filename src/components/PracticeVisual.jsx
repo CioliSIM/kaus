@@ -76,6 +76,10 @@ function VParabola({ pal }) {
   return (
     <Frame>
       <line x1={10} y1={cy} x2={230} y2={cy} stroke={pal.bdr} strokeWidth={1.5} />
+      {/* The faint whole shape stays under the drawing hand, so a still
+          moment of the loop is never an empty box. */}
+      <path d={path} fill="none" stroke={pal.warm} strokeOpacity={0.2} strokeWidth={4}
+        strokeLinecap="round" strokeLinejoin="round"/>
       <motion.path d={path} fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
         transition={{ duration: 2.2, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
@@ -121,6 +125,10 @@ function VWavyCurve({ pal }) {
   const path = "M 20 100 C 65 15, 100 145, 145 55 S 205 95, 220 45"
   return (
     <Frame>
+      {/* The faint whole shape stays under the drawing hand, so a still
+          moment of the loop is never an empty box. */}
+      <path d={path} fill="none" stroke={pal.warm} strokeOpacity={0.2} strokeWidth={4}
+        strokeLinecap="round" strokeLinejoin="round"/>
       <motion.path d={path} fill="none" stroke={pal.warm} strokeWidth={4} strokeLinecap="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
         transition={{ duration: 2.4, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
@@ -149,16 +157,44 @@ function VFunctionMachine({ pal }) {
   )
 }
 
+// A mood picture for a sequence question, so it carries no numbers of any
+// question. It used to be seven bare dots blinking in a row, which in a still
+// moment (a screenshot, a reader who looks away and back) was three dots
+// floating in an empty box and read as a picture that had failed to load.
+// Now the row is always all there, each term with its index under it, and a
+// hop travels along it term by term: one thing after another, by a rule.
 function VSequenceDots({ pal }) {
-  const n = 7, startX = 26, gap = 27, y = 75
+  const n = 6, x0 = 28, gap = 34, y = 82
+  const hop = i => {
+    const a = x0 + i * gap + 9, b = x0 + (i + 1) * gap - 9
+    return `M ${a} ${y - 6} Q ${(a + b) / 2} ${y - 34} ${b} ${y - 6}`
+  }
   return (
     <Frame>
-      {Array.from({ length: n }).map((_, i) => (
-        <motion.circle initial={{opacity:0}} key={i} cx={startX + i * gap} cy={y} r={8}
-          fill={i % 2 === 0 ? pal.warm : pal.sage}
-          animate={{ scale: [0, 1.15, 1, 1], opacity: [0, 1, 1, 0.35] }}
-          transition={{ duration: n * 0.5, repeat: Infinity, times: [0, 0.08, 0.15, 0.9], delay: i * 0.5 }} />
+      <line x1={x0 - 14} y1={y + 22} x2={x0 + (n - 1) * gap + 14} y2={y + 22}
+        stroke={pal.bdr} strokeWidth={1.2}/>
+      {Array.from({ length: n - 1 }).map((_, i) => (
+        <motion.path key={`h${i}`} d={hop(i)} fill="none" stroke={pal.sand} strokeWidth={2}
+          strokeLinecap="round" strokeDasharray="3 4"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: [0, 1, 1], opacity: [0, 1, 0.35] }}
+          transition={{ duration: 3.6, repeat: Infinity, times: [0, 0.18, 1], delay: i * 0.6 }}/>
       ))}
+      {Array.from({ length: n }).map((_, i) => (
+        <g key={i}>
+          <motion.circle cx={x0 + i * gap} cy={y} r={9 + i * 0.6}
+            fill={i % 2 === 0 ? pal.warm : pal.sage}
+            initial={{ scale: 1 }} animate={{ scale: [1, 1.18, 1] }}
+            style={{ transformOrigin: `${x0 + i * gap}px ${y}px` }}
+            transition={{ duration: 3.6, repeat: Infinity, times: [0, 0.1, 0.22], delay: i * 0.6 }}/>
+          <text x={x0 + i * gap} y={y + 40} textAnchor="middle" fontSize={12} fontWeight={700}
+            fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+            {"a"}<tspan fontSize={8.5} dy={3}>{i + 1}</tspan>
+          </text>
+        </g>
+      ))}
+      <text x={x0 + (n - 1) * gap + 22} y={y + 4} fontSize={16} fontWeight={700}
+        fontFamily="'DM Mono',monospace" fill={pal.ink2}>{"\u2026"}</text>
     </Frame>
   )
 }
@@ -324,6 +360,10 @@ function VTriangleConstruction({ pal }) {
   const path = `M ${A.x} ${A.y} L ${B.x} ${B.y} L ${C.x} ${C.y} Z`
   return (
     <Frame>
+      {/* The faint whole shape stays under the drawing hand, so a still
+          moment of the loop is never an empty box. */}
+      <path d={path} fill="none" stroke={pal.warm} strokeOpacity={0.2} strokeWidth={3.5}
+        strokeLinecap="round" strokeLinejoin="round"/>
       <motion.path d={path} fill="none" stroke={pal.warm} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
         transition={{ duration: 2.6, repeat: Infinity, repeatType: "reverse", ease: "easeInOut" }} />
@@ -610,6 +650,21 @@ function makeScale({ xmin, xmax, ymin, ymax }) {
   return { px, py, xmin, xmax, ymin, ymax }
 }
 
+// One unit the same length across as up. A circle drawn in a box 240 wide
+// and 150 tall with the same span on both axes came out as an ellipse, under
+// a question asking which equation is a circle. The short side of the window
+// is widened around its centre until a unit measures the same both ways.
+function equalWindow({ xmin, xmax, ymin, ymax }) {
+  const pw = W - PAD.l - PAD.r, ph = H - PAD.t - PAD.b
+  const ux = (xmax - xmin) / pw, uy = (ymax - ymin) / ph
+  if (ux > uy) {
+    const c = (ymin + ymax) / 2, half = (ux * ph) / 2
+    return { xmin, xmax, ymin: c - half, ymax: c + half }
+  }
+  const c = (xmin + xmax) / 2, half = (uy * pw) / 2
+  return { xmin: c - half, xmax: c + half, ymin, ymax }
+}
+
 function autoWindow(fns, xmin, xmax, extraY = []) {
   const ys = [...extraY]
   for (const f of fns) {
@@ -632,14 +687,50 @@ function autoWindow(fns, xmin, xmax, extraY = []) {
 // single most common way a plotted rational function tells a lie.
 function samplePath(f, S, steps = 220) {
   let d = "", pen = false
-  for (let i = 0; i <= steps; i++) {
-    const x = S.xmin + ((S.xmax - S.xmin) * i) / steps
-    const y = f(x)
-    const inside = Number.isFinite(y) && y >= S.ymin - (S.ymax - S.ymin) && y <= S.ymax + (S.ymax - S.ymin)
-    if (!inside) { pen = false; continue }
+  const span = S.ymax - S.ymin
+  const ok = y => Number.isFinite(y) && y >= S.ymin - span && y <= S.ymax + span
+  const put = (x, y) => {
     const X = S.px(x), Y = S.py(Math.max(S.ymin - 40, Math.min(S.ymax + 40, y)))
     d += (pen ? " L " : " M ") + X.toFixed(2) + " " + Y.toFixed(2)
     pen = true
+  }
+  // A real jump (a piecewise rule, a step) was drawn as a vertical stroke
+  // joining the two pieces, which reads as part of the graph. Two samples
+  // far apart in height are tested by halving the gap: if the heights are
+  // still far apart when the gap is tiny, the function jumps there and the
+  // pen is lifted. A steep but continuous curve closes up and is drawn.
+  const jumps = (a, b) => {
+    let ya = f(a), yb = f(b)
+    for (let k = 0; k < 12; k++) {
+      const m = (a + b) / 2, ym = f(m)
+      if (!Number.isFinite(ym)) return true
+      if (Math.abs(ym - ya) > Math.abs(yb - ym)) { b = m; yb = ym } else { a = m; ya = ym }
+    }
+    return Math.abs(yb - ya) > span * 0.12
+  }
+  // Where the function stops existing (a square root running out of road,
+  // the two halves of a circle or a hyperbola) the last sample fell up to
+  // one step short of the edge, so √(x+5) started a little right of −5 and
+  // the halves of a circle did not meet. The edge is found by halving the
+  // step and the curve is drawn to it, but only when the edge value agrees
+  // with its neighbour: a hole like (1 − cos x)/x² at 0 is found too, and
+  // there the arithmetic so close to 0 returns rubbish, which drew a spike.
+  let px = null, py = null, pfin = false
+  for (let i = 0; i <= steps; i++) {
+    const x = S.xmin + ((S.xmax - S.xmin) * i) / steps
+    const y = f(x), k = ok(y), fin = Number.isFinite(y)
+    if (px !== null && fin !== pfin) {
+      let a = px, b = x
+      for (let j = 0; j < 14; j++) {
+        const m = (a + b) / 2
+        if (Number.isFinite(f(m)) === pfin) a = m; else b = m
+      }
+      const xe = pfin ? a : b, ye = f(xe), near = pfin ? py : y
+      if (ok(ye) && Math.abs(ye - near) < span * 0.15) { if (!pfin) pen = false; put(xe, ye) }
+    }
+    if (k && pen && pfin && Math.abs(y - py) > span * 0.25 && jumps(px, x)) pen = false
+    if (k) put(x, y); else pen = false
+    px = x; py = y; pfin = fin
   }
   return d
 }
@@ -670,7 +761,8 @@ function fmt(v) {
   for (const [unit, tag] of SUFFIX) {
     if (Math.abs(v) >= unit) {
       const scaled = Math.round((v / unit) * 10) / 10
-      return (unit === 1e4 ? String(Math.round(v / 1e3)) : String(scaled)) + tag
+      return L((unit === 1e4 ? String(Math.round(v / 1e3)) : String(scaled)) + tag,
+               (unit === 1e4 ? String(Math.round(v / 1e3)) : String(scaled).replace(".", ",")) + tag)
     }
   }
   const r = Math.round(v * 100) / 100
@@ -679,7 +771,10 @@ function fmt(v) {
   // the shorter mark: on the complex plane in chapter 13 the ticks read "-5"
   // directly under options reading "−5". The character count is unchanged,
   // so the width estimate above still holds.
-  return String(r).replace("-", "\u2212")
+  // Italian writes the decimal comma, the way every option beside the
+  // picture already does: an axis reading "2.5" under an option reading
+  // "2,5" was the one place the two languages still mixed.
+  return L(String(r), String(r).replace(".", ",")).replace("-", "\u2212")
 }
 
 // Where a mark's label actually lands, worked out once so that the axis can
@@ -736,6 +831,33 @@ function labelBox(S, m, place) {
 // units and a longer one from a question's own spec ran out of the frame
 // entirely. The monospaced advance makes the width a character count, so the
 // string is cut to the frame rather than drawn past it.
+// The same cut, but over two lines first: a caption of forty characters
+// fits the frame comfortably once it is allowed to wrap, and cutting it to
+// "6 pairings under heads, 6 und…" threw away the half that said what the
+// picture was counting. Only a caption longer than two full lines is cut.
+function wrapText(str, size, width = W - 8, max = 2) {
+  const s = String(str ?? "")
+  const per = Math.max(4, Math.floor(width / (size * 0.6)))
+  if (s.length <= per) return [s]
+  const words = s.split(/\s+/), lines = []
+  let cur = ""
+  for (const w of words) {
+    const next = cur ? cur + " " + w : w
+    if (next.length <= per || !cur) cur = next
+    else { lines.push(cur); cur = w }
+  }
+  if (cur) lines.push(cur)
+  if (lines.length <= max) return lines.map(l => fitText(l, size, width))
+  const kept = lines.slice(0, max)
+  kept[max - 1] = fitText(lines.slice(max - 1).join(" "), size, width)
+  return kept.map((l, k) => k < max - 1 ? fitText(l, size, width) : l)
+}
+// Lines for a <text>: the block is centred on the y the caller gave.
+function Lines({ lines, x, y, size }) {
+  const lh = size * 1.25, top = y - ((lines.length - 1) * lh) / 2
+  return lines.map((l, k) => <tspan key={k} x={x} y={top + k * lh}>{l}</tspan>)
+}
+
 function fitText(str, size, width = W - 8) {
   const s = String(str ?? "")
   const max = Math.max(4, Math.floor(width / (size * 0.6)))
@@ -758,16 +880,54 @@ const PLACES = [
   { v: "above", h: "center", row: 1 }, { v: "below", h: "center", row: 1 },
   { v: "above", h: "right", row: 1 }, { v: "above", h: "left", row: 1 },
 ]
-function placeLabel(S, m, taken) {
+function placeLabel(S, m, taken, lines = []) {
   let best = null, bestCost = Infinity
   for (const p of PLACES) {
     const box = labelBox(S, m, p)
     let cost = 0
     for (const b of taken) cost += overlapArea(box, b)
+    cost += 60 * crossings(box, lines)
     if (cost === 0) return box
     if (cost < bestCost) { bestCost = cost; best = box }
   }
   return best
+}
+
+// The drawn curves, as pixel polylines, so a label can be kept off them.
+// "(2,1)" written above its own dot on a steep line was drawn straight
+// across that line: the halo kept the glyphs readable, but the line looked
+// cut and the label looked struck through. Each candidate place is now also
+// charged for every stretch of curve that runs through it, so the label
+// moves to the side of the dot the curve is not using whenever one exists.
+function curveLines(fns, S, steps = 160) {
+  return fns.filter(fn => typeof fn === "function").map(fn => {
+    const pts = []
+    for (let i = 0; i <= steps; i++) {
+      const x = S.xmin + ((S.xmax - S.xmin) * i) / steps
+      const y = fn(x)
+      pts.push(Number.isFinite(y) && y >= S.ymin - 1e6 && y <= S.ymax + 1e6
+        ? [S.px(x), S.py(Math.max(S.ymin - 40, Math.min(S.ymax + 40, y)))] : null)
+    }
+    return pts
+  })
+}
+function crossings(box, lines) {
+  let n = 0
+  const b = { x1: box.x1 - 2, x2: box.x2 + 2, y1: box.y1 - 2, y2: box.y2 + 2 }
+  for (const pts of lines) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], c = pts[i]
+      if (!a || !c) continue
+      if (Math.max(a[0], c[0]) < b.x1 || Math.min(a[0], c[0]) > b.x2 ||
+          Math.max(a[1], c[1]) < b.y1 || Math.min(a[1], c[1]) > b.y2) continue
+      const k = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 1.5))
+      for (let j = 0; j <= k; j++) {
+        const X = a[0] + ((c[0] - a[0]) * j) / k, Y = a[1] + ((c[1] - a[1]) * j) / k
+        if (X >= b.x1 && X <= b.x2 && Y >= b.y1 && Y <= b.y2) { n++; break }
+      }
+    }
+  }
+  return n
 }
 
 // Every word a figure writes over its own drawing goes through here, and it
@@ -820,7 +980,7 @@ function VLabel({ x, y, fill, pal, size = FS, weight = 700, anchor = "middle", c
 // carries term numbers, and niceTicks, which is built for a real interval,
 // prints 0.5 and 1.5 under a picture whose first and second terms are all
 // there is. There is no term one and a half.
-function Axes({ S, pal, xticks = true, yticks = true, hide = [], part = "all" }) {
+function Axes({ S, pal, xticks = true, yticks = true, hide = [], part = "all", xname = fmt }) {
   const y0 = S.ymin <= 0 && S.ymax >= 0 ? S.py(0) : null
   const x0 = S.xmin <= 0 && S.xmax >= 0 ? S.px(0) : null
   const tx = Array.isArray(xticks) ? xticks : xticks ? niceTicks(S.xmin, S.xmax, 5) : []
@@ -849,14 +1009,14 @@ function Axes({ S, pal, xticks = true, yticks = true, hide = [], part = "all" })
           aside is made a little more willing. */}
       {labels && tx.filter(t => Math.abs(t) > 1e-9).map(t => {
         const X = S.px(t), Y = (y0 !== null ? y0 : H - PAD.b) + 10
-        const w = fmt(t).length * TCW + 2
+        const w = xname(t).length * TCW + 2
         const box = { x1: X - w / 2 - 2, x2: X + w / 2 + 2, y1: Y - 7, y2: Y + 3.5 }
         if (hide.some(b => hits(box, b))) return null
         return (
           <text key={`lx${t}`} x={X} y={Y} textAnchor="middle"
             fontSize={TICK} fontFamily="'DM Mono',monospace" fill={pal.ink2}
             stroke={pal.card} strokeWidth={TICK * 0.3}
-            strokeLinejoin="round" style={{ paintOrder: "stroke" }}>{fmt(t)}</text>
+            strokeLinejoin="round" style={{ paintOrder: "stroke" }}>{xname(t)}</text>
         )
       })}
       {/* A Y NUMBER HAS TO FIT IN THE LEFT MARGIN, AND FOUR DIGITS NO LONGER
@@ -930,9 +1090,10 @@ function VizPlot({ spec, pal, dark }) {
                  ...(Number.isFinite(spec.ymin) ? [spec.ymin] : []),
                  ...(Number.isFinite(spec.ymax) ? [spec.ymax] : []), 0]
   const auto = autoWindow(fns, xmin, xmax, extra)
-  const S = makeScale({ xmin, xmax,
+  const win = { xmin, xmax,
     ymin: Number.isFinite(spec.ymin) ? spec.ymin : auto.ymin,
-    ymax: Number.isFinite(spec.ymax) ? spec.ymax : auto.ymax })
+    ymax: Number.isFinite(spec.ymax) ? spec.ymax : auto.ymax }
+  const S = makeScale(spec.equal ? equalWindow(win) : win)
 
   let areaD = ""
   const A = area || (shade ? { from: shade.from, to: shade.to } : null)
@@ -980,16 +1141,31 @@ function VizPlot({ spec, pal, dark }) {
   // taken the least overlapping one is chosen rather than the first tried.
   const labelled = marks.filter(m => m.label != null && !m.hide && Number.isFinite(m.x))
   const labelBoxes = []
-  for (const m of labelled) labelBoxes.push(placeLabel(S, m, labelBoxes))
+  const lines = curveLines([f, g], S)
+  for (const m of labelled) labelBoxes.push(placeLabel(S, m, labelBoxes, lines))
   const boxFor = new Map(labelled.map((m, i) => [m, labelBoxes[i]]))
   // The discs themselves, as boxes, so a tick under one of them is dropped.
   const dotBoxes = marks.filter(m => Number.isFinite(m.x) && !m.hide).map(m => {
     const X = S.px(m.x), Y = S.py(m.y ?? 0)
     return { x1: X - DOT - 1, x2: X + DOT + 1, y1: Y - DOT - 1, y2: Y + DOT + 1 }
   })
+  // A curve with an asymptote runs to the clamp in samplePath, forty units
+  // past the window, and the frame lets drawing spill so that labels near
+  // the edge are not cut. The curves alone are held to the plot instead: on
+  // "Domain of 1/(x−3)" the branch went straight up out of the picture and
+  // across the question above it.
+  // The id is made of the rectangle itself, not a counter: two plots on one
+  // page that share an id also share the rectangle, so they cannot clip each
+  // other wrongly, and no hook is needed in a kind that is called as a plain
+  // function.
+  const clipBox = { x: S.px(S.xmin) - 4, y: PAD.t - 6,
+                    w: S.px(S.xmax) - S.px(S.xmin) + 8, h: H - PAD.b - PAD.t + 12 }
+  const clip = "pc" + [clipBox.x, clipBox.y, clipBox.w, clipBox.h].map(v => Math.round(v * 10)).join("-")
   return (
     <Frame>
+      <defs><clipPath id={clip}><rect x={clipBox.x} y={clipBox.y} width={clipBox.w} height={clipBox.h}/></clipPath></defs>
       <Axes S={S} pal={pal} hide={[...labelBoxes, ...dotBoxes]} part="lines"/>
+      <g clipPath={`url(#${clip})`}>
       {areaD && <path d={areaD} fill={pal.sage} opacity={dark ? 0.26 : 0.18}/>}
       {vlines.map((x, i) => (
         <line key={`v${i}`} x1={S.px(x)} y1={PAD.t} x2={S.px(x)} y2={H - PAD.b}
@@ -1010,6 +1186,7 @@ function VizPlot({ spec, pal, dark }) {
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
           transition={{ duration: 1.1, ease: "easeInOut" }}/>
       )}
+      </g>
       <Axes S={S} pal={pal} hide={[...labelBoxes, ...dotBoxes]} part="labels"/>
       {marks.map((m, i) => <Dot key={`m${i}`} S={S} pal={pal} m={m} i={i} box={boxFor.get(m)}/>)}
     </Frame>
@@ -1061,7 +1238,7 @@ function VizNumberline({ spec, pal }) {
 
 // ── unitcircle ──────────────────────────────────────────────────────────────
 function VizUnitCircle({ spec, pal }) {
-  const { angle = 30, showSin = true, showCos = true } = spec
+  const { angle = 30, showSin = true, showCos = true, hideCoords = false, hideAngle = false } = spec
   const cx = 120, cy = 76, R = 52
   const a = deg(angle)
   const X = cx + R * Math.cos(a), Y = cy - R * Math.sin(a)
@@ -1075,15 +1252,22 @@ function VizUnitCircle({ spec, pal }) {
       <motion.line x1={cx} y1={cy} x2={X} y2={Y} stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
         initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9 }}/>
       <circle cx={X} cy={Y} r={4.6} fill={pal.warm}/>
-      <VLabel x={cx + 14} y={cy - 6} anchor="start" fill={pal.warm} pal={pal}>{`${angle}\u00b0`}</VLabel>
-      <VLabel x={X} y={Y - 9} size={9.6} weight={400} fill={pal.ink2} pal={pal}>
-        {`(${fmt(Math.cos(a))}, ${fmt(Math.sin(a))})`}
-      </VLabel>
+      {!hideAngle && (
+        <VLabel x={cx + 14} y={cy - 6} anchor="start" fill={pal.warm} pal={pal}>{`${fmt(angle)}\u00b0`}</VLabel>
+      )}
+      {!hideCoords && (
+        <VLabel x={X} y={Y - 9} size={9.6} weight={400} fill={pal.ink2} pal={pal}>
+          {`(${fmt(Math.cos(a))}${L(", ", "; ")}${fmt(Math.sin(a))})`}
+        </VLabel>
+      )}
     </Frame>
   )
 }
 
 // ── complexplane ────────────────────────────────────────────────────────────
+function complexName(p) {
+  return `${fmt(p.re)}${p.im >= 0 ? "+" : "\u2212"}${fmt(Math.abs(p.im))}i`
+}
 function VizComplexPlane({ spec, pal }) {
   const { points = [], showModulus = false } = spec
   const all = points.flatMap(p => [Math.abs(p.re), Math.abs(p.im)])
@@ -1095,21 +1279,30 @@ function VizComplexPlane({ spec, pal }) {
   // that would land on an earlier one is sent under its own point instead, and
   // the finished boxes are handed to the axis so its own numbers step aside
   // for them the way they do on a plot.
-  const text = p => p.label ?? `${fmt(p.re)}${p.im >= 0 ? "+" : "\u2212"}${fmt(Math.abs(p.im))}i`
-  const boxes = [], ys = new Map()
-  for (const p of points) {
+  // A point with no label of its own is named by its value. A point whose
+  // label the mask has taken away (null, not missing) is drawn bare: naming
+  // it by value would print the very number the label was held back for.
+  const text = p => p.label === null ? "" : (p.label ?? complexName(p))
+  // The same layout the plot kind runs: every candidate place around the
+  // point is scored against the labels already placed, the other points'
+  // discs and the modulus lines, so "2+i" no longer lands on the disc of the
+  // number next to it, and the axis numbers step aside for the discs too.
+  const dots = points.map(p => {
     const X = S.px(p.re), Y = S.py(p.im)
-    const w = String(text(p)).length * CW + 2
-    const above = { x1: X - w / 2, x2: X + w / 2, y1: Y - 15, y2: Y - 5 }
-    const below = { x1: X - w / 2, x2: X + w / 2, y1: Y + 5, y2: Y + 15 }
-    const use = boxes.some(b => hits(above, b)) && !boxes.some(b => hits(below, b))
-      ? below : above
-    boxes.push(use)
-    ys.set(p, use === below ? Y + 14 : Y - 8)
-  }
+    return { x1: X - 6, x2: X + 6, y1: Y - 6, y2: Y + 6 }
+  })
+  const lines = showModulus ? points.map(p => [[S.px(0), S.py(0)], [S.px(p.re), S.py(p.im)]]) : []
+  const boxes = [], boxOf = new Map()
+  points.forEach((p, i) => {
+    const label = text(p)
+    if (!label) return
+    const others = dots.filter((_, j) => j !== i)
+    const box = placeLabel(S, { x: p.re, y: p.im, label }, [...boxes, ...others], lines)
+    boxes.push(box); boxOf.set(p, box)
+  })
   return (
     <Frame>
-      <Axes S={S} pal={pal} hide={boxes}/>
+      <Axes S={S} pal={pal} hide={[...boxes, ...dots]}/>
       {points.map((p, i) => (
         <g key={`z${i}`}>
           {showModulus && (
@@ -1118,7 +1311,10 @@ function VizComplexPlane({ spec, pal }) {
           )}
           <motion.circle cx={S.px(p.re)} cy={S.py(p.im)} r={5} fill={pal.warm}
             initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.15 + i * 0.15 }}/>
-          <VLabel x={S.px(p.re)} y={ys.get(p)} fill={pal.warm} pal={pal}>{text(p)}</VLabel>
+          {boxOf.has(p) && (
+            <VLabel x={boxOf.get(p).tx} y={boxOf.get(p).ty} anchor={boxOf.get(p).anchor}
+              fill={pal.warm} pal={pal}>{text(p)}</VLabel>
+          )}
         </g>
       ))}
     </Frame>
@@ -1127,13 +1323,17 @@ function VizComplexPlane({ spec, pal }) {
 
 // ── sequence ────────────────────────────────────────────────────────────────
 function VizSequence({ spec, pal }) {
-  const { terms = [], highlight = [] } = spec
+  // `ns` names the terms when they are not the first n in a row: the
+  // n² + n + 41 run shows n = 1 to 5 and then n = 40, and numbering that
+  // last bar "6" put the counterexample at the wrong n.
+  const { terms = [], highlight = [], ns = null } = spec
   const n = terms.length || 1
   const lo = Math.min(0, ...terms), hi = Math.max(0, ...terms)
   const S = makeScale({ xmin: 0.4, xmax: n + 0.6, ymin: lo - (hi - lo || 1) * 0.2, ymax: hi + (hi - lo || 1) * 0.2 })
   return (
     <Frame>
-      <Axes S={S} pal={pal} yticks xticks={terms.map((_, i) => i + 1)}/>
+      <Axes S={S} pal={pal} yticks xticks={terms.map((_, i) => i + 1)}
+        xname={ns ? (t => String(ns[Math.round(t) - 1] ?? fmt(t))) : fmt}/>
       {terms.map((v, i) => {
         const on = highlight.includes(i)
         return (
@@ -1167,7 +1367,19 @@ function VizProbability({ spec, pal }) {
   // rather than drawn outside the figure.
   const n = Math.max(1, outcomes.length)
   const TOP = 20, BOT = H - 8, LX = 128
-  const row = Math.min(18, (BOT - TOP) / n)
+  // A name too long for its column gets a second line when there is room
+  // for one (four outcomes or fewer), instead of being cut: "Ill, tests …"
+  // and "Healthy, t…" were the whole of a medical-test question's legend.
+  const roomFull = Math.floor((W - 4 - (LX + 13)) / (FS * 0.6))
+  const pctOf = o => o.hidePct ? " ?" : ` ${Math.round(((o.p || 0) / total) * 100)}%`
+  const wraps = n <= 4 && outcomes.some(o => (String(o.label ?? "") + pctOf(o)).length > roomFull)
+  // Many outcomes with short names (the eleven totals of two dice) go in two
+  // columns: one column of eleven set the type at 6.5, under half the size
+  // of every other label in the figure.
+  const twoCols = n > 7 && outcomes.every(o => String(o.label ?? "").length <= 3)
+  const perCol = twoCols ? Math.ceil(n / 2) : n
+  const colW = (W - 4 - LX) / 2
+  const row = wraps ? Math.min(32, (BOT - TOP) / n) : Math.min(18, (BOT - TOP) / perCol)
   // The ceiling was 8.5, which is the size a mark label USED to be set in,
   // and it stayed behind when that moved to FS: on a two-outcome pie at 360px
   // "Heads 50%" rendered at 10.9 next to a chapter whose other figures had
@@ -1182,7 +1394,7 @@ function VizProbability({ spec, pal }) {
   const fs = Math.max(6.5, Math.min(FS, row - 3.5))
   const room = Math.max(4, Math.floor((W - 4 - (LX + 13)) / (fs * 0.6)))
   const line = o => {
-    const pct = ` ${Math.round((o.p / total) * 100)}%`
+    const pct = o.hidePct ? " ?" : ` ${Math.round((o.p / total) * 100)}%`
     const name = String(o.label ?? "")
     const max = room - pct.length
     return (name.length > max ? name.slice(0, Math.max(1, max - 1)) + "\u2026" : name) + pct
@@ -1214,16 +1426,25 @@ function VizProbability({ spec, pal }) {
             initial={{ opacity: 0 }} animate={{ opacity: 0.82 }} transition={{ delay: 0.1 + i * 0.12 }}/>
         )
       })}
-      {outcomes.map((o, i) => (
-        <g key={`lg${i}`}>
-          <rect x={LX} y={TOP + i * row} width={Math.min(10, row - 3)} height={Math.min(10, row - 3)}
-            rx={3} fill={cols[i % cols.length]}/>
-          <text x={LX + 13} y={TOP + i * row + Math.min(9, row - 4)} fontSize={fs}
-            fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-            {line(o)}
-          </text>
-        </g>
-      ))}
+      {outcomes.map((o, i) => {
+        const top = wraps ? Math.max(TOP - 6, cy - (n * row) / 2) : TOP
+        const col = twoCols && i >= perCol ? 1 : 0
+        const y = top + (i - col * perCol) * row
+        const LX = 128 + col * colW
+        const lines = wraps
+          ? wrapText(String(o.label ?? "") + pctOf(o), fs, W - 4 - (LX + 13), 2)
+          : [line(o)]
+        return (
+          <g key={`lg${i}`}>
+            <rect x={LX} y={y} width={Math.min(10, row - 3)} height={Math.min(10, row - 3)}
+              rx={3} fill={cols[i % cols.length]}/>
+            <text x={LX + 13} y={y + Math.min(9, row - 4)} fontSize={fs}
+              fontFamily="'DM Mono',monospace" fill={pal.ink2}>
+              {lines.map((l, k) => <tspan key={k} x={LX + 13} dy={k ? fs * 1.2 : 0}>{l}</tspan>)}
+            </text>
+          </g>
+        )
+      })}
     </Frame>
   )
 }
@@ -1255,7 +1476,10 @@ function VizDots({ spec, pal }) {
           this size is 253 units in a box 240 wide, so it ran out of both
           ends. Cut to the frame first, slid second. */}
       {label && (
-        <VLabel x={W / 2} y={H - 16} size={11.4} fill={pal.ink2} pal={pal}>{fitText(label, 11.4)}</VLabel>
+        wrapText(label, 11.4).map((l, k, all) => (
+          <VLabel key={`c${k}`} x={W / 2} y={H - 16 + (k - (all.length - 1) / 2) * 14}
+            size={11.4} fill={pal.ink2} pal={pal}>{l}</VLabel>
+        ))
       )}
     </Frame>
   )
@@ -1293,9 +1517,13 @@ function VizTriangle({ spec, pal }) {
   // other label's line entirely. Each one is offered the midpoint first, so a
   // triangle with room to spare looks exactly as it did.
   const gx = (ax + bx + cx2) / 3, gy = (ay + by + cy2) / 3
+  const outline = [[ax, ay], [bx, by], [cx2, cy2], [ax, ay]]
   const ALONG = [0.5, 0.34, 0.66, 0.24, 0.76]
   const sideLabel = (p, q, txt, taken) => {
-    const w = String(txt).length * 9 * 0.6 + 2
+    // Measured at the size the label is drawn in (10.8), not at 9: the
+    // narrower estimate let "|u−v|=√41" and "|v|=√27" be judged clear of
+    // each other while the drawn words overlapped.
+    const w = String(txt).length * 10.8 * 0.6 + 2
     let best = null, bestCost = Infinity
     for (const t of ALONG) {
       const mx = p[0] + (q[0] - p[0]) * t, my = p[1] + (q[1] - p[1]) * t
@@ -1305,6 +1533,7 @@ function VizTriangle({ spec, pal }) {
       const box = { x1: x - w / 2, x2: x + w / 2, y1: y - 9, y2: y + 3 }
       let cost = 0
       for (const b of taken) cost += overlapArea(box, b)
+      cost += 40 * crossings(box, [outline])
       if (cost === 0) { taken.push(box); return [x, y] }
       if (cost < bestCost) { bestCost = cost; best = [x, y, box] }
     }
@@ -1367,7 +1596,10 @@ function VizSolid({ spec, pal }) {
         </g>
       )}
       {label && (
-        <VLabel x={120} y={H - 14} size={11.4} fill={pal.ink2} pal={pal}>{fitText(label, 11.4)}</VLabel>
+        wrapText(label, 11.4).map((l, k, all) => (
+          <VLabel key={`c${k}`} x={120} y={H - 14 + (k - (all.length - 1) / 2) * 14}
+            size={11.4} fill={pal.ink2} pal={pal}>{l}</VLabel>
+        ))
       )}
     </Frame>
   )
@@ -1386,8 +1618,10 @@ function VizParametric({ spec, pal }) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1])
   const padX = (Math.max(...xs) - Math.min(...xs) || 1) * 0.18
   const padY = (Math.max(...ys) - Math.min(...ys) || 1) * 0.18
-  const S = makeScale({ xmin: Math.min(...xs) - padX, xmax: Math.max(...xs) + padX,
-                        ymin: Math.min(...ys) - padY, ymax: Math.max(...ys) + padY })
+  // A loop is a shape, and a shape is only itself at one scale: x=cos t,
+  // y=sin t has to be drawn round under a question whose answer is "A circle".
+  const S = makeScale(equalWindow({ xmin: Math.min(...xs) - padX, xmax: Math.max(...xs) + padX,
+                        ymin: Math.min(...ys) - padY, ymax: Math.max(...ys) + padY }))
   const d = pts.map((p, i) => `${i ? "L" : "M"} ${S.px(p[0]).toFixed(2)} ${S.py(p[1]).toFixed(2)}`).join(" ")
   // Same layout pass the plot kind runs, for the same reason: two marks close
   // together on a loop write their labels on one line unless one of them is
@@ -1404,7 +1638,7 @@ function VizParametric({ spec, pal }) {
   const taken = []
   for (const m of pmarks) {
     if (m.label == null || !Number.isFinite(m.x)) continue
-    const box = placeLabel(S, m, taken)
+    const box = placeLabel(S, m, taken, [pts.map(p => [S.px(p[0]), S.py(p[1])])])
     taken.push(box); pboxes.set(m, box)
   }
   return (
@@ -1469,25 +1703,35 @@ function VizImplication({ spec, pal }) {
 
       {/* Legend under the shapes rather than labels inside them: the regions
           are small and tinted, and coloured text on its own tint is the one
-          thing guaranteed to be unreadable. */}
-      <g>
-        <rect x={PAD.l} y={112} width={11} height={9} rx={2.5}
-          fill={pal.warm} fillOpacity={0.35} stroke={pal.warm} strokeWidth={1.4}/>
-        {/* Raised with the rest of the figure type, and by the same step:
-            these hand-set legends and notes were missed by the sweep that
-            moved FS and TICK, so on a 360px phone they were still rendering
-            at 10.5 to 10.9 while everything around them had gone up. */}
-        <text x={PAD.l + 16} y={120} fontSize={10.1} fontWeight={700}
-          fontFamily="'DM Mono',monospace" fill={pal.ink}>{p}</text>
-        <rect x={cx + 14} y={112} width={11} height={9} rx={2.5}
-          fill={pal.sage} fillOpacity={0.3} stroke={pal.sage} strokeWidth={1.4}/>
-        <text x={cx + 30} y={120} fontSize={10.1} fontWeight={700}
-          fontFamily="'DM Mono',monospace" fill={pal.ink}>{q}</text>
-      </g>
+          thing guaranteed to be unreadable. The two entries are measured:
+          side by side and centred when they fit, one above the other when
+          they do not. "not divisible by 6" in the second slot used to start
+          at the middle of the frame and run off its right edge. */}
+      {(() => {
+        const fs = 10.1, cw = fs * 0.6
+        const wOf = t => 16 + String(t).length * cw
+        const wp = wOf(p), wq = wOf(q), gap = 18
+        const one = wp + gap + wq <= W - 8
+        const rows = one
+          ? [[p, pal.warm, 0.35, cx - (wp + gap + wq) / 2, 120], [q, pal.sage, 0.3, cx - (wp + gap + wq) / 2 + wp + gap, 120]]
+          : [[p, pal.warm, 0.35, cx - wp / 2, 112], [q, pal.sage, 0.3, cx - wq / 2, 126]]
+        return (
+          <g>
+            {rows.map(([t, c, o, x, y], k) => (
+              <g key={k}>
+                <rect x={Math.max(2, x)} y={y - 8} width={11} height={9} rx={2.5}
+                  fill={c} fillOpacity={o} stroke={c} strokeWidth={1.4}/>
+                <text x={Math.max(2, x) + 16} y={y} fontSize={fs} fontWeight={700}
+                  fontFamily="'DM Mono',monospace" fill={pal.ink}>{fitText(t, fs, W - 22)}</text>
+              </g>
+            ))}
+          </g>
+        )
+      })()}
 
       {note && (
         <text x={cx} y={140} textAnchor="middle" fontSize={9.4}
-          fontFamily="'DM Mono',monospace" fill={pal.ink2}>{fitText(note, 9.4)}</text>
+          fontFamily="'DM Mono',monospace" fill={pal.ink2}><Lines lines={wrapText(note, 9.4)} x={cx} y={wrapText(note, 9.4).length > 1 ? 140.8 : 140} size={9.4}/></text>
       )}
     </Frame>
   )
@@ -1509,12 +1753,19 @@ function VizContradiction({ spec, pal }) {
   const boxW = 88, boxH = 22
   const lx = cx - boxW - 6, rx = cx + 6
   const topY = 20, midY = 66
+  // Every box is as wide as its words, up to the frame, and the words step
+  // down in size only if the frame is still too narrow: the Italian
+  // "√2 = a/b, ridotta ai minimi termini" ran out of both ends of a fixed
+  // 184-unit box.
+  const fitFs = (t, room) => Math.min(9.8, room / (Math.max(1, String(t).length) * 0.6))
+  const fsTop = fitFs(assume, W - 20)
+  const topW = Math.max(184, Math.min(W - 4, String(assume).length * fsTop * 0.6 + 18))
   return (
     <Frame>
-      <motion.rect x={cx - 92} y={topY} width={184} height={boxH} rx={6}
+      <motion.rect x={cx - topW / 2} y={topY} width={topW} height={boxH} rx={6}
         fill={pal.warm} fillOpacity={0.16} stroke={pal.warm} strokeWidth={1.8}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}/>
-      <text x={cx} y={topY + 15} textAnchor="middle" fontSize={9.8} fontWeight={700}
+      <text x={cx} y={topY + 15} textAnchor="middle" fontSize={fsTop} fontWeight={700}
         fontFamily="'DM Mono',monospace" fill={pal.ink}>{assume}</text>
 
       {[[lx + boxW / 2, left], [rx + boxW / 2, right]].map(([x, label], i) => (
@@ -1530,7 +1781,7 @@ function VizContradiction({ spec, pal }) {
             fill={pal.sage} fillOpacity={0.16} stroke={pal.sage} strokeWidth={1.6}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             transition={{ duration: 0.35, delay: 0.45 + i * 0.1 }}/>
-          <text x={x} y={midY + 15} textAnchor="middle" fontSize={9.8} fontWeight={700}
+          <text x={x} y={midY + 15} textAnchor="middle" fontSize={fitFs(label, boxW - 8)} fontWeight={700}
             fontFamily="'DM Mono',monospace" fill={pal.ink}>{label}</text>
         </g>
       ))}
@@ -1541,7 +1792,7 @@ function VizContradiction({ spec, pal }) {
         transition={{ delay: 0.85, type: "spring", stiffness: 300, damping: 16 }}>⊥</motion.text>
       <text x={cx} y={midY + 62} textAnchor="middle" fontSize={9.1}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-        {fitText(note || L("both cannot hold, so the assumption goes", "non possono valere entrambe, quindi l'ipotesi cade"), 9.1)}
+        <Lines lines={wrapText(note || L("both cannot hold, so the assumption goes", "non possono valere entrambe, quindi l'ipotesi cade"), 9.1)} x={cx} y={midY + 62} size={9.1}/>
       </text>
     </Frame>
   )
@@ -1587,7 +1838,7 @@ function VizDominoes({ spec, pal }) {
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>{L("never checked by hand", "mai verificate a mano")}</text>
       <text x={W / 2} y={y + h + 24} textAnchor="middle" fontSize={9.4}
         fontFamily="'DM Mono',monospace" fill={pal.ink2}>
-        {fitText(note || L("one push, plus each one tipping the next", "una spinta, e ognuna fa cadere la successiva"), 9.4)}
+        <Lines lines={wrapText(note || L("one push, plus each one tipping the next", "una spinta, e ognuna fa cadere la successiva"), 9.4)} x={W / 2} y={y + h + 24} size={9.4}/>
       </text>
     </Frame>
   )
@@ -1691,6 +1942,14 @@ export function maskAnswerLabels(viz, qText, revealed, answerText) {
     const dropDot = field === "marks"
     let hit = false
     const next = viz[field].map(m => {
+      // On the complex plane an unlabelled point still prints its value as
+      // its name, so it is judged like any written label: "The conjugate of
+      // 3−2i" drew its second point as "3+2i", the answer, by itself.
+      if (m && m.label === undefined && viz.kind === "complexplane") {
+        if (earned(complexName(m))) return m
+        hit = true
+        return { ...m, label: null }
+      }
       if (m && m.label == null) {
         // An unlabelled disc is still a coordinate, and on a ticked axis a
         // coordinate is a value. Only `marks` carry these.
@@ -1713,14 +1972,79 @@ export function maskAnswerLabels(viz, qText, revealed, answerText) {
     out = { ...out, intervals: [] }
     touched = true
   }
+  // AND A PIE THAT PRINTS THE ANSWER AS A PERCENTAGE. "P(not rolling a 6)"
+  // drew "Not a 6 83%" beside the pie, with 0.833333 among the options. The
+  // slice that IS the answer keeps its size and its name and loses its
+  // number until the explanation is open; the others are the data the
+  // question gives, and they stay.
+  if (viz.kind === "probability" && Array.isArray(viz.outcomes)) {
+    const raw = String(answerText || "").replace(",", ".").trim()
+    let v = Number(raw.replace(/%$/, ""))
+    if (Number.isFinite(v) && /%$/.test(raw)) v = v / 100
+    if (Number.isFinite(v) && v > 0 && v < 1) {
+      const total = viz.outcomes.reduce((t, o) => t + (o.p || 0), 0) || 1
+      let hit = false
+      const next = viz.outcomes.map(o => {
+        if (Math.abs((o.p || 0) / total - v) < 0.006) { hit = true; return { ...o, hidePct: true } }
+        return o
+      })
+      if (hit) { out = { ...out, outcomes: next }; touched = true }
+    }
+  }
+  // AND THE UNIT CIRCLE PRINTED THE POINT. "sin(30°) =" drew the point
+  // with "(0.87, 0.5)" beside it, which is the answer written out, and on
+  // "At θ=120°, cos(θ) =" the same label said −0.5. The point, the radius
+  // and the two legs stay, because reading them is the skill; the numbers
+  // come back with the explanation. The angle stays only when the question
+  // itself gave it: 73.74° or 247.38° are steps of the working, not data.
+  if (viz.kind === "unitcircle") {
+    const deg = String(viz.angle ?? 30)
+    out = { ...out, hideCoords: true, hideAngle: !q.includes(tight(deg)) }
+    touched = true
+  }
+  // AND A TRIANGLE THAT WROTE ITS OWN ANSWER ON A SIDE. "Legs 6 and 8.
+  // Hypotenuse:" labelled the long side "c = 10". A number in a side label
+  // that is the answer, and that the question did not give, becomes "?".
+  // The same for the caption under a set of dots: "GCD of 12 and 18" was
+  // captioned "18 = 12 + 6".
+  const av = numberOf(answerText)
+  if (av != null && ((viz.kind === "triangle" && viz.labels) || (viz.kind === "dots" && viz.label))) {
+    const given = new Set((String(qText || "").match(GIVEN_RE) || []).map(toNum))
+    let hit = false
+    const hide = str => String(str ?? "").replace(NUM_RE, t => {
+      const n = toNum(t)
+      if (Math.abs(n - av) < 1e-9 && !given.has(n)) { hit = true; return "?" }
+      return t
+    })
+    if (viz.kind === "triangle") {
+      const labels = {}
+      for (const [k, v] of Object.entries(viz.labels)) labels[k] = hide(v)
+      if (hit) { out = { ...out, labels }; touched = true }
+    } else {
+      const label = hide(viz.label)
+      if (hit) { out = { ...out, label }; touched = true }
+    }
+  }
   return touched ? out : viz
 }
 
+const NUM_RE = /\d+(?:[.,]\d+)?/g
+// A number the question GIVES: "3D" and "2x" are not the values 3 and 2.
+const GIVEN_RE = /\d+(?:[.,]\d+)?(?![A-Za-z\d])/g
+const toNum = t => Number(String(t).replace(",", "."))
+function numberOf(text) {
+  const m = String(text || "").match(/^\s*[−-]?\d+(?:[.,]\d+)?/)
+  return m ? toNum(m[0].replace("−", "-")) : null
+}
+
 export default function PracticeVisual({ tag, viz, dark, seed, qText = "", revealed = false,
-                                        answerText = "", bare = false, style }) {
+                                        answerText = "", bare = false, style, masked = false }) {
   const pal = P(dark)
   let content = null
-  viz = maskAnswerLabels(viz, qText, revealed, answerText)
+  // `masked`: the caller has already held the labels back on the English
+  // spec, before translating it. Judging an Italian label against the
+  // English question would hold back every label that has words in it.
+  if (!masked) viz = maskAnswerLabels(viz, qText, revealed, answerText)
   // A question's own spec wins. The topic tag stays as the fallback so a
   // question that has not been given a spec yet still shows something rather
   // than a hole, and so does a spec that throws.

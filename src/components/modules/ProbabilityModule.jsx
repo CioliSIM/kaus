@@ -1541,7 +1541,7 @@ function PROB_S1({next,dark}){
           {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
             color:"rgba(255,255,255,0.9)",fontWeight:700}}>
             {diff!==null&&Math.abs(diff)>0.01
-              ?tr(`${diff>0?"A":"B"} wins more by ${(Math.abs(diff)*100).toFixed(1)}%`, `vince di più la ${diff>0?"A":"B"}, del ${(Math.abs(diff)*100).toFixed(1)}%`)
+              ?tr(`${diff>0?"A":"B"} wins more by ${(Math.abs(diff)*100).toFixed(1)}%`, `vince di più la ${diff>0?"A":"B"}, del ${(Math.abs(diff)*100).toFixed(1).replace(".", ",")}%`)
               :tr("too close to call yet", "troppo vicine per dirlo ancora")}
           </div>}
         </div>
@@ -1580,7 +1580,7 @@ function PROB_S1({next,dark}){
                       compare, so they are set at the same size. */}
                   {tr(<><span style={{color:pal.ink2,fontSize:"1.2rem",fontWeight:700,alignSelf:"flex-end"}}>
                     true: {(true_p*100).toFixed(1)}%
-                  </span></>, <><span style={{color:pal.ink2,fontSize:"1.2rem",fontWeight:700,alignSelf:"flex-end"}}>vero: {(true_p*100).toFixed(1)}%</span></>)}
+                  </span></>, <><span style={{color:pal.ink2,fontSize:"1.2rem",fontWeight:700,alignSelf:"flex-end"}}>vero: {(true_p*100).toFixed(1).replace(".", ",")}%</span></>)}
                 </div>
                 {trials>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
                   color:pal.ink2,marginTop:"0.2rem"}}>
@@ -1684,7 +1684,7 @@ function PROB_S1({next,dark}){
                   </strong>, are <em>observed frequencies</em>, not exact probabilities.
                   With only {trials} rounds, randomness dominates. The true values are
                   51.8% and 49.1%, and you need hundreds of rounds to see that.
-                </>, <>Le frequenze che vedi, <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1)}%</strong> e <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1)}%</strong>, sono <em>frequenze osservate</em>, non probabilità esatte. Con solo {trials} giri, domina il caso. I valori veri sono 51,8% e 49,1%, e ti servono centinaia di giri per vederlo.</>)}</>}
+                </>, <>Le frequenze che vedi, <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1).replace(".", ",")}%</strong> e <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1).replace(".", ",")}%</strong>, sono <em>frequenze osservate</em>, non probabilità esatte. Con solo {trials} giri, domina il caso. I valori veri sono 51,8% e 49,1%, e ti servono centinaia di giri per vederlo.</>)}</>}
                 {trials>=100&&trials<400&&<>{tr(<>
                   After {trials} rounds: Bet A at <strong style={{color:pal.warmT}}>
                   {((freqA??0)*100).toFixed(1)}%</strong> (true: 51.8%),
@@ -1692,12 +1692,12 @@ function PROB_S1({next,dark}){
                   {((freqB??0)*100).toFixed(1)}%</strong> (true: 49.1%).
                   The observed frequencies are approaching the theoretical ones, but not there yet.
                   The gap between the two bets is real, even if your measurements are still noisy.
-                </>, <>Dopo {trials} giri: scommessa A al <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1)}%</strong> (vero: 51,8%), scommessa B al <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1)}%</strong> (vero: 49,1%). Le frequenze osservate si stanno avvicinando a quelle teoriche, ma non ci sono ancora. Lo scarto tra le due scommesse è reale, anche se le tue misure sono ancora rumorose.</>)}</>}
+                </>, <>Dopo {trials} giri: scommessa A al <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1).replace(".", ",")}%</strong> (vero: 51,8%), scommessa B al <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1).replace(".", ",")}%</strong> (vero: 49,1%). Le frequenze osservate si stanno avvicinando a quelle teoriche, ma non ci sono ancora. Lo scarto tra le due scommesse è reale, anche se le tue misure sono ancora rumorose.</>)}</>}
                 {trials>=400&&trials<900&&<>
                   {tr(<>{trials} rounds in. Observed: <strong style={{color:pal.warmT}}>
                   {((freqA??0)*100).toFixed(1)}%</strong> vs <strong style={{color:pal.sageT}}>
                   {((freqB??0)*100).toFixed(1)}%</strong>.
-                  Theory: 51.8% vs 49.1%. The observed values are converging to the true ones.{" "}</>, <>{trials} giri fatti. Osservato: <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1)}%</strong> contro <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1)}%</strong>. Teoria: 51,8% contro 49,1%. I valori osservati stanno convergendo a quelli veri.{" "}</>)}
+                  Theory: 51.8% vs 49.1%. The observed values are converging to the true ones.{" "}</>, <>{trials} giri fatti. Osservato: <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1).replace(".", ",")}%</strong> contro <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1).replace(".", ",")}%</strong>. Teoria: 51,8% contro 49,1%. I valori osservati stanno convergendo a quelli veri.{" "}</>)}
                   {/* The same edge stated as the count it actually produces,
                       rather than a slogan about certain financial ruin, which
                       overstates it and is easier to shrug off. */}
@@ -1712,7 +1712,7 @@ function PROB_S1({next,dark}){
                   Theory: 51.8% vs 49.1%. The small remaining difference is just{" "}
                   <em>sampling noise</em>: run 100,000 rounds and both would sit close to theory, though never exactly on it. The law promises the gap shrinks, not that it closes.
                   This is the Law of Large Numbers in action.
-                </>, <>Dopo {trials} giri: <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1)}%</strong> contro <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1)}%</strong>. Teoria: 51,8% contro 49,1%. La piccola differenza che resta è solo <em>rumore di campionamento</em>: gioca 100.000 giri e starebbero entrambe vicino alla teoria, anche se mai esattamente sopra. La legge promette che lo scarto si riduce, non che si chiude. Questa è la legge dei grandi numeri al lavoro.</>)}</>}
+                </>, <>Dopo {trials} giri: <strong style={{color:pal.warmT}}>{((freqA??0)*100).toFixed(1).replace(".", ",")}%</strong> contro <strong style={{color:pal.sageT}}>{((freqB??0)*100).toFixed(1).replace(".", ",")}%</strong>. Teoria: 51,8% contro 49,1%. La piccola differenza che resta è solo <em>rumore di campionamento</em>: gioca 100.000 giri e starebbero entrambe vicino alla teoria, anche se mai esattamente sopra. La legge promette che lo scarto si riduce, non che si chiude. Questa è la legge dei grandi numeri al lavoro.</>)}</>}
               </div>
             </div>
           </motion.div>}
@@ -2204,9 +2204,9 @@ function PROB_S2({next,dark}){
                 // The longest of these names, CONDITIONAL PROBABILITY, in
                 // letterspaced mono caps beside a 64px symbol tile, ran 25px
                 // off a 286px row. Size and spacing follow the width.
-                fontFamily:"'DM Mono',monospace",fontSize:"clamp(0.84rem,3.2vw,1rem)",
+                fontFamily:"'DM Mono',monospace",fontSize:"clamp(12.4px,3.2vw,1rem)",
                 fontWeight:700,color:TXT(isOpen?col:pal.ink2, dark),
-                textTransform:"uppercase",letterSpacing:"0.05em",
+                textTransform:"uppercase",letterSpacing:"0.03em",
                 overflowWrap:"anywhere",
                 marginBottom:"0.28rem"}}>
                 {name}
@@ -3505,7 +3505,7 @@ function PROB_S4({next,dark}){
             </motion.span>
           </div>
           <RangeSlider value={prev} min={0.005} max={0.9} step={0.005} onChange={v=>{setPrev(v);setPrevMoved(true)}} color={col} dark={dark}
-            ariaLabel={tr("how common the condition is", "quanto è comune la condizione")} valueText={tr(`${(prev*100).toFixed(1)} percent`, `${(prev*100).toFixed(1)} per cento`)}/>
+            ariaLabel={tr("how common the condition is", "quanto è comune la condizione")} valueText={tr(`${(prev*100).toFixed(1)} percent`, `${(prev*100).toFixed(1).replace(".", ",")} per cento`)}/>
         </div>
         {/* Scenario shortcuts */}
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
@@ -3537,7 +3537,7 @@ function PROB_S4({next,dark}){
               {sym:"P(B|A)", val:"90%",                   col:pal.sage,
                note:tr("test catches 90% of sick people. Likelihood.", "il test coglie il 90% dei malati. Verosimiglianza.")},
               {sym:"P(B)",   val:`${(pB*100).toFixed(1)}%`,col:pal.ink2,
-               note:tr(`${(0.9*pA*100).toFixed(1)}% sick test positive + ${(0.09*(1-pA)*100).toFixed(1)}% healthy test positive`, `${(0.9*pA*100).toFixed(1)}% di malati positivi + ${(0.09*(1-pA)*100).toFixed(1)}% di sani positivi`)},
+               note:tr(`${(0.9*pA*100).toFixed(1)}% sick test positive + ${(0.09*(1-pA)*100).toFixed(1)}% healthy test positive`, `${(0.9*pA*100).toFixed(1).replace(".", ",")}% di malati positivi + ${(0.09*(1-pA)*100).toFixed(1).replace(".", ",")}% di sani positivi`)},
               {sym:"P(A|B)", val:`${(posterior*100).toFixed(0)}%`,col:col,
                note:tr("probability you’re sick, given the positive test. Posterior.", "probabilità di essere malato, dato il test positivo. A posteriori."),big:true},
             ].map(({sym,val,col:tc,note,big})=>(
@@ -4840,7 +4840,7 @@ function PROB_S6({next,dark}){
               The remaining {n-k} shots must all miss. Each miss has probability{" "}
               <strong style={{color:pal.rustT,fontFamily:"'DM Mono',monospace"}}>1 − p = {(1-p).toFixed(1)}</strong>.
               Again independent, so multiply {n-k} times:
-            </>, <>I {n-k} tiri rimanenti devono essere tutti sbagliati. Ogni errore ha probabilità <strong style={{color:pal.rustT,fontFamily:"'DM Mono',monospace"}}>1 − p = {(1-p).toFixed(1)}</strong>. Di nuovo indipendenti, quindi moltiplica {n-k} volte:</>)}</div>
+            </>, <>I {n-k} tiri rimanenti devono essere tutti sbagliati. Ogni errore ha probabilità <strong style={{color:pal.rustT,fontFamily:"'DM Mono',monospace"}}>1 − p = {(1-p).toFixed(1).replace(".", ",")}</strong>. Di nuovo indipendenti, quindi moltiplica {n-k} volte:</>)}</div>
             {n-k>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               color:pal.ink,lineHeight:2,
               padding:"0.5rem 0.8rem",borderRadius:9,
@@ -5183,7 +5183,7 @@ function PROB_S6B({next, dark}) {
       </>, <>Tutta la derivazione: dai a ogni lancio il punteggio 1 o 0. Un lancio vale in media p. Il totale è n di quelli, e <b style={{color:pal.violT,fontWeight:800}}>il valore atteso si somma</b>, quindi è p sommato n volte. Nessuna somma su k, nessun coefficiente binomiale.</>)}</div>
       <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"0.5rem",
         justifyContent:"center"}}>
-        {[tr("one flip: E = p", "un lancio: E = p"),"n flips: E = p + p + … + p","so E[X] = np"].map((t,i)=>(
+        {[tr("one flip: E = p", "un lancio: E = p"),tr("n flips: E = p + p + … + p", "n lanci: E = p + p + … + p"),tr("so E[X] = np", "quindi E[X] = np")].map((t,i)=>(
           <span key={i} style={{display:"flex",alignItems:"center",gap:"0.5rem"}}>
             {i>0&&<span style={{color:pal.ink2,fontSize:"1.3rem"}}>→</span>}
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",fontWeight:700,
@@ -5230,8 +5230,8 @@ function PROB_S6B({next, dark}) {
         // computation and the same shape. An option that both confesses its
         // error and prints C(5,3)=10 hands over exactly what the prompt asks
         // the reader to account for.
-        "31.25%, from 10 × 1/32",
-        "12.5%, from (1/2)³",
+        tr("31.25%, from 10 × 1/32", "31,25%, da 10 × 1/32"),
+        tr("12.5%, from (1/2)³", "12,5%, da (1/2)³"),
         tr("50%, since three of five is more than half", "50%, visto che tre su cinque è più della metà"),
       ]}
       wrongNotes={[
@@ -6221,7 +6221,7 @@ function BirthdayParadoxGame({dark,col}){
       <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",
         fontSize:"1.2rem",marginBottom:"0.35rem"}}>
         {tr(<><span style={{color:TXT(col, dark),fontWeight:700}}>observed: {empPct.toFixed(1)}% ({matches}/{trials})</span>
-        <span style={{color:pal.ink2}}>theory: {(theo*100).toFixed(1)}%</span></>, <><span style={{color:TXT(col, dark),fontWeight:700}}>osservato: {empPct.toFixed(1)}% ({matches}/{trials})</span><span style={{color:pal.ink2}}>teoria: {(theo*100).toFixed(1)}%</span></>)}
+        <span style={{color:pal.ink2}}>theory: {(theo*100).toFixed(1)}%</span></>, <><span style={{color:TXT(col, dark),fontWeight:700}}>osservato: {empPct.toFixed(1).replace(".", ",")}% ({matches}/{trials})</span><span style={{color:pal.ink2}}>teoria: {(theo*100).toFixed(1).replace(".", ",")}%</span></>)}
       </div>
       <div style={{height:8,borderRadius:2,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
         overflow:"hidden",position:"relative"}}>
@@ -6422,7 +6422,7 @@ function GamblersRuinGame({dark,col}){
       <div style={{display:"flex",justifyContent:"space-between",fontFamily:"'DM Mono',monospace",
         fontSize:"1.2rem",marginBottom:"0.35rem"}}>
         {tr(<><span style={{color:TXT(col, dark),fontWeight:700}}>observed: {empPct.toFixed(1)}% ({stats.wins}/{stats.total})</span>
-        <span style={{color:pal.ink2}}>theory: {(theo*100).toFixed(1)}%</span></>, <><span style={{color:TXT(col, dark),fontWeight:700}}>osservato: {empPct.toFixed(1)}% ({stats.wins}/{stats.total})</span><span style={{color:pal.ink2}}>teoria: {(theo*100).toFixed(1)}%</span></>)}
+        <span style={{color:pal.ink2}}>theory: {(theo*100).toFixed(1)}%</span></>, <><span style={{color:TXT(col, dark),fontWeight:700}}>osservato: {empPct.toFixed(1).replace(".", ",")}% ({stats.wins}/{stats.total})</span><span style={{color:pal.ink2}}>teoria: {(theo*100).toFixed(1).replace(".", ",")}%</span></>)}
       </div>
       <div style={{height:8,borderRadius:2,background:dark?"rgba(255,255,255,0.08)":"rgba(0,0,0,0.07)",
         overflow:"hidden",position:"relative"}}>

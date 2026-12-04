@@ -382,7 +382,7 @@ export function ModuleCard({
           // last line ("and", "so", "zero"), and the hook is the one
           // sentence that has to make somebody press the card.
           style={{ "--hookAccent":textSafe(accent, darkMode), textWrap:"balance",
-            fontSize:"1.06rem", color:ink, lineHeight: phone ? 1.5 : 1.58,
+            fontSize:"1.14rem", color:ink, lineHeight: phone ? 1.48 : 1.56,
                    marginTop: phone ? "0.55rem" : "0.75rem",
                    marginBottom: phone ? "0.1rem" : "0.85rem",
                    padding: phone ? "0.55rem 0.7rem" : "0.7rem 0.9rem",

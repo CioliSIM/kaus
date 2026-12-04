@@ -1794,7 +1794,7 @@ function AG_S1({next,dark}){
             padding:"0.55rem 0.8rem",border:"1.5px solid rgba(212,112,58,0.5)"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
               color:"rgba(255,255,255,0.68)",marginBottom:"0.22rem",letterSpacing:"0.1em"}}>
-              POINT A
+              {tr("POINT A", "PUNTO A")}
             </div>
             <div style={{display:"flex",gap:"0.6rem",alignItems:"baseline"}}>
               <div>
@@ -1846,7 +1846,7 @@ function AG_S1({next,dark}){
             padding:"0.55rem 0.8rem",border:"1.5px solid rgba(112,80,208,0.5)"}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
               color:"rgba(255,255,255,0.68)",marginBottom:"0.22rem",letterSpacing:"0.1em"}}>
-              POINT B
+              {tr("POINT B", "PUNTO B")}
             </div>
             <div style={{display:"flex",gap:"0.6rem",alignItems:"baseline"}}>
               <div>
@@ -2067,7 +2067,7 @@ function AG_S1({next,dark}){
           {dx===0&&dy!==0&&<>{tr(<>Vertical line, so slope is undefined: Δx=0 means division by zero.</>, <>Retta verticale, quindi la pendenza non è definita: Δx=0 vuol dire divisione per zero.</>)}</>}
           {dy===0&&dx!==0&&<>{tr(<>Horizontal line, so slope is exactly 0. No rise at all.</>, <>Retta orizzontale, quindi la pendenza è esattamente 0. Nessuna salita.</>)}</>}
           {is345&&<>{tr(<><strong style={{color:pal.sageT}}>3-4-5 Pythagorean triple.</strong> d=√(9+16)=√25=5. Midpoint M sits at (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>): average the x’s, average the y’s.</>, <><strong style={{color:pal.sageT}}>Terna pitagorica 3-4-5.</strong> d=√(9+16)=√25=5. Il punto medio M sta in (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>): fai la media delle x, fai la media delle y.</>)}</>}
-          {!is345&&dx!==0&&dy!==0&&<>{tr(<>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3)}</strong>. Pythagoras on coordinates. Midpoint M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), just the average of the two x’s and the average of the two y’s.</>, <>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3)}</strong>. Pitagora sulle coordinate. Il punto medio M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), solo la media delle due x e la media delle due y.</>)}</>}
+          {!is345&&dx!==0&&dy!==0&&<>{tr(<>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3)}</strong>. Pythagoras on coordinates. Midpoint M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), just the average of the two x’s and the average of the two y’s.</>, <>d = √({dx*dx}+{dy*dy}) = <strong style={{color:pal.warmT}}>{dist.toFixed(3).replace(".", ",")}</strong>. Pitagora sulle coordinate. Il punto medio M = (<strong style={{color:pal.sandT}}>{mx}</strong>, <strong style={{color:pal.sandT}}>{my}</strong>), solo la media delle due x e la media delle due y.</>)}</>}
         </motion.div>
       </div>
     </motion.div>

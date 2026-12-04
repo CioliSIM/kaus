@@ -13,7 +13,7 @@ export const IT = [
            caption: "Il termine in qualunque posizione, senza doverci camminare fino." } },
 
   { k: "Sum of first 5 terms of geometric sequen",
-    q: "Somma dei primi 5 termini della progressione geometrica 2,6,18,…:",
+    q: "Somma dei primi 5 termini della progressione geometrica 2, 6, 18, …:",
     hint: "Trova per quanto si moltiplica ogni termine per ottenere il successivo, e la formula della somma fa il resto.",
     explanation: "Ogni termine è il triplo del precedente, quindi la sequenza sale 2, 6, 18, 54, <strong>162</strong>, e i quattro termini prima insieme fanno solo 80. La forma chiusa Sₙ=a₁(rⁿ−1)/(r−1) sostituisce tutte quelle somme con 2(3⁵−1)/2, e 3⁵=243 porta la somma a <strong>242</strong>.",
     point: "In una somma geometrica l'ultimo termine pesa più di tutti quelli prima, quindi il totale sta appena oltre quell'ultimo termine invece di distribuirsi in modo uniforme.",
@@ -21,7 +21,7 @@ export const IT = [
     how: { steps: ["Ogni termine è il triplo del precedente, quindi la sequenza sale 2, 6, 18, 54, <strong>162</strong>.", "I quattro termini prima sommati fanno solo <strong>80</strong>, e 80 più 162 è tutta la somma.", "La forma chiusa Sₙ=a₁(rⁿ−1)/(r−1) fa quella somma in una mossa: 2(3⁵−1)/2 con 3⁵=243 dà <strong>242</strong>."] } },
 
   { k: "In sequence 1,4,9,16,…, the 6th term is:",
-    q: "Nella successione 1,4,9,16,…, il 6° termine è:",
+    q: "Nella successione 1, 4, 9, 16, …, il 6° termine è:",
     hint: "Nota che ogni termine è un quadrato perfetto: individua lo schema n², poi metti n=6.",
     explanation: "Le differenze sono 3, 5, 7, e crescono di due ogni volta, e una differenza che cresce di una costante è il segno di un quadrato, non di una somma. Quindi il termine in posizione n è <strong>n²</strong>, e la posizione 6 dà 36.",
     point: "Una successione senza differenza fissa e senza ragione fissa può comunque essere perfettamente regolare, quando lo schema sta nel numero della posizione stessa.",
@@ -182,6 +182,7 @@ export const IT = [
 
   { k: "The series for eˣ runs 1+x+x²/2!+x³/3!+…",
     q: "La serie di eˣ è 1+x+x²/2!+x³/3!+…. Mettendoci x=1 si ottiene:",
+    options: ["e, circa 2,718", null, null],
     hint: "Calcola che cosa diventa ogni termine quando x vale 1, poi comincia a sommare.",
     explanation: "In x = 1 ogni potenza di x vale 1, quindi la serie diventa 1 + 1 + 1/2 + 1/6 + 1/24 + …, e quei termini si rimpiccioliscono in fretta perché i fattoriali sotto crescono più di qualunque cosa sopra. Cinque termini danno già 2,708 e il totale si ferma su <strong>e = 2,718…</strong>. Non è un modo per controllare e, è da qui che e viene.",
     point: "Una serie di potenze è una somma vera, quindi sostituire un numero la trasforma in aritmetica che puoi fare, e il numero su cui si ferma è il valore della funzione in quel punto.",

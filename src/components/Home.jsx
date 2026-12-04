@@ -617,7 +617,9 @@ function TrainingSnapshot({ ink, ink2, bdr, card, warm, sand, darkMode, compact 
             label: dayStreak === 1 ? tr("day in a row", "giorno di fila") : tr("days in a row", "giorni di fila"),
             pulse: dayStreak >= 3 },
           { key:"skills", col:sand, val: skillCount, label:tr("skills rated", "abilità valutate"), pulse:false },
-        ].map(({ key, col, val, label, pulse }) => (
+        // A tile reading "0 days in a row" is a reproach, not a record: the
+        // streak shows only once there is one.
+        ].filter(t => t.val > 0).map(({ key, col, val, label, pulse }) => (
           <div key={key} style={{ position:"relative", flex:1, minWidth:0, borderRadius:14,
                                   textAlign:"center", border:`1.5px solid ${col}45`,
                                   background:`${col}12`, padding:"0.75rem 0.5rem 0.8rem" }}>
@@ -1998,23 +2000,20 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                 a nag rather than as a reason.
                 What is left is one paragraph that says what the sentences
                 are and what happens if you open one, and then the door. */}{tr(<>
-            Not a slip and not a bad day. Each one is a wrong option{" "}
-            <b style={{ color: ink, fontWeight: 700 }}>you chose on purpose</b>, so it is a
-            thought you were having, and Kaus has written it down in the words you were
-            having it in.
-          </>, <>Non è una svista e non è una giornata storta. Ognuna è un'opzione sbagliata <b style={{ color: ink, fontWeight: 700 }}>che hai scelto apposta</b>, quindi è un pensiero che stavi facendo, e Kaus l'ha scritto con le stesse parole con cui lo pensavi.</>)}</div>
+            Not slips. Each one is a wrong option{" "}
+            <b style={{ color: ink, fontWeight: 700 }}>you chose on purpose</b>, a thought
+            you were having, written down in your own words.
+          </>, <>Non sono sviste. Ognuna è un'opzione sbagliata <b style={{ color: ink, fontWeight: 700 }}>che hai scelto apposta</b>, un pensiero che stavi facendo, scritto con le tue parole.</>)}</div>
 
-          {/* Prose, as asked, but not fourteen lines of it in one block: a
-              paragraph break is not a bullet. The first half says what
-              these are, the second says what happens if you open one, and
-              the break is exactly where the subject changes. */}
+          {/* SHORTER, BOTH OF THEM. Simone asked for less small print that
+              nobody reads: the two paragraphs said the same two things in
+              ninety words, and now say them in forty. */}
           <div style={{ fontSize: "clamp(1.1rem,3vw,1.24rem)", color: ink2,
                         lineHeight: 1.6, maxWidth: "56ch", marginBottom: "1.35rem" }}>{tr(<>
-            Open one and you get where it came from, the place the rule you were using
-            stops holding, with the mathematics in your hands rather than on a page, and
-            then a retest that counts: three right answers, on three different days, and{" "}
-            <b style={{ color: ink, fontWeight: 700 }}>it is off your file for good</b>.
-          </>, <>Aprine una e scopri da dove viene e il punto in cui la regola che usavi smette di valere, con la matematica in mano invece che su una pagina, e poi una verifica che conta: tre risposte giuste, in tre giorni diversi, e <b style={{ color: ink, fontWeight: 700 }}>esce dal tuo fascicolo per sempre</b>.</>)}</div>
+            Open one, take it apart with your own hands, and three right answers on
+            three different days take it{" "}
+            <b style={{ color: ink, fontWeight: 700 }}>off your file for good</b>.
+          </>, <>Aprine una, smontala con le tue mani, e tre risposte giuste in tre giorni diversi la tolgono <b style={{ color: ink, fontWeight: 700 }}>dal tuo fascicolo per sempre</b>.</>)}</div>
 
           {/* One button, and it is the door this card is about.
 
@@ -2225,7 +2224,9 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
     <motion.div initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }}
       transition={{ duration:0.55 }}
       style={{ position:"relative", overflow:"hidden", borderRadius:24,
-               border:`1px solid ${bdr}`, marginBottom:"2.8rem", maxWidth:1020,
+               // Full width, like the cards above and below it: at 1020 its
+               // right edge stopped a hundred pixels short of theirs.
+               border:`1px solid ${bdr}`, marginBottom:"2.8rem",
                background:darkMode ? `linear-gradient(120deg, ${warm}14, ${sage}0c)`
                                    : `linear-gradient(120deg, ${warm}0e, ${sage}08)` }}>
       {/* Measured before changing it: stretching the figure column so the
@@ -4637,8 +4638,10 @@ function TrackRule({ warm, sage, sand, dark }) {
   const lane = dark ? "#8b8070" : "#b3a894"
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true"
-      style={{ position:"absolute", left:"0.02em", right:"-0.06em", bottom:"-0.30em",
-               width:"100%", height:"0.42em", overflow:"visible", pointerEvents:"none" }}>
+      // The finish post stands a little past the last letter: at exactly
+      // the word's width its top ran up into the final "a" of "atleta".
+      style={{ position:"absolute", left:"0.02em", bottom:"-0.30em",
+               width:"calc(100% + 0.32em)", height:"0.42em", overflow:"visible", pointerEvents:"none" }}>
       {/* the two lanes */}
       <line x1={0} y1={3} x2={W} y2={3} stroke={lane} strokeWidth={1.1} opacity={.55}/>
       <line x1={0} y1={15} x2={W} y2={15} stroke={lane} strokeWidth={1.1} opacity={.55}/>
@@ -5807,7 +5810,7 @@ function TwoWaysIn({ ink, ink2, bdr, card, warm, sage, warmT, sageT, darkMode })
               <span style={{ minWidth:0 }}>
                 <span style={{ display:"block", fontFamily:"'Fraunces',serif", fontWeight:800,
                                fontSize:"1.15rem", color:col, lineHeight:1.15 }}>{name}</span>
-                <span style={{ display:"block", fontSize:"1rem", color:ink2, lineHeight:1.45,
+                <span style={{ display:"block", fontSize:"1.08rem", color:ink2, lineHeight:1.45,
                                marginTop:"0.1rem" }}>{line}</span>
               </span>
             </div>
@@ -7676,7 +7679,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               happens. */}
           <div style={{ fontSize:"1.2rem", color:ink, lineHeight:1.6, maxWidth:700,
                         marginBottom:"0.95rem" }}>
-            {L("All six are in by default. Tap a terrain to narrow the deal to it.", "Ci sono tutti e sei di partenza. Tocca un terreno per restringere le domande a quello.")}
+            {L("Tap a terrain to train on that one alone.", "Tocca un terreno per allenarti solo su quello.")}
           </div>
           {/* TWO COLUMNS ON A PHONE, AND IT IS THE MINIMUM THAT DECIDES.
               At 196px the six terrains could only ever be one column in a
@@ -7814,8 +7817,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                       and fifty pixels for this line, and DM Mono put it on
                       four, so the slot was taller than the thing it stands
                       in for. The interface face fits it on two. */}
-                  <span style={{ fontSize:"1rem", color:ink2, lineHeight:1.45 }}>
-                    {L("Every terrain is in the deal. Tap one to narrow it down.", "Ci sono tutti i terreni. Toccane uno per restringere.")}
+                  <span style={{ fontSize:"1.08rem", color:ink2, lineHeight:1.45 }}>
+                    {/* The instruction is already over the deck; the tray only says what
+                        is in it. */}
+                    {L("All six terrains, shuffled together.", "Tutti e sei i terreni, mescolati insieme.")}
                   </span>
                 </motion.div>
               ) : (

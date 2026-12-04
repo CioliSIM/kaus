@@ -1353,7 +1353,7 @@ function Oly_S2({next,dark}){
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.bronze,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.bronzeT,textTransform:"uppercase",letterSpacing:"0.17em"}}>
-          The Map
+          {tr("The Map", "La mappa")}
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
@@ -1993,7 +1993,7 @@ function Oly_S3({next,dark}){
               itself is the shape of the claim: an arch, which is why there
               IS a cap and why it sits over the middle. Three readings with
               no arch between them would leave the ceiling an assertion. */}
-          <svg role="img" aria-label={tr(`A smooth arch rising from the left, peaking in the middle and falling to the right: the product of two numbers against where the sum of 10 is cut. A gold dot sits at the very top of the arch, at the even split, 5 and 5, where the product reaches 25. A bronze dot with a dashed drop to the axis marks the cut you claimed, at ${claimed.toFixed(2)}, giving ${claimProduct.toFixed(2)}${claimed===cut?", with the navy marker for where you are standing now sitting inside it, because you have not moved yet":`, and a navy dot marks where you are standing now, at ${cut.toFixed(2)}, giving ${product.toFixed(2)}`}. A dashed gold line runs across the frame at the height of the peak, and no part of the arch reaches above it.`, `Un arco morbido che sale da sinistra, raggiunge il massimo in mezzo e scende a destra: il prodotto di due numeri in funzione di dove viene tagliata la somma 10. Un punto dorato sta proprio in cima all'arco, alla divisione pari, 5 e 5, dove il prodotto arriva a 25. Un punto bronzo con una caduta tratteggiata fino all'asse segna il taglio che hai dichiarato, in ${claimed.toFixed(2)}, che dà ${claimProduct.toFixed(2)}${claimed===cut?", con il segnalino blu di dove ti trovi adesso che ci sta dentro, perché non ti sei ancora mosso":`, e un punto blu segna dove ti trovi adesso, in ${cut.toFixed(2)}, che dà ${product.toFixed(2)}`}. Una linea dorata tratteggiata attraversa il riquadro all'altezza della cima, e nessuna parte dell'arco arriva più su.`)}
+          <svg role="img" aria-label={tr(`A smooth arch rising from the left, peaking in the middle and falling to the right: the product of two numbers against where the sum of 10 is cut. A gold dot sits at the very top of the arch, at the even split, 5 and 5, where the product reaches 25. A bronze dot with a dashed drop to the axis marks the cut you claimed, at ${claimed.toFixed(2)}, giving ${claimProduct.toFixed(2)}${claimed===cut?", with the navy marker for where you are standing now sitting inside it, because you have not moved yet":`, and a navy dot marks where you are standing now, at ${cut.toFixed(2)}, giving ${product.toFixed(2)}`}. A dashed gold line runs across the frame at the height of the peak, and no part of the arch reaches above it.`, `Un arco morbido che sale da sinistra, raggiunge il massimo in mezzo e scende a destra: il prodotto di due numeri in funzione di dove viene tagliata la somma 10. Un punto dorato sta proprio in cima all'arco, alla divisione pari, 5 e 5, dove il prodotto arriva a 25. Un punto bronzo con una caduta tratteggiata fino all'asse segna il taglio che hai dichiarato, in ${claimed.toFixed(2).replace(".", ",")}, che dà ${claimProduct.toFixed(2).replace(".", ",")}${claimed===cut?", con il segnalino blu di dove ti trovi adesso che ci sta dentro, perché non ti sei ancora mosso":`, e un punto blu segna dove ti trovi adesso, in ${cut.toFixed(2).replace(".", ",")}, che dà ${product.toFixed(2).replace(".", ",")}`}. Una linea dorata tratteggiata attraversa il riquadro all'altezza della cima, e nessuna parte dell'arco arriva più su.`)}
             viewBox={`0 0 ${S3_PX1+S3_PX0} 110`} width="100%"
             style={{display:"block",height:"auto",marginBottom:"0.3rem"}}>
             <line x1={S3_PX0} y1={S3_PY1} x2={S3_PX1} y2={S3_PY1} stroke={pal.bdr} strokeWidth={1.5}/>
@@ -2014,7 +2014,7 @@ function Oly_S3({next,dark}){
           <div style={{display:"flex",gap:"1rem",flexWrap:"wrap",marginBottom:"1rem",
             fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700}}>
             {tr(<><span style={{color:pal.goldT}}>● top: 25.00, at 5 | 5</span>
-            <span style={{color:pal.bronzeT}}>● your cut: {claimed.toFixed(2)} → {claimProduct.toFixed(2)}</span></>, <><span style={{color:pal.goldT}}>● cima: 25.00, a 5 | 5</span><span style={{color:pal.bronzeT}}>● il tuo taglio: {claimed.toFixed(2)} → {claimProduct.toFixed(2)}</span></>)}
+            <span style={{color:pal.bronzeT}}>● your cut: {claimed.toFixed(2)} → {claimProduct.toFixed(2)}</span></>, <><span style={{color:pal.goldT}}>● cima: 25.00, a 5 | 5</span><span style={{color:pal.bronzeT}}>● il tuo taglio: {claimed.toFixed(2).replace(".", ",")} → {claimProduct.toFixed(2).replace(".", ",")}</span></>)}
             {claimed!==cut&&<span style={{color:pal.navyT}}>{tr(<>● where you are now</>, <>● dove sei adesso</>)}</span>}
           </div>
           <div className="kaus-cardx" style={{display:"flex",gap:"0.85rem",alignItems:"flex-start",borderRadius:12,
@@ -2440,7 +2440,7 @@ function Oly_S3({next,dark}){
           margin:"0.5rem 0 0.35rem",fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:800}}>
           {tr(<><span style={{color:pal.navyT}}>x = {bx.toFixed(2)}</span>
           <span style={{color:pal.goldT}}>1/x = {(1/bx).toFixed(2)}</span>
-          <span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2)}, and it has not moved once</span></>, <><span style={{color:pal.navyT}}>x = {bx.toFixed(2)}</span><span style={{color:pal.goldT}}>1/x = {(1/bx).toFixed(2)}</span><span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2)}, e non si è mossa una volta</span></>)}
+          <span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2)}, and it has not moved once</span></>, <><span style={{color:pal.navyT}}>x = {bx.toFixed(2).replace(".", ",")}</span><span style={{color:pal.goldT}}>1/x = {(1/bx).toFixed(2).replace(".", ",")}</span><span style={{color:pal.ink2,fontWeight:700}}>area = {(bx*(1/bx)).toFixed(2).replace(".", ",")}, e non si è mossa una volta</span></>)}
         </div>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",fontWeight:800,
           color:TXT(bFound?pal.bronze:pal.ink, dark),lineHeight:1.3,
@@ -2451,7 +2451,7 @@ function Oly_S3({next,dark}){
           color:pal.ink2,marginTop:"0.2rem"}}>
           {bFound
             ? tr("and that is where it stops: the rectangle is a square, and nothing you drag gets under it", "ed è lì che si ferma: il rettangolo è un quadrato, e niente di quello che trascini va più sotto")
-            : tr(`lowest you have driven it so far: ${bLow.toFixed(3)}`, `il minimo a cui l'hai portata finora: ${bLow.toFixed(3)}`)}
+            : tr(`lowest you have driven it so far: ${bLow.toFixed(3)}`, `il minimo a cui l'hai portata finora: ${bLow.toFixed(3).replace(".", ",")}`)}
         </div>}
       </>)}
       {(bFound||bGrabs>=2)&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:0.4}}
@@ -3715,7 +3715,7 @@ function Oly_S6({next,dark}){
         borderRadius:12,padding:"0.85rem 1.1rem",marginBottom:"1.1rem",textAlign:"center"}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:pal.ink}}>{tr(<>
         Your crowded pair, distance <strong style={{color:TXT("#c83030", dark)}}>
-        {crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3):"…"}</strong></>, <>La tua coppia affollata, distanza <strong style={{color:TXT("#c83030", dark)}}>{crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3):"…"}</strong></>)}
+        {crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3):"…"}</strong></>, <>La tua coppia affollata, distanza <strong style={{color:TXT("#c83030", dark)}}>{crowdedPair?Math.hypot(points[crowdedPair.a].x-points[crowdedPair.b].x,points[crowdedPair.a].y-points[crowdedPair.b].y).toFixed(3).replace(".", ","):"…"}</strong></>)}
       </div>
     </motion.div>}
 

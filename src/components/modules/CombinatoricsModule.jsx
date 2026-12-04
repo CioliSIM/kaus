@@ -3412,7 +3412,7 @@ function COMB_S3({next,dark}){
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.ink2,marginBottom:"0.42rem"}}>
           {nextSlot===-1?tr("Podium set. Tap a slot to free it.", "Podio completo. Tocca un posto per liberarlo."):
-           `Pick ${["gold 🥇","silver 🥈","bronze 🥉"][nextSlot]}`}
+           tr(`Pick ${["gold 🥇","silver 🥈","bronze 🥉"][nextSlot]}`, `Scegli ${["l'oro 🥇","l'argento 🥈","il bronzo 🥉"][nextSlot]}`)}
         </div>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.35rem"}}>
           {RUNNERS.map((name,i)=>{
@@ -3551,7 +3551,7 @@ function COMB_S3({next,dark}){
         background:dark?"rgba(0,0,0,0.1)":"rgba(96,48,192,0.04)"}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,
           color:pal.ink2,marginBottom:"0.3rem",letterSpacing:"0.04em"}}>
-          VERIFY WITH P(8,3):
+          {tr("VERIFY WITH P(8,3):", "VERIFICA CON P(8,3):")}
         </div>
         {/* IT HAS TO BE A TRUE SENTENCE READ LEFT TO RIGHT. This line
             was "8! = 40,320 ÷ 5! = 120 = 336", four clauses meant to be
@@ -5343,7 +5343,7 @@ function COMB_S5B({next,dark}){
         <div style={{width:"20px",height:"3px",borderRadius:"2px",background:pal.viol,flexShrink:0}}/>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,
           color:pal.violT,textTransform:"uppercase",letterSpacing:"0.1em"}}>
-          In Or Out
+          {tr("In Or Out", "Dentro o fuori")}
         </div>
       </div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.7rem,5.6vw,2.1rem)",
@@ -5467,7 +5467,7 @@ function COMB_S5B({next,dark}){
         {[
           {t:tr("a pizza with 8 optional toppings", "una pizza con 8 ingredienti facoltativi"),v:"2⁸ = 256 pizzas"},
           {t:tr("which of 10 friends show up", "quali di 10 amici si presentano"),v:tr("2¹⁰ = 1,024 guest lists", "2¹⁰ = 1.024 liste di invitati")},
-          {t:tr("an n-bit number", "un numero di n bit"),v:"2ⁿ values"},
+          {t:tr("an n-bit number", "un numero di n bit"),v:tr("2ⁿ values", "2ⁿ valori")},
         ].map(({t,v},i)=>(
           <div key={i} style={{flex:"1 1 200px",borderRadius:12,padding:"0.6rem 0.8rem",
             background:pal.card,border:`1.5px solid ${pal.viol}55`}}>

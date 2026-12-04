@@ -184,6 +184,7 @@ export const IT = [
 
   { k: "y=3sin(x)+2. What are the largest and sm",
     q: "y=3sin(x)+2. Quali sono il valore più grande e il più piccolo che assume?",
+    options: ["5 e −1", "3 e −3", "5 e 1"],
     hint: "Parti da ciò che può valere sin(x) da solo, poi applica le due operazioni nell'ordine in cui sono scritte.",
     explanation: "sin(x) sta tra −1 e 1 qualunque cosa faccia x. Moltiplicare per 3 lo allunga tra −3 e 3, e aggiungere 2 solleva tutto di due: l'intervallo diventa <strong>da −1 a 5</strong>. Il 3 è l'ampiezza, metà della distanza tra minimo e massimo, e il 2 è dove sta ora il centro dell'onda.",
     point: "Un moltiplicatore allunga l'altezza di un'onda e una costante aggiunta ne sposta il centro, quindi i valori si trovano facendo le stesse due cose all'intervallo [−1, 1].",

@@ -31,6 +31,7 @@ export const IT = [
 
   { k: "log₂(10) lands between:",
     q: "log₂(10) cade tra:",
+    options: ["3 e 4", "4 e 6", "9 e 10"],
     hint: "Scrivi le potenze di 2 finché superi 10, poi guarda dove è caduto.",
     explanation: "Un logaritmo è una posizione tra potenze, quindi la domanda è tra quali due potenze di 2 sta il 10: 2³ = 8 e 2⁴ = 16. Sta quindi <strong>tra 3 e 4</strong>, e più vicino a 3 perché 10 è molto più vicino a 8 che a 16. Dividere 10 per 2 dà 5, che è tutt'altra operazione, e contare fino a 10 dà 10, che è l'argomento e non il suo logaritmo.",
     point: "La maggior parte dei logaritmi non è un numero intero, e chiuderne uno tra due potenze è di solito tutto ciò che serve a una domanda.",

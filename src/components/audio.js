@@ -104,6 +104,12 @@ export function sharedAudioCtx() {
       const AC = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext)
       if (!AC) return null
       _ctx = new AC()
+      // ON AN IPHONE WITH THE RING SWITCH ON SILENT, WEB AUDIO IS MUTED and
+      // an <audio> element is not, so Pi's recorded voice played and every
+      // chime around it did not: a right answer with no sound, on the phone
+      // most readers use. Safari 17 lets a page say its sound is playback
+      // rather than ambient, which is what a voice and its chimes are.
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback" } catch {}
     }
     wake()
     return _ctx
@@ -144,4 +150,20 @@ export function playOnCtx(fn) {
     c.resume().then(() => { if (c.state === "running") { try { fn(c) } catch {} } })
      .catch(() => {})
   } catch {}
+}
+
+// ONE ANSWER, ONE CHIME. A right answer in practice played the practice
+// card's major chord and, a moment later, Pi's own sting for "correct",
+// which is the same four notes on a slightly different beat: the two
+// chords landed on top of each other and smeared, and a wrong answer
+// stacked two different falling pairs the same way. The practice chime
+// leaves a mark here and Pi's answer stings stand down for a moment after
+// it. Pi's sting still plays wherever no chime came first.
+let _chimeAt = 0
+export function markChime() {
+  _chimeAt = typeof performance !== "undefined" ? performance.now() : Date.now()
+}
+export function chimedRecently(ms = 900) {
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now()
+  return now - _chimeAt < ms
 }

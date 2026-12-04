@@ -531,7 +531,7 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
                     sheet, and the card gets shorter exactly when it has the
                     most on it. */}
                 {!it.done && (
-                  <div style={{ fontSize: ".98rem", color: ink2, lineHeight: 1.55,
+                  <div style={{ fontSize: "1.08rem", color: ink2, lineHeight: 1.5,
                                 marginTop: ".2rem" }}>
                     {it.line}
                   </div>

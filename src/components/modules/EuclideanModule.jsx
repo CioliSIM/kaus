@@ -2855,7 +2855,7 @@ function Eucl_S4({next,dark}){
                   of the original is still there underneath, so the growth
                   is something seen against the thing it grew from, and
                   that the corners of the two still open identically. */}
-              <svg role="img" aria-label={tr(`A triangle drawn solid on a frame, with the original it grew from still outlined in dashes behind it. The solid one is every length of the original multiplied by ${kR.toFixed(2)}, which is written beside it, and its three corners open at exactly the same angles as the dashed one.`, `Un triangolo pieno in un riquadro, con l'originale da cui è cresciuto ancora disegnato tratteggiato dietro. Quello pieno ha ogni lunghezza dell'originale moltiplicata per ${kR.toFixed(2)}, che è scritto accanto, e i suoi tre vertici si aprono esattamente con gli stessi angoli di quello tratteggiato.`)}
+              <svg role="img" aria-label={tr(`A triangle drawn solid on a frame, with the original it grew from still outlined in dashes behind it. The solid one is every length of the original multiplied by ${kR.toFixed(2)}, which is written beside it, and its three corners open at exactly the same angles as the dashed one.`, `Un triangolo pieno in un riquadro, con l'originale da cui è cresciuto ancora disegnato tratteggiato dietro. Quello pieno ha ogni lunghezza dell'originale moltiplicata per ${kR.toFixed(2).replace(".", ",")}, che è scritto accanto, e i suoi tre vertici si aprono esattamente con gli stessi angoli di quello tratteggiato.`)}
                 viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
                 {/* Ghost original */}
                 <polygon points={polyStr(T0)}
@@ -3387,7 +3387,7 @@ function Eucl_S5({next,dark}){
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:TXT("#c04000", dark)}}>{centralDeg}°</span>
             <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>
               ratio {(centralDeg/Math.max(0.001,liveInscribed)).toFixed(2)}, always 2
-            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>in O:</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:TXT("#c04000", dark)}}>{centralDeg}°</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>rapporto {(centralDeg/Math.max(0.001,liveInscribed)).toFixed(2)}, sempre 2</span></>)}
+            </span></>, <><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>in O:</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.4rem",fontWeight:800,color:TXT("#c04000", dark)}}>{centralDeg}°</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",fontWeight:700,color:TXT(th.col, dark)}}>rapporto {(centralDeg/Math.max(0.001,liveInscribed)).toFixed(2).replace(".", ",")}, sempre 2</span></>)}
           </>:<>
             {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>angle APB =</span></>, <><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>angolo APB =</span></>)}
             <motion.span key={liveSemi.toFixed(1)} initial={{scale:1.18}} animate={{scale:1}}

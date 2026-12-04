@@ -117,6 +117,7 @@ export const IT = [
     marks: { "divisor’s root": "radice del divisore" } },
   { k: "Vertical asymptote(s) of f(x)=(x+3)/(x²−",
     q: "Asintoto o asintoti verticali di f(x)=(x+3)/(x²−9):",
+    options: ["solo x=3", "x=3 e x=−3", "solo x=−3"],
     hint: "Scomponi il denominatore e controlla se qualcosa nel numeratore coincide con uno dei suoi fattori.",
     explanation: "Il denominatore si scompone in (x−3)(x+3) e il numeratore ne cancella uno, quindi ovunque tranne in −3 la funzione è 1/(x−3). Resta così <strong>x=3</strong> come unico punto con un numeratore diverso da zero su un denominatore che si annulla, mentre x=−3 è un solo punto mancante, con il valore perfettamente finito −1/6 da entrambi i lati.",
     point: "Un denominatore che si annulla è solo un candidato, perché anche il numeratore ha voce in capitolo e dove si annullano entrambi l'esplosione si cancella.",

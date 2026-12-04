@@ -1648,7 +1648,7 @@ function QF_S1({next,dark}){
             (1+r)ᵗ is <strong style={{color:pal.tealT}}>{growth.toFixed(3)}</strong>. The same one.
             Both journeys move by the same share of something, and forward that something is the
             money you are holding, while back it is the smaller sum you would need today.
-          </>, <><strong style={{color:pal.blueT}}>{eur(Math.round(gain))}</strong> ÷ <strong style={{color:pal.goldT}}>{eur(Math.round(loss))}</strong> = <strong style={{color:pal.tealT}}>{(gain/loss).toFixed(3)}</strong>, e il fattore di crescita (1+r)ᵗ è <strong style={{color:pal.tealT}}>{growth.toFixed(3)}</strong>. Lo stesso. Entrambi i viaggi si spostano della stessa quota di qualcosa, e in avanti quel qualcosa sono i soldi che hai in mano, mentre all'indietro è la somma più piccola che ti servirebbe oggi.</>)}</div>
+          </>, <><strong style={{color:pal.blueT}}>{eur(Math.round(gain))}</strong> ÷ <strong style={{color:pal.goldT}}>{eur(Math.round(loss))}</strong> = <strong style={{color:pal.tealT}}>{(gain/loss).toFixed(3).replace(".", ",")}</strong>, e il fattore di crescita (1+r)ᵗ è <strong style={{color:pal.tealT}}>{growth.toFixed(3).replace(".", ",")}</strong>. Lo stesso. Entrambi i viaggi si spostano della stessa quota di qualcosa, e in avanti quel qualcosa sono i soldi che hai in mano, mentre all'indietro è la somma più piccola che ti servirebbe oggi.</>)}</div>
 
           {/* Dials, now that there is a claim for them to test */}
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
@@ -2411,7 +2411,7 @@ function QF_S2({next,dark}){
       coachTip={tr("Four ways to combine a rate and a term, all of them plausible. Only one is what a bank does each year.", "Quattro modi di combinare un tasso e una durata, tutti plausibili. Solo uno è quello che fa una banca ogni anno.")}
       q={<>
         <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.55rem"}}>
-          {["P = €8,000",tr("r = 9% per year", "r = 9% annuo"),"t = 15 years"].map(t=>(
+          {[tr("P = €8,000", "P = €8.000"),tr("r = 9% per year", "r = 9% annuo"),tr("t = 15 years", "t = 15 anni")].map(t=>(
             <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
               fontWeight:700,color:pal.ink2,padding:"0.3rem 0.75rem",borderRadius:999,
               border:`1.5px solid ${pal.bdr}`,background:pal.card}}>{t}</span>
@@ -2588,12 +2588,12 @@ function QF_S3({next,dark}){
                 {/* The miss headline had 11.9 typed into it, which is now the
                     wrong rate's answer. It reads off the same constant the
                     line below it does, so the two can never disagree. */}
-                {close?tr("Sharp instinct.", "Istinto preciso."):tr(`The exact answer is ${exact5.toFixed(1)} years.`, `La risposta esatta è ${exact5.toFixed(1)} anni.`)}
+                {close?tr("Sharp instinct.", "Istinto preciso."):tr(`The exact answer is ${exact5.toFixed(1)} years.`, `La risposta esatta è ${exact5.toFixed(1).replace(".", ",")} anni.`)}
               </div>
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
                 {close
-                  ?tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1)} anni. C'è una scorciatoia mentale che ti ci porta in un secondo.`)
-                  :tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second, and a single constant is doing all the work in it.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1)} anni. C'è una scorciatoia mentale che ti ci porta in un secondo, e una sola costante fa tutto il lavoro.`)}
+                  ?tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1).replace(".", ",")} anni. C'è una scorciatoia mentale che ti ci porta in un secondo.`)
+                  :tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second, and a single constant is doing all the work in it.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1).replace(".", ",")} anni. C'è una scorciatoia mentale che ti ci porta in un secondo, e una sola costante fa tutto il lavoro.`)}
               </div>
             </motion.div>
             {/* A CONTINUE IS NOT A QUESTION. The page says in ungated prose
@@ -2907,7 +2907,7 @@ function QF_S3B({next, dark}) {
                 <span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:700,color:pal.blueT,lineHeight:1}}>
                   {play72.toFixed(1)}
                 </span>
-                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>years to double at {playRate}%</span></>, <><span style={{fontSize:"1.3rem"}}>⏱️</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:700,color:pal.blueT,lineHeight:1}}>{play72.toFixed(1)}</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>anni per raddoppiare al {playRate}%</span></>)}
+                <span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>years to double at {playRate}%</span></>, <><span style={{fontSize:"1.3rem"}}>⏱️</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:"2rem",fontWeight:700,color:pal.blueT,lineHeight:1}}>{play72.toFixed(1).replace(".", ",")}</span><span style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink2}}>anni per raddoppiare al {playRate}%</span></>)}
               </div>
               <div style={{padding:"0.7rem 0.9rem",background:dark?"rgba(0,0,0,0.15)":"#fff",
                 display:"flex",flexDirection:"column",gap:"0.4rem"}}>
@@ -2959,7 +2959,7 @@ function QF_S3B({next, dark}) {
                 ))}
                 <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,marginTop:"0.15rem"}}>{tr(<>
                   error: <strong style={{color:pal.goldT}}>{Math.abs(play72-playExact).toFixed(2)} years</strong>,{" "}
-                  <strong style={{color:pal.goldT}}>{(Math.abs(play72-playExact)/playExact*100).toFixed(1)}% off</strong></>, <>errore: <strong style={{color:pal.goldT}}>{Math.abs(play72-playExact).toFixed(2)} anni</strong>, <strong style={{color:pal.goldT}}>{(Math.abs(play72-playExact)/playExact*100).toFixed(1)}% di scarto</strong></>)}
+                  <strong style={{color:pal.goldT}}>{(Math.abs(play72-playExact)/playExact*100).toFixed(1)}% off</strong></>, <>errore: <strong style={{color:pal.goldT}}>{Math.abs(play72-playExact).toFixed(2).replace(".", ",")} anni</strong>, <strong style={{color:pal.goldT}}>{(Math.abs(play72-playExact)/playExact*100).toFixed(1).replace(".", ",")}% di scarto</strong></>)}
                   {(() => {const rel=Math.abs(play72-playExact)/playExact
                     return rel<0.02?tr(", remarkably tight", ", notevolmente preciso"):rel<0.05?tr(", still a good mental estimate", ", ancora una buona stima mentale"):tr(", and this is where the shortcut starts to drift", ", ed è qui che la scorciatoia comincia a perdere precisione")})()}
                 </div>
@@ -3061,7 +3061,7 @@ function QF_S4({next,dark}){
           are chips, and the question the slide answers leads, instead of
           two lines telling the reader what the slide is about to do. */}
       <div style={{display:"flex",flexWrap:"wrap",gap:"0.45rem",marginBottom:"0.6rem"}}>
-        {["Borrow €200,000",tr("3.5% per year", "3,5% annuo"),"25 years"].map(t=>(
+        {[tr("Borrow €200,000", "Prendi in prestito €200.000"),tr("3.5% per year", "3,5% annuo"),tr("25 years", "25 anni")].map(t=>(
           <span key={t} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",fontWeight:700,
             color:pal.blueT,padding:"0.35rem 0.8rem",borderRadius:999,
             border:`1.5px solid ${pal.blue}55`,background:dark?`${pal.blue}12`:`${pal.blue}08`}}>{t}</span>
@@ -4736,7 +4736,7 @@ function CorrPaths({dark,rho}){
   return<div style={{borderRadius:12,overflow:"hidden",border:`1.5px solid ${pal.blue}45`,
     background:bg,marginBottom:"0.2rem"}}>
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={tr(`Two holdings of equal volatility followed over the same stretch of time, with the correlation at ${rho<0?`minus ${Math.abs(rho)}`:String(rho)}. ${rho>=0.999?"The two paths lie exactly on top of each other.":rho<=-0.999?"The two paths are exact mirror images, one rising wherever the other falls.":"The two paths wander with no relation to each other."} The fifty-fifty mix of them swings ${(volMix*100).toFixed(1)} per cent, against 10 per cent for each holding alone.`, `Due titoli con la stessa volatilità seguiti nello stesso periodo, con la correlazione a ${rho<0?`minus ${Math.abs(rho)}`:String(rho)}. ${rho>=0.999?"I due percorsi stanno esattamente uno sopra l'altro.":rho<=-0.999?"I due percorsi sono l'uno l'immagine speculare dell'altro, uno sale dove l'altro scende.":"I due percorsi vagano senza nessun legame tra loro."} Il mix metà e metà oscilla del ${(volMix*100).toFixed(1)} per cento, contro il 10 per cento di ciascun titolo da solo.`)}
+      aria-label={tr(`Two holdings of equal volatility followed over the same stretch of time, with the correlation at ${rho<0?`minus ${Math.abs(rho)}`:String(rho)}. ${rho>=0.999?"The two paths lie exactly on top of each other.":rho<=-0.999?"The two paths are exact mirror images, one rising wherever the other falls.":"The two paths wander with no relation to each other."} The fifty-fifty mix of them swings ${(volMix*100).toFixed(1)} per cent, against 10 per cent for each holding alone.`, `Due titoli con la stessa volatilità seguiti nello stesso periodo, con la correlazione a ${rho<0?`minus ${Math.abs(rho)}`:String(rho)}. ${rho>=0.999?"I due percorsi stanno esattamente uno sopra l'altro.":rho<=-0.999?"I due percorsi sono l'uno l'immagine speculare dell'altro, uno sale dove l'altro scende.":"I due percorsi vagano senza nessun legame tra loro."} Il mix metà e metà oscilla del ${(volMix*100).toFixed(1).replace(".", ",")} per cento, contro il 10 per cento di ciascun titolo da solo.`)}
       style={{width:"100%",display:"block"}}>
       <line x1={left} y1={mid} x2={right} y2={mid} stroke={lab} strokeWidth={1} strokeDasharray="3 5" opacity={0.45}/>
       {/* AT ρ = 1 ALL THREE LINES COINCIDE, and whichever is drawn last is
@@ -4763,14 +4763,14 @@ function CorrPaths({dark,rho}){
     <div style={{display:"flex",flexWrap:"wrap",gap:"0.3rem 0.9rem",
       padding:"0.5rem clamp(0.55rem,2.5vw,0.8rem) 0.6rem",
       borderTop:`1px solid ${pal.blue}22`,fontFamily:"'DM Mono',monospace",
-      fontSize:"clamp(0.78rem,3.3vw,1.03rem)",fontWeight:700}}>
-      {[[tr("one holding", "un titolo"),pal.gold,pal.goldT,"swings 10%"],
-        [tr("the other", "l'altro"),pal.red,pal.redT,"swings 10%"],
-        ["50/50 mix",pal.teal,pal.tealT,`swings ${(volMix*100).toFixed(1)}%`]].map(([t,c,ct,v])=>(
+      fontSize:"clamp(12.4px,3.3vw,1.03rem)",fontWeight:700}}>
+      {[[tr("one holding", "un titolo"),pal.gold,pal.goldT,tr("swings 10%", "oscilla del 10%")],
+        [tr("the other", "l'altro"),pal.red,pal.redT,tr("swings 10%", "oscilla del 10%")],
+        [tr("50/50 mix", "mix 50/50"),pal.teal,pal.tealT,tr(`swings ${(volMix*100).toFixed(1)}%`, `oscilla del ${(volMix*100).toFixed(1).replace(".", ",")}%`)]].map(([t,c,ct,v],i)=>(
         <span key={t} style={{color:TXT(ct,dark),whiteSpace:"nowrap"}}>
-          <span style={{display:"inline-block",width:16,height:t==="50/50 mix"?4:3,borderRadius:2,
+          <span style={{display:"inline-block",width:16,height:i===2?4:3,borderRadius:2,
             marginRight:6,verticalAlign:"middle",
-            background:t==="the other"?`repeating-linear-gradient(90deg,${c} 0 5px,transparent 5px 8px)`:c}}/>{t} · {v}
+            background:i===1?`repeating-linear-gradient(90deg,${c} 0 5px,transparent 5px 8px)`:c}}/>{t} · {v}
         </span>
       ))}
     </div>
@@ -5868,7 +5868,7 @@ function QF_S8({next,dark}){
               </g>)
               return <svg ref={curveRef} role="img" viewBox={`0 0 ${W} ${H}`}
                 width="100%" style={{display:"block",maxWidth:400,margin:"0.6rem auto 0.1rem"}}
-                aria-label={tr(`A bell curve with two cuts. The share of it to the left of d two is ${normCDF(d2).toFixed(3)}, and to the left of d one is ${normCDF(d1).toFixed(3)}. The strip between the two cuts is the part of the curve the hedge covers and the strike does not.`, `Una curva a campana con due tagli. La quota a sinistra di d due è ${normCDF(d2).toFixed(3)}, e a sinistra di d uno è ${normCDF(d1).toFixed(3)}. La striscia tra i due tagli è la parte della curva che la copertura copre e il prezzo di esercizio no.`)}>
+                aria-label={tr(`A bell curve with two cuts. The share of it to the left of d two is ${normCDF(d2).toFixed(3)}, and to the left of d one is ${normCDF(d1).toFixed(3)}. The strip between the two cuts is the part of the curve the hedge covers and the strike does not.`, `Una curva a campana con due tagli. La quota a sinistra di d due è ${normCDF(d2).toFixed(3).replace(".", ",")}, e a sinistra di d uno è ${normCDF(d1).toFixed(3).replace(".", ",")}. La striscia tra i due tagli è la parte della curva che la copertura copre e il prezzo di esercizio no.`)}>
                 <polygon points={area(LO,d2)} fill={pal.gold} opacity={dark?0.34:0.26}/>
                 <polygon points={area(d2,d1)} fill={pal.blue} opacity={dark?0.34:0.24}/>
                 <polyline points={pts.join(" ")} fill="none" stroke={pal.ink2}
@@ -6283,8 +6283,8 @@ function QF_S9({next,dark}){
   // about a model, and unreadable at phone width. Exact while a crowd is
   // still countable, rounded once it stops being one.
   function crowd(n){
-    if(n>=1e9)return tr(`${(n/1e9).toFixed(1)} billion`, `${(n/1e9).toFixed(1)} miliardi`)
-    if(n>=1e6)return tr(`${(n/1e6).toFixed(1)} million`, `${(n/1e6).toFixed(1)} milioni`)
+    if(n>=1e9)return tr(`${(n/1e9).toFixed(1)} billion`, `${(n/1e9).toFixed(1).replace(".", ",")} miliardi`)
+    if(n>=1e6)return tr(`${(n/1e6).toFixed(1)} million`, `${(n/1e6).toFixed(1).replace(".", ",")} milioni`)
     return n.toLocaleString(isIt()?"it-IT":"en-GB")
   }
 

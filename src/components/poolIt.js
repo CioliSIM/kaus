@@ -63,15 +63,29 @@ const entry = q => (isIt() && q && q.q) ? BY_Q.get(q.q) || null : null
 export function hasItalian(q) { return !!(q && q.q && BY_Q.has(q.q)) }
 export function tQ(q) { const e = entry(q); return e && e.q ? L(q.q, e.q) : q && q.q }
 export function tQText(text) { const e = isIt() && BY_Q.get(text); return e && e.q ? L(text, e.q) : text }
+// AN OPTION THAT IS A BARE NUMBER IS SHOWN THE WAY A PERSON WRITES IT.
+// The bank stores a rounded decimal to six places ("0.833333"), which on a
+// button reads as a calculator display. Six places or more are shown as
+// four after an approximately-equals sign, every option of a question gets
+// the same treatment so none stands out, and in Italian the point is a
+// comma. Only the display changes: the stored text is still the identity.
+const BARE_NUM = /^-?\d+(\.\d+)?$/
+function numShown(s) {
+  if (typeof s !== "string" || !BARE_NUM.test(s)) return s
+  const dec = s.split(".")[1] || ""
+  let t = dec.length >= 6 ? "\u2248 " + String(Number(Number(s).toFixed(4))) : s
+  if (isIt()) t = t.replace(".", ",")
+  return t
+}
 export function tOpt(q, opt) {
   const e = entry(q)
   const v = e && e.optMap[opt]
-  return v != null ? L(String(opt), v) : opt
+  return v != null ? L(String(opt), numShown(v)) : numShown(opt)
 }
 export function tOptOf(qText, opt) {
   const e = isIt() && BY_Q.get(qText)
   const v = e && e.optMap[opt]
-  return v != null ? L(String(opt), v) : opt
+  return v != null ? L(String(opt), numShown(v)) : numShown(opt)
 }
 export function tField(q, f) {
   const e = entry(q)

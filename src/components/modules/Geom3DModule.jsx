@@ -1562,7 +1562,7 @@ function G3D_S1({next,dark}){
             staircase, and one dashed line cutting the corner. Said that way
             the formula stops being three numbers added and becomes what the
             picture shows it to be, Pythagoras taken twice. */}
-        <svg ref={figRef} role="img" aria-label={tr(`A three-dimensional grid drawn in perspective, x running to the right, y back into the picture and z straight up. A sits fixed at 1, 1, 0 and B sits at ${bx}, ${by}, ${bz}. Three coloured legs climb from A to B as a staircase: ${say(dx,1)} along x, then ${say(dy2,1)} along y across the floor, then ${say(dz,1)} straight up. A dashed line cuts the corner from A straight to B, the distance ${dist.toFixed(2)}, with a dot halfway along it marking the midpoint.`, `Una griglia tridimensionale disegnata in prospettiva, con x verso destra, y verso il fondo dell'immagine e z dritta in alto. A sta fisso in 1, 1, 0 e B sta in ${bx}, ${by}, ${bz}. Tre segmenti colorati salgono da A a B come una scala: ${say(dx,1)} lungo x, poi ${say(dy2,1)} lungo y sul pavimento, poi ${say(dz,1)} dritto in su. Una linea tratteggiata taglia l'angolo da A dritta a B, la distanza ${dist.toFixed(2)}, con un punto a metà che segna il punto medio.`)}
+        <svg ref={figRef} role="img" aria-label={tr(`A three-dimensional grid drawn in perspective, x running to the right, y back into the picture and z straight up. A sits fixed at 1, 1, 0 and B sits at ${bx}, ${by}, ${bz}. Three coloured legs climb from A to B as a staircase: ${say(dx,1)} along x, then ${say(dy2,1)} along y across the floor, then ${say(dz,1)} straight up. A dashed line cuts the corner from A straight to B, the distance ${dist.toFixed(2)}, with a dot halfway along it marking the midpoint.`, `Una griglia tridimensionale disegnata in prospettiva, con x verso destra, y verso il fondo dell'immagine e z dritta in alto. A sta fisso in 1, 1, 0 e B sta in ${bx}, ${by}, ${bz}. Tre segmenti colorati salgono da A a B come una scala: ${say(dx,1)} lungo x, poi ${say(dy2,1)} lungo y sul pavimento, poi ${say(dz,1)} dritto in su. Una linea tratteggiata taglia l'angolo da A dritta a B, la distanza ${dist.toFixed(2).replace(".", ",")}, con un punto a metà che segna il punto medio.`)}
           viewBox={`0 0 ${W} ${H}`} width="100%" style={{display:"block"}}>
           {gridLines.map(([[x1,y1],[x2,y2]],i)=><line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="rgba(128,128,128,0.11)" strokeWidth={1}/>)}
           {[[O,AxE,pal.warm,6,4,"x"],[O,AyE,pal.sage,-16,4,"y"],[O,AzE,"#7050d0",5,-5,"z"]].map(([p1,p2,col,dx,dy,l],i)=><g key={i}><line x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke={col} strokeWidth={1.8} opacity={0.35}/><text x={p2[0]+dx} y={p2[1]+dy} fontSize={figPx(12.2, figK, 12)} fontFamily="DM Mono" fill={TXT(col, dark)} fontWeight={700}>{l}</text></g>)}
@@ -2457,8 +2457,8 @@ function G3D_S3({next,dark}){
                lightAngle===90?tr("Edge-on: L·N = 0, the shadow edge.", "Di taglio: L·N = 0, il bordo dell'ombra."):
                lightAngle===180?tr("Behind: clamped to 0, full shadow.", "Da dietro: bloccato a 0, ombra piena."):
                br>0.6?`L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}`:
-               br>0.01?tr(`L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}, dim.`, `L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}, fioca.`):
-               tr(`L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3))} → clamped to 0.`, `L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3))} → bloccato a 0.`)}
+               br>0.01?tr(`L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3)}, dim.`, `L·N = cos(${lightAngle}°) = ${Math.cos(rad).toFixed(3).replace(".", ",")}, fioca.`):
+               tr(`L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3))} → clamped to 0.`, `L·N = cos(${lightAngle}°) = ${neg(Math.cos(rad).toFixed(3).replace(".", ","))} → bloccato a 0.`)}
             </div>
           </div>
         </div>
@@ -2988,7 +2988,7 @@ function G3D_S4({next,dark}){
         <DragGauge value={theta} onChange={setTheta} min={0} max={180} step={3} dark={dark} accent="#c04000" pulse
           ariaLabel={tr("angle between the two vectors, in degrees", "angolo tra i due vettori, in gradi")} valueText={tr(`${theta} degrees`, `${theta} gradi`)}/>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,marginTop:"0.3rem",lineHeight:1.5}}>
-          {theta===0?tr("Lined up. No parallelogram, nothing to measure.", "Allineati. Nessun parallelogramma, niente da misurare."):theta===90?tr("90°. Biggest parallelogram there is, biggest cross product. ✓", "90°. Il parallelogramma più grande che ci sia, il prodotto vettoriale più grande. ✓"):theta===180?tr("Pointing opposite ways, and it collapses to nothing again.", "Puntano in versi opposti, e si riduce di nuovo a niente."):theta<90?tr(`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, growing.`, `sin(${theta}°)=${Math.sin(rad).toFixed(3)}, in crescita.`):tr(`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, shrinking.`, `sin(${theta}°)=${Math.sin(rad).toFixed(3)}, in calo.`)}
+          {theta===0?tr("Lined up. No parallelogram, nothing to measure.", "Allineati. Nessun parallelogramma, niente da misurare."):theta===90?tr("90°. Biggest parallelogram there is, biggest cross product. ✓", "90°. Il parallelogramma più grande che ci sia, il prodotto vettoriale più grande. ✓"):theta===180?tr("Pointing opposite ways, and it collapses to nothing again.", "Puntano in versi opposti, e si riduce di nuovo a niente."):theta<90?tr(`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, growing.`, `sin(${theta}°)=${Math.sin(rad).toFixed(3).replace(".", ",")}, in crescita.`):tr(`sin(${theta}°)=${Math.sin(rad).toFixed(3)}, shrinking.`, `sin(${theta}°)=${Math.sin(rad).toFixed(3).replace(".", ",")}, in calo.`)}
         </div>
         {/* Three chips: what the slider changes, what to watch, what it
             proves. */}
@@ -3714,8 +3714,8 @@ function G3D_S5({next,dark}){
               the beam lands, which is what the gallery is for, and leaves
               the step count to the reader. */}
           {hitTarget
-            ?tr(`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → HIT ${hitTarget.label}`, `arriva in (${hx.toFixed(1)},${hy.toFixed(1)},0) → COLPITO ${hitTarget.label}`)
-            :tr(`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → miss`, `arriva in (${hx.toFixed(1)},${hy.toFixed(1)},0) → mancato`)}
+            ?tr(`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → HIT ${hitTarget.label}`, `arriva in (${hx.toFixed(1).replace(".", ",")}; ${hy.toFixed(1).replace(".", ",")}; 0) → COLPITO ${hitTarget.label}`)
+            :tr(`lands at (${hx.toFixed(1)},${hy.toFixed(1)},0) → miss`, `arriva in (${hx.toFixed(1).replace(".", ",")}; ${hy.toFixed(1).replace(".", ",")}; 0) → mancato`)}
         </div>
         {/* Slider with big angle display */}
         <div style={{display:"flex",alignItems:"center",gap:"0.75rem",marginBottom:"0.3rem"}}>
@@ -4487,7 +4487,7 @@ function G3D_S7({next,dark}){
             // wrong. Nothing changes from 390 up, where all three still
             // fit on one line.
             style={{padding:"0.52rem 0.2rem",borderTop: "none", borderBottom: "none", borderLeft: "none",cursor:"pointer",
-              fontSize:"clamp(0.8rem,3.6vw,0.93rem)",fontFamily:"'DM Mono',monospace",
+              fontSize:"clamp(12.4px,3.6vw,0.93rem)",fontFamily:"'DM Mono',monospace",
               fontWeight:700,lineHeight:1.25,
               background:step===n?whiteOn(stepCols[n]):(dark?"rgba(0,0,0,0.25)":"rgba(0,0,0,0.05)"),
               // An inactive tab is still a tab: its name is what the reader
@@ -4896,7 +4896,7 @@ function FigLambert({dark,col}){
         The slider underneath is reachable and labelled, so the picture was
         the only part a screen reader could not get at. */}
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}}
-      role="img" aria-label={tr(`A lamp in the top left corner with three arrows of light running from it down to a flat slab in the middle of the picture. The slab is turned ${Math.round(Math.abs(tilt))} degrees ${tilt===0?"square to the light":tilt>0?"one way":"the other way"} from facing the lamp, and a thick arrow labelled N stands straight out of its face. ${lit>0?`The slab is filled with gold at ${Math.round(lit*100)} per cent strength, so it is lit, and the reading underneath says L dot N is ${dot.toFixed(2)} and max of that and nothing is ${lit.toFixed(2)}.`:`The slab has turned away from the lamp, so it is filled black rather than gold and the corner reads facing away. L dot N has gone negative at ${dot.toFixed(2)}, and max of that and nothing holds the brightness at 0.00.`}`, `Una lampada nell'angolo in alto a sinistra con tre frecce di luce che scendono verso una lastra piatta al centro dell'immagine. La lastra è ruotata di ${Math.round(Math.abs(tilt))} gradi ${tilt===0?"ad angolo retto con la luce":tilt>0?"da una parte":"dall'altra"} rispetto alla direzione della lampada, e una freccia spessa etichettata N esce dritta dalla sua faccia. ${lit>0?`La lastra è riempita d'oro al ${Math.round(lit*100)} per cento di intensità, quindi è illuminata, e la lettura sotto dice che L scalare N vale ${dot.toFixed(2)} e il massimo tra quello e niente vale ${lit.toFixed(2)}.`:`La lastra si è girata dalla parte opposta alla lampada, quindi è riempita di nero invece che d'oro e l'angolo dice rivolta altrove. L scalare N è diventato negativo a ${dot.toFixed(2)}, e il massimo tra quello e niente tiene la luminosità a 0.00.`}`)}>
+      role="img" aria-label={tr(`A lamp in the top left corner with three arrows of light running from it down to a flat slab in the middle of the picture. The slab is turned ${Math.round(Math.abs(tilt))} degrees ${tilt===0?"square to the light":tilt>0?"one way":"the other way"} from facing the lamp, and a thick arrow labelled N stands straight out of its face. ${lit>0?`The slab is filled with gold at ${Math.round(lit*100)} per cent strength, so it is lit, and the reading underneath says L dot N is ${dot.toFixed(2)} and max of that and nothing is ${lit.toFixed(2)}.`:`The slab has turned away from the lamp, so it is filled black rather than gold and the corner reads facing away. L dot N has gone negative at ${dot.toFixed(2)}, and max of that and nothing holds the brightness at 0.00.`}`, `Una lampada nell'angolo in alto a sinistra con tre frecce di luce che scendono verso una lastra piatta al centro dell'immagine. La lastra è ruotata di ${Math.round(Math.abs(tilt))} gradi ${tilt===0?"ad angolo retto con la luce":tilt>0?"da una parte":"dall'altra"} rispetto alla direzione della lampada, e una freccia spessa etichettata N esce dritta dalla sua faccia. ${lit>0?`La lastra è riempita d'oro al ${Math.round(lit*100)} per cento di intensità, quindi è illuminata, e la lettura sotto dice che L scalare N vale ${dot.toFixed(2).replace(".", ",")} e il massimo tra quello e niente vale ${lit.toFixed(2).replace(".", ",")}.`:`La lastra si è girata dalla parte opposta alla lampada, quindi è riempita di nero invece che d'oro e l'angolo dice rivolta altrove. L scalare N è diventato negativo a ${dot.toFixed(2).replace(".", ",")}, e il massimo tra quello e niente tiene la luminosità a 0.00.`}`)}>
       <circle cx={LX} cy={LY} r={13} fill="#f0b429" opacity={0.95}/>
       {[0,1,2,3,4,5,6,7].map(i=>{
         const a=i*Math.PI/4
