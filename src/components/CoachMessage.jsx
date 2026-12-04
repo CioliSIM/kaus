@@ -94,10 +94,10 @@ const WRONG_TOPIC_TAGS = [
 // The same tags in Italian, index for index.
 const CORRECT_TOPIC_TAGS_IT = [
   (t) => `${t}. Questa adesso è tua, e il capire è il tipo di cosa che resta.`,
-  (t) => `${t}: sta attecchendo, ed è così che un metodo diventa piano piano un istinto.`,
+  (t) => `${t}: sta mettendo radici, ed è così che un metodo diventa piano piano un istinto.`,
   (t) => `${t}: non ti ha neanche rallentato.`,
   (t) => `${t}, che regge su domande diverse, l'unica prova che conta.`,
-  (t) => `${t}: frega quasi tutti una volta, e con te il suo turno l'ha avuto.`,
+  (t) => `${t}: di solito inganna quasi tutti almeno una volta, e con te non ci è riuscita.`,
 ]
 const WRONG_TOPIC_TAGS_IT = [
   (t) => `${t}: si recupera rifacendone una, non rileggendone tre.`,

@@ -1525,9 +1525,9 @@ function COMB_S0({next,dark}){
       </>, <>Tutta la materia è una sola domanda onesta: <strong style={{color:pal.violT}}>in quanti modi diversi sarebbe potuta andare?</strong> Con quattro tessere potresti rispondere con una penna, scrivendo ogni ordine e cancellando le ripetizioni. Guarda che cosa succede a quel piano.</>)}</p>
       <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",margin:"0 0 0.9rem"}}>
         {[
-          {n:"5 tiles",  orders:"120",           col:pal.sage, time:tr("a couple of minutes with a pen", "un paio di minuti con una penna")},
-          {n:"10 tiles", orders:"3,628,800",     col:pal.sand, time:tr("six weeks, one a second, never sleeping", "sei settimane, una al secondo, senza mai dormire")},
-          {n:"13 tiles", orders:"6,227,020,800", col:"#A32D2D", time:tr("about two hundred years", "circa duecento anni")},
+          {n:tr("5 tiles", "5 tessere"),  orders:"120",           col:pal.sage, time:tr("a couple of minutes with a pen", "un paio di minuti con una penna")},
+          {n:tr("10 tiles", "10 tessere"), orders:tr("3,628,800", "3.628.800"),     col:pal.sand, time:tr("six weeks, one a second, never sleeping", "sei settimane, una al secondo, senza mai dormire")},
+          {n:tr("13 tiles", "13 tessere"), orders:tr("6,227,020,800", "6.227.020.800"), col:"#A32D2D", time:tr("about two hundred years", "circa duecento anni")},
         ].map(({n,orders,col,time},i)=>(
           <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:0.25+i*0.13}}
@@ -2623,7 +2623,7 @@ function COMB_S2({next,dark}){
       <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.9rem,8vw,2.6rem)",fontWeight:800,
           letterSpacing:"-0.02em",color:pal.ink,lineHeight:1.15}}>
-          <span style={{color:pal.violT}}>8!</span> = 40,320
+          <span style={{color:pal.violT}}>8!</span> = {tr("40,320", "40.320")}
         </div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
           color:pal.ink,marginTop:"0.4rem",lineHeight:1.4}}>{tr(<>
@@ -2645,7 +2645,7 @@ function COMB_S2({next,dark}){
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.55rem",marginBottom:"0.9rem"}}>
         {[
           {icon:"🏃", big:"8", sub:tr("runners at the blocks", "corridori ai blocchi")},
-          {icon:"🏁", big:"40,320", sub:tr("possible finish orders", "ordini d'arrivo possibili")},
+          {icon:"🏁", big:tr("40,320", "40.320"), sub:tr("possible finish orders", "ordini d'arrivo possibili")},
           {icon:"✍️", big:"11 h", sub:tr("to write all 40,320 out, one a second", "per scriverli tutti e 40.320, uno al secondo")},
           {icon:"🔤", big:"8!", sub:tr('read “eight factorial”', "si legge “otto fattoriale”")},
         ].map(({icon,big,sub},i)=>(
@@ -3565,7 +3565,7 @@ function COMB_S3({next,dark}){
           fontWeight:700,color:pal.violT,lineHeight:1.7}}>
           8! / 5!{"  "}
           <span style={{color:pal.ink2}}>=</span>{"  "}
-          40,320 / 120{"  "}
+          {tr("40,320", "40.320")} / 120{"  "}
           <span style={{color:pal.ink2}}>=</span>{"  "}
           <span style={{color:pal.sageT,fontWeight:700}}>336</span>
         </div>

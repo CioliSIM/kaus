@@ -58,6 +58,10 @@ import { getRecommendation } from "./recommend"
 import { startChapter } from "./startPick"
 import { isSample, sampleOffered, loadSample, clearSample } from "./sample"
 
+// "una volta, due volte" were words and every count after them a figure,
+// so the list read "3 VOLTE" above "DUE VOLTE". Italian writes them out.
+const IT_TIMES = { 3: "tre", 4: "quattro", 5: "cinque", 6: "sei", 7: "sette", 8: "otto", 9: "nove", 10: "dieci" }
+
 const WEEK  = 7 * 24 * 3600 * 1000
 
 // THE PRESENT IS KNOWN EXACTLY AND IS NOT RECONSTRUCTED. Everything below
@@ -1200,9 +1204,12 @@ function AreaRail({ v, set, counts, narrow }) {
                   needed. The name now has the whole width, and the badge
                   shares the quieter line under it, where there is room. */}
               {!narrow && (
-                <span style={{ display: "flex", alignItems: "center", gap: ".5rem",
-                               marginTop: ".3rem" }}>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: ".96rem", color: PAL.ink,
+                // AND THE BADGE GOES UNDER THE LINE WHEN THEY DO NOT FIT
+                // SIDE BY SIDE. Beside it, the Italian lines were squeezed to
+                // a word per row ("tutti i / 22 / capitoli") next to a badge.
+                <span style={{ display: "flex", alignItems: "center", gap: ".35rem .5rem",
+                               flexWrap: "wrap", marginTop: ".3rem" }}>
+                  <span style={{ flex: "1 1 9rem", minWidth: 0, fontSize: ".96rem", color: PAL.ink,
                     lineHeight: 1.36 }}>{a.line}</span>
                   {counts[a.k] && (
                     <span style={{ ...MONO, fontSize:"max(12.4px, .86rem)", fontWeight: 800, flexShrink: 0,
@@ -1822,13 +1829,17 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                       </div>
                     </div>
                     <Btn weight="solid" wide size="lg" onClick={() => openCh(selC.n)}
-                         style={{ marginTop: ".2rem" }}>
+                         style={{ marginTop: ".2rem", flexShrink: 0, height: "auto", paddingBlock: ".55rem", lineHeight: 1.25 }}>
                       {L("Train", "Allena")} {chName(CHAPTERS[selC.n], selC.n)} →
                     </Btn>
                     {selC.skills.length > 1 && (
                       <Btn weight="ghost" wide mono size="sm"
                         onClick={() => askFor(selC.n, selC.skills[selC.skills.length - 1])}
-                        style={{ justifyContent: "flex-start", overflow: "hidden",
+                        // flexShrink 0: in a column that has run out of
+                        // height the panel squeezed this button instead of
+                        // the scrolling list above it, and its two lines were
+                        // cut in half top and bottom.
+                        style={{ justifyContent: "flex-start", overflow: "hidden", flexShrink: 0,
                                  height: "auto", paddingBlock: ".5rem" }}>
                         {/* The skill name is the whole point of this button,
                             and nowrap was cutting it to "Solving by R…".
@@ -2171,7 +2182,7 @@ export default function SkillsMap({ goHome, onOpenFix, onPutToWork, onOpenRepair
                           <span style={{ marginLeft: "auto" }}>
                             <Chip hue={on ? PAL.clay : PAL.ink3}>
                               {(b.hits || 1) === 1 ? L("once", "una volta") : (b.hits || 1) === 2 ? L("twice", "due volte")
-                                : L(`${b.hits} times`, `${b.hits} volte`)}
+                                : L(`${b.hits} times`, `${IT_TIMES[b.hits] || b.hits} volte`)}
                             </Chip>
                           </span>
                         </span>

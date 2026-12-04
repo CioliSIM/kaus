@@ -4,7 +4,7 @@
 // falls out of step simply stays English.
 export const IT = [
   { k: "Distance from origin to point (1,2,2) in",
-    q: "Distanza dall'origine al punto (1,2,2) nello spazio:",
+    q: "Distanza dall'origine al punto (1; 2; 2) nello spazio:",
     hint: "La terza coordinata si comporta esattamente come le prime due, ed è tutto il sollievo di questo capitolo.",
     explanation: "Sul pavimento il punto sta 1 in una direzione e 2 nell'altra, cioè a <strong>√5</strong> dall'origine per Pitagora in quel piano, e il 2 che resta sale dritto ad angolo retto rispetto a quel passo piano. Poiché quei due cateti si incontrano ad angolo retto, Pitagora si applica una seconda volta e dà √(5+4), quindi la distanza si chiude esattamente a <strong>3</strong>.",
     point: "Una terza dimensione non richiede una formula nuova, solo un quadrato in più sotto la stessa radice.",
@@ -22,7 +22,7 @@ export const IT = [
     marks: { "point": "punto" } },
 
   { k: "Midpoint of (0,0,0) and (4,6,8): z-coord",
-    q: "Punto medio di (0,0,0) e (4,6,8): coordinata z",
+    q: "Punto medio di (0; 0; 0) e (4; 6; 8): coordinata z",
     hint: "Fai la media solo delle coordinate z dei due estremi.",
     explanation: "A metà di un segmento nello spazio vuol dire a metà in ogni direzione insieme, quindi la z del punto medio può dipendere dai due valori di z e da nient'altro. La media di <strong>0 e 8</strong> la porta a 4, ed è per questo che il 4 e il 6 negli altri posti non entrano mai in questo pezzo di aritmetica.",
     point: "Le coordinate non si mescolano mai quando si prende un punto medio, quindi ogni asse si può risolvere da solo.",
@@ -41,16 +41,16 @@ export const IT = [
     marks: { "u×v out of page": "u×v fuori dalla pagina" } },
 
   { k: "Magnitude of vector v=(3,4,12):",
-    q: "Modulo del vettore v=(3,4,12):",
+    q: "Modulo del vettore v=(3; 4; 12):",
     hint: "Eleva al quadrato ogni componente, sommale, poi prendi la radice quadrata.",
     explanation: "Il 3 e il 4 stanno entrambi in piano e si fondono in un'unica ombra lunga <strong>5</strong>, e il 12 sale ad angolo retto rispetto a quell'ombra invece che accanto a lei. Elevando al quadrato i due cateti perpendicolari si ottiene 25+144=169, quindi la lunghezza della freccia è <strong>13</strong>, e il 169 tra le opzioni è quel totale lasciato senza radice.",
     point: "La lunghezza nello spazio è Pitagora usato due volte, una sul pavimento e una sulla parete sopra.",
-    championMove: "<strong>Tieni d'occhio le terne che vengono intere</strong>: (3,4,12) dà 13, (1,2,2) dà 3, (2,3,6) dà 7. Riconoscerne una risparmia il decimale, e non riconoscerla non costa niente perché la radice c'è comunque.",
+    championMove: "<strong>Tieni d'occhio le terne che vengono intere</strong>: (3; 4; 12) dà 13, (1; 2; 2) dà 3, (2; 3; 6) dà 7. Riconoscerne una risparmia il decimale, e non riconoscerla non costa niente perché la radice c'è comunque.",
     how: { steps: ["Il 3 e il 4 stanno entrambi in piano e si fondono in un'unica ombra lunga <strong>5</strong>.", "Il 12 sale ad angolo retto rispetto a quell'ombra invece che accanto a lei, quindi 25+144=169 e la freccia misura <strong>13</strong>."],
            note: { label: "Dove si ferma 169", text: "È il totale prima di prendere la radice, una lunghezza al quadrato invece che una lunghezza." } } },
 
   { k: "Dot product of u=(1,2,3) and v=(4,−5,6):",
-    q: "Prodotto scalare di u=(1,2,3) e v=(4,−5,6):",
+    q: "Prodotto scalare di u=(1; 2; 3) e v=(4; −5; 6):",
     hint: "Accoppia le componenti, moltiplica ogni coppia, somma le tre. Qui i segni hanno un significato.",
     explanation: "Le componenti corrispondenti si accoppiano in 4, poi −10 a causa del <strong>−5</strong>, poi 18, e quei tre si sommano senza combinarli in modi più ingegnosi. Il termine centrale negativo trascina il totale parziale giù a −6 prima che l'ultimo prodotto lo rialzi, ed è per questo che si ferma a <strong>12</strong> e non al 32 che darebbe ignorare il segno.",
     point: "Un prodotto scalare è un totale parziale con segno, quindi un termine negativo può trascinare la risposta ben sotto il prodotto più grande che contiene.",
@@ -58,7 +58,7 @@ export const IT = [
     how: { steps: ["Le componenti corrispondenti si accoppiano in 4, poi −10 a causa del <strong>−5</strong>, poi 18, e quei tre si sommano, niente di più ingegnoso.", "Il termine centrale negativo trascina il totale parziale giù a −6 prima che l'ultimo prodotto lo porti a <strong>12</strong>, non al 32 che dà ignorare il segno."] } },
 
   { k: "Are vectors u=(2,−1,3) and v=(1,5,1) per",
-    q: "I vettori u=(2,−1,3) e v=(1,5,1) sono perpendicolari?",
+    q: "I vettori u=(2; −1; 3) e v=(1; 5; 1) sono perpendicolari?",
     options: ["Sì", "No", "Solo se riscalati"],
     hint: "I vettori perpendicolari hanno sempre prodotto scalare uguale a zero.",
     explanation: "Le componenti corrispondenti si moltiplicano in 2, −5 e 3, e si annullano esattamente, lasciando un prodotto scalare di <strong>0</strong>. Un totale zero vuol dire che nessuna delle due direzioni contribuisce niente lungo l'altra, quindi l'angolo tra loro può essere solo <strong>90°</strong>, e il triangolo costruito da u, v e u−v rispetta Pitagora per lo stesso motivo.",
@@ -67,7 +67,7 @@ export const IT = [
     how: { steps: ["Le componenti corrispondenti si moltiplicano in 2, −5 e 3, e si annullano esattamente, lasciando un prodotto scalare di <strong>0</strong>.", "Un totale zero vuol dire che nessuna delle due direzioni contribuisce niente lungo l'altra, quindi l'angolo può essere solo <strong>90°</strong>.", "Il triangolo costruito da u, v e u−v rispetta Pitagora per lo stesso motivo."] } },
 
   { k: "For u=(1,0,2) and v=(3,1,0), the x-compo",
-    q: "Per u=(1,0,2) e v=(3,1,0), la componente x di u×v è:",
+    q: "Per u=(1; 0; 2) e v=(3; 1; 0), la componente x di u×v è:",
     hint: "La componente x di un prodotto vettoriale è u₂v₃ meno u₃v₂; attento all'ordine e al segno.",
     explanation: "Il posto x è <strong>u₂v₃ − u₃v₂</strong>, che legge solo le voci y e z, quindi l'1 e il 3 iniziali restano del tutto fuori da questo calcolo. Quelle voci danno (0)(0) − (2)(1), ed è la sottrazione che rende il risultato <strong>−2</strong> invece del 2 che esce prendendo i due vettori nell'altro ordine.",
     point: "Ogni componente di un prodotto vettoriale si costruisce dagli altri due assi e mai dal proprio.",
@@ -76,7 +76,7 @@ export const IT = [
            caption: "Il posto x di qualunque prodotto vettoriale, qualunque siano i due vettori." } },
 
   { k: "Angle between u=(1,1,0) and v=(0,1,1):",
-    q: "Angolo tra u=(1,1,0) e v=(0,1,1):",
+    q: "Angolo tra u=(1; 1; 0) e v=(0; 1; 1):",
     hint: "Il prodotto scalare conosce l'angolo, una volta tolte entrambe le lunghezze.",
     explanation: "Le componenti corrispondenti si accoppiano in 0, 1 e 0, quindi il numeratore è <strong>1</strong>, e ogni freccia ha lunghezza √2, il che mette √2·√2 = 2 sotto. Un coseno di un mezzo lascia solo <strong>60°</strong>, e il triangolo costruito da u, v e u−v è d'accordo, perché tutti e tre i suoi lati vengono √2 e un triangolo equilatero non ha altro angolo da offrire.",
     point: "Un coseno ha bisogno di entrambe le lunghezze sotto, perché un prodotto scalare si gonfia quando uno dei due vettori viene semplicemente allungato.",
@@ -84,7 +84,7 @@ export const IT = [
     how: { steps: ["Le componenti corrispondenti si accoppiano in 0, 1 e 0, quindi il numeratore è <strong>1</strong>.", "Ogni freccia ha lunghezza √2, il che mette √2·√2 = 2 sotto, e un coseno di un mezzo lascia solo <strong>60°</strong>.", "Il triangolo su u, v e u−v è d'accordo, perché tutti e tre i lati vengono √2 e un triangolo equilatero non offre altri angoli."] } },
 
   { k: "Length of the shadow u=(5,2,4) casts alo",
-    q: "Lunghezza dell'ombra che u=(5,2,4) proietta lungo v=(0,3,4):",
+    q: "Lunghezza dell'ombra che u=(5; 2; 4) proietta lungo v=(0; 3; 4):",
     hint: "Calcola prima u·v, poi chiediti quale delle due lunghezze ci sta ancora nascosta dentro.",
     explanation: "Accoppiando le componenti si ottiene 0+6+16, quindi u·v è <strong>22</strong>, e la lunghezza di v è già cotta dentro quella cifra. Dividere per |v|, che è <strong>5</strong>, toglie di nuovo esattamente quel fattore e lascia 4,4 come vera lunghezza misurata lungo v, mentre dividere per 25 toglierebbe una lunghezza di troppo e restituirebbe un fattore di scala senza nessuna unità di lunghezza.",
     point: "Un prodotto scalare è una lunghezza per un'altra, quindi un'ombra compare solo una volta che una di quelle lunghezze è stata tolta dividendo.",
@@ -93,7 +93,7 @@ export const IT = [
            note: { label: "Perché 25 è troppo", text: "Dividere per 25 toglie una lunghezza di troppo e restituisce un fattore di scala senza nessuna unità di lunghezza." } } },
 
   { k: "A ray from (2,1,6) with direction (1,−1,",
-    q: "Un raggio che parte da (2,1,6) con direzione (1,−1,−2) incontra il pavimento z=0 quando t vale:",
+    q: "Un raggio che parte da (2; 1; 6) con direzione (1; −1; −2) incontra il pavimento z=0 quando t vale:",
     hint: "Scrivi da sola la coordinata z come funzione di t e chiediti quando arriva a zero.",
     explanation: "L'altezza lungo il raggio vale 6−2t, perché solo la voce z della direzione cambia l'altezza e ne toglie <strong>2</strong> a ogni passo di t. Ponendo quell'altezza a zero resta t=<strong>3</strong>, dopo di che le righe x e y si limitano a dire dove è atterrato il raggio invece di aiutare a trovarlo.",
     point: "A un pavimento interessa una sola riga, quindi un'intersezione nello spazio si riduce a un'equazione sola in una sola incognita.",
@@ -111,25 +111,25 @@ export const IT = [
     how: { facts: [{ read: "fissano l'inclinazione, perché due punti del piano differiscono per qualcosa che con loro dà prodotto scalare <strong>zero</strong>." }, { term: "il 12", read: "fa solo scorrere il piano, spostandolo dall'origine senza ruotarlo, quindi non entra mai nella direzione." }, { read: "segnano i tagli degli assi, e le intercette dicono dove sta il piano, non verso dove è rivolto." }] },
     marks: { "cuts x at 6": "taglia x in 6", "cuts z at 2": "taglia z in 2" } },
   { k: "Distance from (3,3,3) to the plane x+2y+",
-    q: "Distanza da (3,3,3) al piano x+2y+2z=6:",
+    q: "Distanza da (3; 3; 3) al piano x+2y+2z=6:",
     hint: "Metti il punto nell'espressione stessa del piano, poi chiediti che cosa va tolto dividendo per trasformare l'avanzo in una distanza.",
-    explanation: "Sostituendo il punto si ottiene 3+6+6−6, quindi l'espressione del piano lì vale <strong>9</strong> invece di 0, e quel valore cresce con la grandezza della normale quanto con la distanza stessa. La normale (1,2,2) è lunga <strong>3</strong>, quindi quelle 9 unità di espressione valgono 9/3 di spazio reale e la distanza si ferma a 3, ed è per questo che lasciare il 9 com'è la esagera di tre volte.",
+    explanation: "Sostituendo il punto si ottiene 3+6+6−6, quindi l'espressione del piano lì vale <strong>9</strong> invece di 0, e quel valore cresce con la grandezza della normale quanto con la distanza stessa. La normale (1; 2; 2) è lunga <strong>3</strong>, quindi quelle 9 unità di espressione valgono 9/3 di spazio reale e la distanza si ferma a 3, ed è per questo che lasciare il 9 com'è la esagera di tre volte.",
     point: "Il numeratore della formula della distanza si conta in unità della normale, quindi la sua lunghezza va tolta dividendo prima che la risposta significhi qualcosa nello spazio.",
     championMove: "<strong>La distanza da un punto a un piano è |ax₀+by₀+cz₀−d| / √(a²+b²+c²).</strong> Il numeratore conta in unità della normale, quindi dividere per la lunghezza della normale è ciò che lo trasforma in una distanza nello spazio.",
-    how: { steps: ["Sostituendo il punto si ottiene 3+6+6−6, quindi l'espressione del piano lì vale <strong>9</strong> invece di 0.", "Quel valore cresce con la grandezza della normale quanto con la distanza stessa, e la normale (1,2,2) è lunga <strong>3</strong>.", "Quelle 9 unità di espressione valgono quindi 9/3 di spazio reale, quindi lasciare il 9 com'è esagera la distanza di tre volte."] },
+    how: { steps: ["Sostituendo il punto si ottiene 3+6+6−6, quindi l'espressione del piano lì vale <strong>9</strong> invece di 0.", "Quel valore cresce con la grandezza della normale quanto con la distanza stessa, e la normale (1; 2; 2) è lunga <strong>3</strong>.", "Quelle 9 unità di espressione valgono quindi 9/3 di spazio reale, quindi lasciare il 9 com'è esagera la distanza di tre volte."] },
     marks: { "9 at the point": "9 nel punto", "plane, 3 away": "piano, a 3" } },
 
   { k: "Area of the parallelogram spanned by u=(",
-    q: "Area del parallelogramma generato da u=(5,0,0) e v=(4,0,3):",
+    q: "Area del parallelogramma generato da u=(5; 0; 0) e v=(4; 0; 3):",
     hint: "Spezza v nella parte che corre lungo u e in quella che sta sopra, poi pensa a base per altezza.",
-    explanation: "Prendendo u come base lunga <strong>5</strong>, solo l'altezza di v sopra quella base costruisce area, e v sale di <strong>3</strong> mentre il suo altro 4 corre lungo la base senza contribuire niente. Il prodotto vettoriale (0,−15,0) registra quella base per quell'altezza, quindi la sua lunghezza 15 è l'area, e il 25 che si ottiene moltiplicando le due lunghezze sarebbe giusto solo se v fosse perpendicolare a u.",
+    explanation: "Prendendo u come base lunga <strong>5</strong>, solo l'altezza di v sopra quella base costruisce area, e v sale di <strong>3</strong> mentre il suo altro 4 corre lungo la base senza contribuire niente. Il prodotto vettoriale (0; −15; 0) registra quella base per quell'altezza, quindi la sua lunghezza 15 è l'area, e il 25 che si ottiene moltiplicando le due lunghezze sarebbe giusto solo se v fosse perpendicolare a u.",
     point: "L'area viene dalla parte di un vettore che si rifiuta di stare lungo l'altro, quindi è sempre meno del prodotto delle lunghezze.",
     championMove: "<strong>|u × v| è l'area del parallelogramma generato dai due vettori</strong>, e metà è il triangolo sugli stessi due lati. Quindi un'area nello spazio non richiede mai una base, un'altezza o un angolo.",
-    how: { facts: [{ read: "dà una lunghezza di 5, e l'area si misura rispetto a lei." }, { read: "fornisce l'altezza, quindi 5 per 3 è l'area <strong>15</strong>, la lunghezza di u×v=(0,−15,0)." }, { read: "non costruisce niente, perché corre con la base invece di allontanarsene." }],
+    how: { facts: [{ read: "dà una lunghezza di 5, e l'area si misura rispetto a lei." }, { read: "fornisce l'altezza, quindi 5 per 3 è l'area <strong>15</strong>, la lunghezza di u×v=(0; −15; 0)." }, { read: "non costruisce niente, perché corre con la base invece di allontanarsene." }],
            note: { label: "Da dove viene 25", text: "Moltiplicare le due lunghezze sarebbe giusto solo se v fosse perpendicolare a u." } } },
 
   { k: "For u=(2,−4,6) and v=(1,−2,3), the cross",
-    q: "Per u=(2,−4,6) e v=(1,−2,3), il prodotto vettoriale u×v è:",
+    q: "Per u=(2; −4; 6) e v=(1; −2; 3), il prodotto vettoriale u×v è:",
     options: ["Il vettore nullo", "Un vettore di lunghezza 28", "Un vettore uguale a 2v"],
     hint: "Confronta i due vettori voce per voce prima di usare la formula.",
     explanation: "Ogni voce di u è il doppio della voce corrispondente di v, quindi le due frecce stanno sulla <strong>stessa retta</strong> e non racchiudono nessun parallelogramma. Un'area nulla lascia il <strong>vettore nullo</strong> come unica risposta possibile, e il 28 tra le opzioni è |u||v|, la lunghezza che il prodotto avrebbe raggiunto se i due fossero stati invece ad angolo retto.",
@@ -139,7 +139,7 @@ export const IT = [
            note: { label: "Da dove viene 28", text: "È |u||v|, la lunghezza che il prodotto avrebbe raggiunto se i due fossero stati invece ad angolo retto." } } },
 
   { k: "The unit vector in the direction of (2,3",
-    q: "Il versore nella direzione di (2,3,6) è:",
+    q: "Il versore nella direzione di (2; 3; 6) è:",
     hint: "Trova prima la lunghezza, poi chiediti per quale unico numero va divisa ogni componente.",
     explanation: "Le componenti al quadrato fanno 4, 9 e 36, che sommano a 49 e rendono la lunghezza esattamente <strong>7</strong>. Dividere ogni componente per quel 7 riduce la freccia a lunghezza <strong>1</strong> senza disturbare i rapporti tra loro, mentre dividere per la semplice somma 11 la accorcia di un fattore che non ha niente a che fare con Pitagora e la lascia lontana dalla lunghezza unitaria.",
     point: "Normalizzare tiene una direzione e butta via la grandezza, quindi l'unico divisore onesto è la lunghezza che le tre componenti producono insieme.",
@@ -149,9 +149,9 @@ export const IT = [
     marks: { "after ÷7": "dopo ÷7" } },
 
   { k: "Midpoint of (2,−4,6) and (8,2,0):",
-    q: "Punto medio di (2,−4,6) e (8,2,0):",
+    q: "Punto medio di (2; −4; 6) e (8; 2; 0):",
     hint: "Fai una coordinata alla volta, e dimezza ogni somma.",
-    explanation: "Fai la media di ogni coordinata da sola: (2+8)/2 = 5, (−4+2)/2 = −1, (6+0)/2 = <strong>3</strong>. I tre assi non si mescolano mai, ed è per questo che qui la terza dimensione non costa nessuna idea nuova, solo un'altra riga della stessa aritmetica. (10, −2, 6) è la somma senza dimezzare, e (6, 6, −6) è la differenza, cioè il vettore tra i punti invece che un punto.",
+    explanation: "Fai la media di ogni coordinata da sola: (2+8)/2 = 5, (−4+2)/2 = −1, (6+0)/2 = <strong>3</strong>. I tre assi non si mescolano mai, ed è per questo che qui la terza dimensione non costa nessuna idea nuova, solo un'altra riga della stessa aritmetica. (10; −2; 6) è la somma senza dimezzare, e (6; 6; −6) è la differenza, cioè il vettore tra i punti invece che un punto.",
     point: "Lo spazio è tre rette numeriche indipendenti, quindi un punto medio è tre medie separate e niente della terza è speciale.",
     championMove: "<strong>Tratta ogni coordinata come un problema a sé.</strong> Punti medi, distanze e direzioni nello spazio sono tutti le versioni piane fatte un'altra volta, ed è per questo che niente in questo capitolo richiede una formula nuova, solo un terzo posto.",
     how: { facts: [{ read: "(2 + 8)/2 = <strong>5</strong>." }, { read: "(−4 + 2)/2 = <strong>−1</strong>." }, { read: "(6 + 0)/2 = <strong>3</strong>." }],
@@ -167,13 +167,13 @@ export const IT = [
            steps: ["√(9 × vecchia somma) = 3 × √(vecchia somma) = <strong>15</strong>.", "Anche |−3v| è 15: il meno lo inverte senza accorciarlo."] } },
 
   { k: "u×v = (2,−1,4). What is v×u?",
-    q: "u×v = (2,−1,4). Quanto vale v×u?",
+    q: "u×v = (2; −1; 4). Quanto vale v×u?",
     hint: "Pensa alle due direzioni perpendicolari a un piano, e a che cosa sceglie tra loro.",
-    explanation: "Scambiare l'ordine di un prodotto vettoriale inverte il risultato: v×u = −(u×v) = <strong>(−2, 1, −4)</strong>. La geometria dice perché. Il risultato deve essere perpendicolare a entrambi i vettori, e ci sono esattamente due direzioni così; quale ottieni lo fissa la regola della mano destra, e scambiare gli ingressi scambia la mano. Il prodotto scalare non si comporta così: u·v e v·u sono lo stesso numero.",
+    explanation: "Scambiare l'ordine di un prodotto vettoriale inverte il risultato: v×u = −(u×v) = <strong>(−2; 1; −4)</strong>. La geometria dice perché. Il risultato deve essere perpendicolare a entrambi i vettori, e ci sono esattamente due direzioni così; quale ottieni lo fissa la regola della mano destra, e scambiare gli ingressi scambia la mano. Il prodotto scalare non si comporta così: u·v e v·u sono lo stesso numero.",
     point: "Il prodotto vettoriale è anticommutativo perché il piano di due vettori ha due direzioni perpendicolari e l'ordine degli ingressi è ciò che ne sceglie una.",
     championMove: "<strong>L'ordine conta per il vettoriale, non per lo scalare.</strong> È per questo che il momento di una forza e il momento angolare hanno un segno che dipende da come imposti il problema, e che gli stessi due vettori possono dare un risultato che punta in su o in giù.",
     how: { facts: [{ read: "sempre: il prodotto scalare è simmetrico." }, { read: "sempre: il prodotto vettoriale no." }],
-           steps: ["Entrambi i risultati hanno la stessa lunghezza, |u||v|sin θ.", "Puntano in direzioni <strong>opposte</strong> sulla stessa retta perpendicolare, quindi ogni componente cambia segno: <strong>(−2, 1, −4)</strong>."] } },
+           steps: ["Entrambi i risultati hanno la stessa lunghezza, |u||v|sin θ.", "Puntano in direzioni <strong>opposte</strong> sulla stessa retta perpendicolare, quindi ogni componente cambia segno: <strong>(−2; 1; −4)</strong>."] } },
 
   { k: "For any two vectors, |u·v| ≤ |u||v|. Whe",
     q: "Per due vettori qualsiasi, |u·v| ≤ |u||v|. Quando i due membri sono uguali?",
@@ -183,7 +183,7 @@ export const IT = [
     point: "La disuguaglianza di Cauchy-Schwarz è l'affermazione che un coseno non supera mai 1, quindi l'uguaglianza vuol dire che i due vettori hanno la stessa direzione.",
     championMove: "<strong>Rileggi ogni disuguaglianza come un'affermazione su un angolo.</strong> Questa dice che un'ombra non è mai più lunga della cosa che la proietta, e questo vale in qualunque numero di dimensioni, ed è per questo che la disuguaglianza compare ben oltre la geometria.",
     how: { facts: [{ read: "cos θ = 1, quindi |u·v| = <strong>|u||v|</strong>." }, { read: "cos θ = 0, quindi il prodotto scalare si annulla." }],
-           steps: ["u = (1,2,2) e v = (3,6,6) danno u·v = 27 e |u||v| = 3 × 9 = 27: uguali, e v è 3u.", "Inclina v di un angolo qualsiasi e il primo membro scende subito."] } },
+           steps: ["u = (1; 2; 2) e v = (3; 6; 6) danno u·v = 27 e |u||v| = 3 × 9 = 27: uguali, e v è 3u.", "Inclina v di un angolo qualsiasi e il primo membro scende subito."] } },
 
   { k: "Two planes in space are not parallel. Wh",
     q: "Due piani nello spazio non sono paralleli. Che cosa hanno in comune?",
@@ -203,7 +203,7 @@ export const IT = [
     point: "Un'equazione in tre incognite descrive una superficie, quindi l'insieme dei punti a distanza fissa nello spazio è una sfera invece che una circonferenza.",
     championMove: "<strong>Dimensioni meno equazioni dà la forma.</strong> Tre meno uno è una superficie, tre meno due è una curva, tre meno tre è un punto, e lo stesso conteggio funziona in qualunque numero di dimensioni.",
     how: { facts: [{ term: "nel piano", read: "x² + y² = 25 lascia un parametro libero: una <strong>circonferenza</strong>." }, { read: "x² + y² + z² = 25 ne lascia due: una <strong>sfera</strong>." }],
-           steps: ["(3, 4, 0), (0, 3, 4) e (5, 0, 0) ci stanno tutti.", "E così infiniti punti fuori dagli assi, come (1, 2, √20)."] } },
+           steps: ["(3; 4; 0), (0; 3; 4) e (5; 0; 0) ci stanno tutti.", "E così infiniti punti fuori dagli assi, come (1, 2, √20)."] } },
 
   { k: "What does u·(v×w) give you?",
     q: "Che cosa ti dà u·(v×w)?",
@@ -216,20 +216,20 @@ export const IT = [
            steps: ["Area × altezza = <strong>volume</strong>.", "Il segno registra l'orientamento, quindi il volume stesso ne è il valore assoluto."] } },
 
   { k: "A force of 12 N acts along the direction",
-    q: "Una forza di 12 N agisce lungo la direzione (1,2,2). Quali sono le sue componenti?",
+    q: "Una forza di 12 N agisce lungo la direzione (1; 2; 2). Quali sono le sue componenti?",
     hint: "Trova la lunghezza del vettore direzione prima di scalare qualunque cosa.",
-    explanation: "(1,2,2) dice in che direzione, non quanto: la sua lunghezza è √(1+4+4) = <strong>3</strong>. Dividendo per quella si ottiene il versore (1/3, 2/3, 2/3), e moltiplicando per 12 si ottiene (4, 8, 8). Verificalo: √(16+64+64) = √144 = 12, esattamente come richiesto. Moltiplicare invece per 12 la direzione grezza darebbe una forza di 36 N.",
+    explanation: "(1; 2; 2) dice in che direzione, non quanto: la sua lunghezza è √(1+4+4) = <strong>3</strong>. Dividendo per quella si ottiene il versore (1/3, 2/3, 2/3), e moltiplicando per 12 si ottiene (4; 8; 8). Verificalo: √(16+64+64) = √144 = 12, esattamente come richiesto. Moltiplicare invece per 12 la direzione grezza darebbe una forza di 36 N.",
     point: "Un vettore direzione porta una lunghezza arbitraria, quindi va normalizzato prima di potergli applicare una grandezza richiesta.",
     championMove: "<strong>Normalizza, poi scala.</strong> Dividi per la lunghezza per avere una pura direzione, moltiplica per la grandezza che vuoi, e verifica riprendendo il modulo: tre passi che non sbagliano mai.",
     how: { facts: [{ read: "= √9 = <strong>3</strong>." }, { term: "versore", read: "= (1/3, 2/3, 2/3)." }],
-           steps: ["12 × (1/3, 2/3, 2/3) = <strong>(4, 8, 8)</strong>.", "Verifica: √(16 + 64 + 64) = 12."] } },
+           steps: ["12 × (1/3, 2/3, 2/3) = <strong>(4; 8; 8)</strong>.", "Verifica: √(16 + 64 + 64) = 12."] } },
 ]
 
 // The words inside the pictures that are not in a list of marks (a note
 // under a figure, the two regions of an implication, a side label), added
 // by the English text and merged into each question's marks.
 const MORE_MARKS = {
-  "Length of the shadow u=(5,2,4) casts alo": {
+  "Length of the shadow u=(5; 2; 4) casts alo": {
     "the part left over": "la parte che avanza",
     "the shadow": "l'ombra"
   }

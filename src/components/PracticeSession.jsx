@@ -3016,10 +3016,13 @@ export default function PracticeSession({ questions, moduleN, dark, onDone, onRe
                 </motion.button>
               </div>
               <button onClick={() => { setBlind(false); setBlindVal("") }}
-                style={{ background:"none", border:"none", padding:"0.55rem 0 0",
-                         color:pal.ink2, fontSize:"0.98rem", cursor:"pointer",
+                // Underlined, so it reads as the way back it is rather than
+                // as a grey caption under the box.
+                style={{ background:"none", border:"none", padding:"0.6rem 0 0",
+                         color:pal.ink2, fontSize:"1.02rem", cursor:"pointer",
+                         textDecoration:"underline", textUnderlineOffset:"3px",
                          fontFamily:"inherit" }}>
-                {L("show me the options instead", "mostrami invece le opzioni")}
+                {L("Show me the options instead", "Mostrami invece le opzioni")}
               </button>
             </div>
           )}

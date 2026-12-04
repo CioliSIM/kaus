@@ -195,12 +195,12 @@ export const IT = [
 
   { k: "Five numbers are chosen from 1 to 8. Two",
     q: "Si scelgono cinque numeri da 1 a 8. Due di loro devono sommare a 9. Perché?",
-    options: ["I numeri si accoppiano in (1,8),(2,7),(3,6),(4,5): quattro coppie per cinque numeri", "Perché 9 è dispari e cinque numeri contengono almeno tre dispari", "Perché cinque qualsiasi di otto numeri contengono 4 e 5"],
+    options: ["I numeri si accoppiano in (1; 8),(2; 7),(3; 6),(4; 5): quattro coppie per cinque numeri", "Perché 9 è dispari e cinque numeri contengono almeno tre dispari", "Perché cinque qualsiasi di otto numeri contengono 4 e 5"],
     hint: "Raggruppa gli otto numeri in modo che ogni gruppo abbia la proprietà che vuoi, poi conta i gruppi.",
     explanation: "Dividi gli otto numeri nelle quattro coppie che sommano ciascuna a 9. Cinque numeri messi in quattro coppie devono metterne <strong>due</strong> nella stessa coppia, e quei due sommano a 9. I cassetti non sono i numeri stessi, ed è il passo da notare: scegliere CHE COSA SONO i cassetti è tutta l'arte di questo metodo.",
     point: "Il principio dei cassetti è facile una volta scelti bene i cassetti, e sceglierli è la parte del problema che richiede di pensare.",
     championMove: "<strong>Costruisci i cassetti con la proprietà che vuoi imporre.</strong> Coppie che sommano a 9, resti modulo 5, colori su una scacchiera: quando il cassetto È la conclusione, il conteggio è la dimostrazione.",
-    how: { facts: [{ term: "le coppie", read: "(1,8), (2,7), (3,6), (4,5): quattro." }, { term: "cinque numeri", read: "in quattro coppie: una coppia ne prende <strong>due</strong>." }],
+    how: { facts: [{ term: "le coppie", read: "(1; 8), (2; 7), (3; 6), (4; 5): quattro." }, { term: "cinque numeri", read: "in quattro coppie: una coppia ne prende <strong>due</strong>." }],
            steps: ["Quei due sommano a 9 per come sono state costruite le coppie.", "Quattro numeri possono evitarlo, uno per coppia, quindi cinque è esattamente la soglia."] } },
 
   { k: "Can a perfect square end in the digit 7?",

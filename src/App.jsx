@@ -475,6 +475,16 @@ export default function App() {
     return () => tries.forEach(clearTimeout)
   }, [screen, currentModule, skillsView])
 
+  // In Italian a point is written (2; 1): see italianPoints.js.
+  useEffect(() => {
+    if (lang !== "it") return
+    let off = () => {}, gone = false
+    import("./components/italianPoints")
+      .then(m => { if (!gone) off = m.installItalianPoints() })
+      .catch(() => {})
+    return () => { gone = true; try { off() } catch {} }
+  }, [lang])
+
   // ── ONE SOUND LISTENER FOR THE WHOLE APPLICATION ─────────────────────────
   // Every press anywhere answers with the same soft tap, and a drag sweeps.
   // It used to be installed on the slide container inside Module.jsx, so a

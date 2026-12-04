@@ -5572,7 +5572,7 @@ function Lim_S7({next, dark}) {
           <motion.div key={fx.toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{fontFamily:"'DM Mono',monospace",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
-              color:pal.warmT,fontWeight:800}}>{fx.toFixed(3)}</motion.div>
+              color:pal.warmT,fontWeight:800}}>{tr(fx.toFixed(3), (fx).toFixed(3).replace(".", ","))}</motion.div>
         </div>
 
         {/* The slide’s whole promise is that this fraction approaches 3,
@@ -5582,9 +5582,9 @@ function Lim_S7({next, dark}) {
             "distance to the limit" under a four-figure number needs more, so
             the third card was cut off inside a panel that clips. */}
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(7.5rem, 100%),1fr))",gap:"0.6rem",marginTop:"0.9rem"}}>
-          <LiveStat dark={dark} col={pal.sage} label="2/x" value={(2/x).toFixed(3)} sub={tr("dying", "muore")}/>
+          <LiveStat dark={dark} col={pal.sage} label="2/x" value={tr((2/x).toFixed(3), ((2/x)).toFixed(3).replace(".", ","))} sub={tr("dying", "muore")}/>
           <LiveStat dark={dark} col={pal.sand} label="1/x²" value={(1/(x*x)).toFixed(4)} sub={tr("dying faster", "muore più in fretta")}/>
-          <LiveStat dark={dark} col={pal.warm} label={<>|f(x) − 3|</>} value={Math.abs(fx-3).toFixed(3)} sub={tr("distance to the limit", "distanza dal limite")}/>
+          <LiveStat dark={dark} col={pal.warm} label={<>|f(x) − 3|</>} value={tr(Math.abs(fx-3).toFixed(3), (Math.abs(fx-3)).toFixed(3).replace(".", ","))} sub={tr("distance to the limit", "distanza dal limite")}/>
         </div>
       </div>
 
@@ -5597,7 +5597,7 @@ function Lim_S7({next, dark}) {
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
               color:pal.ink,lineHeight:1.8}}>
               {tr(<><strong style={{color:pal.sageT}}>2/{x}</strong> and <strong style={{color:pal.sandT}}>1/{x*x}</strong> are still large enough to matter.
-              The result is <strong style={{color:pal.warmT}}>{fx.toFixed(3)}</strong>, not yet 3.
+              The result is <strong style={{color:pal.warmT}}>{tr(fx.toFixed(3), (fx).toFixed(3).replace(".", ","))}</strong>, not yet 3.
             </>, <><strong style={{color:pal.sageT}}>2/{x}</strong> e <strong style={{color:pal.sandT}}>1/{x*x}</strong> sono ancora abbastanza grandi da contare. Il risultato è <strong style={{color:pal.warmT}}>{fx.toFixed(3).replace(".", ",")}</strong>, non ancora 3.</>)}</div>
           ) : x < 50 ? (
             <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",

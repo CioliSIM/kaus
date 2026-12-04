@@ -70,10 +70,10 @@ export const IT = [
   { k: "Completing square: x²−6x+5=0",
     q: "Completando il quadrato, x²−6x+5=0 diventa:",
     hint: "Metà del coefficiente di x è il numero dentro la parentesi, e il suo quadrato è il termine noto che la parentesi si porta dietro.",
-    explanation: "Metà di −6 è −3, e (x−3)² porta un termine noto di 9 che l'originale non aveva, quindi restituendo l'eccesso resta x²−6x+5=(x−3)²−4. Ponendolo uguale a zero si legge (x−3)²=<strong>4</strong>, dove 4 è la profondità del vertice (3,−4) sotto l'asse, e le radici sono i due punti 3±2 in cui la curva è risalita di altrettanto.",
+    explanation: "Metà di −6 è −3, e (x−3)² porta un termine noto di 9 che l'originale non aveva, quindi restituendo l'eccesso resta x²−6x+5=(x−3)²−4. Ponendolo uguale a zero si legge (x−3)²=<strong>4</strong>, dove 4 è la profondità del vertice (3; −4) sotto l'asse, e le radici sono i due punti 3±2 in cui la curva è risalita di altrettanto.",
     point: "Completare il quadrato riscrive un'equazione di secondo grado come distanza dal suo vertice, ed è per questo che il numero rimasto a destra dice quanto è profondo il vertice.",
     championMove: "Completare il quadrato non dà una risposta, ne dà quattro. <strong>(x−h)²+k</strong> ti consegna insieme il vertice, il verso, l'insieme dei valori e le radici, ed è per questo che vale la pena farlo anche quando te ne chiedono una sola.",
-    how: { steps: ["Metà di −6 è <strong>−3</strong>, quindi il quadrato da costruire è (x−3)².", "(x−3)² porta un termine noto di <strong>9</strong> che l'originale non aveva, e l'eccesso viene restituito come (x−3)²−4.", "Ponendolo uguale a zero si legge (x−3)²=<strong>4</strong>, la profondità del vertice (3,−4) sotto l'asse.", "Le radici sono i due punti <strong>3±2</strong> in cui la curva è risalita di altrettanto."] } },
+    how: { steps: ["Metà di −6 è <strong>−3</strong>, quindi il quadrato da costruire è (x−3)².", "(x−3)² porta un termine noto di <strong>9</strong> che l'originale non aveva, e l'eccesso viene restituito come (x−3)²−4.", "Ponendolo uguale a zero si legge (x−3)²=<strong>4</strong>, la profondità del vertice (3; −4) sotto l'asse.", "Le radici sono i due punti <strong>3±2</strong> in cui la curva è risalita di altrettanto."] } },
 
   { k: "x²+x−6=0. Larger root",
     q: "x²+x−6=0. Radice maggiore:",

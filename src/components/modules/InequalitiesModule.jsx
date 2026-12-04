@@ -4564,7 +4564,7 @@ function IneqSlideContent5({dark, next}) {
           apart. Knowing the clash is there is the whole defence against it.</>,
           <><b style={{color:pal.warmT}}>E sì, quelle parentesi le hai già viste.</b>{" "}
           <span style={{fontFamily:"'DM Mono',monospace",fontWeight:700}}>(−2, 3)</span> si
-          scrive esattamente come il punto (−2, 3): stesse parentesi, stessa virgola, stessi due
+          scrive esattamente come il punto (−2; 3): stesse parentesi, stesso punto e virgola, stessi due
           numeri. Uno è ogni numero tra −2 e 3, l'altro è un solo punto
           su una griglia. La matematica ha finito le parentesi, e solo il contesto li
           distingue. Sapere che lo scontro c'è è tutta la difesa che serve.</>)}

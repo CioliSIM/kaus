@@ -880,13 +880,13 @@ const PLACES = [
   { v: "above", h: "center", row: 1 }, { v: "below", h: "center", row: 1 },
   { v: "above", h: "right", row: 1 }, { v: "above", h: "left", row: 1 },
 ]
-function placeLabel(S, m, taken, lines = []) {
+function placeLabel(S, m, taken, lines = [], soft = []) {
   let best = null, bestCost = Infinity
   for (const p of PLACES) {
     const box = labelBox(S, m, p)
     let cost = 0
     for (const b of taken) cost += overlapArea(box, b)
-    cost += 60 * crossings(box, lines)
+    cost += 60 * crossings(box, lines) + 25 * crossings(box, soft)
     if (cost === 0) return box
     if (cost < bestCost) { bestCost = cost; best = box }
   }
@@ -1142,7 +1142,12 @@ function VizPlot({ spec, pal, dark }) {
   const labelled = marks.filter(m => m.label != null && !m.hide && Number.isFinite(m.x))
   const labelBoxes = []
   const lines = curveLines([f, g], S)
-  for (const m of labelled) labelBoxes.push(placeLabel(S, m, labelBoxes, lines))
+  // The axes too, at a lower price than a curve: "(1,2)" written across the
+  // y axis read as the axis's own numbering.
+  const axesLines = []
+  if (S.xmin < 0 && S.xmax > 0) axesLines.push([[S.px(0), PAD.t], [S.px(0), H - PAD.b]])
+  if (S.ymin < 0 && S.ymax > 0) axesLines.push([[PAD.l, S.py(0)], [W - PAD.r, S.py(0)]])
+  for (const m of labelled) labelBoxes.push(placeLabel(S, m, labelBoxes, lines, axesLines))
   const boxFor = new Map(labelled.map((m, i) => [m, labelBoxes[i]]))
   // The discs themselves, as boxes, so a tick under one of them is dropped.
   const dotBoxes = marks.filter(m => Number.isFinite(m.x) && !m.hide).map(m => {
@@ -1528,8 +1533,12 @@ function VizTriangle({ spec, pal }) {
     for (const t of ALONG) {
       const mx = p[0] + (q[0] - p[0]) * t, my = p[1] + (q[1] - p[1]) * t
       const dx = mx - gx, dy = my - gy, L = Math.hypot(dx, dy) || 1
-      const x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, mx + (dx / L) * 10))
-      const y = Math.max(11, Math.min(H - 4, my + (dy / L) * 10 + 3))
+      // Pushed out by enough to clear the side with the WHOLE label, not
+      // only its centre: a label beside a vertical side needs half its own
+      // width of room, and "2 m" was drawn across the pole it named.
+      const off = 7 + Math.abs(dx / L) * (w / 2) + Math.abs(dy / L) * 6
+      const x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, mx + (dx / L) * off))
+      const y = Math.max(11, Math.min(H - 4, my + (dy / L) * off + 3))
       const box = { x1: x - w / 2, x2: x + w / 2, y1: y - 9, y2: y + 3 }
       let cost = 0
       for (const b of taken) cost += overlapArea(box, b)
@@ -1551,11 +1560,92 @@ function VizTriangle({ spec, pal }) {
       <motion.polygon points={`${ax},${ay} ${bx},${by} ${cx2},${cy2}`}
         fill={pal.sage} fillOpacity={0.16} stroke={pal.warm} strokeWidth={3} strokeLinejoin="round"
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}/>
+      {/* A right angle is the whole point of half the questions that draw
+          a triangle, and the figure showed it only by luck of proportion.
+          When the sides say the corner at A is square, it gets the square. */}
+      {Math.abs(a * a - (b * b + c * c)) < 1e-6 * Math.max(1, a * a) && (() => {
+        const ux = (bx - ax), uy = (by - ay), vx = (cx2 - ax), vy = (cy2 - ay)
+        const lu = Math.hypot(ux, uy) || 1, lv = Math.hypot(vx, vy) || 1, m = 11
+        const p1 = [ax + ux / lu * m, ay + uy / lu * m], p3 = [ax + vx / lv * m, ay + vy / lv * m]
+        const p2 = [p1[0] + vx / lv * m, p1[1] + vy / lv * m]
+        return <path d={`M ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} L ${p3[0]} ${p3[1]}`}
+                     fill="none" stroke={pal.warm} strokeWidth={1.8}/>
+      })()}
       {sideLabels.map(([pt, txt], i) => (
         <VLabel key={`tl${i}`} x={pt[0]} y={pt[1]} size={10.8} fill={pal.ink2} pal={pal}>
           {txt}
         </VLabel>
       ))}
+    </Frame>
+  )
+}
+
+// ── polygon ─────────────────────────────────────────────────────────────────
+// A regular polygon, for the angle-sum questions, which were drawing a
+// triangle under "the interior angles of a hexagon". `mark` puts an arc
+// and a word at one corner, the angle being asked about.
+function VizPolygon({ spec, pal }) {
+  const { n = 6, mark = null } = spec
+  const N = Math.max(3, Math.min(12, Math.round(n)))
+  const cx = W / 2, cy = 72, R = 54
+  const pts = Array.from({ length: N }, (_, i) => {
+    const a = -Math.PI / 2 + Math.PI / N + (i * 2 * Math.PI) / N
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)]
+  })
+  const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join(" ") + " Z"
+  // the corner at the bottom left, so the arc opens into the shape
+  const k = Math.floor(N / 2), P = pts[k], A = pts[(k + 1) % N], B = pts[(k - 1 + N) % N]
+  const u = (Q) => { const dx = Q[0] - P[0], dy = Q[1] - P[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l] }
+  const ua = u(A), ub = u(B), r = 15
+  const arc = `M ${P[0] + ua[0] * r} ${P[1] + ua[1] * r} A ${r} ${r} 0 0 0 ${P[0] + ub[0] * r} ${P[1] + ub[1] * r}`
+  const bis = [ua[0] + ub[0], ua[1] + ub[1]], bl = Math.hypot(bis[0], bis[1]) || 1
+  return (
+    <Frame>
+      <motion.path d={d} fill={pal.sage} fillOpacity={0.14} stroke={pal.warm} strokeWidth={3}
+        strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+        transition={{ duration: 1, ease: "easeInOut" }}/>
+      {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={3.4} fill={pal.warm}/>)}
+      {mark != null && (
+        <g>
+          <path d={arc} fill="none" stroke={pal.sand} strokeWidth={2.2}/>
+          <VLabel x={P[0] + bis[0] / bl * 30} y={P[1] + bis[1] / bl * 30 + 4} fill={pal.ink2} pal={pal}>{mark}</VLabel>
+        </g>
+      )}
+    </Frame>
+  )
+}
+
+// ── transversal ─────────────────────────────────────────────────────────────
+// Two parallel lines and a line crossing them, with the given angle marked
+// at the top crossing and the asked one at the bottom, on the same side.
+function VizTransversal({ spec, pal }) {
+  const { angle = 110, ask = "?" } = spec
+  const y1 = 46, y2 = 106, x0 = 20, x1 = W - 20
+  const t = (angle * Math.PI) / 180
+  // the crossing line's downward direction, chosen so that the angle between
+  // the parallel's LEFT ray and it, at the top crossing, is the given one:
+  // that angle sits inside the parallels, on the left of the crossing line,
+  // and the asked one is its partner on the same side at the bottom.
+  const ux = -Math.cos(t), uy = Math.sin(t)
+  const X1 = W / 2 - 10 - (ux / uy) * 30, X2 = X1 + (ux / uy) * (y2 - y1)
+  const ext = 40, r = 15
+  return (
+    <Frame>
+      {[y1, y2].map(y => (
+        <g key={y}>
+          <line x1={x0} y1={y} x2={x1} y2={y} stroke={pal.ink2} strokeWidth={2}/>
+          <path d={`M ${x1 - 26} ${y - 4} L ${x1 - 20} ${y} L ${x1 - 26} ${y + 4}`} fill="none" stroke={pal.ink2} strokeWidth={1.6}/>
+        </g>
+      ))}
+      <motion.line x1={X1 - ux * ext} y1={y1 - uy * ext} x2={X2 + ux * ext} y2={y2 + uy * ext}
+        stroke={pal.warm} strokeWidth={3} strokeLinecap="round"
+        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.8 }}/>
+      <path d={`M ${X1 - r} ${y1} A ${r} ${r} 0 0 0 ${X1 + ux * r} ${y1 + uy * r}`}
+        fill="none" stroke={pal.warm} strokeWidth={2.4}/>
+      <VLabel x={X1 - 20} y={y1 + 22} anchor="end" fill={pal.warm} pal={pal}>{`${angle}\u00b0`}</VLabel>
+      <path d={`M ${X2 - r} ${y2} A ${r} ${r} 0 0 1 ${X2 - ux * r} ${y2 - uy * r}`}
+        fill="none" stroke={pal.sage} strokeWidth={2.4}/>
+      <VLabel x={X2 - 20} y={y2 - 10} anchor="end" fill={pal.sage} pal={pal}>{ask}</VLabel>
     </Frame>
   )
 }
@@ -1858,6 +1948,8 @@ const VIZ_KINDS = {
   implication: VizImplication,
   contradiction: VizContradiction,
   dominoes: VizDominoes,
+  polygon: VizPolygon,
+  transversal: VizTransversal,
 }
 
 export function renderViz(spec, pal, dark) {

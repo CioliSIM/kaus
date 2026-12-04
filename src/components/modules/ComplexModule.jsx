@@ -3051,7 +3051,7 @@ function CxSlide5({next, dark}) {
                  precision: "rⁿ = (√2)ⁿ = 1.41" above and "polar form 1.4 at
                  45°" below, which reads as two slightly different numbers
                  rather than one number said twice. */
-               {label:tr("polar form", "forma polare"),val:`${rn.toFixed(2)} at ${thn}°`,col:pal.warm},
+               {label:tr("polar form", "forma polare"),val:tr(`${rn.toFixed(2)} at ${thn}°`, `${rn.toFixed(2).replace(".", ",")} a ${thn}°`),col:pal.warm},
           ].map(({label,val,col})=>(
             <div key={label} style={{background:dark?`${col}18`:`${col}0a`,
               border:`1.5px solid ${col}44`,borderRadius:12,padding:"0.45rem 0.7rem"}}>

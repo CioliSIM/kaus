@@ -70,7 +70,30 @@ export function tQText(text) { const e = isIt() && BY_Q.get(text); return e && e
 // the same treatment so none stands out, and in Italian the point is a
 // comma. Only the display changes: the stored text is still the identity.
 const BARE_NUM = /^-?\d+(\.\d+)?$/
+// A POINT IN ITALIAN IS WRITTEN WITH A SEMICOLON. With the decimal comma,
+// "(1,5)" is one number, one and a half, in brackets; the point the English
+// bank means is "(1; 5)". Options, picture labels and text all go through
+// this when the page is in Italian.
+const POINT_RE = /^\(\s*[−-]?\d+(?:\.\d+)?(?:\s*,\s*[−-]?\d+(?:\.\d+)?){1,2}\s*\)$/
+export function pointShown(s) {
+  if (!isIt() || typeof s !== "string" || !POINT_RE.test(s.trim())) return s
+  return "(" + s.trim().slice(1, -1).split(",").map(x => x.trim().replace(".", ",")).join("; ") + ")"
+}
+// AND A THOUSAND IS WRITTEN WITH A DOT. "39,916,800" and "€8,954" are
+// English groupings, and with the decimal comma "34,650" reads as thirty
+// four and a bit. Options in that shape are written the Italian way, the
+// euro after the amount as everywhere else in the Italian pages.
+const GROUPED_RE = /^(€)?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?$/
+function groupedShown(s) {
+  const m = GROUPED_RE.exec(s.trim())
+  if (!m || (!m[1] && !m[2].includes(","))) return null
+  const int = m[2].replace(/,/g, ".")
+  const dec = m[3] ? "," + m[3].slice(1) : ""
+  return m[1] ? `${int}${dec} €` : `${int}${dec}`
+}
 function numShown(s) {
+  if (typeof s === "string" && POINT_RE.test(s.trim())) return pointShown(s)
+  if (typeof s === "string" && isIt()) { const g = groupedShown(s); if (g) return g }
   if (typeof s !== "string" || !BARE_NUM.test(s)) return s
   const dec = s.split(".")[1] || ""
   let t = dec.length >= 6 ? "\u2248 " + String(Number(Number(s).toFixed(4))) : s
@@ -122,7 +145,8 @@ export function tHow(q) {
 // The picture's labels, matched by their English text.
 export function tViz(q) {
   const e = entry(q)
-  if (!e || !e.marks || !q.viz) return q && q.viz
+  if (!q || !q.viz) return q && q.viz
+  if (!e || !e.marks) return isIt() ? pointLabels(q.viz) : q.viz
   const out = { ...q.viz }
   const M = e.marks
   for (const [k, v] of Object.entries(q.viz)) {
@@ -136,6 +160,24 @@ export function tViz(q) {
       for (const [kk, vv] of Object.entries(v)) if (typeof vv === "string" && M[vv]) { o[kk] = M[vv]; hit = true }
       if (hit) out[k] = o
     }
+  }
+  return pointLabels(out)
+}
+// Every label in a picture's lists that is a bare point, written the
+// Italian way. A label the marks table already translated is left alone.
+function pointLabels(viz) {
+  let out = viz
+  for (const [k, v] of Object.entries(viz)) {
+    if (!Array.isArray(v)) continue
+    let hit = false
+    const next = v.map(m => {
+      if (m && typeof m === "object" && typeof m.label === "string") {
+        const p = pointShown(m.label)
+        if (p !== m.label) { hit = true; return { ...m, label: p } }
+      }
+      return m
+    })
+    if (hit) { if (out === viz) out = { ...viz }; out[k] = next }
   }
   return out
 }

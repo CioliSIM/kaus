@@ -2905,7 +2905,7 @@ function Log_S3({next,dark}){
           Not close to e. Not close enough to print. Equal, with no error left over.
         </>, <>Non vicino a e. Non abbastanza vicino da stampare. Uguale, senza nessun errore che avanza.</>)}</div>
       </>}
-      options={[tr("lim (1 + 1/n)ⁿ as n→∞", "lim (1 + 1/n)ⁿ per n→∞"),"2.71828 exactly","10⁰·⁴³⁴³",tr("e is just a convention", "e è solo una convenzione")]}
+      options={[tr("lim (1 + 1/n)ⁿ as n→∞", "lim (1 + 1/n)ⁿ per n→∞"),tr("2.71828 exactly", "esattamente 2,71828"),"10⁰·⁴³⁴³",tr("e is just a convention", "e è solo una convenzione")]}
       wrongNotes={[
         null,
         tr("That is e written out and then cut off. e is irrational, so no finite string of digits is ever equal to it, however many you keep.", "Quello è e scritto e poi tagliato. e è irrazionale, quindi nessuna stringa finita di cifre gli è mai uguale, per quante ne tieni."),
@@ -3060,7 +3060,7 @@ function Log_S4({next,dark}){
         fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.6}}>
         {sel===null
           ? <>{tr(<>Every dot on eˣ has a twin waiting on ln(x).</>, <>Ogni punto su eˣ ha un gemello che aspetta su ln(x).</>)}</>
-          : <>{tr(<>Dot at <strong style={{color:TXT(sd.col, dark)}}>({sd.x}, {Math.exp(sd.x).toFixed(3)})</strong> on eˣ mirrors to <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3)}, {sd.x})</strong> on ln(x). Coordinates swapped.</>, <>Il punto <strong style={{color:TXT(sd.col, dark)}}>({String(sd.x).replace(".", ",")}; {Math.exp(sd.x).toFixed(3).replace(".", ",")})</strong> su eˣ si riflette in <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3).replace(".", ",")}; {String(sd.x).replace(".", ",")})</strong> su ln(x). Coordinate scambiate.</>)}</>}
+          : <>{tr(<>Dot at <strong style={{color:TXT(sd.col, dark)}}>({sd.x}, {tr(Math.exp(sd.x).toFixed(3), (Math.exp(sd.x)).toFixed(3).replace(".", ","))})</strong> on eˣ mirrors to <strong style={{color:TXT(sd.col, dark)}}>({tr(Math.exp(sd.x).toFixed(3), (Math.exp(sd.x)).toFixed(3).replace(".", ","))}, {sd.x})</strong> on ln(x). Coordinates swapped.</>, <>Il punto <strong style={{color:TXT(sd.col, dark)}}>({String(sd.x).replace(".", ",")}; {Math.exp(sd.x).toFixed(3).replace(".", ",")})</strong> su eˣ si riflette in <strong style={{color:TXT(sd.col, dark)}}>({Math.exp(sd.x).toFixed(3).replace(".", ",")}; {String(sd.x).replace(".", ",")})</strong> su ln(x). Coordinate scambiate.</>)}</>}
       </div>
 
       {/* The strip above prints the two coordinate pairs and says they are
@@ -3715,12 +3715,12 @@ function Log_S6({next,dark}){
           <div style={{textAlign:"center",padding:"0.65rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{tr(<>log<sub>{dialC.toFixed(1)}</sub>(64)</>, <>log<sub>{dialC.toFixed(1).replace(".", ",")}</sub>(64)</>)}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{dialNumer.toFixed(3)}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{tr(dialNumer.toFixed(3), (dialNumer).toFixed(3).replace(".", ","))}</div>
           </div>
           <div style={{textAlign:"center",padding:"0.65rem",borderRadius:12,
             background:dark?"rgba(255,255,255,0.04)":"rgba(0,0,0,0.02)",border:`1px solid ${pal.bdr}`}}>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",color:pal.ink2}}>{tr(<>log<sub>{dialC.toFixed(1)}</sub>(2)</>, <>log<sub>{dialC.toFixed(1).replace(".", ",")}</sub>(2)</>)}</div>
-            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{dialDenom.toFixed(3)}</div>
+            <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,color:pal.ink}}>{tr(dialDenom.toFixed(3), (dialDenom).toFixed(3).replace(".", ","))}</div>
           </div>
         </div>
 
@@ -3729,7 +3729,7 @@ function Log_S6({next,dark}){
           border:`2px solid ${discovered?pal.sage:pal.bdr}`,transition:"all 0.3s"}}>
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",color:TXT(discovered?pal.sageT:pal.ink2, dark),
             fontWeight:700,textTransform:"uppercase",letterSpacing:"0.08em"}}>{tr(<>the ratio, numerator ÷ denominator</>, <>il rapporto, numeratore ÷ denominatore</>)}</div>
-          <div style={{fontFamily:"'Fraunces',serif",fontSize:"3rem",fontWeight:700,color:TXT(discovered?pal.sageT:pal.ink, dark)}}>{dialRatio.toFixed(3)}</div>
+          <div style={{fontFamily:"'Fraunces',serif",fontSize:"3rem",fontWeight:700,color:TXT(discovered?pal.sageT:pal.ink, dark)}}>{tr(dialRatio.toFixed(3), (dialRatio).toFixed(3).replace(".", ","))}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>
             {discovered
               ? tr("Still 6, and not by luck: let x = log_b(N), so bˣ = N. Take log_c of both sides and the power rule drags x out front: x·log_c(b) = log_c(N), so x = log_c(N)/log_c(b). The routing base cancels because it was never in the question.", "Ancora 6, e non per fortuna: sia x = log_b(N), quindi bˣ = N. Prendi log_c di entrambi i lati e la proprietà della potenza trascina x davanti: x·log_c(b) = log_c(N), quindi x = log_c(N)/log_c(b). La base di passaggio si cancella perché non è mai stata nella domanda.")
@@ -3803,14 +3803,14 @@ function Log_S6({next,dark}){
                   </div>
                   <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
                     color:TXT(col, dark),fontWeight:700,minWidth:52,textAlign:"right"}}>
-                    {result.toFixed(3)}
+                    {tr(result.toFixed(3), (result).toFixed(3).replace(".", ","))}
                   </div>
                 </div>
                 {/* This line is what each base MEANS plus the check that
                     makes it verifiable, not a caption. */}
                 <div style={{padding:"0.3rem 1rem 0.6rem",fontFamily:"'Fraunces',serif",
                   fontSize:"1.2rem",color:pal.ink2,lineHeight:1.5}}>
-                  {tr(<>{note} · verify: </>, <>{note} · verifica: </>)}{b===Math.E?"e":b}^{result.toFixed(3)} ≈ {num}
+                  {tr(<>{note} · verify: </>, <>{note} · verifica: </>)}{b===Math.E?"e":b}^{tr(result.toFixed(3), (result).toFixed(3).replace(".", ","))} ≈ {num}
                 </div>
               </motion.div>
             )
@@ -3937,10 +3937,10 @@ function Log_S6({next,dark}){
 }
 
 function fmtRatio(n){
-  if(n>=1e12)return(n/1e12).toFixed(n>=1e13?0:1)+" trillion"
-  if(n>=1e9)return(n/1e9).toFixed(n>=1e10?0:1)+" billion"
-  if(n>=1e6)return(n/1e6).toFixed(n>=1e7?0:1)+" million"
-  if(n>=1e3)return(n/1e3).toFixed(n>=1e4?0:1)+" thousand"
+  if(n>=1e12)return(n/1e12).toFixed(n>=1e13?0:1)+tr(" trillion", " bilioni")
+  if(n>=1e9)return(n/1e9).toFixed(n>=1e10?0:1)+tr(" billion", " miliardi")
+  if(n>=1e6)return(n/1e6).toFixed(n>=1e7?0:1)+tr(" million", " milioni")
+  if(n>=1e3)return(n/1e3).toFixed(n>=1e4?0:1)+tr(" thousand", " mila")
   if(n>=1)return n<10?n.toFixed(2):n.toFixed(0)
   return n.toFixed(4)
 }

@@ -61,7 +61,7 @@ export const IT = [
     hint: "Continua a dividere e a prendere i resti finché arrivi a un resto zero.",
     explanation: "Dividere 126 per 84 lascia resto <strong>42</strong>, quindi la coppia (126, 84) si può sostituire con (84, 42) senza guadagnare né perdere nessun divisore comune. Dividere 84 per 42 non lascia niente, il che chiude la catena, e l'ultimo resto prima di quello zero è quindi il numero più grande che li divide entrambi.",
     point: "Sostituire una coppia con il numero più piccolo e il resto lascia intatto ogni divisore comune, quindi la coppia che si restringe contiene ancora la risposta.",
-    championMove: "Salta l'elenco dei fattori di entrambi i numeri. <strong>Sostituisci la coppia con il numero più piccolo e il resto, e ripeti</strong>: (126,84) → (84,42) → (42,0), quindi il MCD è 42. Due passi, e la grandezza dei numeri non conta mai.",
+    championMove: "Salta l'elenco dei fattori di entrambi i numeri. <strong>Sostituisci la coppia con il numero più piccolo e il resto, e ripeti</strong>: (126; 84) → (84; 42) → (42; 0), quindi il MCD è 42. Due passi, e la grandezza dei numeri non conta mai.",
     how: { steps: ["Dividere 126 per 84 lascia resto <strong>42</strong>, quindi il lavoro passa alla coppia (84, 42).", "Dividere 84 per 42 non lascia <strong>niente</strong>, il che chiude la catena, e l'ultimo resto prima di quello zero è la risposta."],
            note: { label: "Da dove viene 84", text: "84 sta in 126 una volta con 42 di avanzo, quindi non divide 126 e non può essere un divisore comune." } } },
 

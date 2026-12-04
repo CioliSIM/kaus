@@ -1952,7 +1952,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                            textTransform: "uppercase", color: textSafe(col, darkMode) }}>
               caught in your own answers
             </span>
-            <span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
+            <span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 0,
               background: `linear-gradient(90deg, ${col}44, ${col}00)` }}/></>, <><span aria-hidden="true" style={{ display: "inline-flex", alignItems: "flex-end",
                                               gap: 3, height: 18 }}>{[0, 1, 2, 3].map(k => (
                 <span key={k} style={{ width: 4, borderRadius: 2, background: col,
@@ -1960,7 +1960,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
                   opacity: k < Math.min(4, live.length) ? 0.95 : 0.22 }} />
               ))}</span><span style={{ fontFamily: "'DM Mono',monospace", fontSize: "0.95rem",
                            fontWeight: 800, letterSpacing: "0.18em",
-                           textTransform: "uppercase", color: textSafe(col, darkMode) }}>colte nelle tue stesse risposte</span><span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 14,
+                           textTransform: "uppercase", color: textSafe(col, darkMode) }}>colte nelle tue stesse risposte</span><span aria-hidden="true" style={{ flex: 1, height: 1, minWidth: 0,
               background: `linear-gradient(90deg, ${col}44, ${col}00)` }}/></>)}
           </div>
 

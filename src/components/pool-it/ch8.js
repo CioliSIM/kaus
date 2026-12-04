@@ -78,7 +78,7 @@ export const IT = [
     hint: "Immagina dove arriva 180° sulla circonferenza goniometrica.",
     explanation: "Mezzo giro porta il raggio all'estrema sinistra della circonferenza, nel punto (−1, 0). Il coseno legge la prima coordinata, quindi cos(180°)=<strong>−1</strong> mentre il seno legge la seconda e vale 0, ed è quella coppia a fare di 180° l'angolo a cui una direzione si inverte.",
     point: "Il coseno è una coordinata, non una lunghezza, quindi può benissimo essere negativo.",
-    championMove: "<strong>Percorri i punti a un quarto di giro sulla circonferenza</strong>: (1,0) a 0°, (0,1) a 90°, (−1,0) a 180°, (0,−1) a 270°. Leggere cos e sin da quei quattro punti decide ogni valore sugli assi senza formule.",
+    championMove: "<strong>Percorri i punti a un quarto di giro sulla circonferenza</strong>: (1; 0) a 0°, (0; 1) a 90°, (−1; 0) a 180°, (0; −1) a 270°. Leggere cos e sin da quei quattro punti decide ogni valore sugli assi senza formule.",
     how: { facts: [{ term: "Mezzo giro", read: "arriva all'estrema sinistra, il punto (−1, 0)." }, { read: "legge la prima coordinata, quindi restituisce <strong>−1</strong>." }, { read: "legge la seconda, quindi restituisce 0." }],
            note: { label: "Che cosa vuol dire quella coppia", text: "(−1, 0) è la direzione di partenza esattamente invertita, che è ciò che fa mezzo giro." } } },
 

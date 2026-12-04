@@ -394,7 +394,12 @@ export default function Today({ sheet, dark, week, day, onGo, onFresh, flush = f
           it. */}
       <div style={{ display: "grid", gridTemplateColumns: "30px minmax(0,1fr)",
                     columnGap: ".7rem", rowGap: ".5rem",
-                    ...(stretch ? { flex: "1 1 auto", gridAutoRows: "minmax(min-content, 1fr)" } : {}) }}>
+                    // AUTO, NOT 1FR. 1fr rows in a grid of no fixed height
+                    // are all as tall as the tallest one, so on a phone a row
+                    // with one line of text carried an empty band above its
+                    // button to match the row with two. Auto rows still share
+                    // out any height the stretched card has to spare.
+                    ...(stretch ? { flex: "1 1 auto", gridAutoRows: "auto" } : {}) }}>
         {sheet.items.map((it, i) => {
           // THE COLOUR IS THE SLOT, NOT THE POSITION, for the same reason the
           // role is: a one-row sheet holding the thing to go after was drawn

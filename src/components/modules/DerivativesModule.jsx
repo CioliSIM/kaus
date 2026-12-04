@@ -1266,7 +1266,7 @@ function Deriv_S1({next,dark}){
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.75rem,7.2vw,2.3rem)",
               color:"#fff",fontWeight:800,lineHeight:1}}>
-            {isTangent?"2.000":slope.toFixed(3)}
+            {tr(isTangent?"2.000":slope.toFixed(3), (isTangent?"2.000":slope.toFixed(3)).replace(".", ","))}
           </motion.div>
         </div>
       </div>
@@ -1414,7 +1414,7 @@ function Deriv_S1({next,dark}){
                 fontWeight={700}
                 animate={{attrX:sx(x1)+7}}
                 transition={{type:"spring",stiffness:60,damping:16}}>
-                h={h.toFixed(3)}
+                h={tr(h.toFixed(3), (h).toFixed(3).replace(".", ","))}
               </motion.text>
             </g>
           )}
@@ -1460,7 +1460,7 @@ function Deriv_S1({next,dark}){
              than the warm of the curve. It turns sage with the tangent. */
           style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
             fontWeight:800,color:TXT(isTangent?pal.sageT:"#c83030", dark)}}>
-          {isTangent?"2.000":slope.toFixed(3)}
+          {tr(isTangent?"2.000":slope.toFixed(3), (isTangent?"2.000":slope.toFixed(3)).replace(".", ","))}
         </motion.span>
       </div>
 

@@ -5379,9 +5379,9 @@ function PROB_S7({next,dark}){
       </>, <>Prendi l'altezza delle persone. Nessuno la decide: è <b style={{color:pal.sandT,fontWeight:800}}>la somma di moltissime piccole spinte che non hanno niente a che fare tra loro</b>: centinaia di geni che spingono ciascuno un po' su o un po' giù, quanto bene si è mangiato da bambini, quali malattie si sono avute. Diciamo dieci spinte così, ognuna in su o in giù, e conta i modi in cui può succedere ogni risultato.</>)}</p>
       <div style={{display:"flex",flexDirection:"column",gap:"0.5rem",margin:"0 0 0.85rem"}}>
         {[
-          {ways:"1 way",    out:tr("all ten push up", "tutte e dieci spingono in su"),    col:pal.warm, note:tr("very tall, and exactly one way to get there", "molto alto, e c'è esattamente un modo per arrivarci")},
-          {ways:"10 ways",  out:tr("nine up, one down", "nove in su, una in giù"),  col:pal.sand, note:tr("already ten times easier to land on", "già dieci volte più facile da raggiungere")},
-          {ways:"252 ways", out:tr("five up, five down", "cinque in su, cinque in giù"), col:pal.sage, note:tr("the middle, reachable 252 different ways", "il centro, raggiungibile in 252 modi diversi")},
+          {ways:tr("1 way", "1 modo"),    out:tr("all ten push up", "tutte e dieci spingono in su"),    col:pal.warm, note:tr("very tall, and exactly one way to get there", "molto alto, e c'è esattamente un modo per arrivarci")},
+          {ways:tr("10 ways", "10 modi"),  out:tr("nine up, one down", "nove in su, una in giù"),  col:pal.sand, note:tr("already ten times easier to land on", "già dieci volte più facile da raggiungere")},
+          {ways:tr("252 ways", "252 modi"), out:tr("five up, five down", "cinque in su, cinque in giù"), col:pal.sage, note:tr("the middle, reachable 252 different ways", "il centro, raggiungibile in 252 modi diversi")},
         ].map(({ways,out,col,note},i)=>(
           <motion.div key={i} initial={{opacity:0,x:-8}} animate={{opacity:1,x:0}}
             transition={{delay:0.2+i*0.12}}
@@ -5745,7 +5745,7 @@ function PROB_S7({next,dark}){
           on k heads is C(n,k), the Pascal row the binomial is built on.
         </>, <>La campana non è misteriosa. È contare: in n lanci di moneta il numero di modi di fare k teste è C(n,k), la riga di Pascal su cui è costruita la binomiale.</>)}</div>
         <div style={{display:"flex",flexDirection:"column",gap:"0.4rem",marginBottom:"0.7rem"}}>
-          {[[tr("all heads", "tutte teste"),tr("one way", "un modo"),1],[tr("all but one", "tutte tranne una"),"n ways",2],[tr("roughly half", "circa metà"),tr("astronomically many", "astronomicamente tanti"),3]]
+          {[[tr("all heads", "tutte teste"),tr("one way", "un modo"),1],[tr("all but one", "tutte tranne una"),tr("n ways", "n modi"),2],[tr("roughly half", "circa metà"),tr("astronomically many", "astronomicamente tanti"),3]]
             .map(([what,howmany,w])=>(
             <div key={what} style={{borderRadius:12,padding:"0.5rem 0.8rem",minWidth:0,
               border:`1.5px solid ${pal.warm}33`,

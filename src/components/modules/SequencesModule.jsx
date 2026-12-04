@@ -3249,7 +3249,7 @@ function HarmonicBucketPuzzle({dark}) {
           <motion.span key={grandTotal.toFixed(3)} initial={{scale:1.2}} animate={{scale:1}}
             transition={{type:"spring",stiffness:420,damping:17}}
             style={{display:"inline-block",fontFamily:"'DM Mono',monospace",fontSize:"1.7rem",
-              fontWeight:800,color:TXT("#A32D2D", dark)}}>{grandTotal.toFixed(3)}</motion.span>
+              fontWeight:800,color:TXT("#A32D2D", dark)}}>{tr(grandTotal.toFixed(3), (grandTotal).toFixed(3).replace(".", ","))}</motion.span>
         </div>
       </div>
     </motion.div>
@@ -3715,7 +3715,7 @@ function TaylorShrink({dark}){
           <rect x={x0} y={y+1.5} width={w} height={14} rx={3} fill={pal.warm} opacity={0.85}/>
           <text x={x0+w+7} y={y+11} fontSize={figPx(12.5,k,12.5)} fontWeight={800}
             fontFamily="'DM Mono',monospace" fill={TXT(pal.warmT,dark)} {...figHalo(bg)}>
-            {r.err.toFixed(3)}
+            {tr(r.err.toFixed(3), (r.err).toFixed(3).replace(".", ","))}
           </text>
         </g>
       })}
@@ -4016,7 +4016,7 @@ function Seq_S5({next, dark}) {
               {k===0?"1":k===1?"x":`x${sup(k)}/${k}!`}
             </div>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
-              color:pal.warmT,fontWeight:800}}>{v.toFixed(3)}</div>
+              color:pal.warmT,fontWeight:800}}>{tr(v.toFixed(3), (v).toFixed(3).replace(".", ","))}</div>
           </div>
         ))}
       </div>

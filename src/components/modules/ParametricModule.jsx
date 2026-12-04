@@ -2530,7 +2530,7 @@ function Par_S2({next,dark}){
             style={{minHeight:44,padding:"0.4rem 1rem",borderRadius:6,border:"none",cursor:"pointer",
               background:pal.sageF,color:"#fff",fontFamily:"'DM Mono',monospace",
               fontSize:"0.93rem",fontWeight:700}}>
-            {playing?"⏸ pause":"▶ play"}
+            {playing?tr("⏸ pause", "⏸ pausa"):tr("▶ play", "▶ avvia")}
           </motion.button>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink}}>{tr(<>
             Two waves, a quarter turn apart, tracing one circle.
@@ -3465,7 +3465,7 @@ function Par_S4({next,dark}){
               fontFamily:"'DM Mono',monospace",fontSize:"1.03rem",fontWeight:700,flexShrink:0}}>
             {/* A bare glyph is not a label, so the button says what it
                 does. */}
-            {playing?"⏸ pause":"▶ play"}
+            {playing?tr("⏸ pause", "⏸ pausa"):tr("▶ play", "▶ avvia")}
           </motion.button>
           {/* The speed is a READING, not a control, and bordered like a
               button in the transport row it read as a playback-speed
@@ -4072,7 +4072,7 @@ function Par_S5({next,dark}){
             style={{minHeight:44,padding:"0.38rem 0.9rem",borderRadius:6,border:"none",cursor:"pointer",
               background:whiteOn(cv.col),color:"#fff",fontFamily:"'DM Mono',monospace",
               fontSize:"0.93rem",fontWeight:700,flexShrink:0}}>
-            {playing?"⏸ pause":"▶ play"}
+            {playing?tr("⏸ pause", "⏸ pausa"):tr("▶ play", "▶ avvia")}
           </motion.button>
           {/* The closing chip names the exact t the dot returns home at, and
               lights up the moment it does. */}
@@ -4934,7 +4934,7 @@ function Par_S6({next,dark}){
             style={{minHeight:44,padding:"0.4rem 0.9rem",borderRadius:6,border:"none",cursor:"pointer",
               background:"#c03050",color:"#fff",fontFamily:"'DM Mono',monospace",
               fontSize:"1.03rem",fontWeight:700}}>
-            {playing?"⏸ pause":"▶ play"}
+            {playing?tr("⏸ pause", "⏸ pausa"):tr("▶ play", "▶ avvia")}
           </motion.button>
           <motion.button whileHover={{scale:1.04}} whileTap={{scale:0.95}}
             onClick={()=>setShowLine(v=>!v)}
@@ -5685,7 +5685,7 @@ function Par_S7({next,dark}){
               cursor:"pointer",background:pal.sandF,color:"#fff",
               fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:700,flexShrink:0,
               boxShadow:`0 3px 12px ${pal.sand}44`}}>
-            {playing?"⏸ pause":"▶ animate"}
+            {playing?tr("⏸ pause", "⏸ pausa"):tr("▶ animate", "▶ anima")}
           </motion.button>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
             color:pal.ink,lineHeight:1.5}}>{tr(<>

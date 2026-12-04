@@ -5154,9 +5154,9 @@ function PR_S5B({next, dark}) {
               </>, <>Il caso base è dove l'affermazione <b style={{color:pal.tealT}}>comincia</b>. In un'affermazione che dice <i>per ogni n ≥ 5</i>, la prima tessera è n = 5. Controllare n = 1 non dimostra niente: l'affermazione non lo nominava nemmeno.</>)}</div>
               <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginTop:"0.6rem"}}>
                 {[
-                  {claim:tr("for all n ≥ 1", "per ogni n ≥ 1"),base:"check n = 1"},
-                  {claim:tr("for all n ≥ 5", "per ogni n ≥ 5"),base:"check n = 5"},
-                  {claim:tr("for all n ≥ 0", "per ogni n ≥ 0"),base:"check n = 0"},
+                  {claim:tr("for all n ≥ 1", "per ogni n ≥ 1"),base:tr("check n = 1", "verifica n = 1")},
+                  {claim:tr("for all n ≥ 5", "per ogni n ≥ 5"),base:tr("check n = 5", "verifica n = 5")},
+                  {claim:tr("for all n ≥ 0", "per ogni n ≥ 0"),base:tr("check n = 0", "verifica n = 0")},
                 ].map(({claim,base},i)=>(
                   <span key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:"1.12rem",
                     fontWeight:700,color:pal.ink,padding:"0.4rem 0.8rem",borderRadius:999,
