@@ -225,7 +225,7 @@ const CORRECT_LINES_IT=[
   markItalian("Corretto. La terza coordinata si comporta esattamente come le prime due, che è il sollievo di questo capitolo."),
   markItalian("Quella. Hai pensato all'oggetto invece che al disegno dell'oggetto."),
   markItalian("Sì, e lo stesso ragionamento funziona in quattro dimensioni, dove nessuno sa disegnare niente."),
-  markItalian("Preso. Un piano ha bisogno di un fatto sulla direzione e di uno sulla posizione, e li hai usati entrambi."),
+  markItalian("Esatto. Un piano ha bisogno di un fatto sulla direzione e di uno sulla posizione, e li hai usati entrambi."),
   markItalian("Giusto. I problemi piatti sono problemi tridimensionali con una coordinata addormentata."),
 ]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
@@ -1325,7 +1325,7 @@ function G3D_S0({next,dark}){
           <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
             fontWeight:700,color:pal.ink,lineHeight:1.4,marginBottom:"0.6rem"}}>{tr(<>
             The floor holds two of the numbers. Take the dot off the floor.
-          </>, <>Il pavimento tiene due dei numeri. Stacca il punto dal pavimento.</>)}</div>
+          </>, <>Il pavimento contiene due dei numeri. Stacca il punto dal pavimento.</>)}</div>
 
           <svg viewBox="0 0 240 220" width="100%" role="img"
             style={{display:"block",maxWidth:330,margin:"0 auto"}}
@@ -1789,7 +1789,7 @@ function G3D_S2({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:tr("Four things get built on this one slide, and the fourth is the one every GPU in the world runs.", "In questa sola slide si costruiscono quattro cose, e la quarta è quella che fa girare ogni GPU del mondo.") },
+        text:tr("Four things get built on this one slide, and the fourth is the one every GPU in the world runs.", "In questa sola slide si costruiscono quattro cose, e la quarta è quella che ogni GPU del mondo esegue di continuo.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}}>
       <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Vectors</>, <>Vettori</>)}</SlideEyebrow>
@@ -1996,7 +1996,7 @@ function G3D_S2({next,dark}){
         <div style={{display:"flex",flexDirection:"column",gap:"0.6rem"}}>
           {[
             {k:0,col:pal.warm,colT:pal.warmT,head:"a=(3,1) · Δx=3, Δy=1",
-             body:<>{tr(<>One arrow, two independent steps: 3 right, 1 up. The dashed legs are those two steps drawn separately, and the arrow is where they land you. Length |a|=√(3²+1²)=√10≈3.16.</>, <>Una freccia, due passi indipendenti: 3 a destra, 1 in su. I segmenti tratteggiati sono quei due passi disegnati separati, e la freccia è dove ti portano. Lunghezza |a|=√(3²+1²)=√10≈3,16.</>)}</>},
+             body:<>{tr(<>One arrow, two independent steps: 3 right, 1 up. The dashed legs are those two steps drawn separately, and the arrow is where they land you. Length |a|=√(3²+1²)=√10≈3.16.</>, <>Una freccia, due passi indipendenti: 3 a destra, 1 in su. I segmenti tratteggiati sono quei due passi disegnati separati, e la freccia mostra dove ti portano. Lunghezza |a|=√(3²+1²)=√10≈3,16.</>)}</>},
             {k:1,col:pal.sage,colT:pal.sageT,head:tr("b=(1,3) · mainly upward", "b=(1,3) · soprattutto verso l'alto"),
              body:<>{tr(<>Same length as a, √10 again, and a completely different direction: b goes mostly up, so Δy dominates where a’s Δx did. The angle between them: {angle}°.</>, <>Stessa lunghezza di a, di nuovo √10, e una direzione del tutto diversa: b va soprattutto in su, quindi domina Δy dove in a dominava Δx. L'angolo tra loro: {angle}°.</>)}</>},
             {k:2,col:pal.sage,colT:pal.sageT,head:tr("tip to tail: place b’s tail at a’s tip", "punta e coda: metti la coda di b sulla punta di a"),
@@ -2255,7 +2255,7 @@ function G3D_S3({next,dark}){
         // verdict on a call taken first, in the strip below the hero. As a
         // beat standing above the lamp it would hand the reader the result
         // the lamp exists to produce.
-        {n:"②",text:tr("Every surface in every 3D game, film and simulation runs this for every pixel, every frame. One dot product, billions of times a second.", "Ogni superficie in ogni videogioco, film e simulazione in 3D fa girare questo per ogni pixel, a ogni fotogramma. Un prodotto scalare, miliardi di volte al secondo.")},
+        {n:"②",text:tr("Every surface in every 3D game, film and simulation runs this for every pixel, every frame. One dot product, billions of times a second.", "Ogni superficie in ogni videogioco, film e simulazione in 3D esegue questo calcolo per ogni pixel, a ogni fotogramma. Un prodotto scalare, miliardi di volte al secondo.")},
       ].map(({n,text},i)=>(
         <div key={i} style={{display:"flex",gap:"0.6rem",alignItems:"flex-start"}}>
           <span style={{fontFamily:"'DM Mono',monospace",fontSize:"1.2rem",
@@ -2657,7 +2657,7 @@ function G3D_S3({next,dark}){
     {/* Three concepts, no yellow, readable colors */}
     <FactAccordion dark={dark} pal={pal} label={tr("The dot product in three roles", "Il prodotto scalare in tre ruoli")} labelCol="#7050d0" items={[
       {col:"#7050d0",sym:tr("Lighting: max(L·N, 0)", "Illuminazione: max(L·N, 0)"),
-       desc:tr("The formula above. L is where the light comes from, N is the way the surface faces. The clamp is there because negative brightness is not a thing. Every GPU runs this for every visible surface pixel, every frame.", "La formula qui sopra. L è da dove viene la luce, N è verso dove è rivolta la superficie. Il blocco c'è perché una luminosità negativa non esiste. Ogni GPU lo fa girare per ogni pixel di superficie visibile, a ogni fotogramma.")},
+       desc:tr("The formula above. L is where the light comes from, N is the way the surface faces. The clamp is there because negative brightness is not a thing. Every GPU runs this for every visible surface pixel, every frame.", "La formula qui sopra. L è da dove viene la luce, N è verso dove è rivolta la superficie. Il blocco c'è perché una luminosità negativa non esiste. Ogni GPU lo esegue per ogni pixel di superficie visibile, a ogni fotogramma.")},
       // The example leads and the formula follows: leading with the formula
       // buries the one case that makes it obvious four clauses deep.
       {col:pal.sage,sym:tr("Projection: how much of b lies along a", "Proiezione: quanto di b sta lungo a"),
@@ -2748,7 +2748,7 @@ function G3D_S3({next,dark}){
         <b style={{color:pal.sageT}}> Every shadow edge you have ever seen in a game is the set of
         points where L·N crosses zero</b>, and everything darker than that edge is where it went
         negative and got clamped.
-      </>, <>Lambert pubblicò questa formula nel 1760, lavorando con una candela e un foglio di carta.<b style={{color:pal.sageT}}> Ogni bordo d'ombra che hai mai visto in un videogioco è l'insieme dei punti in cui L·N attraversa lo zero</b>, e tutto quello che è più scuro di quel bordo è dove è diventato negativo ed è stato bloccato.</>)}</div>
+      </>, <>Lambert pubblicò questa formula nel 1760, lavorando con una candela e un foglio di carta.<b style={{color:pal.sageT}}> Ogni bordo d'ombra che hai mai visto in un videogioco è l'insieme dei punti in cui L·N attraversa lo zero</b>, e tutto quello che è più scuro di quel bordo è la zona in cui è diventato negativo ed è stato azzerato.</>)}</div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label={tr("a·b=|a||b|cosθ · sign: same way / ⊥ / opposite · max(L·N,0) · projection · cosine similarity", "a·b=|a||b|cosθ · segno: stesso verso / ⊥ / opposti · max(L·N,0) · proiezione · similarità del coseno")}/>
       <Next dark={dark} onClick={next} label={tr("The arrow that rises out of the plane →", "La freccia che esce dal piano →")}/>
@@ -3034,7 +3034,7 @@ function G3D_S4({next,dark}){
         hat, and it is the one part of this slide you have to put on paper.{" "}
         <b style={{color:TXT("#7050d0", dark)}}>It is the same thing three times, and you
         already own it.</b> Each slot ignores its own coordinate and crosses the other two:
-        </>, <>Scritto per esteso, <b style={{fontFamily:"'DM Mono',monospace"}}>a × b = (a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁)</b> sembra sei prodotti in un ordine tirato fuori da un cappello, ed è l'unica parte di questa slide che devi mettere su carta. <b style={{color:TXT("#7050d0", dark)}}>È la stessa cosa tre volte, e ce l'hai già.</b> Ogni posto ignora la propria coordinata e incrocia le altre due:</>)}{/* THREE SLOTS, THREE WALLS. The paragraph under these lines says
+        </>, <>Scritto per esteso, <b style={{fontFamily:"'DM Mono',monospace"}}>a × b = (a₂b₃−a₃b₂, a₃b₁−a₁b₃, a₁b₂−a₂b₁)</b> sembra sei prodotti in un ordine che sembra estratto a sorte, ed è l'unica parte di questa slide che devi mettere su carta. <b style={{color:TXT("#7050d0", dark)}}>È la stessa cosa tre volte, e ce l'hai già.</b> Ogni posto ignora la propria coordinata e incrocia le altre due:</>)}{/* THREE SLOTS, THREE WALLS. The paragraph under these lines says
             each slot is the area of the shadow the two arrows cast on one
             of the three coordinate planes, which is three little pictures
             and was three clauses. Each line keeps its own wall beside it,
@@ -3339,7 +3339,7 @@ function G3D_S4({next,dark}){
       </>}
       takeaway={<>{tr(<>On real vectors the two products are opposite verdicts: where one vanishes, the other is as large as it can get.</>, <>Sui vettori veri i due prodotti sono verdetti opposti: dove uno si annulla, l'altro è più grande che può.</>)}</>}
       hint={<>{tr(<>The magnitude form is <strong>|a×b| = |a||b| sinθ</strong>. Work out each of its three pieces from the two vectors in front of you, and notice carefully which trig function it is asking you for.</>, <>La forma del modulo è <strong>|a×b| = |a||b| sinθ</strong>. Calcola ciascuno dei suoi tre pezzi dai due vettori che hai davanti, e nota bene quale funzione trigonometrica ti sta chiedendo.</>)}</>}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("That answer borrows the dot product’s verdict and spends it on a different operation. Draw the unit square these two vectors span and read its area off.", "Quella risposta prende in prestito il verdetto del prodotto scalare e lo spende su un'altra operazione. Disegna il quadrato unitario formato da questi due vettori e leggine l'area."))}}}/>
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("That answer borrows the dot product’s verdict and spends it on a different operation. Draw the unit square these two vectors span and read its area off.", "Quella risposta prende in prestito il verdetto del prodotto scalare e lo applica a un'altra operazione. Disegna il quadrato unitario formato da questi due vettori e leggine l'area."))}}}/>
       </>},
     ]}/>
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -3502,11 +3502,11 @@ function G3D_S5({next,dark}){
           only the z components decide when the floor arrives. z starts at 2 and loses 1 per step, so
           2 − t = 0. The heading spins where the beam lands on the floor, never when it gets there,
           which is what makes the gallery one gauge instead of two.
-        </>, <>solo le componenti z decidono quando arriva il pavimento. z parte da 2 e perde 1 a ogni passo, quindi 2 − t = 0. La direzione decide dove il raggio atterra sul pavimento, mai quando ci arriva, ed è questo che fa del poligono di tiro un solo indicatore invece di due.</>)}</div>}
+        </>, <>solo le componenti z decidono quando arriva il pavimento. z parte da 2 e perde 1 a ogni passo, quindi 2 − t = 0. La direzione decide in che punto il raggio tocca il pavimento, mai quando ci arriva, ed è questo che fa del poligono di tiro un solo indicatore invece di due.</>)}</div>}
     </div>
 
     <div style={{marginBottom:"0.8rem"}}>
-      <DoPill dark={dark} col={pal.sage}>{tr(<>Aim, hit five</>, <>Mira, colpiscine cinque</>)}</DoPill>
+      <DoPill dark={dark} col={pal.sage}>{tr(<>Aim, hit five</>, <>Mira e colpiscine cinque</>)}</DoPill>
     </div>
 
     {/* Playground. This was the only picture on the slide and it used to
@@ -3758,7 +3758,7 @@ function G3D_S5({next,dark}){
         {tr(<><b style={{color:pal.sageT}}>r = a + t·d works in any dimension</b>, which y = mx + b
         never did: a slope needs exactly two coordinates to be a ratio of. Trading slope for a
         direction arrow is what buys you the rest.
-      </>, <><b style={{color:pal.sageT}}>r = a + t·d funziona in qualunque dimensione</b>, cosa che y = mx + b non ha mai fatto: una pendenza ha bisogno di esattamente due coordinate per essere il loro rapporto. Scambiare la pendenza con una freccia di direzione è ciò che ti compra tutto il resto.</>)}</div>
+      </>, <><b style={{color:pal.sageT}}>r = a + t·d funziona in qualunque dimensione</b>, cosa che y = mx + b non ha mai fatto: una pendenza ha bisogno di esattamente due coordinate per essere il loro rapporto. Scambiare la pendenza con una freccia di direzione è ciò che ti dà tutto il resto.</>)}</div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label={tr("r=a+t·d · t counts steps of d · d scales not the line · ray casting", "r=a+t·d · t conta i passi di d · d cambia la scala, non la retta · ray casting")}/>
       <Next dark={dark} onClick={next} label={tr("Floors, walls, ceilings →", "Pavimenti, pareti, soffitti →")}/>
@@ -5217,7 +5217,7 @@ function G3D_S8({next,dark}){
       stat:"≈10,000,000,000",
       statContext:[
         {line:tr("That’s 10 billion.", "Sono 10 miliardi."), bold:true},
-        {line:tr("A modern GPU runs max(L · N, 0) for every visible surface fragment, potentially millions of them, every single frame.", "Una GPU moderna fa girare max(L · N, 0) per ogni frammento di superficie visibile, potenzialmente milioni, a ogni singolo fotogramma.")},
+        {line:tr("A modern GPU runs max(L · N, 0) for every visible surface fragment, potentially millions of them, every single frame.", "Una GPU moderna calcola max(L · N, 0) per ogni frammento di superficie visibile, potenzialmente milioni, a ogni singolo fotogramma.")},
         {line:<>{tr(<>A 4K frame is 8.3 million pixels, and at 60 frames a second that is <b style={{color:pal.sandT,fontWeight:800}}>half a billion dot products</b> before you have counted a second light source or a single surface hidden behind another. With those counted it runs into the billions, every second, just for lighting.</>, <>Un fotogramma 4K è 8,3 milioni di pixel, e a 60 fotogrammi al secondo fa <b style={{color:pal.sandT,fontWeight:800}}>mezzo miliardo di prodotti scalari</b> prima di aver contato una seconda sorgente di luce o una sola superficie nascosta dietro un'altra. Contandole si arriva ai miliardi, ogni secondo, solo per l'illuminazione.</>)}</>},
       ],
       detail:tr("Cross products compute every surface normal, parametric lines cast every camera ray, planes handle every collision. The maths you learned here is what renders the worlds you play in.", "I prodotti vettoriali calcolano ogni normale alle superfici, le rette parametriche lanciano ogni raggio della telecamera, i piani gestiscono ogni collisione. La matematica che hai imparato qui è quella che disegna i mondi in cui giochi."),

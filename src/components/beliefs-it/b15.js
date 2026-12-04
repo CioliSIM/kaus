@@ -59,7 +59,7 @@ export const BELIEFS_IT = {
     you: "Una volta trovati i primi giusti, gli esponenti si possono disporre a piacere.",
     but: "Ogni esponente conta quante volte quel primo divide davvero il numero, e il prodotto deve tornare all'originale. 2×3²×5 fa 90 e 2×3×5² fa 150, quindi solo 2²×3×5 restituisce 60, e rimoltiplicare la risposta è la verifica gratuita.",
     what: "la lettura primo per primo del MCD, dove ogni primo condiviso si prende con il più piccolo dei suoi due esponenti",
-    world: "C'è esattamente una risposta giusta, ed è la fattorizzazione unica che fa il suo lavoro.",
+    world: "C'è esattamente una risposta giusta, ed è la fattorizzazione unica a garantirlo.",
   },
   "divisor-count-counts-primes": {
     you: "Il numero dei divisori è il numero dei primi nella scomposizione, o dei fattori scritti.",

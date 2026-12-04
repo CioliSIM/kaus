@@ -602,7 +602,7 @@ const REPAIRS_IT = {
 
   "strict-inequality-keeps-its-endpoint": {
     chain: [
-      markItalian("La radice è dove l'espressione cambia, quindi la tieni nella risposta."),
+      markItalian("La radice è il punto in cui l'espressione cambia, quindi la tieni nella risposta."),
       markItalian("Per te > e ≥ finiscono per voler dire la stessa cosa, e le due risposte differiscono esattamente di un numero."),
     ],
     watch: markItalian("In una radice l'espressione vale 0, e > 0 chiede più di zero."),
@@ -749,7 +749,7 @@ const REPAIRS_IT = {
 
   "delta-condition-reversed": {
     chain: [
-      markItalian("‘Sempre positiva’ suona come una condizione forte, quindi riceve il Δ > 0 dall'aria forte."),
+      markItalian("‘Sempre positiva’ sembra una condizione forte, quindi riceve il Δ > 0 dall'aria forte."),
       markItalian("Ma Δ > 0 è proprio il caso in cui la curva attraversa l'asse, e tutto ciò che lo attraversa da qualche parte diventa negativo."),
     ],
     watch: markItalian("Non toccare mai l'asse è Δ < 0, ed è quello che chiede ‘sempre positiva’."),

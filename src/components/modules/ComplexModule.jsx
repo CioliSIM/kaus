@@ -703,7 +703,7 @@ const WRONG_ANY_IT = [
   markItalian("Sbagliato da qualche parte. Rifallo un passo alla volta. Niente in questo capitolo richiede un salto, ed è proprio la sorpresa."),
   markItalian("Non proprio. Qualcosa che c'è già in questa slide lo esclude, e vale la pena trovarlo prima di tutto."),
   markItalian("No. Cerca un punto in cui si è moltiplicato qualcosa che voleva essere sommato, o il contrario."),
-  markItalian("Non è questa. Prova il caso più piccolo che la domanda permette. I casi piccoli sono onesti."),
+  markItalian("Non è questa. Prova il caso più piccolo che la domanda permette. I casi piccoli non ingannano."),
   markItalian("No. Prendi la domanda alla lettera. Chiede qualcosa di più stretto di quanto sembri."),
 ]
 const WRONG_TURN = [
@@ -714,7 +714,7 @@ const WRONG_TURN = [
 ]
 // The same, in Italian.
 const WRONG_TURN_IT = [
-  markItalian("Ci sei quasi. Un segno o un i² è dove di solito si nasconde questa, e sono lo stesso fatto con vestiti diversi."),
+  markItalian("Ci sei quasi. Di solito questa si nasconde in un segno o in un i², e sono lo stesso fatto in due forme diverse."),
   markItalian("Non quella. Chiediti che cosa è successo alla lunghezza e che cosa alla direzione. Si risponde separatamente."),
   markItalian("No. i² è −1 e non 1, e quel solo segno meno è tutto il motivo per cui funziona qualunque cosa qui."),
   markItalian("Ci sei quasi. Tratta i come un numero normale con una regola in più e riprova. Si comporta davvero così bene."),
@@ -2231,7 +2231,7 @@ function CxSlide3({next, dark}) {
         <div style={{marginTop:"0.6rem",fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.8}}>{tr(<>
           Which is why addition is the boring operation here and nothing new was invented for it.
           Multiplication is where the two axes finally mix, and that is where the work is.
-        </>, <>Ed è per questo che la somma qui è l'operazione noiosa e non si è inventato niente di nuovo per lei. La moltiplicazione è dove i due assi finalmente si mescolano, ed è lì che c'è il lavoro.</>)}</div>
+        </>, <>Ed è per questo che la somma qui è l'operazione noiosa e non si è inventato niente di nuovo per lei. È con la moltiplicazione che i due assi finalmente si mescolano, ed è lì che c'è il lavoro.</>)}</div>
       </motion.div>
     )}
 
@@ -2407,7 +2407,7 @@ function CxSlide4({next, dark}) {
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Adding two of these was the boring operation: the two directions never met. Multiplying
         is where they finally do, and the plane is about to show you the rule.
-      </>, <>Sommarne due era l'operazione noiosa: le due direzioni non si incontravano mai. Moltiplicare è dove finalmente si incontrano, e il piano sta per mostrarti la regola.</>)}</div>
+      </>, <>Sommarne due era l'operazione noiosa: le due direzioni non si incontravano mai. È moltiplicando che finalmente si incontrano, e il piano sta per mostrarti la regola.</>)}</div>
       <div style={{fontSize:"1.4rem",color:pal.ink,lineHeight:1.6,fontWeight:600,
         marginBottom:"0.55rem"}}>{tr(<>
         Drag both numbers and watch what decides the length and the angle of{" "}
@@ -2845,7 +2845,7 @@ function CxSlide4({next, dark}) {
     {named&&(
       <motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
         <LevelBadge dark={dark} label={tr("z₁·z₂: lengths multiply, angles add", "z₁·z₂: le lunghezze si moltiplicano, gli angoli si sommano")}/>
-        <Next dark={dark} onClick={next} label={tr("Multiply it by itself, again and again →", "Moltiplicalo per se stesso, ancora e ancora →")}/>
+        <Next dark={dark} onClick={next} label={tr("Multiply it by itself, again and again →", "Moltiplicalo per se stesso, più e più volte →")}/>
       </motion.div>
     )}
   </>
@@ -3747,9 +3747,9 @@ function Cx_S6({next, dark}) {
           options={[tr("Because every one of them has modulus exactly 1", "Perché ognuna ha modulo esattamente 1"),tr("Turning the set by one step lands it on itself, and only 0 survives", "Girare l'insieme di un passo lo fa cadere su se stesso, e sopravvive solo lo 0"),tr("Equally spaced vectors cancel in symmetric pairs", "Vettori equidistanti si cancellano a coppie simmetriche"),tr("Because the product of all the roots comes to 1", "Perché il prodotto di tutte le radici fa 1")]}
           correct={1}
           wrongNotes={[
-            tr("True of these roots, and not the reason. Three vectors of length 1 can add to plenty of things: point all three at 0° and they sum to 3. What settles it is where they point, not how long they are.", "Vero per queste radici, e non è il motivo. Tre vettori di lunghezza 1 possono sommare a tante cose: puntali tutti e tre a 0° e sommano a 3. A deciderlo è dove puntano, non quanto sono lunghi."),
+            tr("True of these roots, and not the reason. Three vectors of length 1 can add to plenty of things: point all three at 0° and they sum to 3. What settles it is where they point, not how long they are.", "Vero per queste radici, e non è il motivo. Tre vettori di lunghezza 1 possono sommare a tante cose: puntali tutti e tre a 0° e sommano a 3. A deciderlo è la direzione in cui puntano, non quanto sono lunghi."),
             null,
-            tr("That works when there is an even number of them, where every vector has one facing it. With three, or any odd count, nothing is directly opposite anything, and the sum is still zero, so pairing cannot be what is doing the work.", "Funziona quando sono in numero pari, dove ogni vettore ne ha uno di fronte. Con tre, o con qualunque numero dispari, niente sta proprio di fronte a niente, e la somma è comunque zero, quindi l'accoppiamento non può essere quello che fa il lavoro."),
+            tr("That works when there is an even number of them, where every vector has one facing it. With three, or any odd count, nothing is directly opposite anything, and the sum is still zero, so pairing cannot be what is doing the work.", "Funziona quando sono in numero pari, dove ogni vettore ne ha uno di fronte. Con tre, o con qualunque numero dispari, niente sta proprio di fronte a niente, e la somma è comunque zero, quindi non può essere l'accoppiamento a fare la differenza."),
             tr("The product is a different fact and does not settle the sum. The roots of x³ − 1 have product 1 and sum 0; the roots of x³ − x are 0, 1 and −1, with product 0 and sum 0 as well. One tells you nothing about the other.", "Il prodotto è un fatto diverso e non decide la somma. Le radici di x³ − 1 hanno prodotto 1 e somma 0; le radici di x³ − x sono 0, 1 e −1, con prodotto 0 e somma anche lei 0. Uno non ti dice niente dell'altro."),
           ]}
           /* The old hint ("cover one vector and look at the rest") is a
@@ -4163,7 +4163,7 @@ function Cx_S8A({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:tr("How many roots does a polynomial have? Until this slide the honest answer was: it depends. After it, it never depends again.", "Quante radici ha un polinomio? Fino a questa slide la risposta onesta era: dipende. Dopo, non dipende mai più.") },
+        text:tr("How many roots does a polynomial have? Until this slide the honest answer was: it depends. After it, it never depends again.", "Quante radici ha un polinomio? Fino a questa slide la risposta sincera era: dipende. Dopo, non dipende mai più.") },
     ]}/>
     {/* Hero */}
     <motion.div initial={{opacity:0,y:-12}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
@@ -4619,7 +4619,7 @@ function Cx_S8({next, dark, onGoToPractice}) {
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.1em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.3rem"}}>{tr(<>
             The one word in the statement doing work
-          </>, <>L'unica parola dell'enunciato che lavora</>)}</div>
+          </>, <>L'unica parola dell'enunciato che conta davvero</>)}</div>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
             The n counts <b style={{color:pal.sandT}}>with multiplicity</b>. (z−1)² = 0 has one
             distinct root used twice, so the count is still 2. The useful phrasing: every
@@ -5074,7 +5074,7 @@ function CxS0({next, dark}) {
         correct={0}
         wrongNotes={[
           null,
-          tr("That is the value being hunted, and the slide is that no x reaches it. Try to produce one: a positive x squares to positive, a negative x squares to positive because the two minus signs cancel, and 0 squares to 0.", "Quello è il valore che si sta cercando, e il punto è che nessuna x ci arriva. Prova a produrne uno: una x positiva al quadrato è positiva, una x negativa al quadrato è positiva perché i due segni meno si cancellano, e 0 al quadrato fa 0."),
+          tr("That is the value being hunted, and the slide is that no x reaches it. Try to produce one: a positive x squares to positive, a negative x squares to positive because the two minus signs cancel, and 0 squares to 0.", "Questo è il valore che si sta cercando, e il punto è che nessuna x ci arriva. Prova a produrne uno: una x positiva al quadrato è positiva, una x negativa al quadrato è positiva perché i due segni meno si cancellano, e 0 al quadrato fa 0."),
           tr("Shrinking x makes the square small, not negative: (0.001)² = 0.000001, which is above zero rather than below it. The square walks towards 0 from above and stops there.", "Rimpicciolire x rende piccolo il quadrato, non negativo: (0,001)² = 0,000001, che sta sopra lo zero e non sotto. Il quadrato cammina verso 0 da sopra e si ferma lì."),
           tr("This is the one that catches people. (−3)² = 9, not −9, because the two minus signs cancel. A negative x gives exactly the same square as its positive twin.", "Questa è quella che frega la gente. (−3)² = 9, non −9, perché i due segni meno si cancellano. Una x negativa dà esattamente lo stesso quadrato del suo gemello positivo."),
         ]}

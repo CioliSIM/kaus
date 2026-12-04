@@ -190,7 +190,7 @@ const CLOSE_IT = {
   },
   8: {
     line: "Un angolo qualsiasi, e sai dove ti porta, senza tabelle e senza tirare a indovinare.",
-    pi: "Quello che mi piace di questo capitolo è quanto poco hai dovuto ricordare alla fine. Due triangoli e una circonferenza hanno portato tutto il capitolo, e ogni identità che hai incontrato è uscita da loro invece di esserti consegnata.",
+    pi: "Quello che mi piace di questo capitolo è quanto poco hai dovuto ricordare alla fine. Due triangoli e una circonferenza hanno portato tutto il capitolo, e ogni identità che hai incontrato è uscita da loro invece di esserti dàta.",
   },
   9: {
     line: "Le domande su una forma adesso trovano risposta senza che la forma venga mai disegnata con precisione.",
@@ -206,7 +206,7 @@ const CLOSE_IT = {
   },
   12: {
     line: "Puoi non essere d'accordo con il tuo istinto sul caso, e vincere la discussione.",
-    pi: "Il tuo istinto sbaglia regolarmente sull'incertezza, e anche il mio. Ogni simbolo di quel capitolo esiste perché qualcuno è stato sorpreso male e si è rifiutato di lasciar perdere. Sapere quali domande ingannano la gente è la maggior parte dell'abilità.",
+    pi: "Il tuo istinto sbaglia regolarmente sull'incertezza, e anche il mio. Ogni simbolo di quel capitolo esiste perché qualcuno è stato colto di sorpresa e si è rifiutato di lasciar perdere. Sapere quali domande ingannano la gente è la maggior parte dell'abilità.",
   },
   13: {
     line: "Un numero può portare una direzione, e moltiplicare può far girare le cose.",
@@ -234,7 +234,7 @@ const CLOSE_IT = {
   },
   19: {
     line: "Sai chiudere un'affermazione che nessuno ti ha mostrato come chiudere.",
-    pi: "E poi c'è l'altra metà, che è dove finisce questo capitolo. Gödel mostrò che nessun sistema consistente abbastanza forte da fare aritmetica può dimostrare ogni verità su di essa. Aveva ventiquattro anni. È la cosa più bella che qualcuno abbia mai fatto, per me.",
+    pi: "E poi c'è l'altra metà, cioè quella con cui si chiude questo capitolo. Gödel mostrò che nessun sistema consistente abbastanza forte da fare aritmetica può dimostrare ogni verità su di essa. Aveva ventiquattro anni. È la cosa più bella che qualcuno abbia mai fatto, per me.",
   },
   20: {
     line: "Un problema che si rifiuta di dire che cos'è non ti impedisce più di cominciare.",

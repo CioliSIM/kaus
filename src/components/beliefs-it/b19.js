@@ -33,7 +33,7 @@ export const BELIEFS_IT = {
   },
   "assumes-what-it-proves": {
     you: "Una dimostrazione può appoggiarsi sull'affermazione che vuole stabilire.",
-    but: "Qualunque cosa poggi sulla conclusione mostra solo che la conclusione è d'accordo con se stessa. Il ragionamento su √2 si chiude contro ‘ai minimi termini’, una condizione imposta nell'impostazione, e un'induzione spende un'ipotesi concessa per un solo k, quindi in entrambi i casi ciò che si rompe è qualcosa di assunto e non la cosa da dimostrare.",
+    but: "Qualunque cosa poggi sulla conclusione mostra solo che la conclusione è d'accordo con se stessa. Il ragionamento su √2 si chiude contro ‘ai minimi termini’, una condizione imposta nell'impostazione, e un'induzione usa un'ipotesi concessa per un solo k, quindi in entrambi i casi ciò che si rompe è qualcosa di assunto e non la cosa da dimostrare.",
     what: "il percorso su √2, dove l'assurdo cade sul ‘nessun fattore comune’ scritto nell'impostazione prima di qualunque riga di algebra",
     world: "È il difetto più comune in un ragionamento che sembra del tutto convincente, in matematica e in tutto il resto.",
   },
@@ -63,7 +63,7 @@ export const BELIEFS_IT = {
   },
   "converse-and-contrapositive-confused": {
     you: "Scambiare un condizionale e negarlo portano alla stessa cosa.",
-    but: "‘Se Q allora P’ è l'inversa ed è un'affermazione nuova: ‘divisibile per 4 implica pari’ è vera mentre la sua inversa fallisce con il 6. ‘Se non Q allora non P’ è la contronominale, l'originale travestito, vera esattamente quando lo è l'originale. Una vale la pena di dimostrarla, l'altra è già dimostrata.",
+    but: "‘Se Q allora P’ è l'inversa ed è un'affermazione nuova: ‘divisibile per 4 implica pari’ è vera mentre la sua inversa è smentita dal 6. ‘Se non Q allora non P’ è la contronominale, l'originale travestito, vera esattamente quando lo è l'originale. Una vale la pena di dimostrarla, l'altra è già dimostrata.",
     what: "il cancello delle riscritture, dove l'inversa di ‘divisibile per 4 implica pari’ viene abbattuta da n = 6",
     world: "L'altra è la stessa affermazione e viene gratis con lei. Sulla pagina sembrano quasi identiche.",
   },
@@ -83,6 +83,6 @@ export const BELIEFS_IT = {
     you: "Scambiare “dispari” con “non pari” dà la contronominale, quindi “se n² è dispari allora n non è pari” è l'affermazione da dimostrare al suo posto.",
     but: "È la stessa affermazione con una parola riscritta, e ti lascia esattamente dove eri partito: si apre ancora con un quadrato dispari, che non offre niente da sostituire. La contronominale nega ENTRAMBE le metà e le scambia, trasformando “n² dispari ⟹ n dispari” in “n pari ⟹ n² pari”. Il senso dello scambio è che la nuova versione si apre con n = 2k, che si può elevare al quadrato subito. Se la riscrittura non ha cambiato che cosa puoi assumere, nessuno scambio è avvenuto.",
     what: "la tabella delle riscritture, dove la contronominale è l'unica riga che insieme nega e inverte, e la riga riformulata è segnata come l'errore che è",
-    world: "La contronominale scambia le due metà e le nega entrambe, e solo questo ti consegna qualcosa di diverso da cui partire, che è tutto il motivo per usarla.",
+    world: "La contronominale scambia le due metà e le nega entrambe, e solo questo ti dà qualcosa di diverso da cui partire, che è tutto il motivo per usarla.",
   },
 }

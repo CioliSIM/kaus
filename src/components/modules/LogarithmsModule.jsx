@@ -109,7 +109,7 @@ const CORRECT_LINES_IT=[
   markItalian("Giusto. Sei andato prima all'esponente, e l'esponente era la domanda."),
   markItalian("È l'abitudine per cui esiste questo capitolo: trova la potenza, non il prodotto."),
   markItalian("Corretto, e ci sei arrivato pensando invece che prendendo una calcolatrice."),
-  markItalian("Hai tenuto base ed esponente ciascuno al suo lavoro, che è dove la gente scivola."),
+  markItalian("Hai tenuto base ed esponente ciascuno al suo posto, ed è proprio lì che quasi tutti scivolano."),
   markItalian("Giusto. Qui niente è un trucco una volta che per te un logaritmo è un conteggio."),
   markItalian("È la lettura che vendeva Napier: l'esponente è il numero utile."),
   markItalian("Bene. Sembrava aritmetica e in realtà parlava di una potenza."),
@@ -1544,7 +1544,7 @@ function Log_S0({next,dark}){
       <div style={{height:"0.7rem"}}/>
       <ExBeats dark={dark} accent={pal.sage} beats={[
         {k:tr("Why the scale fits on a bulletin", "Perché la scala sta in un notiziario"), read:<>{tr(<>Real earthquakes range over something like
-          a million to one, and <b style={{color:pal.sandT,fontWeight:800}}>no honest bar chart of them is readable</b>: the small ones are invisible and the big one is off the page.</>, <>I terremoti veri vanno da uno a qualcosa come un milione, e <b style={{color:pal.sandT,fontWeight:800}}>nessun grafico a barre onesto di loro è leggibile</b>: i piccoli sono invisibili e quello grande esce dalla pagina.</>)}</>},
+          a million to one, and <b style={{color:pal.sandT,fontWeight:800}}>no honest bar chart of them is readable</b>: the small ones are invisible and the big one is off the page.</>, <>I terremoti veri vanno da uno a qualcosa come un milione, e <b style={{color:pal.sandT,fontWeight:800}}>nessun grafico a barre in scala è leggibile</b>: i piccoli sono invisibili e quello grande esce dalla pagina.</>)}</>},
         {k:tr("So count the multiplications", "Quindi conta le moltiplicazioni"), read:<>{tr(<>That turns the million into the numbers 0 to
           6.</>, <>Questo trasforma il milione nei numeri da 0 a 6.</>)}</>},
         {k:tr("And every such scale is this one", "E ogni scala così è questa"), read:<>{tr(<>Decibels for sound, pH for acidity: the same
@@ -2908,7 +2908,7 @@ function Log_S3({next,dark}){
       options={[tr("lim (1 + 1/n)ⁿ as n→∞", "lim (1 + 1/n)ⁿ per n→∞"),tr("2.71828 exactly", "esattamente 2,71828"),"10⁰·⁴³⁴³",tr("e is just a convention", "e è solo una convenzione")]}
       wrongNotes={[
         null,
-        tr("That is e written out and then cut off. e is irrational, so no finite string of digits is ever equal to it, however many you keep.", "Quello è e scritto e poi tagliato. e è irrazionale, quindi nessuna stringa finita di cifre gli è mai uguale, per quante ne tieni."),
+        tr("That is e written out and then cut off. e is irrational, so no finite string of digits is ever equal to it, however many you keep.", "Questo è e scritto e poi tagliato. e è irrazionale, quindi nessuna stringa finita di cifre gli è mai uguale, per quante ne tieni."),
         tr("0.4343 is log₁₀(e) with the end chopped off, so this is e rounded and then rebuilt out of the rounding. The error is still in there.", "0,4343 è log₁₀(e) con la fine tagliata, quindi questo è e arrotondato e poi ricostruito dall'arrotondamento. L'errore c'è ancora."),
         tr("A convention could have been settled another way. e could not: it is the one base whose exponential grows at exactly its own size, and that is a fact about growth, not a choice.", "Una convenzione si sarebbe potuta decidere in un altro modo. e no: è l'unica base il cui esponenziale cresce esattamente quanto la propria grandezza, e questo è un fatto sulla crescita, non una scelta."),
       ]}
@@ -3205,7 +3205,7 @@ function Log_S4({next,dark}){
       options={["25","10","5","e·25"]}
       wrongNotes={[
         null,
-        tr("That is 2 × 5, as though the 2 doubled the answer. The 2 is sitting on the exponent, so it squares what comes out.", "Quello è 2 × 5, come se il 2 raddoppiasse la risposta. Il 2 sta sull'esponente, quindi eleva al quadrato quello che esce."),
+        tr("That is 2 × 5, as though the 2 doubled the answer. The 2 is sitting on the exponent, so it squares what comes out.", "Questo è 2 × 5, come se il 2 raddoppiasse la risposta. Il 2 sta sull'esponente, quindi eleva al quadrato quello che esce."),
         tr("The 2 went missing. e raised to ln 5 really is 5, and the exponent still carries a 2 after that.", "Il 2 è sparito. e elevato a ln 5 fa davvero 5, e l'esponente si porta ancora dietro un 2 dopo."),
         tr("An e survived that had already cancelled. The whole exponent is 2 ln 5, so the exponential collapses completely and nothing is left standing outside it.", "È sopravvissuta una e che si era già cancellata. Tutto l'esponente è 2 ln 5, quindi l'esponenziale crolla del tutto e fuori non resta niente in piedi."),
       ]}
@@ -3857,7 +3857,7 @@ function Log_S6({next,dark}){
         null,
         tr("Subtracting two logs divides the NUMBERS, so this is log(75 ÷ 5) = log(15), still in base 10. Changing the base divides the logs themselves.", "Sottrarre due logaritmi divide i NUMERI, quindi questo è log(75 ÷ 5) = log(15), ancora in base 10. Cambiare la base divide i logaritmi stessi."),
         tr("Multiplying two logs is not a move any of the three laws makes. They trade multiplication inside for addition outside, and never the other way round.", "Moltiplicare due logaritmi non è una mossa che faccia nessuna delle tre proprietà. Scambiano la moltiplicazione dentro con l'addizione fuori, e mai il contrario."),
-        tr("That is log(15), and it is still base 10. Dividing inside the log changes the number being asked about, not the base it is being asked in.", "Quello è log(15), ed è ancora in base 10. Dividere dentro il logaritmo cambia il numero di cui si chiede, non la base in cui lo si chiede."),
+        tr("That is log(15), and it is still base 10. Dividing inside the log changes the number being asked about, not the base it is being asked in.", "Questo è log(15), ed è ancora in base 10. Dividere dentro il logaritmo cambia il numero di cui si chiede, non la base in cui lo si chiede."),
       ]}
           correct={0}
           explanation={<>
@@ -4073,7 +4073,7 @@ function Log_S7({next,dark}){
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Change of base let you carry a count from one base into another without losing it. Now put
         the count to a different job altogether: squeezing a range too wide to draw.
-      </>, <>Il cambio di base ti ha permesso di portare un conteggio da una base all'altra senza perderlo. Ora metti il conteggio a fare un lavoro del tutto diverso: schiacciare un intervallo troppo ampio per essere disegnato.</>)}</div>
+      </>, <>Il cambio di base ti ha permesso di portare un conteggio da una base all'altra senza perderlo. Ora usa il conteggio per uno scopo del tutto diverso: schiacciare un intervallo troppo ampio per essere disegnato.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
         color:pal.ink,lineHeight:1.85,marginBottom:"0.8rem"}}>{tr(<>
         A whisper and a jet engine differ in intensity by a factor of{" "}
@@ -4355,7 +4355,7 @@ function Log_S7({next,dark}){
               <strong>4.7</strong> is quake B’s own magnitude, log₁₀(50,000), which answers a question nobody asked.
             </>, <><strong>100</strong> è il rapporto stesso, senza logaritmo. È proprio la confusione che una scala logaritmica esiste per evitare: 100 volte lo scuotimento sono 2 punti di magnitudo. <strong>4,7</strong> è la magnitudo del terremoto B da solo, log₁₀(50.000), che risponde a una domanda che nessuno ha fatto.</>)}</ExNote>
           </>}
-          takeaway={<>{tr(<>On any log scale, subtract the readings and you get the log of the ratio for free. That is the quotient rule doing real work, and it is why scientists quote differences rather than values.</>, <>Su qualunque scala logaritmica, sottrai le letture e ottieni gratis il logaritmo del rapporto. È la proprietà del quoziente che fa un lavoro vero, ed è per questo che gli scienziati citano differenze invece di valori.</>)}</>}
+          takeaway={<>{tr(<>On any log scale, subtract the readings and you get the log of the ratio for free. That is the quotient rule doing real work, and it is why scientists quote differences rather than values.</>, <>Su qualunque scala logaritmica, sottrai le letture e ottieni gratis il logaritmo del rapporto. È la proprietà del quoziente quella davvero utile, ed è per questo che gli scienziati citano differenze invece di valori.</>)}</>}
           hint={tr("Some of these options are sizes of shaking. The rest are positions on the magnitude scale. Sort them into those two piles, then check which pile the question asked for.", "Alcune di queste opzioni sono grandezze dello scuotimento. Le altre sono posizioni sulla scala delle magnitudo. Dividile in quei due mucchi, poi controlla quale mucchio chiedeva la domanda.")}
           onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("100 is how many times harder the ground shook, not how many points apart the two readings are. A log scale exists to keep those two numbers different.", "100 è quante volte più forte ha tremato il terreno, non quanti punti distano le due letture. Una scala logaritmica esiste per tenere diversi quei due numeri."))}}}
         />}
@@ -4812,7 +4812,7 @@ function Log_S8({next,dark,onGoToPractice}){
         Beside each curve runs the line leaving the same point at the same starting rate:{" "}
         <strong style={{color:pal.ink2}}>1 + kt</strong>, the honest linear stand-in. By t = 10
         the curve and its line have parted, and by different amounts in the two directions.
-      </>, <>Accanto a ogni curva corre la retta che parte dallo stesso punto con lo stesso tasso iniziale: <strong style={{color:pal.ink2}}>1 + kt</strong>, l'onesta sostituta lineare. In t = 10 la curva e la sua retta si sono separate, e di quantità diverse nelle due direzioni.</>)}</div>
+      </>, <>Accanto a ogni curva corre la retta che parte dallo stesso punto con lo stesso tasso iniziale: <strong style={{color:pal.ink2}}>1 + kt</strong>, la sua approssimazione lineare. In t = 10 la curva e la sua retta si sono separate, e di quantità diverse nelle due direzioni.</>)}</div>
 
       {/* decision 1: which */}
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,

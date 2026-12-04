@@ -190,7 +190,7 @@ const BROKEN_WRONG=[
 ]
 // The same, in Italian.
 const BROKEN_WRONG_IT=[
-  markItalian("Non quella. Quella riga è algebra onesta. Cerca quella la cui operazione è lecita solo a volte."),
+  markItalian("Non quella. Quella riga è algebra corretta. Cerca quella la cui operazione è lecita solo a volte."),
   markItalian("No. Confronta ogni operazione con quello che il passo 1 ti ha detto su a e b."),
   markItalian("Non è questa. Ogni riga fino alla rottura è a posto, quindi chiediti quale aveva bisogno, in silenzio, di una condizione per valere."),
   markItalian("No. Leggi ogni passaggio come un'istruzione e chiediti quando quell'istruzione può fallire."),
@@ -250,7 +250,7 @@ const WRONG_LINES=[
 // The same, in Italian.
 const WRONG_LINES_IT=[
   markItalian("No. Controlla prima di tutto su che cosa poggia davvero la tua risposta."),
-  markItalian("Quasi, e il quasi è proprio l'unica cosa che una dimostrazione non accetta. È anche ciò che rende una dimostrazione degna di essere avuta."),
+  markItalian("Quasi, e il quasi è proprio l'unica cosa che una dimostrazione non accetta. È anche ciò che dà valore a una dimostrazione."),
   markItalian("Non è questa. Un buco è esattamente ciò che questo strumento è fatto per beccare, quindi vai a trovare che cosa manca."),
   markItalian("No, e non ti costa niente. Rileggi che cosa è stato davvero stabilito."),
   markItalian("Individuare un salto è tutta l'abilità qui. Guarda un passaggio prima di dove hai guardato."),
@@ -1415,7 +1415,7 @@ function DominoRow({dark,pal,onProven,onInteract}){
           style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.6,flex:1,minWidth:220}}>
           {outcome==="none"&&tr("Nothing happens: with no proven base case there is nothing to knock over in the first place.", "Non succede niente: senza un caso base dimostrato non c'è niente da far cadere fin dall'inizio.")}
-          {outcome==="stuck"&&tr("Domino 1 falls, which is all the base case buys you. You never proved a falling domino knocks over the next one, so the chain stops cold at n=1, forever.", "Cade la tessera 1, che è tutto quello che ti compra il caso base. Non hai mai dimostrato che una tessera che cade butta giù la successiva, quindi la catena si ferma di colpo a n=1, per sempre.")}
+          {outcome==="stuck"&&tr("Domino 1 falls, which is all the base case buys you. You never proved a falling domino knocks over the next one, so the chain stops cold at n=1, forever.", "Cade la tessera 1, che è tutto quello che ti garantisce il caso base. Non hai mai dimostrato che una tessera che cade butta giù la successiva, quindi la catena si ferma di colpo a n=1, per sempre.")}
           {outcome==="all"&&tr("Both pieces are in place, and the chain never stops. Every domino, all the way out, because each one is guaranteed to knock over the next.", "Entrambi i pezzi sono a posto, e la catena non si ferma mai. Ogni tessera, fino in fondo, perché ognuna di sicuro butta giù la successiva.")}
         </motion.div>}
       </div>
@@ -1766,7 +1766,7 @@ function BrokenProof({dark,onDone,flavour,topic,bridge,coachTip,correctMsgRef:sh
   const steps=[
     {label:tr("Step 1", "Passo 1"),op:"Given",
      text:tr("Let a = b, with a and b non-zero.", "Sia a = b, con a e b diversi da zero."),
-     explain:tr("Two names, one non-zero number. Nothing has happened yet and nothing can be wrong yet. The non-zero clause is doing real work: it is what lets the last line divide 2b = b by b, and it is exactly what a − b fails to inherit.", "Due nomi, un numero diverso da zero. Non è ancora successo niente e niente può essere ancora sbagliato. La clausola diverso da zero fa un lavoro vero: è quella che permette all'ultima riga di dividere 2b = b per b, ed è esattamente quello che a − b non eredita."),
+     explain:tr("Two names, one non-zero number. Nothing has happened yet and nothing can be wrong yet. The non-zero clause is doing real work: it is what lets the last line divide 2b = b by b, and it is exactly what a − b fails to inherit.", "Due nomi, un numero diverso da zero. Non è ancora successo niente e niente può essere ancora sbagliato. La clausola diverso da zero non è decorativa: è quella che permette all'ultima riga di dividere 2b = b per b, ed è esattamente quello che a − b non eredita."),
      bad:false},
     {label:tr("Step 2", "Passo 2"),op:tr("Multiply both sides by a", "Moltiplica entrambi i lati per a"),
      text:"a · a = a · b  →  a² = ab.",
@@ -2292,7 +2292,7 @@ function PR_S1({next,dark}){
             lineHeight:1.65,marginTop:"0.45rem"}}>{tr(<>
             Axioms are the statements a field agrees to accept without proof. Everything
             else has to be earned from them.
-          </>, <>Gli assiomi sono gli enunciati che un campo si accorda ad accettare senza dimostrazione. Tutto il resto va guadagnato a partire da loro.</>)}</div>
+          </>, <>Gli assiomi sono gli enunciati che una disciplina sceglie di accettare senza dimostrazione. Tutto il resto va guadagnato a partire da loro.</>)}</div>
         </div>
         <div style={{display:"flex",gap:"0.4rem",flexWrap:"wrap"}}>
           {[
@@ -2646,7 +2646,7 @@ function PR_S2({next,dark}){
       {sym:"∴",read:tr("therefore", "quindi"),
        meaning:tr("What follows is forced by what came before.", "Quello che segue è obbligato da quello che è venuto prima."),
        ex:tr('a = 2m, b = 2n  ∴  a+b = 2(m+n), which is even', "a = 2m, b = 2n  ∴  a+b = 2(m+n), che è pari"),
-       use:tr("Marks the moment the proof lands. Nothing new may enter after it.", "Segna il momento in cui la dimostrazione atterra. Dopo non può entrare niente di nuovo.")},
+       use:tr("Marks the moment the proof lands. Nothing new may enter after it.", "Segna il momento in cui la dimostrazione arriva in fondo. Dopo non può entrare niente di nuovo.")},
      ]},
   ]
 
@@ -2654,7 +2654,7 @@ function PR_S2({next,dark}){
   // the quantifier the negation leaves behind; the reader supplies it.
   const negRows=[
     {from:"¬(∀x: P(x))",cell:"∃",col:pal.blue,
-     read:tr("To deny that every x works, you only have to produce one x that fails.", "Per negare che ogni x funzioni, devi solo produrre una x che fallisce."),
+     read:tr("To deny that every x works, you only have to produce one x that fails.", "Per negare che ogni x funzioni, devi solo trovare una x per cui non vale."),
      eg:<>{tr(<>“all odd numbers are prime” is denied by the single number <b style={{color:pal.blueT}}>9</b>.</>, <>"tutti i numeri dispari sono primi" è smentita dal solo numero <b style={{color:pal.blueT}}>9</b>.</>)}</>},
     {from:"¬(∃x: P(x))",cell:"∀",col:pal.teal,
      read:tr("To deny that some x works, you have to rule out every single x.", "Per negare che qualche x funzioni, devi escludere ogni singola x."),
@@ -3168,7 +3168,7 @@ function PR_S2({next,dark}){
             squares to 2” gives you nothing to hold, while its negation hands you the fraction
             itself, ready to be taken apart. You do exactly that when the proof by contradiction
             arrives, which is what makes the negation worth learning here rather than there.
-          </>, <>¬ attraversa il quantificatore e lo ribalta, quindi <b style={{color:pal.goldT}}>un'affermazione che qualcosa non esiste diventa un'affermazione che qualcosa esiste</b>. È per questo che l'assurdo funziona: "nessuna frazione al quadrato fa 2" non ti dà niente in mano, mentre la sua negazione ti consegna la frazione stessa, pronta per essere smontata. Lo fai esattamente quando arriva la dimostrazione per assurdo, ed è per questo che la negazione vale la pena impararla qui e non là.</>)}</div>
+          </>, <>¬ attraversa il quantificatore e lo ribalta, quindi <b style={{color:pal.goldT}}>un'affermazione che qualcosa non esiste diventa un'affermazione che qualcosa esiste</b>. È per questo che l'assurdo funziona: "nessuna frazione al quadrato fa 2" non ti dà niente in mano, mentre la sua negazione ti dà la frazione stessa, pronta per essere smontata. Lo fai esattamente quando arriva la dimostrazione per assurdo, ed è per questo che la negazione vale la pena impararla qui e non là.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
             lineHeight:1.7,marginTop:"0.5rem"}}>{tr(<>
             The arrow version earns its keep the same way: when the hypothesis you are handed is
@@ -3199,7 +3199,7 @@ function PR_S2({next,dark}){
               n = 2k+1, and squaring is something you can actually do: n² = 4k² + 4k + 1 =
               2(2k² + 2k) + 1, odd. Three lines, no hoping. And by the rule above that is not a
               weaker result or a cousin of the one you wanted. It is the one you wanted.
-            </>, <>Ora ribaltala. <b style={{color:pal.goldT}}>Se n è dispari allora n² è dispari</b> ti consegna n = 2k+1, ed elevare al quadrato è una cosa che sai davvero fare: n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1, dispari. Tre righe, nessuna speranza. E per la regola qui sopra non è un risultato più debole o un cugino di quello che volevi. È proprio quello che volevi.</>)}</div>
+            </>, <>Ora ribaltala. <b style={{color:pal.goldT}}>Se n è dispari allora n² è dispari</b> ti dà n = 2k+1, ed elevare al quadrato è una cosa che sai davvero fare: n² = 4k² + 4k + 1 = 2(2k² + 2k) + 1, dispari. Tre righe, nessuna speranza. E per la regola qui sopra non è un risultato più debole o un cugino di quello che volevi. È proprio quello che volevi.</>)}</div>
             {/* A PARAGRAPH TELLING THE READER WHAT THE NEXT TWO SLIDES WILL
                 DO WITH THIS LEMMA CAME OUT OF HERE. It is a trailer, and the
                 slides it advertises spend the lemma in front of the reader
@@ -3377,7 +3377,7 @@ function PR_S2({next,dark}){
       </>}
       takeaway={<>{tr(<>A claim is provable only once you can say which objects it ranges over and what would count as a single failure. If you cannot name a counterexample’s shape, the claim is not yet mathematics.</>, <>Un'affermazione è dimostrabile solo quando sai dire su quali oggetti spazia e che cosa conterebbe come un singolo fallimento. Se non sai dire che forma avrebbe un controesempio, l'affermazione non è ancora matematica.</>)}</>}
       hint={tr("A provable claim names its universe and leaves exactly one way to fail. So try building a counterexample to each of these. Where you cannot even say what one would look like, there is nothing there to prove.", "Un'affermazione dimostrabile nomina il suo universo e lascia esattamente un modo di fallire. Quindi prova a costruire un controesempio per ciascuna. Dove non sai nemmeno dire come sarebbe fatto, lì non c'è niente da dimostrare.")}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("The squaring claim is the tempting one, because it sounds definite. Put x = 0.5 into it.", "L'affermazione sul quadrato è quella allettante, perché suona decisa. Mettici x = 0,5."))}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("The squaring claim is the tempting one, because it sounds definite. Put x = 0.5 into it.", "L'affermazione sul quadrato è quella allettante, perché sembra decisa. Mettici x = 0,5."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -3448,7 +3448,7 @@ function PR_S3({next,dark}){
       tr("2k + 1 does not halve evenly, which is exactly what makes n odd. And the claim is about n², so halving walks away from it.", "2k + 1 non si dimezza esattamente, ed è proprio questo che rende n dispari. E l'affermazione riguarda n², quindi dimezzare se ne allontana."),
      ],
      text:"n² = (2k + 1)²",
-     note:tr("Nothing happened here. n is 2k+1, so n² is (2k+1)². Same object, different clothes.", "Qui non è successo niente. n è 2k+1, quindi n² è (2k+1)². Stesso oggetto, vestiti diversi.")},
+     note:tr("Nothing happened here. n is 2k+1, so n² is (2k+1)². Same object, different clothes.", "Qui non è successo niente. n è 2k+1, quindi n² è (2k+1)². Stesso oggetto, scritto in un altro modo.")},
     {label:tr("Expand", "Sviluppa"),phase:"Argument",
      prompt:tr("Expand (2k+1)² correctly using the distributive law:", "Sviluppa correttamente (2k+1)² usando la proprietà distributiva:"),
      options:["4k² + 4k + 1","4k² + 2k + 1","2k² + 4k + 1"],
@@ -3831,7 +3831,7 @@ function PR_S3({next,dark}){
         </>, <>L'opzione che controlla esempi è un indizio. Quella che assume mn pari è l'assurdo, un'altra tecnica del tutto.</>)}</div>
       </>}
       takeaway={<>{tr(<>Each hypothesis gets its own fresh letter. Sharing a letter between two independent objects quietly adds an assumption nobody gave you, and it is the most common way a first proof breaks.</>, <>Ogni ipotesi ha la sua lettera nuova. Condividere una lettera tra due oggetti indipendenti aggiunge in silenzio un'ipotesi che nessuno ti ha dato, ed è il modo più comune in cui si rompe una prima dimostrazione.</>)}</>}
-      hint={tr("m odd and n odd are two independent facts about two independent numbers. Count how many separate letters an honest encoding needs before you read the options.", "m dispari e n dispari sono due fatti indipendenti su due numeri indipendenti. Conta quante lettere separate servono a una codifica onesta prima di leggere le opzioni.")}
+      hint={tr("m odd and n odd are two independent facts about two independent numbers. Count how many separate letters an honest encoding needs before you read the options.", "m dispari e n dispari sono due fatti indipendenti su due numeri indipendenti. Conta quante lettere separate servono a una codifica corretta prima di leggere le opzioni.")}
       onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Check what 3×5 = 15 actually establishes. It establishes that 3×5 is odd, and leaves infinitely many pairs untouched.", "Controlla che cosa stabilisce davvero 3×5 = 15. Stabilisce che 3×5 è dispari, e lascia intatte infinite coppie."))}}}
     />}
 
@@ -3910,7 +3910,7 @@ function PR_S4({next,dark}){
      correct:0,
      wrongNotes:[
       null,
-      tr("Allowing common factors is legal and buys nothing. The contradiction at the end is exactly that a and b share one, so cancelling first is what sets the trap.", "Ammettere fattori comuni è lecito e non compra niente. La contraddizione alla fine è proprio che a e b ne hanno uno in comune, quindi semplificare prima è ciò che prepara la trappola."),
+      tr("Allowing common factors is legal and buys nothing. The contradiction at the end is exactly that a and b share one, so cancelling first is what sets the trap.", "Ammettere fattori comuni è lecito e non porta a niente. La contraddizione alla fine è proprio che a e b ne hanno uno in comune, quindi semplificare prima è ciò che prepara la trappola."),
       tr("Rational includes fractions, and assuming a whole number assumes far more than you were given. The assumption has to be as weak as the claim allows.", "Razionale comprende le frazioni, e assumere un numero intero assume molto più di quello che ti è stato dato. L'ipotesi deve essere la più debole che l'affermazione permette."),
      ],
      text:tr("Then √2 = a/b, where a, b are integers with no common factors (fully reduced fraction).", "Allora √2 = a/b, dove a, b sono interi senza fattori in comune (frazione ridotta ai minimi termini)."),
@@ -4271,11 +4271,11 @@ function PR_S4({next,dark}){
               the work: <b style={{color:pal.tealT}}>¬(∃x: P(x))</b> is what you are proving, so{" "}
               <b style={{color:pal.tealT}}>∃x: P(x)</b> is what you assume, and the x it gives you
               is your first line.
-            </>, <>Ogni volta lo stesso schema, ed è la regola della negazione della slide sul linguaggio a fare il lavoro: <b style={{color:pal.tealT}}>¬(∃x: P(x))</b> è quello che stai dimostrando, quindi <b style={{color:pal.tealT}}>∃x: P(x)</b> è quello che assumi, e la x che ti dà è la tua prima riga.</>)}</div>
+            </>, <>Ogni volta lo stesso schema, ed è la regola della negazione della slide sul linguaggio a fare la differenza: <b style={{color:pal.tealT}}>¬(∃x: P(x))</b> è quello che stai dimostrando, quindi <b style={{color:pal.tealT}}>∃x: P(x)</b> è quello che assumi, e la x che ti dà è la tua prima riga.</>)}</div>
             <div style={{marginTop:"0.5rem"}}>
               <ExBeats dark={dark} accent={pal.blue} beats={[
                 {k:tr("One warning worth carrying", "Un avvertimento che vale la pena portarsi dietro"), read:<>{tr(<>A contradiction proof can close a question
-                  without ever handing you the object the question was about.</>, <>Una dimostrazione per assurdo può chiudere una domanda senza mai consegnarti l'oggetto di cui parlava la domanda.</>)}</>},
+                  without ever handing you the object the question was about.</>, <>Una dimostrazione per assurdo può chiudere una domanda senza mai darti l'oggetto di cui parlava la domanda.</>)}</>},
                 {k:tr("Which half it settles", "Quale metà decide"), read:<>{tr(<><strong style={{color:pal.blueT}}><i>no such
                   thing exists</i> gets settled; <i>here is one, and here is how to build it</i>{" "}
                   does not</strong>, which is why mathematicians reach for a direct proof when one
@@ -4494,7 +4494,7 @@ const NEST_CASES_IT = [
   { claim:markItalian("√2 è irrazionale"), nests:false,
     why:markItalian("Non c'è nessuna n lì dentro. Niente da cui fare un passo, niente verso cui farlo.") },
   { claim:markItalian("una successione definita per ricorrenza"), nests:true,
-    why:markItalian("Ogni termine è costruito con quello prima, che è il passo, consegnato in mano.") },
+    why:markItalian("Ogni termine è costruito con quello prima, che è il passo, servito già pronto.") },
   { claim:markItalian("non esiste un primo più grande di tutti"), nests:false,
     why:markItalian("Qui niente cresce di uno. L'affermazione li riguarda tutti insieme.") },
   { claim:markItalian("n oggetti, ciascuno costruito con n−1"), nests:true,
@@ -5151,7 +5151,7 @@ function PR_S5B({next, dark}) {
                 The base case is wherever the claim <b style={{color:pal.tealT}}>starts</b>. In a claim
                 that reads <i>for all n ≥ 5</i>, the first domino is n = 5. Checking n = 1 proves
                 nothing: the claim never mentioned it.
-              </>, <>Il caso base è dove l'affermazione <b style={{color:pal.tealT}}>comincia</b>. In un'affermazione che dice <i>per ogni n ≥ 5</i>, la prima tessera è n = 5. Controllare n = 1 non dimostra niente: l'affermazione non lo nominava nemmeno.</>)}</div>
+              </>, <>Il caso base è il punto in cui l'affermazione <b style={{color:pal.tealT}}>comincia</b>. In un'affermazione che dice <i>per ogni n ≥ 5</i>, la prima tessera è n = 5. Controllare n = 1 non dimostra niente: l'affermazione non lo nominava nemmeno.</>)}</div>
               <div style={{display:"flex",gap:"0.45rem",flexWrap:"wrap",marginTop:"0.6rem"}}>
                 {[
                   {claim:tr("for all n ≥ 1", "per ogni n ≥ 1"),base:tr("check n = 1", "verifica n = 1")},
@@ -5205,7 +5205,7 @@ function PR_S6({next,dark}){
      wrongNotes:[
       null,
       tr("In this case |n| IS n, and the case itself says n ≥ 0. There is nowhere for a negative to come from.", "In questo caso |n| È n, e il caso stesso dice n ≥ 0. Non c'è nessun posto da cui possa venire un negativo."),
-      tr("That is the other case. For n ≥ 0 the definition hands back n untouched.", "Quello è l'altro caso. Per n ≥ 0 la definizione restituisce n intatto."),
+      tr("That is the other case. For n ≥ 0 the definition hands back n untouched.", "Questo è l'altro caso. Per n ≥ 0 la definizione restituisce n intatto."),
      ],
      text:tr("Case 1: n ≥ 0. Then |n| = n ≥ 0 by definition and assumption.", "Caso 1: n ≥ 0. Allora |n| = n ≥ 0 per definizione e per ipotesi.")},
     {label:tr("Case 2: n < 0", "Caso 2: n < 0"),phase:"Argument",
@@ -5543,7 +5543,7 @@ function PR_S6({next,dark}){
            wrongNotes:[
             null,
             tr("Induction climbs from one n to the next, and this claim has no chain in it: n² + n at 7 does not lean on what happened at 6. It also covers the negative integers, which a ladder starting at 1 never reaches.", "L'induzione sale da un n al successivo, e questa affermazione non ha nessuna catena dentro: n² + n in 7 non si appoggia su quello che è successo in 6. Copre anche gli interi negativi, che una scala che parte da 1 non raggiunge mai."),
-            tr("That is a legal route and it is not the one the prompt handed you. The sentence says every integer is even or odd with no third option, and that is a licence to SPLIT rather than to negate.", "È una strada lecita e non è quella che ti ha consegnato la domanda. La frase dice che ogni intero è pari o dispari senza terza possibilità, ed è un permesso di DIVIDERE più che di negare."),
+            tr("That is a legal route and it is not the one the prompt handed you. The sentence says every integer is even or odd with no third option, and that is a licence to SPLIT rather than to negate.", "È una strada lecita e non è quella che ti ha indicato la domanda. La frase dice che ogni intero è pari o dispari senza terza possibilità, ed è un permesso di DIVIDERE più che di negare."),
            ],
            text:tr("For all integers n: n² + n is even.", "Per ogni intero n: n² + n è pari.")},
           {label:tr("Case 1: n even", "Caso 1: n pari"),phase:"Argument",
@@ -5782,7 +5782,7 @@ function PR_S6({next,dark}){
           { term:tr("n even", "n pari"), read:<>{tr(<>means n = 2k, so n²−n = <strong>2k(2k−1)</strong>.</>, <>vuol dire n = 2k, quindi n²−n = <strong>2k(2k−1)</strong>.</>)}</> },
           { term:tr("n odd", "n dispari"), read:<>{tr(<>means n = 2k+1, so n²−n = <strong>(2k+1)(2k)</strong>.</>, <>vuol dire n = 2k+1, quindi n²−n = <strong>(2k+1)(2k)</strong>.</>)}</> },
         ]}/>
-        <ExNote dark={dark} accent={pal.gold} label={tr("Why the sign split fails both tests", "Perché la divisione per segno fallisce entrambe le prove")}>{tr(<>
+        <ExNote dark={dark} accent={pal.gold} label={tr("Why the sign split fails both tests", "Perché la divisione per segno non supera nessuna delle due prove")}>{tr(<>
           A split has to cover every integer and let no integer land twice. <strong>0</strong> is
           neither positive nor negative, so the coverage breaks, and evenness never mentions sign
           at all, so the split is not even about the right feature. The three examples are evidence,
@@ -5890,7 +5890,7 @@ function PR_S7({next,dark}){
              <strong>any consistent system big enough to do arithmetic holds true statements it
              cannot prove</strong>. Consistent is doing real work in that sentence. A system that
              contradicts itself proves every statement there is, and proving everything was never
-             what anybody meant by finishing mathematics.</>, <>Un solo articolo chiuse la questione, e la risposta non era quella che chiunque voleva: <strong>ogni sistema coerente abbastanza grande da fare aritmetica contiene enunciati veri che non può dimostrare</strong>. Coerente fa un lavoro vero in quella frase. Un sistema che contraddice se stesso dimostra ogni enunciato che esiste, e dimostrare tutto non è mai stato quello che si intendeva con finire la matematica.</>)}</>},
+             what anybody meant by finishing mathematics.</>, <>Un solo articolo chiuse la questione, e la risposta non era quella che chiunque voleva: <strong>ogni sistema coerente abbastanza grande da fare aritmetica contiene enunciati veri che non può dimostrare</strong>. In quella frase coerente non è una parola di troppo. Un sistema che contraddice se stesso dimostra ogni enunciato che esiste, e dimostrare tutto non è mai stato quello che si intendeva con finire la matematica.</>)}</>},
         ].map(({tag,col,icon,t})=>(
           <div key={tag} style={{flex:1,minWidth:210,borderRadius:12,overflow:"hidden",
             border:`2px solid ${col}45`}}>
@@ -6338,7 +6338,7 @@ function PR_S7({next,dark}){
         </div>
       </>}
       takeaway={<>{tr(<>Truth and provability are two different properties, and this is the only place in mathematics where the difference has teeth. A system can have all the truths and still be useless, because having them is not the same as being able to find them.</>, <>Verità e dimostrabilità sono due proprietà diverse, e questo è l'unico posto della matematica in cui la differenza ha i denti. Un sistema può avere tutte le verità ed essere comunque inutile, perché averle non è la stessa cosa che riuscire a trovarle.</>)}</>}
-      hint={tr("The theorem has three conditions and you have just been told which one fails here. Strike it, then ask what is left standing in the way of the system being both things at once.", "Il teorema ha tre condizioni e ti è appena stato detto quale fallisce qui. Cancellala, poi chiediti che cosa resta in piedi a impedire che il sistema sia entrambe le cose insieme.")}
+      hint={tr("The theorem has three conditions and you have just been told which one fails here. Strike it, then ask what is left standing in the way of the system being both things at once.", "Il teorema ha tre condizioni e ti è appena stato detto quale qui non vale. Cancellala, poi chiediti che cosa resta in piedi a impedire che il sistema sia entrambe le cose insieme.")}
       onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Count the conditions. Consistent, capable of arithmetic, axioms a machine could list. This system fails the third, so the theorem has nothing to say about it.", "Conta le condizioni. Coerente, capace di aritmetica, assiomi che una macchina potrebbe elencare. Questo sistema non rispetta la terza, quindi il teorema non ha niente da dire su di lui."))}}}
     />}
 
@@ -6440,7 +6440,7 @@ function PR_S8({next,dark}){
        wrongNotes:[
         tr("True, and it says nothing about being even. The claim also covers negative n, which this would leave out entirely.", "Vero, e non dice niente sull'essere pari. L'affermazione copre anche gli n negativi, che questo lascerebbe del tutto fuori."),
         null,
-        tr("Expanding is legal and it hides the thing doing the work. As a product you can ask about each factor’s parity; as a sum you cannot.", "Sviluppare è lecito e nasconde la cosa che fa il lavoro. Come prodotto puoi chiederti la parità di ciascun fattore; come somma no."),
+        tr("Expanding is legal and it hides the thing doing the work. As a product you can ask about each factor’s parity; as a sum you cannot.", "Sviluppare è lecito e nasconde la cosa decisiva. Come prodotto puoi chiederti la parità di ciascun fattore; come somma no."),
        ],
         text:tr("n(n+3) is the product of two integers that differ by 3.", "n(n+3) è il prodotto di due interi che differiscono di 3.")},
        {label:tr("Key fact", "Fatto chiave"),phase:"Argument",
@@ -7102,7 +7102,7 @@ function PR_S8({next,dark}){
         claims you always land on 1. Every number anyone has tried, by hand or by supercomputer,
         does. Nobody has proved it always happens, and nobody has found one where it fails.
         The three techniques you just used are the ones still being thrown at it.
-      </>, <>Eccone una che nessuno ha mai dimostrato. Prendi un numero intero positivo qualsiasi. Se è pari, dimezzalo. Se è dispari, triplicalo e aggiungi 1. Ripeti. La <strong style={{color:pal.purT}}>congettura di Collatz</strong> sostiene che arrivi sempre a 1. Ogni numero che qualcuno abbia provato, a mano o con un supercomputer, ci arriva. Nessuno ha dimostrato che succeda sempre, e nessuno ne ha trovato uno per cui fallisce. Le tre tecniche che hai appena usato sono quelle che le si stanno ancora lanciando contro.</>)}</div>
+      </>, <>Eccone una che nessuno ha mai dimostrato. Prendi un numero intero positivo qualsiasi. Se è pari, dimezzalo. Se è dispari, triplicalo e aggiungi 1. Ripeti. La <strong style={{color:pal.purT}}>congettura di Collatz</strong> sostiene che arrivi sempre a 1. Ogni numero che qualcuno abbia provato, a mano o con un supercomputer, ci arriva. Nessuno ha dimostrato che succeda sempre, e nessuno ne ha trovato uno per cui non vale. Le tre tecniche che hai appena usato sono quelle che le si stanno ancora lanciando contro.</>)}</div>
     </motion.div>}
 
     {/* THE BRIDGE USED TO HAND OVER THE ANSWER. It read "it was the shape of

@@ -9,12 +9,12 @@ export const BELIEFS_IT = {
   },
   "root-and-fraction-ask-the-same": {
     you: "Una radice e una frazione chiedono la stessa cosa a ciò che contengono, quindi in entrambi i casi il dominio viene della stessa forma.",
-    but: "Chiedono cose opposte. Una frazione rifiuta solo lo zero e accetta ogni negativo, quindi toglie un solo punto. Una radice rifiuta ogni negativo e accetta lo zero, perché √0 = 0 è un'uscita come le altre, quindi tiene una semiretta con l'estremo incluso.",
+    but: "Chiedono cose opposte. Una frazione rifiuta solo lo zero e accetta ogni negativo, quindi toglie un solo punto. Una radice rifiuta ogni negativo e accetta lo zero, perché √0 = 0 è un'uscita come le altre, quindi l'insieme dei valori è una semiretta con l'estremo incluso.",
     what: "le quattro famiglie, dove una radice e una frazione rifiutano cose opposte",
     world: "Una lascia un buco nei tuoi dati, l'altra lascia una regione in cui il modello non ha niente da dire.",
   },
   "machine-sees-x-not-the-bracket": {
-    you: "Ogni macchina lavora su x stessa, e tutto ciò che è scritto accanto a x dentro le parentesi si sistema dopo.",
+    you: "Ogni macchina agisce su x stessa, e tutto ciò che è scritto accanto a x dentro le parentesi si sistema dopo.",
     but: "Una macchina vede solo ciò che riceve. f∘g dà a f l'uscita di g, √(x−7) dà alla radice x−7 e non x, e (x−4)² eleva al quadrato tutta la parentesi invece di elevare x e togliere 4 al risultato.",
     what: "la slide sulla composizione, dove f∘g si scarta dall'interno verso l'esterno e l'uscita della macchina interna è tutto ciò che quella esterna riceve",
     world: "Una macchina vede solo ciò che riceve, ed è tutta l'idea di una catena di elaborazione. Ogni filtro per immagini, effetto audio e passo di compilazione funziona perché ogni stadio non sa niente di quello prima.",
@@ -27,7 +27,7 @@ export const BELIEFS_IT = {
   },
   "inner-value-is-the-answer": {
     you: "Il numero prodotto dalla prima macchina è la risposta che cercava la domanda.",
-    but: "Quel numero è solo ciò che sta per ricevere la macchina successiva. g(2) = 4 è dove comincia a lavorare f, non dove finisce la catena, e la radice cubica dentro f(f⁻¹(9)) è lì per essere disfatta proprio dal passo successivo.",
+    but: "Quel numero è solo ciò che sta per ricevere la macchina successiva. g(2) = 4 è il punto da cui parte f, non quello in cui finisce la catena, e la radice cubica dentro f(f⁻¹(9)) è lì per essere disfatta proprio dal passo successivo.",
     what: "il cursore dei due ordini, dove ogni catena viene fatta girare fino al numero restituito dalla macchina esterna",
     world: "Riportalo e una conversione in due passi restituisce gradi Celsius a una domanda che chiedeva Fahrenheit.",
   },
@@ -57,15 +57,15 @@ export const BELIEFS_IT = {
   },
   "approach-is-arrival": {
     you: "Un valore a cui la curva si accosta è un valore che la funzione assume.",
-    but: "Accostarsi non è atterrare. (x²−9)/(x−3) si avvicina a 6 quando x si avvicina a 3, mentre in 3 stesso l'aritmetica dà 0/0 e non riporta niente, e 2ˣ si riduce verso 0 senza mai arrivarci, quindi 2ˣ−4 non è mai davvero uguale a −4.",
+    but: "Avvicinarsi non è arrivare. (x²−9)/(x−3) si avvicina a 6 quando x si avvicina a 3, mentre in 3 stesso l'aritmetica dà 0/0 e non riporta niente, e 2ˣ si riduce verso 0 senza mai arrivarci, quindi 2ˣ−4 non è mai davvero uguale a −4.",
     what: "la metà della slide sulle proprietà dedicata agli asintoti, dove la curva si avvicina a un'altezza che non le è mai permesso raggiungere",
-    world: "Un freno a disco si avvicina all'arresto e il modello non ha niente da dire proprio nell'arresto, dove l'aritmetica riporta zero su zero. Accostarsi a un valore non è atterrarci.",
+    world: "Un freno a disco si avvicina all'arresto e il modello non ha niente da dire proprio nell'arresto, dove l'aritmetica riporta zero su zero. Avvicinarsi a un valore non è raggiungerlo.",
   },
   "even-needs-both-symmetries": {
     you: "Una curva conta come pari solo se è simmetrica in tutti i sensi insieme, quindi un test fallito la rende né l'una né l'altra.",
     but: "Pari e dispari sono due test separati, non due metà di uno. Pari chiede se f(−x) = f(x), e x² lo passa: sia 3 sia −3 restituiscono 9. Fallire il test del dispari è proprio come appare l'essere pari, quindi a parte la funzione nulla niente può valere entrambi.",
     what: "il giro dello specchio, dove f(−3) e f(3) si calcolano fianco a fianco",
-    world: "La maggior parte delle curve del mondo li fallisce entrambi, e questo è un risultato, non una lacuna nel ragionamento.",
+    world: "La maggior parte delle curve del mondo non supera nessuno dei due, e questo è un risultato, non una lacuna nel ragionamento.",
   },
   "inverse-flips-the-sign": {
     you: "Un'inversa è la stessa regola con i segni girati, quindi f⁻¹ di un numero è l'opposto di quello che restituisce f.",
@@ -75,13 +75,13 @@ export const BELIEFS_IT = {
   },
   "the-owning-piece-settles-it": {
     you: "Il pezzo che POSSIEDE la giuntura decide lì la continuità: se f(2) viene dalla regola x² e la regola x² arriva a 4, la funzione è continua in 2.",
-    but: "La continuità in un punto ha bisogno che tre numeri coincidano, e il pezzo che possiede il punto ne fornisce solo due. Il terzo è l'arrivo dall'ALTRO lato, che qui è la regola x + 3 diretta a 5. Il grafico arriva a 5 da sinistra e il punto stesso sta a 4, quindi salta di uno in x = 2 per quanto ordinato sia il pezzo di destra. Una giuntura si controlla da entrambi i lati o non è controllata.",
+    but: "La continuità in un punto ha bisogno che tre numeri coincidano, e il pezzo che contiene il punto ne fornisce solo due. Il terzo è l'arrivo dall'ALTRO lato, che qui è la regola x + 3 diretta a 5. Il grafico arriva a 5 da sinistra e il punto stesso sta a 4, quindi salta di uno in x = 2 per quanto ordinato sia il pezzo di destra. Una giuntura si controlla da entrambi i lati o non è controllata.",
     what: "la slide della giuntura, dove le due regole si percorrono verso x = 2 da ciascun lato e la distanza tra i due arrivi è tutto il test",
     world: "Quella distanza è il punto in cui una tariffa salta di un euro proprio sul confine, ed è il motivo per cui a lamentarsi sono le persone sul confine.",
   },
   "a-failed-inverse-cannot-be-repaired": {
     you: "Una regola o ha un'inversa o non ce l'ha, quindi quando fallisce non c'è niente da fare.",
-    but: "Di solito il fallimento ha una causa che si può togliere. x² − 1 fallisce in un modo solo: 3 e −3 arrivano alla stessa uscita, quindi un'inversa a cui si chiede l'ingresso dietro 8 dovrebbe due risposte. Restringi il dominio a x ≥ 0 e uno di ogni coppia sparisce, con la regola intatta, e l'inversa è √(x + 1). È questa riparazione il motivo per cui √ indica la radice positiva e arcsin risponde solo tra −π/2 e π/2.",
+    but: "Di solito il fallimento ha una causa che si può togliere. x² − 1 non è invertibile per un solo motivo: 3 e −3 arrivano alla stessa uscita, quindi un'inversa a cui si chiede l'ingresso dietro 8 dovrebbe due risposte. Restringi il dominio a x ≥ 0 e uno di ogni coppia sparisce, con la regola intatta, e l'inversa è √(x + 1). È questa riparazione il motivo per cui √ indica la radice positiva e arcsin risponde solo tra −π/2 e π/2.",
     what: "la slide dell'inversa, dove premi una y su x² − 1 e vedi tornare due x, che è ciò che deve sparire perché un'inversa possa esistere",
     world: "Ogni tasto della radice quadrata e ogni arcsin sulla tua calcolatrice è questa riparazione, già fatta: il dominio è stato tagliato perché la risposta potesse essere un numero solo. Tratta il fallimento come definitivo e perdi uno strumento che era a una restrizione dal funzionare.",
   },
@@ -89,7 +89,7 @@ export const BELIEFS_IT = {
     you: "Se una delle due catene torna a x, è questo che vuol dire inversa e non resta niente da controllare.",
     but: "Un'inversa deve disfare la regola in entrambi i versi. √9 e poi al quadrato fa 9, quindi prima g e poi f torna. Prima f e poi g no: −3 al quadrato fa 9 e √9 fa 3, non −3. La radice quadrata non può recuperare un segno che il quadrato ha buttato via, ed è la seconda catena a cogliere gli ingressi che la regola diretta ha fuso.",
     what: "il costruttore dell'inversa, dove ogni passo si disfa in ordine inverso e solo una regola iniettiva chiude il viaggio di andata e ritorno",
-    world: "Una chiave che apre la serratura ma non la richiude non fa coppia. Prova un solo verso e consegni un tasto annulla che ripristina quasi tutto il documento.",
+    world: "Una chiave che apre la serratura ma non la richiude non fa coppia. Prova un solo verso e ottieni un tasto annulla che ripristina quasi tutto il documento.",
   },
   "opposite-looking-rules-are-inverses": {
     you: "Il quadrato e la radice quadrata sono opposti, quindi uno disfa l'altro e non serve nessuna prova.",

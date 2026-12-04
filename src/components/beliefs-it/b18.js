@@ -51,7 +51,7 @@ export const BELIEFS_IT = {
   },
   "a-direction-fixes-a-plane": {
     you: "Un vettore normale dice verso dove è rivolto un piano, ed è tutto ciò che un piano è.",
-    but: "La normale fissa l'inclinazione e lascia libera la posizione: x + 2y + 2z = 6 e x + 2y + 2z = 12 hanno la stessa normale e sono due piani paralleli diversi. Un punto è ciò che lo fissa, e la costante a destra è dove quel punto lo mette.",
+    but: "La normale fissa l'inclinazione e lascia libera la posizione: x + 2y + 2z = 6 e x + 2y + 2z = 12 hanno la stessa normale e sono due piani paralleli diversi. Un punto è ciò che lo fissa, e la costante a destra dice dove quel punto lo colloca.",
     what: "la stanza dei piani, dove un piano è tutto ciò che è perpendicolare a una freccia e la costante si limita a farlo scorrere",
     world: "La costante è ciò che dice quale dei due, e quella è tutta la distanza dal pavimento al soffitto.",
   },
@@ -69,7 +69,7 @@ export const BELIEFS_IT = {
   },
   "projection-divided-by-the-wrong-length": {
     you: "L'ombra si ottiene dividendo il prodotto scalare per la lunghezza che si ha sotto mano.",
-    but: "L'ombra si misura lungo v, quindi è u·v diviso la lunghezza di v: 22/5 = 4,4. Dividere per 25, la lunghezza al quadrato, dà 0,88, un numero in unità di niente. Una verifica lo tiene onesto: una proiezione non può mai superare la lunghezza di u, e la eguaglia solo quando i due si allineano.",
+    but: "L'ombra si misura lungo v, quindi è u·v diviso la lunghezza di v: 22/5 = 4,4. Dividere per 25, la lunghezza al quadrato, dà 0,88, un numero in unità di niente. Una verifica lo tiene sotto controllo: una proiezione non può mai superare la lunghezza di u, e la eguaglia solo quando i due si allineano.",
     what: "la slide della lampada, dove il prodotto scalare si divide per una lunghezza per diventare una distanza lungo l'altra",
     world: "Ogni superficie ombreggiata in un videogioco, e ogni domanda del tipo quanta di questa forza agisce lungo quella direzione, è questa sola divisione. Sbaglia la lunghezza e ti viene data la freccia invece della quantità, in unità di niente.",
   },

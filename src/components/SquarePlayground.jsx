@@ -254,7 +254,7 @@ function PuzzlePhase({ dark, b, onDone, onProgress }) {
       <div style={{ textAlign:"center", fontSize:"1.15rem", fontWeight:600, color:pal.ink,
         marginBottom:"0.8rem", minHeight:"1.4em", lineHeight:1.6 }}>
         {allPlaced
-          ? L(`That is (x + ${halfB})². Closing the corner took ${halfB} by ${halfB}, which is ${halfB * halfB}.`, `Quello è (x + ${halfB})². Per chiudere l'angolo ci voleva ${halfB} per ${halfB}, cioè ${halfB * halfB}.`)
+          ? L(`That is (x + ${halfB})². Closing the corner took ${halfB} by ${halfB}, which is ${halfB * halfB}.`, `Questo è (x + ${halfB})². Per chiudere l'angolo ci voleva ${halfB} per ${halfB}, cioè ${halfB * halfB}.`)
           : nPlaced === 0
             ? L("Drag each piece onto the slot it fits.", "Trascina ogni pezzo nel posto in cui entra.")
             : L(`${nPlaced} of 4 placed.`, `${nPlaced} su 4 a posto.`)}

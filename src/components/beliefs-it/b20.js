@@ -29,7 +29,7 @@ export const BELIEFS_IT = {
     you: "Elevare al quadrato x + 1/x dà x² + 1/x², quindi la risposta è semplicemente 3² = 9.",
     but: "(x + 1/x)² è x² + 2·x·(1/x) + 1/x², e quel termine centrale è esattamente 2. Quindi 9 è due di troppo: x² + 1/x² = 9 − 2 = 7, e il termine misto è tutto il trucco su cui è costruito il problema.",
     what: "il pannello dove il quadrato di x + 1/x è sviluppato e il termine centrale è scritto da solo",
-    world: "Il termine centrale è dove si nasconde l'informazione. È lo stesso errore che fa venire sbagliata una varianza, perché una varianza è costruita tutta da una somma al quadrato.",
+    world: "È nel termine centrale che si nasconde l'informazione. È lo stesso errore che fa venire sbagliata una varianza, perché una varianza è costruita tutta da una somma al quadrato.",
   },
   "am-gm-compares-the-numbers-themselves": {
     you: "AM-GM è un'affermazione su due numeri, quindi li confronta tra loro.",
@@ -46,19 +46,19 @@ export const BELIEFS_IT = {
   "opposite-angles-assumed-equal": {
     you: "Gli angoli opposti di un quadrilatero sono uguali, quindi quello di fronte a 70° è 70°.",
     but: "Angoli opposti uguali appartengono a un parallelogramma. Con tutti e quattro i vertici su una circonferenza gli angoli opposti sommano a 180°, quindi il compagno di 70° è 110°. Il motivo è il teorema dell'angolo alla circonferenza: i due angoli insistono sui due archi che formano tutta la circonferenza, e metà di 360° è 180°.",
-    what: "la circonferenza dove P si lascia cadere ancora e ancora e l'angolo si rifiuta di muoversi",
+    what: "la circonferenza dove P si lascia cadere più e più volte e l'angolo si rifiuta di muoversi",
     world: "Metti tutti e quattro i vertici su una circonferenza e gli angoli opposti sommano invece a 180, ed è ciò che permette a un topografo di sapere che un quarto punto sta sulla stessa circonferenza.",
   },
   "angles-complete-a-right-angle": {
     you: "L'angolo richiesto è quello che resta di 90°.",
     but: "In un quadrilatero inscritto niente somma a 90°. Gli angoli opposti fanno 180°, quindi 70° lascia 110°, mentre 20° sarebbe il compagno di 70° dentro un triangolo rettangolo. Scegliere da quale totale sottrarre è tutto il passo, e lo decide la figura e non l'abitudine.",
-    what: "la circonferenza dove P si lascia cadere ancora e ancora e l'angolo si rifiuta di muoversi",
+    what: "la circonferenza dove P si lascia cadere più e più volte e l'angolo si rifiuta di muoversi",
     world: "Prendere il totale familiare più vicino è il modo in cui un metodo giusto arriva a un numero preso in prestito da un altro teorema.",
   },
   "symmetry-assumed-to-be-regularity": {
     you: "Un triangolo disegnato ordinatamente dentro una circonferenza deve essere quello regolare.",
     but: "Un triangolo su un diametro ha un angolo retto nel terzo vertice ovunque stia quel vertice, e quasi nessuna di quelle posizioni dà lati uguali. Sopravvivere a tutta la famiglia è ciò che rende la conclusione utile: 60° richiederebbe un triangolo equilatero, e un triangolo equilatero non ha nessun lato che passi per il centro.",
-    what: "la circonferenza dove P si lascia cadere ancora e ancora e l'angolo si rifiuta di muoversi",
+    what: "la circonferenza dove P si lascia cadere più e più volte e l'angolo si rifiuta di muoversi",
     world: "Ordinato e speciale sono proprietà diverse, e presumere che l'una dia l'altra dimostra un'affermazione generale per un solo disegno.",
   },
   "euclid-number-assumed-prime": {
@@ -74,7 +74,7 @@ export const BELIEFS_IT = {
     world: "Un invariante è una quantità che sopravvive a ogni mossa, e trovarne uno è il modo in cui si dimostra che un rompicapo non ha nessuna soluzione.",
   },
   "counting-the-whole-instead-of-one-vertex": {
-    you: "Una maggioranza su tutta la figura fa lo stesso lavoro dei cassetti su un solo vertice.",
+    you: "Una maggioranza su tutta la figura ha lo stesso ruolo dei cassetti su un solo vertice.",
     but: "Quindici coppie si dividono al massimo 8 e 7, e questo non dà tre di loro che si incontrano sulle stesse due persone. Fissare una persona e guardare i suoi cinque lati impone tre dello stesso tipo, e quei tre vertici sono ciò che serve al resto del ragionamento. Il principio va applicato dove la conclusione vuole un vertice in comune.",
     what: "i cinque punti lasciati cadere in un quadrato, dove un quarto è costretto a prenderne due per quanto uniformemente siano distribuiti",
     world: "Una maggioranza su tutta la figura non dimostra niente su un singolo vertice. Fissa una persona e guarda solo le sue connessioni, ed è così che si dimostra davvero la festa dei sei.",

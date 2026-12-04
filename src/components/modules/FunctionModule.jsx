@@ -297,7 +297,7 @@ const FN_WRONG_LINES_IT = [
   markItalian("No. Una funzione è una regola e non una forma, e la regola è scritta lì davanti a te. Il grafico è solo il suo ritratto."),
   markItalian("Non è questa. Prendi un numero, mettilo dentro e portalo fino all'uscita. La macchina non improvvisa mai."),
   markItalian("No. Quello che una funzione sembra fare e quello che dice di fare possono essere diversi, e vince sempre la regola scritta."),
-  markItalian("No. Dalle il numero più semplice che trovi e guarda che cosa esce. Le funzioni sono oneste, solo che non sempre sono ovvie."),
+  markItalian("No. Dalle il numero più semplice che trovi e guarda che cosa esce. Le funzioni non barano, solo che non sempre sono ovvie."),
   markItalian("Non quella. Torna a quello che c'è scritto e rileggilo. La maggior parte degli errori in questo capitolo è una regola letta troppo in fretta."),
   markItalian("No. Chiediti quale dei due è l'ingresso e quale l'uscita, perché metà degli errori qui sono quella coppia letta al contrario."),
   markItalian("Ci sei quasi. Lavora le parentesi dall'interno verso l'esterno, perché la macchina più vicina al numero gira per prima."),
@@ -1488,7 +1488,7 @@ function Fn_S1({next, dark}) {
         <b style={{color:TXT(pal.sage, dark)}}>dependent variable</b>, written{" "}
         <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>y</b>, and the
         name says it: it depends on the x you chose. Move your x and y moves with it.
-      </>, <>Poi la funzione ci lavora sopra con le sue operazioni, le stesse ogni volta, e restituisce un secondo numero. Quello è la <b style={{color:TXT(pal.sage, dark)}}>variabile dipendente</b>, scritta <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>y</b>, e il nome lo dice: dipende dalla x che hai scelto. Muovi la tua x e la y si muove con lei.</>)}</div>
+      </>, <>Poi la funzione ci applica le sue operazioni, le stesse ogni volta, e restituisce un secondo numero. Questo è la <b style={{color:TXT(pal.sage, dark)}}>variabile dipendente</b>, scritta <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>y</b>, e il nome lo dice: dipende dalla x che hai scelto. Muovi la tua x e la y si muove con lei.</>)}</div>
       {/* THE TWO NAMES, IN ONE PICTURE. Four paragraphs in a row would be a
           wall again, and the thing they describe is a left-to-right journey
           with a box in the middle, which is a drawing waiting to happen. */}
@@ -2320,7 +2320,7 @@ function Fn_S2({next, dark}) {
             {ans===0
               ? <>{tr(<>5 is 3 + 2, which is neither machine run on the other. f doubles and g adds one: no route through the pair adds 2 to the 3.</>, <>5 è 3 + 2, che non è nessuna delle due macchine fatta girare sull'altra. f raddoppia e g aggiunge uno: nessun percorso attraverso la coppia aggiunge 2 al 3.</>)}</>
               : ans===1
-              ? <>{tr(<>7 is the other order. That is g∘f: f first gives 6, then g adds one. The machine written closest to the 3 is the one that runs first, and here that is g.</>, <>7 è l'altro ordine. Quello è g∘f: prima f dà 6, poi g aggiunge uno. La macchina scritta più vicina al 3 è quella che gira per prima, e qui è g.</>)}</>
+              ? <>{tr(<>7 is the other order. That is g∘f: f first gives 6, then g adds one. The machine written closest to the 3 is the one that runs first, and here that is g.</>, <>7 è l'altro ordine. Questo è g∘f: prima f dà 6, poi g aggiunge uno. La macchina scritta più vicina al 3 è quella che gira per prima, e qui è g.</>)}</>
               : <>{tr(<>6 is f(3) on its own, with g never run. f∘g has two machines in it, so the 3 has to pass through both.</>, <>6 è f(3) da sola, senza mai far girare g. f∘g ha dentro due macchine, quindi il 3 deve passare per entrambe.</>)}</>}
           </WrongNote>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
@@ -4244,7 +4244,7 @@ function Fn_S5({next, dark}) {
             {ans===0
               ? <>{tr(<>This is the one the slide is named after. The minus sign is not a direction: it is part of the input the machine receives. Ask instead which x makes the bracket zero, because that is where a square sits lowest, and x − 2 is zero at x = 2.</>, <>È questa quella da cui prende il nome la slide. Il segno meno non è una direzione: è parte dell'ingresso che riceve la macchina. Chiediti invece quale x rende zero la parentesi, perché è lì che un quadrato sta al minimo, e x − 2 vale zero in x = 2.</>)}</>
               : ans===2
-              ? <>{tr(<>x = 0 is where the vertex sat BEFORE the shift, when the formula was plain x². The bracket now reads x − 2, so the lowest point has moved off zero.</>, <>x = 0 è dove stava il vertice PRIMA della traslazione, quando la formula era solo x². Ora la parentesi dice x − 2, quindi il punto più basso si è spostato dallo zero.</>)}</>
+              ? <>{tr(<>x = 0 is where the vertex sat BEFORE the shift, when the formula was plain x². The bracket now reads x − 2, so the lowest point has moved off zero.</>, <>x = 0 è il punto in cui stava il vertice PRIMA della traslazione, quando la formula era solo x². Ora la parentesi dice x − 2, quindi il punto più basso si è spostato dallo zero.</>)}</>
               : <>{tr(<>x = 4 would need the bracket to be zero at 4, which means x − 4. The 2 in the formula carries the shift on its own, not half of it: check it by putting x = 4 into (x−2)² and you get 4, not 0.</>, <>x = 4 vorrebbe che la parentesi valesse zero in 4, cioè x − 4. Il 2 nella formula porta da solo tutta la traslazione, non la metà: controllalo mettendo x = 4 in (x−2)² e ottieni 4, non 0.</>)}</>}
           </WrongNote>
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
@@ -4640,8 +4640,8 @@ function Fn_S7({next, dark}) {
     // the rule you are LEAVING and picking the rule you are entering are not
     // the same mistake, and a pooled line cannot tell them apart.
     setCrossNote(correct ? null : (going==="right"
-      ? tr("x + 2 is the rule for x below zero, which is the side you are leaving. Crossing to the right hands the input to the piece that owns x from zero upward, and that piece squares it.", "x + 2 è la regola per x sotto lo zero, che è il lato che stai lasciando. Passando a destra l'ingresso va al pezzo che possiede x da zero in su, e quel pezzo lo eleva al quadrato.")
-      : tr("Squaring is the rule for x from zero upward, which is the side you are leaving. Crossing to the left hands the input to the piece that owns the negative numbers, and that piece adds 2.", "Elevare al quadrato è la regola per x da zero in su, che è il lato che stai lasciando. Passando a sinistra l'ingresso va al pezzo che possiede i numeri negativi, e quel pezzo aggiunge 2.")))
+      ? tr("x + 2 is the rule for x below zero, which is the side you are leaving. Crossing to the right hands the input to the piece that owns x from zero upward, and that piece squares it.", "x + 2 è la regola per x sotto lo zero, che è il lato che stai lasciando. Passando a destra l'ingresso va al pezzo che copre le x da zero in su, e quel pezzo lo eleva al quadrato.")
+      : tr("Squaring is the rule for x from zero upward, which is the side you are leaving. Crossing to the left hands the input to the piece that owns the negative numbers, and that piece adds 2.", "Elevare al quadrato è la regola per x da zero in su, che è il lato che stai lasciando. Passando a sinistra l'ingresso va al pezzo che copre i numeri negativi, e quel pezzo aggiunge 2.")))
     playSound(correct?"correct":"wrong")
       // The note above already names the side a wrong pick came from, so Pi
       // only speaks on a right one and does not correct twice over.
@@ -4738,7 +4738,7 @@ function Fn_S7({next, dark}) {
         Only one of the two rules is ever in force. Before it calculates anything the machine
         looks at where your x is, picks the rule that owns that stretch, and uses that one
         alone. The other might as well not exist.
-      </>, <>È in vigore sempre una sola delle due regole. Prima di calcolare qualunque cosa, la macchina guarda dove sta la tua x, sceglie la regola che possiede quel tratto e usa solo quella. L'altra è come se non esistesse.</>)}</div>
+      </>, <>È in vigore sempre una sola delle due regole. Prima di calcolare qualunque cosa, la macchina guarda dove sta la tua x, sceglie la regola che copre quel tratto e usa solo quella. L'altra è come se non esistesse.</>)}</div>
 
       {/* Active rule display */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0.6rem",marginBottom:"0.8rem"}}>
@@ -4941,7 +4941,7 @@ function Fn_S7({next, dark}) {
             {[
               {c:pal.warm, head:tr("From the left", "Da sinistra"), v:"2", body:tr("where x+2 is heading as x reaches 0", "dove è diretto x+2 quando x arriva a 0")},
               {c:pal.sage, head:tr("From the right", "Da destra"), v:"0", body:tr("where x² is heading as x reaches 0", "dove è diretto x² quando x arriva a 0")},
-              {c:"#A32D2D", head:tr("f(0) itself", "f(0) stesso"), v:"0", body:tr("the x≥0 piece owns the seam", "il pezzo x≥0 possiede la cucitura")},
+              {c:"#A32D2D", head:tr("f(0) itself", "f(0) stesso"), v:"0", body:tr("the x≥0 piece owns the seam", "il punto di giunzione appartiene al pezzo x≥0")},
             ].map(({c,head,v,body})=>(
               <div key={head} style={{borderRadius:12,padding:"0.66rem 0.8rem",textAlign:"center",
                 border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -5449,7 +5449,7 @@ function Fn_S8({next, dark, onGoToPractice}) {
           marginTop:"0.6rem"}}>{tr(<>
           Here g added 3, then f doubled and added 1, so the inverse subtracts 1, halves, and only
           then subtracts 3. <strong style={{color:pal.warmT}}>Walk the chain backwards, undo every move on the way, and the number comes home</strong>.
-        </>, <>Qui g aggiungeva 3, poi f raddoppiava e aggiungeva 1, quindi l'inversa sottrae 1, dimezza, e solo dopo sottrae 3. <strong style={{color:pal.warmT}}>Percorri la catena all'indietro, disfa ogni mossa lungo la strada, e il numero torna a casa</strong>.</>)}</div>
+        </>, <>Qui g aggiungeva 3, poi f raddoppiava e aggiungeva 1, quindi l'inversa sottrae 1, dimezza, e solo dopo sottrae 3. <strong style={{color:pal.warmT}}>Percorri la catena all'indietro, disfa ogni mossa strada facendo, e il numero torna a casa</strong>.</>)}</div>
       </KeyIdea>
     )}
 

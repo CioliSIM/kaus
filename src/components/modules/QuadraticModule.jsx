@@ -1106,17 +1106,17 @@ const SPOT_CORRECT = [
 // line (one memory for both languages) and hands back its Italian twin.
 const CORRECT_LINES_IT = [
   "Sì. Una parabola non nasconde niente ad a, b e c.",
-  "Presa. La curva e l'equazione hanno detto la stessa cosa, come sempre.",
+  "Esatto. La curva e l'equazione hanno detto la stessa cosa, come sempre.",
   "Giusto, ed è venuto dalla struttura, non dall'aritmetica.",
-  "Esatto. Niente in una parabola è arbitrario, una volta che sai quale coefficiente fa quale lavoro.",
+  "Esatto. Niente in una parabola è arbitrario, una volta che sai che ruolo ha ogni coefficiente.",
   "Giusto. La forma e l'algebra sono due letture dello stesso oggetto.",
-  "Sì, e il guardare ha fatto più lavoro del calcolare.",
+  "Sì, e guardare è servito più che calcolare.",
   "Giusto. Una parabola non nasconde mai niente che non abbia già scritto nei suoi coefficienti.",
   "Sì. Ogni domanda di questo capitolo è una sola curva, guardata da un lato diverso.",
-  "Giusto. Hai letto l'espressione invece di farla girare, che è più veloce e anche più onesto.",
+  "Giusto. Hai letto l'espressione invece di fare i conti a occhi chiusi, che è più veloce e anche più sicuro.",
   "Quella. Il secondo grado è l'ultimo posto dell'algebra in cui tutta la risposta sta in un'occhiata.",
   "Sì. Lì dentro non c'era nessun caso speciale, ed è proprio per questo che vale la pena saperlo.",
-  "Presa, e la stessa lettura funziona sulla prossima. È questo che ne fa una regola.",
+  "Esatto, e la stessa lettura funziona sulla prossima. È questo che ne fa una regola.",
 ]
 const MCQ_WRONG_LINES_IT = [
   "Non è quella. Di' di quale parte dell'espressione parla questa domanda, poi scegli di nuovo.",
@@ -2321,7 +2321,7 @@ const quadVars = () => [
       // The bridge line is gone: Pi was speaking before the question for
       // the sake of speaking. Simone: "il coach deve parlare e intrattenere
       // con i tempi giusti, non devo essere io a dirgli quando parlare."
-      coachTip: L("The answer is not where b is going. It is where the curve is being pulled, and the two are opposite.", "La risposta non è dove va b. È dove viene tirata la curva, e le due cose sono opposte."),
+      coachTip: L("The answer is not where b is going. It is where the curve is being pulled, and the two are opposite.", "La risposta non è la direzione in cui va b. È la direzione in cui viene tirata la curva, e le due sono opposte."),
       hint: L("Ask what the bx term does on each side of zero. At positive x it adds height; at negative x it takes height away. Then ask which side the bottom of the curve moves towards.", "Chiediti cosa fa il termine bx ai due lati dello zero. Per x positive aggiunge altezza; per x negative la toglie. Poi chiediti verso quale lato si sposta il fondo della curva."),
       wrongNote: L("Hold a and c where they are and run b slowly from one end to the other, watching nothing but the lowest point. Then ask which side of the curve is being pulled DOWN while b grows, because that is the side the bottom goes to.", "Tieni a e c dove sono e porta b piano da un estremo all'altro, guardando solo il punto più basso. Poi chiediti quale lato della curva viene tirato GIÙ mentre b cresce, perché è da quella parte che va il fondo."),
       // Per-option diagnosis, in SOURCE order. "Right" is the sign slip and
@@ -2391,7 +2391,7 @@ const quadVars = () => [
       wrongNotes: [
         null,
         L("The x² belongs to a, and a is not what you moved. The lift is added to the term that multiplies nothing at all, so no value of x can make it bigger.", "x² appartiene ad a, e non è a che hai mosso. Il sollevamento si aggiunge al termine che non moltiplica niente, quindi nessun valore di x può renderlo più grande."),
-        L("x = 0 is where c is easiest to SEE, not where it acts. c sits in the rule at every x, and at x = 0 the other two terms happen to vanish and leave it alone on screen.", "x = 0 è dove c si VEDE meglio, non dove agisce. c sta nella regola per ogni x, e in x = 0 gli altri due termini si annullano e lo lasciano da solo sullo schermo."),
+        L("x = 0 is where c is easiest to SEE, not where it acts. c sits in the rule at every x, and at x = 0 the other two terms happen to vanish and leave it alone on screen.", "x = 0 è il punto in cui c si VEDE meglio, non l'unico in cui agisce. c sta nella regola per ogni x, e in x = 0 gli altri due termini si annullano e lo lasciano da solo sullo schermo."),
         L("Steepness is a and b’s business, because they are the terms x can reach. The lift never meets x, so the curve arrives at its new height with exactly the shape it had.", "La pendenza è affare di a e b, perché sono i termini che x può raggiungere. Il sollevamento non incontra mai x, quindi la curva arriva alla nuova altezza con esattamente la forma che aveva."),
       ],
       explanation: (dark) => (<>
@@ -2625,7 +2625,7 @@ function ParabolaThrow({ dark }) {
               ? L("A hand at the left of a field, holding a set of keys, with the ground running along the bottom of the picture.", "Una mano a sinistra di un campo, con in mano un mazzo di chiavi, e il terreno che corre lungo il fondo del disegno.")
               : phase === "flying"
               ? L(`The keys in mid-throw, ${xTxt} metres along and ${yTxt} metres up, with the path they have flown drawn behind them as a curve.`, `Le chiavi a metà lancio, ${xTxt} metri avanti e ${yTxt} metri in alto, con il percorso fatto disegnato dietro di loro come una curva.`)
-              : L("The keys have landed on the ground five metres from the hand, and the whole path behind them is one curve that rises and comes back down.", "Le chiavi sono atterrate a cinque metri dalla mano, e tutto il percorso dietro di loro è una sola curva che sale e ridiscende.")
+              : L("The keys have landed on the ground five metres from the hand, and the whole path behind them is one curve that rises and comes back down.", "Le chiavi sono cadute a cinque metri dalla mano, e tutto il percorso dietro di loro è una sola curva che sale e ridiscende.")
           }>
           <defs>
             <linearGradient id="kq-sky" x1="0" y1="0" x2="0" y2="1">
@@ -2751,7 +2751,7 @@ function LandingShot({ dark }) {
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} style={{width:"100%",display:"block"}}
       role="img"
-      aria-label={L("A thrown set of keys rising and falling, meeting the ground in two places: where they were thrown and where they land.", "Un mazzo di chiavi lanciato che sale e scende, e incontra il terreno in due punti: dove è stato lanciato e dove atterra.")}>
+      aria-label={L("A thrown set of keys rising and falling, meeting the ground in two places: where they were thrown and where they land.", "Un mazzo di chiavi lanciato che sale e scende, e incontra il terreno in due punti: dove è stato lanciato e dove ricade.")}>
       {/* the ground, which is every point whose height is nothing */}
       <line x1={14} y1={GY} x2={W-14} y2={GY} stroke={ink2} strokeWidth={1.6} opacity={0.55}/>
       <path d={`M${x0},${GY} Q165,-62 ${x1},${GY}`} fill="none"
@@ -2766,7 +2766,7 @@ function LandingShot({ dark }) {
       <text x={4} y={GY+24} textAnchor="start" fontFamily="'DM Mono',monospace"
         fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>{L("you throw", "lanci")}</text>
       <text x={W-4} y={GY+24} textAnchor="end" fontFamily="'DM Mono',monospace"
-        fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>{L("it lands", "atterra")}</text>
+        fontSize={figPx(13.6, k, 15)} fontWeight={700} fill={TXT(pal.sandT, dark)}>{L("it lands", "ricade")}</text>
       {/* Under the line, centred between the two dot labels. Set above the
           ground it ran straight into the falling branch of the arc. */}
       <text x={165} y={GY+48} textAnchor="middle" fontFamily="'DM Mono',monospace"
@@ -2904,7 +2904,7 @@ function QuadS0({next, dark}) {
     <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
       fontSize:"clamp(1.6rem,7vw,2.1rem)",fontWeight:800,color:pal.ink,
       lineHeight:1.25,letterSpacing:"-0.015em",marginBottom:"0.8rem"}}>
-      {L("So: where does it land?", "Allora: dove atterra?")}
+      {L("So: where does it land?", "Allora: dove cade?")}
     </div>
 
     <div style={{borderRadius:16,padding:"0.9rem 0.7rem 0.6rem",marginBottom:"0.9rem",
@@ -2921,7 +2921,7 @@ function QuadS0({next, dark}) {
         one, the value it has to reach is the sand one. */}
     <div style={{display:"grid",gap:"0.4rem",marginBottom:"0.8rem",
       gridTemplateColumns:"repeat(auto-fit,minmax(min(160px,100%),1fr))"}}>
-      {[[L("it lands", "atterra"), pal.bdr, pal.ink, "'Fraunces',serif", "1.22rem"],
+      {[[L("it lands", "ricade"), pal.bdr, pal.ink, "'Fraunces',serif", "1.22rem"],
         [L("its height is nothing at all", "la sua altezza è proprio zero"), pal.sage, TXT(pal.sageT, dark), "'Fraunces',serif", "1.22rem"],
         ["y = 0", pal.sand, TXT(pal.sandT, dark), "'DM Mono',monospace", "1.7rem"]
       ].map(([label, col, fg, font, size], i)=>(
@@ -3028,7 +3028,7 @@ function QuadS0({next, dark}) {
       three numbers in a particular order</b>, and changing one of them hands you a different
       throw.</>, <>E allora a cosa servono? Dicono <i>quale</i> parabola è questa.{" "}
       <b style={{color:pal.sandT,fontWeight:800}}>Ogni parabola mai disegnata è
-      tre numeri in un ordine preciso</b>, e cambiarne uno ti consegna un lancio
+      tre numeri in un ordine preciso</b>, e cambiarne uno ti dà un lancio
       diverso.</>)}{" "}
       {/* "Keep all three and you have this throw, this curve, every time"
           was the sentence before it, turned round: change one and the
@@ -3165,7 +3165,7 @@ function QuadS1({next, dark}) {
         reader's hands, and leaves by saying what it still owes them. */}
     <motion.div initial={{opacity:0,y:-6}} animate={{opacity:1,y:0}}>
       <SectionTitle dark={dark} eyebrow={L("Anatomy of a Parabola", "Anatomia di una parabola")} eyebrowColor={pal.warm}>
-        {allAnswered ? L("You have now felt what all three of them actually do.", "Adesso hai sentito cosa fanno davvero tutti e tre.") : someTouched ? L("Each of the three owns a different part of the shape.", "Ognuno dei tre possiede una parte diversa della forma.") : L("Three numbers, and they decide the whole curve.", "Tre numeri, e decidono tutta la curva.")}
+        {allAnswered ? L("You have now felt what all three of them actually do.", "Adesso hai sentito cosa fanno davvero tutti e tre.") : someTouched ? L("Each of the three owns a different part of the shape.", "Ognuno dei tre controlla una parte diversa della forma.") : L("Three numbers, and they decide the whole curve.", "Tre numeri, e decidono tutta la curva.")}
       </SectionTitle>
       {/* "EVERY PARABOLA IS THREE NUMBERS, AND NOTHING ELSE" WAS WRONG, and
           Simone said so plainly: "e sbagliato e riduttivo definire una
@@ -4029,8 +4029,7 @@ function QuadS2({next, dark}) {
             capital D.</>, <><b style={{color:pal.sandT}}>Sotto l'asse, sopra, oppure proprio sull'asse.</b> Un solo numero, costruito
             con nient'altro che a, b e c, contiene tutta questa lettura.{" "}
             <b style={{color:pal.sandT}}>Discrimina</b> tra i tre casi, quindi si
-            chiama <b style={{color:pal.sandT}}>discriminante</b>, e si scrive con la D maiuscola
-            greca.</>)}
+            chiama <b style={{color:pal.sandT}}>discriminante</b>, e si indica con la delta maiuscola greca, Δ.</>)}
           </div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(2rem, 8vw, 2.6rem)",
             fontWeight:800,letterSpacing:"-0.02em",color:pal.ink,
@@ -4332,7 +4331,7 @@ function QuadS3({next, dark}) {
       correct:2,
       opts:[{n:0,label:L("0, opens down, so none", "0, si apre in giù, quindi nessuna")},{n:1,label:"1"},{n:2,label:L("2, crosses twice", "2, attraversa due volte")}],
       wrongNotes:[
-        L("Opening downward decides where the arms END UP, not whether they cross on the way. The vertex is at (0, 3), above the line, and arms running down from above it have to pass through it.", "Aprirsi verso il basso decide dove FINISCONO i bracci, non se attraversano lungo la strada. Il vertice è in (0, 3), sopra la linea, e dei bracci che scendono da lì devono attraversarla."),
+        L("Opening downward decides where the arms END UP, not whether they cross on the way. The vertex is at (0, 3), above the line, and arms running down from above it have to pass through it.", "Aprirsi verso il basso decide dove FINISCONO i bracci, non se attraversano l'asse strada facendo. Il vertice è in (0, 3), sopra la linea, e dei bracci che scendono da lì devono attraversarla."),
         L("One meeting means grazing and turning back, which happens only when the vertex is on the line. This vertex is a clear 3 above it, so the curve reaches the line already moving and goes straight through, once on each side.", "Un incontro solo vuol dire sfiorare e tornare indietro, e succede solo quando il vertice è sulla linea. Questo vertice sta ben 3 sopra, quindi la curva arriva alla linea già in movimento e la attraversa dritta, una volta per lato."),
         null,
       ],
@@ -4986,10 +4985,10 @@ function QuadS4({next, dark}) {
             say={L("You are given the sum of the roots and their product. Find the sum of their squares, without ever finding either root.", "Ti vengono date la somma delle radici e il loro prodotto. Trova la somma dei loro quadrati, senza mai trovare nessuna delle due radici.")}
             options={["25","13","11","36"]}
         wrongNotes={[
-          L("That is the sum squared, and squaring the sum pays for more than you asked: (x₁+x₂)² carries 2x₁x₂ as well, which is 12 here and has to come back out.", "Quello è il quadrato della somma, e il quadrato della somma ti dà più di quanto hai chiesto: (x₁+x₂)² porta anche 2x₁x₂, che qui fa 12 e va tolto."),
+          L("That is the sum squared, and squaring the sum pays for more than you asked: (x₁+x₂)² carries 2x₁x₂ as well, which is 12 here and has to come back out.", "Questo è il quadrato della somma, e il quadrato della somma ti dà più di quanto hai chiesto: (x₁+x₂)² porta anche 2x₁x₂, che qui fa 12 e va tolto."),
           null,
           L("The product came out once instead of twice. The expansion carries 2x₁x₂, not x₁x₂, so what leaves 25 is 12 and not 6.", "Il prodotto è uscito una volta invece di due. Lo sviluppo porta 2x₁x₂, non x₁x₂, quindi quello che va tolto da 25 è 12 e non 6."),
-          L("That is the product squared. It is the SUM that gets squared here, because only the square of the sum produces the two squared roots you are after.", "Quello è il quadrato del prodotto. Qui va elevata al quadrato la SOMMA, perché solo il quadrato della somma produce i due quadrati delle radici che cerchi.")
+          L("That is the product squared. It is the SUM that gets squared here, because only the square of the sum produces the two squared roots you are after.", "Questo è il quadrato del prodotto. Qui va elevata al quadrato la SOMMA, perché solo il quadrato della somma produce i due quadrati delle radici che cerchi.")
         ]}
             correct={1}
             hint={L("Square the sum first: (x₁+x₂)² multiplies out to x₁² + 2x₁x₂ + x₂², which is what you want plus one extra piece, and that piece is twice the product. Subtract it. Here that is 5 squared, which is 25, minus twice 6, which is 12.", "Prima eleva al quadrato la somma: (x₁+x₂)² si sviluppa in x₁² + 2x₁x₂ + x₂², che è quello che vuoi più un pezzo in più, e quel pezzo è il doppio del prodotto. Toglilo. Qui fa 5 al quadrato, cioè 25, meno il doppio di 6, cioè 12.")}
@@ -5136,7 +5135,7 @@ function QuadS5({next, dark}) {
         <>Nessuno ti disegnerà una curva in un compito, o alle due di notte quando bisogna controllare il cavo
         di un ponte. Le radici vanno{" "}
         <b style={{color:pal.warmT}}>calcolate</b>, e c'è una mossa che lo fa. Impara
-        questa mossa e tutto quello che viene dopo è la stessa mossa con un cappello diverso.</>)}
+        questa mossa e tutto quello che viene dopo è la stessa mossa travestita.</>)}
       </div>
     </motion.div>
 
@@ -5277,9 +5276,9 @@ function QuadS5({next, dark}) {
               if(ideaAns===2) return
               setIdeaAns(o)
               tally.mark("idea", right)
-              if(right){pi.clearWrong();playSound("discover");coachSay("correct",L("Half of b, squared. That works every single time.", "Metà di b, al quadrato. Funziona ogni singola volta."));
+              if(right){pi.clearWrong();playSound("discover");coachSay("correct",L("Half of b, squared. That works every single time.", "Metà di b, al quadrato. Funziona sempre."));
                 later(()=>setPhase(1),1100)}
-              else{pi.bumpWrong();playSound("wrong");coachSay("challenge",L("Take half of 6, then square that. That’s your number.", "Prendi metà di 6, poi elevala al quadrato. Quello è il tuo numero."));
+              else{pi.bumpWrong();playSound("wrong");coachSay("challenge",L("Take half of 6, then square that. That’s your number.", "Prendi metà di 6, poi elevala al quadrato. Questo è il tuo numero."));
                 }
             }}
             style={{display:"block",width:"100%",padding:"0.75rem 1rem",marginBottom:"0.4rem",
@@ -5301,7 +5300,7 @@ function QuadS5({next, dark}) {
           <WrongNote dark={dark} top>
             {ideaAns===0
               ? L(<>That is the number in front of x, carried across with neither step done to it.
-                  It has to be <b>halved</b> and then <b>squared</b>.</>, <>Quello è il numero davanti alla x, portato così com'è senza fare nessuno dei due passaggi.
+                  It has to be <b>halved</b> and then <b>squared</b>.</>, <>Questo è il numero davanti alla x, portato così com'è senza fare nessuno dei due passaggi.
                   Va <b>dimezzato</b> e poi <b>elevato al quadrato</b>.</>)
               : ideaAns===1
               ? L(<>That squares the 6 without halving it first. Multiply (x + 6)² out and the middle
@@ -5559,7 +5558,7 @@ function QuadS5({next, dark}) {
             waits to be asked for. */}
         {squareDone && (
           <ContinueButton dark={dark} done={phase>=3} onClick={()=>setPhase(3)}
-            color={pal.sage} label={L("The answer it hands you", "La risposta che ti consegna")}/>
+            color={pal.sage} label={L("The answer it hands you", "La risposta che ti dà")}/>
         )}
 
         {phase >= 3 && (
@@ -5685,7 +5684,7 @@ function QuadS5({next, dark}) {
                   mossa, fatta una volta, in generale.</>)}
                 </div>
                 <LevelBadge dark={dark} label={L("✓ Completing the square", "✓ Completare il quadrato")}/>
-                <Next dark={dark} onClick={next} label={L("A shortcut, when the numbers are kind →", "Una scorciatoia, quando i numeri sono gentili →")}/>
+                <Next dark={dark} onClick={next} label={L("A shortcut, when the numbers are kind →", "Una scorciatoia, quando i numeri sono comodi →")}/>
               </motion.div>
             )}
           </motion.div>
@@ -5784,7 +5783,7 @@ function QuadS6({next, dark}) {
         {L(<>Completing the square always works, and it is not always the fastest thing in the room.
         When the numbers are kind there is <b style={{color:pal.sandT,fontWeight:800}}>a shortcut that costs about four seconds</b>, and you already own every piece of it. It is Vieta, read in the other direction.</>,
         <>Completare il quadrato funziona sempre, ma non è sempre la cosa più veloce a disposizione.
-        Quando i numeri sono gentili c'è <b style={{color:pal.sandT,fontWeight:800}}>una scorciatoia che costa circa quattro secondi</b>, e ne possiedi già ogni pezzo. È Viète, letto nell'altra direzione.</>)}
+        Quando i numeri sono comodi c'è <b style={{color:pal.sandT,fontWeight:800}}>una scorciatoia che costa circa quattro secondi</b>, e ne hai già ogni pezzo. È Viète, letto nell'altra direzione.</>)}
       </div>
     </motion.div>
 
@@ -6181,7 +6180,7 @@ const derivSteps = () => [
     why:L("Square root both sides. The 4a\u00b2 underneath comes out as 2a, and a square root hands back both signs at once.", "Fai la radice quadrata di entrambi i lati. Il 4a\u00b2 sotto esce come 2a, e una radice quadrata restituisce entrambi i segni insieme."),
     flag:L(<>Strictly √(4a²) is <strong>2|a|</strong> rather than 2a, since a square root is never negative. The ± is already offering both signs, so flipping the sign of the fraction only swaps which one it picks: same pair of answers either way, and the bars come off.</>, <>A rigore √(4a²) è <strong>2|a|</strong> e non 2a, perché una radice quadrata non è mai negativa. Il ± offre già entrambi i segni, quindi cambiare il segno della frazione scambia solo quale dei due sceglie: la stessa coppia di risposte in ogni caso, e il valore assoluto si può togliere.</>) },
   { eq:"x = \u2212b/2a \u00b1 \u221a(b\u00b2 \u2212 4ac) / 2a",
-    why:L("Send b/2a across, and it changes sign on the way.", "Porta b/2a dall'altra parte, e lungo la strada cambia segno."),
+    why:L("Send b/2a across, and it changes sign on the way.", "Porta b/2a dall'altra parte, e strada facendo cambia segno."),
     flag:L(<>Read that line as it stands. Two answers, the same distance either side of <strong>−b/2a</strong>. A parabola is symmetric, so that midpoint is exactly where it folds: it is the x of the vertex, and you have just derived it instead of being handed it.</>, <>Leggi quella riga così com'è. Due risposte, alla stessa distanza ai due lati di <strong>−b/2a</strong>. Una parabola è simmetrica, quindi quel punto medio è esattamente dove si piega: è la x del vertice, e l'hai appena ricavata invece di riceverla.</>) },
   { eq:"x = (\u2212b \u00b1 \u221a(b\u00b2 \u2212 4ac)) / 2a",
     why:L("Both terms already sit over 2a, so they fold into one fraction.", "Entrambi i termini stanno già sopra 2a, quindi si uniscono in una sola frazione.") },
@@ -6316,7 +6315,7 @@ function QuadS7({next, dark}) {
         wrongNotes={[
           L("That squares without halving. On x² + 6x you halved 6 to get 3 and then squared it to get 9; skip the halving and you get 36, and x² + 6x + 36 is not a square.", "Così elevi al quadrato senza dimezzare. Su x² + 6x hai dimezzato 6 per avere 3 e poi l'hai elevato al quadrato per avere 9; salta il dimezzamento e ottieni 36, e x² + 6x + 36 non è un quadrato."),
           null,
-          L("That is the halving without the squaring. b/2a is the number that goes INSIDE the bracket, and what gets added to the line is its square.", "Quello è il dimezzamento senza il quadrato. b/2a è il numero che va DENTRO la parentesi, e quello che si aggiunge alla riga è il suo quadrato.")
+          L("That is the halving without the squaring. b/2a is the number that goes INSIDE the bracket, and what gets added to the line is its square.", "Questo è il dimezzamento senza il quadrato. b/2a è il numero che va DENTRO la parentesi, e quello che si aggiunge alla riga è il suo quadrato.")
         ]}
       correct={1}
       hint={L("Write down the two operations you performed on x²+6x, in order, then run those same two on b/a.", "Scrivi le due operazioni che hai fatto su x²+6x, in ordine, poi fai le stesse due su b/a.")}
@@ -6409,7 +6408,7 @@ function QuadS7({next, dark}) {
             color:pal.warmT,borderTop:`1px solid ${pal.warm}44`,
             marginTop:"0.5rem",paddingTop:"0.5rem"}}>2a</div>
           <div style={{fontSize:"1.3rem",color:pal.ink2,marginTop:"0.6rem",fontStyle:"italic"}}>
-            {L("Nobody handed you that. You built it.", "Nessuno te l'ha consegnata. L'hai costruita tu.")}
+            {L("Nobody handed you that. You built it.", "Nessuno te l'ha data già pronta. L'hai costruita tu.")}
           </div>
         </motion.div>
 

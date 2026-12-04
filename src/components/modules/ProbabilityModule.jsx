@@ -179,12 +179,12 @@ const CORRECT_LINES=[
 const CORRECT_LINES_IT=[
   markItalian("Sì, e scommetto che non è quello che ti diceva la pancia trenta secondi fa."),
   markItalian("Quella. Ragionata invece che indovinata, che è il trucco su cui gira questo capitolo."),
-  markItalian("Giusto. La probabilità è dove l'istinto di solito va a sbagliare, e stavolta no."),
+  markItalian("Giusto. Con la probabilità di solito l'istinto sbaglia, e stavolta no."),
   markItalian("Esatto, e ci sei arrivato dando un nome a quello che si chiedeva davvero invece che a quello che sembrava."),
   markItalian("Sì. Una volta impostata come si deve non poteva essere nient'altro."),
   markItalian("Ecco. Sembra ovvia solo adesso, che è la cosa irritante di tutto questo."),
   markItalian("Corretto. Hai contato i casi che contano contro tutti i casi che ci sono, e niente di più."),
-  markItalian("Sì. Hai tenuto stretto quello che era già noto, che è dove si vince la maggior parte di queste domande."),
+  markItalian("Sì. Hai tenuto stretto quello che era già noto, ed è così che si vince la maggior parte di queste domande."),
   markItalian("Giusto. Hai stabilito che cosa contava la domanda prima di contare qualunque cosa."),
   markItalian("Quella. Una probabilità è un rapporto, e tu hai tenuto lo stesso universo sopra e sotto."),
   markItalian("Sì, e su esattamente quella domanda dei giocatori professionisti ci hanno perso dei soldi."),
@@ -213,7 +213,7 @@ const MCQ_WRONG_LINES=[
 // The same, in Italian.
 const MCQ_WRONG_LINES_IT=[
   markItalian("Non è questa. In probabilità la risposta che sembra giusta è la prima sospettata, ogni volta."),
-  markItalian("Ci sei quasi, e il quasi è dove vive la trappola qui. Vai a contarla invece di sentirla."),
+  markItalian("Ci sei quasi, ed è proprio in quel quasi che sta la trappola. Vai a contarla invece di sentirla."),
   markItalian("No. Guarda che cosa si chiede davvero, non quello che sembra giusto."),
   markItalian("Non quella. Rifai il ragionamento ancora una volta, più lentamente di quanto sembri necessario. Questa materia ha messo in imbarazzo tutti."),
   markItalian("Sbagliata, e questo capitolo è pieno di risposte sbagliate che hanno ingannato persone più brave di tutti e due noi."),
@@ -1166,11 +1166,11 @@ function PROB_S0({next,dark}){
           weighted to land on six twice as often as anything else, also has six faces.
           <span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>
             For which of them does P(A) = |A|/|Ω| give the right answer?
-          </span></>, <>Un dado onesto ha sei facce. Un dado <b style={{color:pal.warmT,fontWeight:800}}>truccato</b>, appesantito per uscire sul sei il doppio delle volte di qualunque altra faccia, ha anche lui sei facce.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Per quale dei due P(A) = |A|/|Ω| dà la risposta giusta?</span></>)}</>}
+          </span></>, <>Un dado equo ha sei facce. Un dado <b style={{color:pal.warmT,fontWeight:800}}>truccato</b>, appesantito per uscire sul sei il doppio delle volte di qualunque altra faccia, ha anche lui sei facce.<span style={{display:"block",marginTop:"0.45rem",fontWeight:800}}>Per quale dei due P(A) = |A|/|Ω| dà la risposta giusta?</span></>)}</>}
         options={[
-          tr("Only the fair one", "Solo per quello onesto"),
+          tr("Only the fair one", "Solo per quello equo"),
           tr("Both: same six outcomes", "Per entrambi: stessi sei casi"),
-          tr("Neither: no real die is fair", "Per nessuno: nessun dado vero è onesto"),
+          tr("Neither: no real die is fair", "Per nessuno: nessun dado vero è perfettamente equo"),
           tr("Both, if you count correctly", "Per entrambi, se conti bene"),
         ]}
         wrongNotes={[
@@ -1242,7 +1242,7 @@ function PROB_S0({next,dark}){
           // the first one as a positive firing on a HEALTHY person makes it
           // the false positive rate, which on that same example is 9% too, so
           // the two clauses would have identical answers.
-          {q:tr("Two questions that sound identical", "Due domande che suonano identiche"),a:<>{tr(<>“How likely is a positive test to fire on a sick person” and “how likely is a positive patient to be sick” are not the same question, and on the medical test ahead their answers are ten times apart.</>, <>“Quanto è probabile che un test positivo scatti su una persona malata” e “quanto è probabile che un paziente positivo sia malato” non sono la stessa domanda, e sul test medico più avanti le loro risposte distano un fattore dieci.</>)}</>},
+          {q:tr("Two questions that sound identical", "Due domande che sembrano identiche"),a:<>{tr(<>“How likely is a positive test to fire on a sick person” and “how likely is a positive patient to be sick” are not the same question, and on the medical test ahead their answers are ten times apart.</>, <>“Quanto è probabile che un test positivo scatti su una persona malata” e “quanto è probabile che un paziente positivo sia malato” non sono la stessa domanda, e sul test medico più avanti le loro risposte distano un fattore dieci.</>)}</>},
           {q:tr("One habit that catches all of them", "Un'abitudine che le coglie tutte"),a:<>{tr(<>Before answering, say out loud what Ω is, and whether anything you were just told has removed outcomes from it.</>, <>Prima di rispondere, di' ad alta voce che cos'è Ω, e se qualcosa che ti è appena stato detto ne ha tolto dei casi.</>)}</>},
         ].map(({q,a},i)=>(
           <div key={i} style={{borderRadius:12,padding:"0.75rem 0.85rem",background:pal.card,
@@ -1921,7 +1921,7 @@ function PROB_S1({next,dark}){
           <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>six</b>,
           so in the long run it wins one round in six. A player has just lost nine
           rounds in a row.
-        </>, <>Una scommessa paga ogni volta che un lancio di un dado onesto mostra un <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>sei</b>, quindi a lungo andare vince un giro su sei. Un giocatore ha appena perso nove giri di fila.</>)}</div>
+        </>, <>Una scommessa paga ogni volta che un lancio di un dado equo mostra un <b style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:800}}>sei</b>, quindi a lungo andare vince un giro su sei. Un giocatore ha appena perso nove giri di fila.</>)}</div>
         <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5}}>{tr(<>
           What are the odds that the{" "}
           <b style={{color:pal.warmT}}>tenth round</b> wins?
@@ -1982,7 +1982,7 @@ function PROB_S1({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           Two things you now own, and they are not the same thing.
-        </>, <>Due cose che ora possiedi, e non sono la stessa cosa.</>)}</div>
+        </>, <>Due cose che ora sai, e non sono la stessa cosa.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           A <b style={{color:pal.sageT,fontWeight:800}}>method</b>, P(at least one) =
           1 − P(none), which is how both bets were actually computed. And a{" "}
@@ -2028,7 +2028,7 @@ function PROB_S2({next,dark}){
      short:tr("The share of Ω that A covers. How likely is A to happen?", "La quota di Ω che copre A. Quanto è probabile che A succeda?"),
      lines:[
        {t:"P(A) = |A| / |Ω|",bold:true,col:pal.viol},
-       {t:tr("Count the outcomes where A happens. Divide by the total number of outcomes, which is honest only while every outcome in Ω is equally likely. 0 means impossible. 1 means certain. Everything else lives between them.", "Conta i casi in cui A succede. Dividi per il numero totale di casi, che è onesto solo finché ogni caso in Ω è ugualmente probabile. 0 vuol dire impossibile. 1 vuol dire certo. Tutto il resto vive tra i due.")},
+       {t:tr("Count the outcomes where A happens. Divide by the total number of outcomes, which is honest only while every outcome in Ω is equally likely. 0 means impossible. 1 means certain. Everything else lives between them.", "Conta i casi in cui A succede. Dividi per il numero totale di casi, e questo è corretto solo finché ogni caso in Ω è ugualmente probabile. 0 vuol dire impossibile. 1 vuol dire certo. Tutto il resto vive tra i due.")},
        {t:tr("P(rolling a 3) = 1/6.  P(drawing a heart) = 13/52 = 1/4.  P(rolling a 7) = 0.", "P(esce un 3) = 1/6.  P(pescare un cuori) = 13/52 = 1/4.  P(esce un 7) = 0."),col:pal.viol},
      ]},
     {sym:"Aᶜ", col:pal.sage, name:tr("Complement", "Complementare"),
@@ -2378,7 +2378,7 @@ function PROB_S2({next,dark}){
           correction entirely: <b style={{color:TXT(pal.violT, dark)}}>P(A∪B) = P(A) + P(B)</b>.
           That is the only situation in which adding two probabilities straight together is
           honest.
-        </>, <>Nella sovrapposizione non c'è niente, quindi P(A∩B) è 0, e la regola dell'unione qui sopra perde del tutto la sua correzione: <b style={{color:TXT(pal.violT, dark)}}>P(A∪B) = P(A) + P(B)</b>. È l'unica situazione in cui sommare direttamente due probabilità è onesto.</>)}</div>
+        </>, <>Nella sovrapposizione non c'è niente, quindi P(A∩B) è 0, e la regola dell'unione qui sopra perde del tutto la sua correzione: <b style={{color:TXT(pal.violT, dark)}}>P(A∪B) = P(A) + P(B)</b>. È l'unica situazione in cui sommare direttamente due probabilità è lecito.</>)}</div>
         <div style={{display:"grid",gap:"0.5rem",
           gridTemplateColumns:"repeat(auto-fit,minmax(min(215px,100%),1fr))"}}>
           {[
@@ -2387,7 +2387,7 @@ function PROB_S2({next,dark}){
                <b>1/6 + 1/6 = 2/6</b>.</>, <>Un solo lancio non può essere entrambi, quindi non c'è nessuna sovrapposizione da togliere: <b>1/6 + 1/6 = 2/6</b>.</>)}</>},
             {ok:false, head:tr("one die: even, or under 3", "un dado: pari, oppure minore di 3"),
              body:<>{tr(<>Both are true at 2, so these are <b>not</b> exclusive. Adding gives 3/6 + 2/6
-               = 5/6, and the honest answer is <b>4/6</b>, because 2 was counted twice.</>, <>Entrambi sono veri per il 2, quindi questi <b>non</b> sono incompatibili. Sommare dà 3/6 + 2/6 = 5/6, e la risposta onesta è <b>4/6</b>, perché il 2 è stato contato due volte.</>)}</>},
+               = 5/6, and the honest answer is <b>4/6</b>, because 2 was counted twice.</>, <>Entrambi sono veri per il 2, quindi questi <b>non</b> sono incompatibili. Sommare dà 3/6 + 2/6 = 5/6, e la risposta giusta è <b>4/6</b>, perché il 2 è stato contato due volte.</>)}</>},
           ].map(({ok,head,body})=>{
             // `RED` is a local of the paradox slide much further down this
             // file, not a module constant, so the hue is named from the
@@ -2444,7 +2444,7 @@ function PROB_S2({next,dark}){
         </>, <>P(pari <span style={{color:pal.ink2}}>o</span> maggiore di 4)</>)}</div>
         <div style={{fontSize:"1.2rem",color:pal.ink2,lineHeight:1.55,marginBottom:"0.45rem",
           textAlign:"center"}}>{tr(<>
-          one throw of a fair die, so Ω = {"{1, 2, 3, 4, 5, 6}"}</>, <>un lancio di un dado onesto, quindi Ω = {"{"}1, 2, 3, 4, 5, 6{"}"}</>)}
+          one throw of a fair die, so Ω = {"{1, 2, 3, 4, 5, 6}"}</>, <>un lancio di un dado equo, quindi Ω = {"{"}1, 2, 3, 4, 5, 6{"}"}</>)}
         </div>
         <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           Careful: the two events are <b style={{color:pal.violT}}>not</b> separate.
@@ -3006,7 +3006,7 @@ function PROB_S3({next,dark}){
           unrelated and still fail this test, and two things can feel connected and
           pass it. <b style={{color:pal.sageT,fontWeight:800}}>Check the numbers</b>,
           and never multiply probabilities on the strength of a hunch.
-        </>, <>Che è lo stesso che dire P(B|A) = P(B), la riga che hai appena visto diventare vera con il reinserimento e fallire senza. Due cose possono sembrare del tutto scollegate e fallire comunque questo test, e due cose possono sembrare collegate e superarlo. <b style={{color:pal.sageT,fontWeight:800}}>Controlla i numeri</b>, e non moltiplicare mai probabilità sulla base di un'intuizione.</>)}</div>
+        </>, <>Che è lo stesso che dire P(B|A) = P(B), la riga che hai appena visto diventare vera con il reinserimento e falsa senza. Due cose possono sembrare del tutto scollegate e non superare comunque questo test, e due cose possono sembrare collegate e superarlo. <b style={{color:pal.sageT,fontWeight:800}}>Controlla i numeri</b>, e non moltiplicare mai probabilità sulla base di un'intuizione.</>)}</div>
       </div>
     </motion.div>}
 
@@ -3323,7 +3323,7 @@ function PROB_S4({next,dark}){
         how often the test fires when you are sick. You need how often you are sick when the
         test fires. The theorem is the only honest way of getting from the one you have to the
         one you want.
-      </>, <>quanto spesso il test scatta quando sei malato. A te serve quanto spesso sei malato quando il test scatta. Il teorema è l'unico modo onesto per passare da quello che hai a quello che vuoi.</>)}</div>
+      </>, <>quanto spesso il test scatta quando sei malato. A te serve quanto spesso sei malato quando il test scatta. Il teorema è l'unico modo corretto per passare da quello che hai a quello che vuoi.</>)}</div>
     </motion.div>
 
     {/* A route: the way on names where it goes, one beat fills the
@@ -4211,7 +4211,7 @@ function PROB_S5({next,dark}){
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
           The property that does the real work
-        </>, <>La proprietà che fa il vero lavoro</>)}</div>
+        </>, <>La proprietà che conta davvero</>)}</div>
         <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",fontSize:"2rem",
           fontWeight:800,color:pal.violT,lineHeight:1.25,marginBottom:"0.45rem"}}>
           E[X + Y] = E[X] + E[Y]
@@ -4229,7 +4229,7 @@ function PROB_S5({next,dark}){
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.06em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.25rem"}}>{tr(<>
             What that buys you
-          </>, <>Che cosa ti compra</>)}</div>
+          </>, <>Che cosa ci guadagni</>)}</div>
           <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
             A hundred people throw their hats in a pile and each takes one at random.
             How many get their own hat back, on average? Whether one person succeeds
@@ -5219,7 +5219,7 @@ function PROB_S6B({next, dark}) {
           color:pal.ink,lineHeight:1.25,marginBottom:"0.45rem",textAlign:"center"}}>
           {tr(<><span style={{color:pal.warmT}}>exactly 3</span> heads in{" "}
           <span style={{color:pal.violT}}>5</span> fair flips
-        </>, <><span style={{color:pal.warmT}}>esattamente 3</span> teste in <span style={{color:pal.violT}}>5</span> lanci di una moneta onesta</>)}</div>
+        </>, <><span style={{color:pal.warmT}}>esattamente 3</span> teste in <span style={{color:pal.violT}}>5</span> lanci di una moneta equa</>)}</div>
         <div style={{fontSize:"1.3rem",fontWeight:700,color:pal.ink,lineHeight:1.5,textAlign:"center"}}>{tr(<>
           What is the probability, and how many of the 32 equally likely
           five-flip sequences does it <b style={{color:pal.warmT}}>pay out</b> on?
@@ -5786,7 +5786,7 @@ function PROB_S7({next,dark}){
           <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
             letterSpacing:"0.06em",textTransform:"uppercase",color:pal.sageT,marginBottom:"0.25rem"}}>{tr(<>
             What it buys you
-          </>, <>Che cosa ti compra</>)}</div>
+          </>, <>Che cosa ci guadagni</>)}</div>
           {/* At the body floor, like every line that carries an idea. */}
           <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.65}}>{tr(<>
             You almost never know the real distribution of anything. The CLT says you do not

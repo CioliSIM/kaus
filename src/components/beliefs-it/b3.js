@@ -11,7 +11,7 @@ export const BELIEFS_IT = {
     you: "Se le equazioni non si cancellano così come sono scritte, sottrarre l'una dall'altra elimina comunque una lettera.",
     but: "Sottrarre 3x+2y=13 da 4x+3y=18 lascia x+y=5, che non ha perso niente: le due lettere ci sono ancora e 5 non è x. L'eliminazione ha bisogno prima di un coefficiente uguale, quindi raddoppiare l'una e triplicare l'altra per arrivare a 6y è il passo che rende utile la sottrazione.",
     what: "la slide dei casi speciali, dove prima si moltiplica un'equazione e poi solo i secondi membri separano 0 = 0 da 0 = 2",
-    world: "Sottraile così come sono e le due incognite sopravvivono all'operazione. È un computer che lavora, segnala che ha finito e non risolve niente, il peggiore dei tre esiti.",
+    world: "Sottraile così come sono e le due incognite sopravvivono all'operazione. È un computer che macina calcoli, segnala che ha finito e non risolve niente, il peggiore dei tre esiti.",
   },
   "left-side-is-the-equation": {
     you: "Quello che un'equazione dice davvero è il primo membro, e il numero dopo l'uguale lo segue da solo.",

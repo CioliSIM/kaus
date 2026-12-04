@@ -1370,16 +1370,15 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
                           marginBottom:"0.6rem" }}>
               {L(<>Twenty-two chapters of mathematics you{" "}
               <span style={{ color:warmT }}>work rather than read</span>.</>,
-                 <>Ventidue capitoli di matematica che{" "}
-              <span style={{ color:warmT }}>si fanno invece di leggerli</span>.</>)}
+                 <>Ventidue capitoli di matematica{" "}
+              <span style={{ color:warmT }}>da fare, non da leggere</span>.</>)}
             </div>
             <div style={{ fontSize:"1.08rem", color:ink, lineHeight:1.55 }}>
               {L(<>Get one wrong and Pi names{" "}
               <strong style={{ color:sageT, fontWeight:700 }}>the idea behind the mistake</strong>,
               rather than marking it.</>,
-                 <>Sbagli e Pi dà un nome{" "}
-              <strong style={{ color:sageT, fontWeight:700 }}>all'idea dietro l'errore</strong>,
-              invece di segnartelo.</>)}
+                 <>Quando sbagli, Pi non ti segna l'errore: dà un nome{" "}
+              <strong style={{ color:sageT, fontWeight:700 }}>all'idea che c'è dietro</strong>.</>)}
             </div>
             <div style={{ fontSize:"0.98rem", color:ink2, lineHeight:1.5, marginTop:"0.45rem" }}>
               {L("Free. No account, nothing to install.", "Gratis. Nessun account, niente da installare.")}
@@ -1414,7 +1413,7 @@ function FrontDoor({ known, asks, onEnter, upNext, onOpen, visited, streak, rate
         {asks && (
           <div style={{ marginTop:"0.7rem", fontSize:"0.98rem", lineHeight:1.5, color:ink2, textAlign:"center",
                         textWrap:"balance" }}>
-            {L("Two questions on the way in, so the order is yours.", "Due domande all'ingresso, così l'ordine è il tuo.")}
+            {L("Two questions on the way in, so the order is yours.", "Due domande all'inizio, così il percorso parte da dove sei tu.")}
           </div>
         )}
       </div>
@@ -1598,7 +1597,7 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
         <strong style={{ color:sageT, fontWeight:700 }}>rating</strong> misura cosa sai fare
         oggi, e il{" "}
         <strong style={{ color:textSafe(rank.color, darkMode), fontWeight:700 }}>grado</strong> è
-        solo il nome di dove è arrivato il rating.</>)}
+        solo il nome del livello a cui è arrivato il rating.</>)}
       </div>
       <div style={{ display:"flex", gap:"1.1rem", flexWrap:"wrap" }}>
         {/* The row follows the sentence above it: the voice, the
@@ -1614,15 +1613,15 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
           beats={[
             L(<>A hint when you stall.</>, <>Un indizio quando ti blocchi.</>),
             L(<>A worked explanation when you ask for one.</>, <>Una spiegazione svolta quando la chiedi.</>),
-            L(<>Silence while you are flowing.</>, <>Silenzio mentre fili liscio.</>),
+            L(<>Silence while you are flowing.</>, <>Silenzio quando tutto fila liscio.</>),
           ]}
           kicker={L(<>Never grades you, never lectures, and not above saying so when the same
             mistake turns up a <strong style={{ color:warmT }}>third time</strong>. Mostly he is
             there to point at the good part, which is the whole difference between a subject you
             get through and one you fall for.</>,
-            <>Non ti dà voti, non ti fa la predica, e non si trattiene dal dirtelo quando lo stesso
+            <>Non ti dà voti, non ti fa la predica, ma te lo dice chiaramente quando lo stesso
             errore torna per la <strong style={{ color:warmT }}>terza volta</strong>. Soprattutto
-            è lì per indicarti la parte bella, che è tutta la differenza fra una materia che
+            è lì per mostrarti la parte bella, che fa tutta la differenza fra una materia che
             sopporti e una di cui ti innamori.</>)}/>
 
         {/* The swing is not a flat +32 either way. It depends on the
@@ -1633,22 +1632,22 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
         <InfoCard icon="🎯" accent={sage} n={L("Your rating", "Il tuo rating")} title={L("One rating per skill", "Un rating per ogni abilità")} dark={darkMode}
           card={card} bdr={bdr} ink={ink} ink2={ink2} delay={0.06}
           lead={L(<>It goes <strong style={{ color:sageT }}>down as well as up</strong>.</>,
-                  <>Scende <strong style={{ color:sageT }}>come sale</strong>.</>)}
+                  <>Può <strong style={{ color:sageT }}>scendere quanto sale</strong>.</>)}
           beats={[
             L(<>Every skill starts at <strong style={{ color:ink }}>1000</strong>, and every practice
               question carries a rating of its own, so answering one is a match against it.</>,
               <>Ogni abilità parte da <strong style={{ color:ink }}>1000</strong>, e ogni domanda di
-              pratica ha un rating suo, quindi rispondere è una partita contro di lei.</>),
+              allenamento ha il suo rating, quindi ogni risposta è una sfida contro quella domanda.</>),
             L(<>Beat something above your level and the number{" "}
               <strong style={{ color:ink }}>jumps</strong>. Lose to something below it and it falls
               just as hard.</>,
-              <>Batti qualcosa sopra il tuo livello e il numero{" "}
-              <strong style={{ color:ink }}>salta</strong>. Perdi contro qualcosa sotto e scende
-              altrettanto forte.</>),
+              <>Batti una domanda sopra il tuo livello e il numero{" "}
+              <strong style={{ color:ink }}>sale di colpo</strong>. Perdi contro una più facile e
+              scende altrettanto.</>),
             L(<>Beat what you were always going to beat and it barely moves, because that proved
               very little.</>,
-              <>Batti quello che avresti battuto comunque e si muove appena, perché hai dimostrato
-              molto poco.</>),
+              <>Batti una domanda che avresti battuto comunque e si muove appena, perché hai
+              dimostrato poco.</>),
           ]}
           />
 
@@ -1680,9 +1679,9 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
                  <strong style={{ color:ink }}>{into}</strong> points into the{" "}
                  <strong style={{ color:ink }}>{span}</strong> that reach{" "}
                  <strong style={{ color:ink }}>{next.name}</strong>.</>,
-                 <>Adesso sei <strong style={{ color:ink }}>{rank.name}</strong>,{" "}
-                 a <strong style={{ color:ink }}>{into}</strong> punti dei{" "}
-                 <strong style={{ color:ink }}>{span}</strong> che portano a{" "}
+                 <>Adesso sei <strong style={{ color:ink }}>{rank.name}</strong>: hai{" "}
+                 <strong style={{ color:ink }}>{into}</strong> dei{" "}
+                 <strong style={{ color:ink }}>{span}</strong> punti che servono per{" "}
                  <strong style={{ color:ink }}>{next.name}</strong>.</>)]
             : [L(<>Each one is a threshold on the rating below, so a rank is never a second score.</>,
                  <>Ognuno è una soglia sul rating qui sotto, quindi un grado non è mai un secondo punteggio.</>),
@@ -1690,8 +1689,8 @@ function HowItWorks({ darkMode, ink, ink2, bdr, card, warm, sage, sand }) {
           kicker={L(<>It can go backwards. A rank you hold is a rating you are{" "}
             <strong style={{ color:textSafe(rank.color, darkMode) }}>still holding</strong>, not a
             badge you were handed once.</>,
-            <>Può tornare indietro. Un grado che hai è un rating che{" "}
-            <strong style={{ color:textSafe(rank.color, darkMode) }}>stai ancora tenendo</strong>, non
+            <>Un grado può anche scendere. È un rating che{" "}
+            <strong style={{ color:textSafe(rank.color, darkMode) }}>devi continuare a tenere</strong>, non
             una medaglia ricevuta una volta per tutte.</>)}/>
       </div>
     </div>
@@ -2134,7 +2133,7 @@ function BeliefCard({ openSkills, onStartCase, onPutToWork, onOpenRepair, rustyC
               <>{tr(<>Every wrong option in Kaus is a named mistake rather than a plausible-looking
                 number, so picking one says what you were thinking and not just that you were
                 wrong. That is the only way a cause lands here, and an empty card is the
-                honest state rather than a compliment.</>, <>Ogni opzione sbagliata in Kaus è un errore con un nome, non un numero dall'aria plausibile, quindi sceglierne una dice cosa stavi pensando e non solo che hai sbagliato. È l'unico modo in cui una causa arriva qui, e una scheda vuota è lo stato onesto delle cose, non un complimento.</>)}</>
+                honest state rather than a compliment.</>, <>Ogni opzione sbagliata in Kaus è un errore con un nome, non un numero dall'aria plausibile, quindi sceglierne una dice cosa stavi pensando e non solo che hai sbagliato. È l'unico modo in cui una causa arriva qui, e una scheda vuota dice come stanno davvero le cose, non è un complimento.</>)}</>
             )}
           </div>
         </>
@@ -2444,7 +2443,7 @@ function MindCard({ openSkills, ink, ink2, bdr, card, warm, sage, sand, darkMode
                   {band.half === 1 ? "is" : "are"} getting there, and{" "}
                   <b style={{ color:warmT }}>{band.thin}</b>{" "}
                   {band.thin === 1 ? "still rests" : "still rest"} on fewer than four answers.</>,
-                  <>Un rating è onesto quanto le risposte che ha sotto.{" "}
+                  <>Un rating vale quanto le risposte su cui si basa.{" "}
                   <b style={{ color:sageT }}>{band.real}</b>{" "}
                   {band.real === 1 ? "abilità è assestata" : "abilità sono assestate"},{" "}
                   <b style={{ color:sandT }}>{band.half}</b>{" "}
@@ -3126,7 +3125,7 @@ export function buildPiScript() {
       const m = pool[Math.floor(Math.random() * pool.length)]
       return news([Ln(PI_HOOKS_OF()[m.n], "thinking"),
         Ln(pick("freshwhere", [
-          L("That one is " + m.name + ".", "Quello è " + chName(m, m.n) + "."),
+          L("That one is " + m.name + ".", "Questo è " + chName(m, m.n) + "."),
           L(m.name + ", chapter " + m.n + ".", chName(m, m.n) + ", capitolo " + m.n + "."),
           L("It is all in " + m.name + ".", "È tutto in " + chName(m, m.n) + "."),
           L(m.name + " has that in it.", "Sta tutto in " + chName(m, m.n) + "."),
@@ -3229,7 +3228,7 @@ export function buildPiScript() {
       // the reader's record. The fact is the point; this line only says
       // where it lives.
       if (budget >= 2) out.push(Ln(pick("hookwhere", [
-        L("That one is " + m.name + ", chapter " + m.n + ".", "Quello è " + chName(m, m.n) + ", capitolo " + m.n + "."),
+        L("That one is " + m.name + ", chapter " + m.n + ".", "Questo è " + chName(m, m.n) + ", capitolo " + m.n + "."),
         L(m.name + ". That is where it lives.", chName(m, m.n) + ". È lì che vive."),
         L("It is sitting in " + m.name + ", waiting.", "È in " + chName(m, m.n) + ", che aspetta."),
         L("All of that is " + m.name + ".", "Tutto questo è " + chName(m, m.n) + "."),
@@ -3441,15 +3440,15 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         anything else, and that silence is the cleanest thing I know. It is one of the
         very few places where I have ever been{" "}
         <strong style={{ color:warmT, fontWeight:700 }}>completely present</strong>.</>,
-        <>Amo la matematica da quando ero bambino, e non sono mai riuscito a spiegare
-        perché in un modo che sembri ragionevole a qualcun altro. La cosa più vicina che
-        riesco a dire è questa.{" "}
+        <>Sono innamorato della matematica fin da piccolo, e non sono mai riuscito a
+        spiegare il perché in un modo che sembri sensato anche agli altri. Il massimo che
+        riesco a dire è questo.{" "}
         <strong style={{ color:ink, fontWeight:700 }}>Quando sono davvero dentro un
         problema, il mondo si zittisce.</strong> Tutto quello che avevo in testa un minuto
-        prima semplicemente non c'è più. C'è una cosa davanti a me e nessuno spazio per
-        altro, e quel silenzio è la cosa più pulita che conosco. È uno dei pochissimi posti
-        in cui sono mai stato{" "}
-        <strong style={{ color:warmT, fontWeight:700 }}>completamente presente</strong>.</>)}
+        prima sparisce. C'è una cosa sola davanti a me e non resta spazio per nient'altro, e
+        quel silenzio è la cosa più pulita che conosco. È uno dei pochissimi momenti in cui
+        mi sento{" "}
+        <strong style={{ color:warmT, fontWeight:700 }}>presente fino in fondo</strong>.</>)}
       </p>
 
       <p style={PP}>
@@ -3460,13 +3459,13 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         <strong style={{ color:ink, fontWeight:700 }}>You just get nothing back for
         it.</strong> They are two of the few things that pay you only if you are all the
         way inside them. What they pay is the only reason anybody keeps doing either.</>,
-        <>Lo sport mi fa lo stesso effetto, e sono abbastanza sicuro che sia per lo stesso
-        motivo. Non che non si possano fare tutti e due con la testa altrove. Si può. Puoi
-        giocare una partita intera mezzo assente, e puoi spingere una dimostrazione su e
-        giù per una pagina pensando a tutt'altro. Niente te lo impedisce.{" "}
-        <strong style={{ color:ink, fontWeight:700 }}>Solo che non ti restituiscono
-        niente.</strong> Sono due delle poche cose che ti ripagano solo se ci sei dentro
-        del tutto. Quello che ripagano è l'unico motivo per cui qualcuno continua a farle.</>)}
+        <>Lo sport mi fa lo stesso effetto, e credo proprio per lo stesso motivo. Non è che
+        non si possano fare con la testa altrove: si può. Puoi giocare un'intera partita
+        mezzo assente, e puoi trascinarti una dimostrazione su e giù per il foglio pensando
+        a tutt'altro. Nessuno te lo impedisce.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>Solo che non ti danno niente in
+        cambio.</strong> Sono tra le poche cose che ti ripagano solo se ci sei dentro fino in
+        fondo. Ed è proprio per quello che ti restituiscono che uno continua a farle.</>)}
       </p>
 
       <p style={PP}>
@@ -3474,9 +3473,10 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         Nobody ever got better by watching. You repeat the same movement until your hands
         know it, and then you walk into a match where nothing happens the way you
         rehearsed it, and that is the part that actually makes you good.</>,
-        <>E sono costruite allo stesso modo. Nessuno è mai migliorato guardando. Ripeti lo
-        stesso movimento finché le mani non lo conoscono, e poi entri in una partita dove
-        niente va come l'avevi provato, ed è quella la parte che ti rende bravo davvero.</>)}
+        <>E funzionano allo stesso modo. Nessuno è mai migliorato stando a guardare.
+        Ripeti lo stesso gesto finché le mani non lo imparano da sole, e poi scendi in campo
+        e niente va come l'avevi provato. È proprio quella la parte che ti fa diventare
+        bravo davvero.</>)}
       </p>
 
       <p style={PP}>
@@ -3493,19 +3493,18 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         do not know</strong>. How to stay in front of a problem that is not giving way,
         keep thinking instead of reaching for a formula, and let the route out come from
         my own reasoning.</>,
-        <>Il posto dove l'ho incontrata nella sua forma più viva sono state le{" "}
+        <>Dove l'ho trovata più viva è stato alle{" "}
         <strong style={{ color:warmT, fontWeight:700 }}>olimpiadi di matematica</strong>, ed
-        è anche lì che ho sbattuto contro il muro. Mi sedevo davanti a un problema che
+        è lì che ho anche sbattuto contro il muro. Mi sedevo davanti a un problema che
         sentivo bellissimo, ci giravo intorno per un'ora, arrivavo così vicino da sentire
-        quasi il sapore della risposta, e non ci arrivavo lo stesso.{" "}
-        <strong style={{ color:ink, fontWeight:700 }}>Non erano le ore.</strong> Le ore le
-        avevo messe. E non era che la matematica fosse fuori dalla mia portata: ogni pezzo
-        aveva perfettamente senso nel momento in cui qualcuno mi mostrava la via d'ingresso.
-        Mancava l'unica cosa che nessuno mi aveva mai insegnato:{" "}
+        quasi il sapore della soluzione, e alla fine non ci arrivavo.{" "}
+        <strong style={{ color:ink, fontWeight:700 }}>Non era questione di ore.</strong> Le ore
+        le avevo fatte. E non era che la matematica fosse troppo difficile per me: ogni
+        passaggio mi tornava perfettamente appena qualcuno mi mostrava da dove entrare. Mi
+        mancava l'unica cosa che nessuno mi aveva mai insegnato:{" "}
         <strong style={{ color:ink, fontWeight:700 }}>cosa fare quando non
-        sai</strong>. Come restare davanti a un problema che non cede, continuare a pensare
-        invece di cercare una formula, e lasciare che la via d'uscita venga dal mio
-        ragionamento.</>)}
+        sai</strong>. Come restare davanti a un problema che non si sblocca, continuare a
+        ragionare invece di cercare una formula, e trovare la via d'uscita con la mia testa.</>)}
       </p>
 
       <p style={PP}>
@@ -3517,22 +3516,22 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         <strong style={{ color:sageT, fontWeight:700 }}>It will probably not be the way
         anybody else found</strong>, and that is the best part of the whole thing. It is
         also the only part that has ever really mattered to me.</>,
-        <>È intorno a questo che è costruito tutto. Non un mucchio più grande di formule, ma
-        il tipo di pensiero che comincia esattamente dove le formule finiscono. Incontri un
-        problema che non hai mai visto, che niente di quello che ti hanno insegnato copre, e
-        invece di chiudere il libro cominci: provi qualcosa, guardi cosa fa, noti, segui
-        un'intuizione, e ti costruisci la strada da solo.{" "}
-        <strong style={{ color:sageT, fontWeight:700 }}>Probabilmente non sarà la strada
-        che ha trovato qualcun altro</strong>, ed è la parte più bella di tutto. È anche
+        <>Tutto Kaus è costruito attorno a questo. Non una pila di formule più alta, ma il
+        modo di pensare che comincia proprio dove le formule finiscono. Ti trovi davanti un
+        problema mai visto, che niente di quello che hai studiato copre, e invece di
+        chiudere il libro parti: provi qualcosa, guardi cosa succede, noti, segui
+        un'intuizione, e la strada te la costruisci da solo.{" "}
+        <strong style={{ color:sageT, fontWeight:700 }}>Probabilmente non sarà la stessa
+        strada che ha trovato qualcun altro</strong>, ed è la parte più bella. È anche
         l'unica che per me abbia mai contato davvero.</>)}
       </p>
 
       <p style={{ ...PP, margin:0 }}>
         {L(<>So I built what I needed and could not find anywhere. I wish somebody had built it
         for me back then. Nobody did, so this is my attempt at it for whoever comes next.</>,
-        <>Così ho costruito quello di cui avevo bisogno e che non trovavo da nessuna parte.
-        Avrei voluto che qualcuno l'avesse costruito per me allora. Nessuno l'ha fatto,
-        quindi questo è il mio tentativo, per chi viene dopo.</>)}
+        <>Così ho costruito quello che mi serviva e che non trovavo da nessuna parte. Avrei
+        voluto che qualcuno lo facesse per me, allora. Nessuno l'ha fatto, quindi questo è
+        il mio tentativo, per chi verrà dopo.</>)}
       </p>
 
       {/* The letter used to end on a line about the next person who falls in
@@ -3576,7 +3575,7 @@ function AboutSection({ ink, ink2, bdr, card, warm, sage, darkMode }) {
 const REACTIONS = [
   { emoji:"🌱", label:"Still rough, lots to improve", it:"Ancora grezzo, tanto da migliorare" },
   { emoji:"🙂", label:"Good idea, could be better", it:"Bella idea, si può fare meglio" },
-  { emoji:"🤩", label:"Love it, genuinely impressed", it:"Mi piace, davvero colpito" },
+  { emoji:"🤩", label:"Love it, genuinely impressed", it:"Mi piace, mi ha colpito davvero" },
 ]
 
 function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
@@ -3729,10 +3728,9 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
           plenty. It comes straight to me, I read all of it myself, and it decides what I work
           on next.</>,
           <><b style={{ color:ink, fontWeight:700 }}>Tu l'hai appena visto per la prima
-          volta.</b> È l'unico sguardo su tutto questo che io non avrò mai più. Quindi se qualcosa
-          ti è sembrato sbagliato mentre eri qui, o lento, o semplicemente non valeva il tempo,
-          dimmelo. Basta una riga. Arriva dritta a me, la leggo tutta io, e decide su cosa lavoro
-          dopo.</>)}
+          volta.</b> È uno sguardo che io non potrò più avere. Quindi se qualcosa ti è sembrato
+          sbagliato, o lento, o semplicemente una perdita di tempo, dimmelo. Basta una riga.
+          Arriva direttamente a me, la leggo io, e decide su cosa lavorerò dopo.</>)}
         </p>
       </div>
 
@@ -3767,7 +3765,7 @@ function FeedbackCard({ ink, ink2, bdr, card, warm, sand, sage, darkMode }) {
               </div>
               <div style={{ fontSize:"1.14rem", color:ink, lineHeight:1.5, marginBottom:"0.9rem" }}>
                 {L("Then tap whichever one is closest to true. Two seconds, and it still tells me something.",
-                   "Allora tocca quella più vicina al vero. Due secondi, e mi dice comunque qualcosa.")}
+                   "Allora tocca quella che si avvicina di più a quello che pensi. Due secondi, e mi dice comunque qualcosa.")}
               </div>
               {/* Each reaction gets its own colour, so the row reads as a
                   scale from rough to great rather than as three identical
@@ -4336,7 +4334,7 @@ function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
           still says <em>causa</em>, English still says <em>cause</em>.{" "}
           <strong style={{ color:ink, fontWeight:700 }}>Kaus is that word with its ending
           taken off, written the way it was always said out loud.</strong></>,
-          <>La <em>c</em> latina era sempre una <em>k</em>. Si è addolcita secoli dopo, e solo
+          <>La <em>c</em> latina si pronunciava sempre come una <em>k</em>. Si è addolcita secoli dopo, e solo
           davanti a una <em>e</em> o a una <em>i</em>, e questa parola non ha né l'una né
           l'altra: l'italiano dice ancora <em>causa</em>, l'inglese ancora <em>cause</em>.{" "}
           <strong style={{ color:ink, fontWeight:700 }}>Kaus è quella parola senza la sua
@@ -4369,7 +4367,7 @@ function KausEtymology({ ink, ink2, card, warm, sand, sage, darkMode }) {
           <span style={{ fontFamily:SERIF, fontWeight:700, color:sageT,
                          fontSize:"clamp(1.24rem, 4.2vw, 1.5rem)", lineHeight:1.3,
                          letterSpacing:"-0.018em" }}>
-            {L("It names the reason, and it keeps the case.", "Dà un nome alla ragione, e tiene la causa.")}
+            {L("It names the reason, and it keeps the case.", "Dà un nome alla ragione, e si porta dietro il processo.")}
           </span>
         </div>
       </div>
@@ -4442,8 +4440,8 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
       gloss:L(<>the sign mathematics puts in front of the line that everything above has
         just proved. <b style={{ color:sageT, fontWeight:700 }}>Turn it over and it means{" "}
         <i style={{ fontStyle:"italic" }}>because</i>.</b> That is the badge on the first
-        entry.</>, <>il segno che la matematica mette davanti alla riga che tutto quello che
-        sta sopra ha appena dimostrato. <b style={{ color:sageT, fontWeight:700 }}>Capovolgilo
+        entry.</>, <>il segno che in matematica si mette davanti alla riga appena dimostrata
+        da tutto quello che c'è sopra. <b style={{ color:sageT, fontWeight:700 }}>Capovolgilo
         e vuol dire{" "}<i style={{ fontStyle:"italic" }}>perché</i>.</b> È il simbolo della
         prima voce.</>),
       ex:<span style={{ display:"flex", alignItems:"center", gap:"0.45rem",
@@ -4595,9 +4593,9 @@ function KausLexicon({ ink, ink2, card, warm, sand, sage, darkMode }) {
             <span style={{ color:warmT, fontWeight:800 }}>what you got
             wrong</span>. You start asking{" "}
             <span style={{ color:sageT, fontWeight:800 }}>what the kaus
-            was</span>.</>, <>Da qui smetti di chiederti{" "}
+            was</span>.</>, <>Da qui in poi non ti chiedi più{" "}
             <span style={{ color:warmT, fontWeight:800 }}>cosa hai
-            sbagliato</span>. Inizi a chiederti{" "}
+            sbagliato</span>. Ti chiedi{" "}
             <span style={{ color:sageT, fontWeight:800 }}>qual era la
             kaus</span>.</>)}
           </div>
@@ -6335,13 +6333,13 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
     { id:"gym",   n:"02", name:L("The training ground", "Il campo di allenamento"),    short:L("Training", "Allenamento"),    col:warm, colT:warmT,
       blurb:L(<>Twenty-two chapters. The <b style={{ color:warmT, fontWeight:800 }}>problem lands in your
         hands first</b>, and the formula arrives after.</>,
-        <>Ventidue capitoli. Il <b style={{ color:warmT, fontWeight:800 }}>problema ti arriva in mano
-        per primo</b>, e la formula dopo.</>) },
+        <>Ventidue capitoli. <b style={{ color:warmT, fontWeight:800 }}>Prima ti arriva il
+        problema</b>, poi la formula.</>) },
     { id:"cross", n:"03", name:L("The real match", "La partita vera"),         short:L("The match", "La partita"),   col:sand, colT:sandT,
       blurb:L(<>Questions from anywhere you point it, with <b style={{ color:sandT, fontWeight:800 }}>nothing
         above them</b> telling you which tool to reach for.</>,
-        <>Domande da dove vuoi tu, senza <b style={{ color:sandT, fontWeight:800 }}>niente sopra</b>{" "}
-        che ti dica quale strumento usare.</>) },
+        <>Domande da qualsiasi capitolo, senza <b style={{ color:sandT, fontWeight:800 }}>niente</b>{" "}
+        che ti suggerisca quale strumento usare.</>) },
     { id:"about", n:"04", name:L("The kaus of Kaus", "La kaus di Kaus"),       short:L("The kaus", "La kaus"),    col:sage, colT:sageT,
       // IT USED TO SAY THAT THIS WAS THE ONE PART ABOUT ME RATHER THAN
       // ABOUT YOU, which is the one thing about this section that gives a
@@ -6352,7 +6350,7 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
       // all, and the only place on the site where the reader answers back.
       blurb:L(<>Why this was built, in full, and the one place here where
         you <b style={{ color:sageT, fontWeight:800 }}>get to answer back</b>.</>,
-        <>Perché è nato tutto questo, per intero, e l'unico posto qui dove{" "}
+        <>Perché è nato tutto questo, raccontato per intero, e l'unico posto dove{" "}
         <b style={{ color:sageT, fontWeight:800 }}>puoi rispondere tu</b>.</>) },
   ]
   // ── WHERE THE FOUR DOORS GO, NOW THAT THE PARTS LIVE IN TWO PLACES ────────
@@ -6894,20 +6892,20 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
                 happen</strong>, including the hundred you use every day without ever
                 noticing they were mathematics at all.</>,
                 <>A un certo punto la matematica ha smesso di essere spiegata e ha cominciato
-                a essere consegnata: una formula da imparare a memoria e, subito sotto,
-                l'esercizio costruito apposta perché quella formula ci entri dritta. Puoi
-                riempire una pagina intera così e non sapere ancora da dove arriva la formula,
+                a essere calata dall'alto: una formula da imparare a memoria e, subito sotto,
+                l'esercizio fatto su misura per quella formula. Puoi riempire una pagina
+                intera così e non sapere ancora da dove viene la formula,
                 come funziona davvero, o quando smette di funzionare. Non c'è da stupirsi se
                 sembra astratta, lontana, tecnica.{" "}
                 <em style={{ fontStyle:"italic", fontWeight:700 }}>Non lo è.</em>{" "}
                 È{" "}
                 <strong style={{ color:warmT, fontWeight:700 }}>la lingua che l'universo
                 parla davvero</strong>: un ponte che regge, l'orbita di un pianeta, gli
-                interessi che crescono in silenzio sul tuo conto. Conoscila abbastanza bene e
-                quelle cose smettono di succederti semplicemente intorno.{" "}
-                <strong style={{ color:ink, fontWeight:700 }}>Inizi a vedere perché
+                interessi che crescono in silenzio sul tuo conto. Se la conosci abbastanza bene,
+                quelle cose smettono di succederti intorno e basta.{" "}
+                <strong style={{ color:ink, fontWeight:700 }}>Cominci a vedere perché
                 succedono</strong>, comprese le cento che usi ogni giorno senza esserti mai
-                accorto che erano matematica.</>)}
+                accorto che fossero matematica.</>)}
               </p>
             </motion.div>
             </FoldOnPhone>
@@ -6928,10 +6926,10 @@ export default function Home({ darkMode, setDarkMode, profile, openModule, scrol
               è mai entrato in palestra già forte. Servono esercizi, ripetizione, e la parte
               che la scuola salta sempre:{" "}
               <strong style={{ color:ink, fontWeight:700 }}>le partite vere</strong>. Ed è
-              tutto lo scopo di questo posto: non un mucchio più grande di formule, ma il
+              proprio questo lo scopo di Kaus: non altre formule da accumulare, ma il
               ragionamento che ti fa entrare in un problema{" "}
               <strong style={{ color:ink, fontWeight:700 }}>che non hai mai visto, senza una
-              formula pronta</strong>, e arrivarci da solo.</>)}
+              formula pronta</strong>, e venirne a capo da solo.</>)}
             </motion.p>
 
             {/* AND NOW THE MECHANISM, WHICH IS WHAT THE PARAGRAPHS ABOVE

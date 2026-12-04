@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { litText } from "./textSafe"
 import { runningAudioCtx, chimedRecently } from "./audio"
 import { voiceOn, writeVoicePref } from "./voicePref"
-import { speakable } from "./speakable"
+import { speakable, speakableIt } from "./speakable"
 import { playRecorded, stopRecorded, unlockAudioFiles, unlockAudioFilesAgain, recordingsPresent, recordedChannelDead, recordedState } from "./voiceFiles"
 import { sfxTap } from "./sfx"
 import { isItalianLine, L as tr } from "./lang"
@@ -325,15 +325,27 @@ export function chosenVoice() {
 }
 
 // ── PI IN ITALIAN ────────────────────────────────────────────────────────
-// Simone: with the Italian switch on, Pi's lines are spoken by the browser's
-// Italian male voice, always the same one. There are no Italian recordings,
-// so this is the engine, and the choice is made once per page and kept, so
-// he never changes voice in the middle of a visit. Male by name first, in
-// the order the common systems carry them (Edge and Windows, then Apple),
-// then any Italian voice that is not a known female one, then any Italian
-// voice at all. With none, the engine is still told the line is Italian.
-const IT_MALE = /(diego|giuseppe|benigno|calimero|cataldo|gianni|lisandro|rinaldo|cosimo|luca|paolo|roberto|male|uomo)/i
-const IT_FEMALE = /(elsa|isabella|alice|federica|paola|fiamma|fabiola|imelda|irma|palmira|pierina|carla|chiara|female|donna)/i
+// The recordings come first (public/voice/it, see tools/say.py). This is
+// only what speaks an Italian line when there is no recording for it.
+//
+// Simone, on the PC: Pi's Italian voice "fa schifo, nemmeno sembra
+// italiana". The old choice went by gender before quality: a male name
+// first, and on Windows the one Italian male voice Chrome is handed is
+// Microsoft Cosimo, a desktop voice from the Windows 8 era that reads
+// Italian like a ticket machine. Elsa, the female voice beside it, is
+// barely better, and Google's own "Google italiano", which Chrome carries on
+// every desktop, is far better than both.
+// So the order is quality first now. The neural voices (Edge's "Online
+// (Natural)" ones, Diego first because he is the voice the recordings use),
+// then Google's, then Apple's (Luca is male and good), and the old desktop
+// voices only on a machine that has nothing else. Cosimo is last of all.
+const IT_PRIORITY = [
+  /^Microsoft Diego Online/i, /^Microsoft Giuseppe/i, /Diego/i,
+  /Italian.*\(Natural\)|Online \(Natural\).*Ital/i,
+  /^Google italiano/i,
+  /^Luca\b/i, /^Alice\b/i, /^Federica\b/i, /^Paola\b/i,
+  /^Microsoft Elsa/i,
+]
 let _itName = null
 let _itObj = null
 function chosenItalianVoice() {
@@ -345,9 +357,10 @@ function chosenItalianVoice() {
     if (again) { _itObj = again; return again }
   }
   const it = list.filter(v => /^it([-_]|$)/i.test(v.lang || ""))
-  const pick = it.find(v => /natural|online/i.test(v.name) && IT_MALE.test(v.name))
-    || it.find(v => IT_MALE.test(v.name))
-    || it.find(v => !IT_FEMALE.test(v.name) && !NOVELTY.test(v.name))
+  let pick = null
+  for (const re of IT_PRIORITY) { pick = it.find(v => re.test(v.name)); if (pick) break }
+  pick = pick
+    || it.find(v => !/cosimo/i.test(v.name) && !NOVELTY.test(v.name))
     || it[0] || null
   if (pick) { _itName = pick.name; _itObj = pick }
   return pick || _itObj
@@ -803,10 +816,14 @@ async function _drainQueue() {
   // correctly at the punctuation inside a line, so it gets the whole line and
   // is left alone until it finishes. The loop below survives from a second
   // engine that did want short chunks, and runs once.
-  // An Italian line is said as written: the math-to-words pass below is in
-  // English, and the recordings are English, so neither is used for it.
+  // An Italian line gets the Italian reading of its notation ("x al
+  // quadrato", not "x squared") and looks for its recording in /voice/it/,
+  // which say.py fills with an Italian voice. The two languages share the
+  // rest of this path, including the rule that a build with recordings
+  // never hands a line to a second voice.
   const italian = isItalianLine(text)
-  const spoken = italian ? text : speakable(text)
+  const spoken = italian ? speakableIt(text) : speakable(text)
+  const vdir = italian ? "it" : ""
 
   // ── NOTHING IS SPOKEN BEFORE THE READER HAS TOUCHED ANYTHING ─────────
   //
@@ -842,7 +859,7 @@ async function _drainQueue() {
   // plays and the engine below is never asked; when it is not, nothing is
   // lost and the browser speaks the line as it always did. A reader never
   // hears both and never hears neither.
-  const heard = italian ? false : await playRecorded(spoken, { onStart: () => { markHeard(); announce() }, isStale: () => gen !== _speechGen })
+  const heard = await playRecorded(spoken, { dir: vdir, onStart: () => { markHeard(); announce() }, isStale: () => gen !== _speechGen })
   // REFUSED BY THE BROWSER is not the same as NOT RECORDED. The file is
   // there and the tab is not allowed to play it yet: the gate is closed
   // after all, so it is marked closed again and the line waits for the
@@ -899,7 +916,7 @@ async function _drainQueue() {
   // brand new uncovered lines before a single recorded one.
   const rec = recordedState()
   const markerLies = !rec.proved && rec.absentCount >= 3
-  if (!italian && !markerLies && !recordedChannelDead() && await recordingsPresent()) {
+  if (!markerLies && !recordedChannelDead() && await recordingsPresent(vdir)) {
     announce()
     // READING TIME, NOT SPEAKING TIME. estimateSpeechMs is a generous upper
     // bound built to decide when an engine has stopped answering, 110ms a
@@ -1463,10 +1480,10 @@ const MESSAGES_IT = {
     "Pulito. Neanche un passaggio sprecato.",
     "Eccolo. Adesso è uno strumento e non un fatto. Puoi portarlo fuori da qui.",
     "Sì. Leggi comunque il perché. La risposta è la metà piccola.",
-    "Presa, con un'idea sola invece di tre. È così che sembra il capire visto da fuori.",
+    "Esatto, con un'idea sola invece di tre. È così che si presenta il capire, visto da fuori.",
     "Giusto. Hai controllato qualcosa prima di rispondere. L'ho visto.",
     "Sì. Quella ha fregato gente più brava di noi due.",
-    "Esatto. La prossima è la stessa idea con un cappello in testa.",
+    "Esatto. La prossima è la stessa idea, travestita.",
     "Bene. La risposta attenta invece di quella veloce, e l'attenzione diventa velocità da sola.",
     "Sì. Qualcuno ha lavorato per anni perché quel passaggio ti sembrasse normale proprio adesso.",
     "Giusto. Guarda quanto poco ti serviva sapere davvero per arrivarci.",
@@ -1502,7 +1519,7 @@ const MESSAGES_IT = {
   ],
   correctStreak5: [
     "Cinque. Non ti fermi neanche.",
-    "Cinque di fila. È così che sembra quando smette di essere fatica.",
+    "Cinque di fila. È così che ci si sente quando smette di essere fatica.",
     "Cinque di seguito. Non farò scene.",
     "Cinque. Ancora niente scene.",
     "Cinque su cinque. Va bene. L'ho notato.",
@@ -1664,7 +1681,7 @@ const CHAPTER_BREAKS_IT = {
   ],
   12: [
     "Già che sei qui: ventitré persone bastano per un compleanno in comune perché non stai contando persone, stai contando coppie, e ventitré persone fanno duecentocinquantatré coppie.",
-    "Una cosa a cui torno sempre: ogni simbolo di questo capitolo esiste perché qualcuno è stato sorpreso male dal caso e si è rifiutato di lasciar perdere.",
+    "Una cosa a cui torno sempre: ogni simbolo di questo capitolo esiste perché qualcuno è stato colto di sorpresa dal caso e si è rifiutato di lasciar perdere.",
   ],
   13: [
     "Parentesi. Quello che li tenne in vita è che si cancellavano. Comparivano a metà di un calcolo su numeri del tutto normali, sparivano di nuovo prima della fine, e lasciavano una risposta giusta.",
@@ -3589,7 +3606,9 @@ export function PiSays({ text, then = null, mood = "thinking", dark = false, siz
 
   const say = (force) => {
     const parts = [text, then]
-      .map(x => speakable(typeof x === "string" ? x : ""))
+      // An Italian line is left as written here: the drain gives it the
+      // Italian reading, and the English pass would turn "x²" into "x squared".
+      .map(x => typeof x !== "string" ? "" : isItalianLine(x) ? x : speakable(x))
       .filter(Boolean)
     const t = parts[0]
     if (!t) return

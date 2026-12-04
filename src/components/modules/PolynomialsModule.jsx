@@ -253,14 +253,14 @@ const CORRECT_LINES_IT = [
   markItalian("Giusto. La forma dell'espressione ha risposto prima di qualunque aritmetica."),
   markItalian("Esatto, e vale ben oltre questo esempio."),
   markItalian("Ti sei chiesto di che cosa è fatta l'espressione, e te l'ha detto. È questa la mossa."),
-  markItalian("Preso, ragionando sulla cosa invece che sulla formula per calcolarla."),
+  markItalian("Esatto, ragionando sulla cosa invece che sulla formula per calcolarla."),
   markItalian("Sì, e non per fortuna. Ripercorrilo e lo stesso ragionamento funziona sulla prossima."),
-  markItalian("Eccolo. Hai trovato tu la struttura invece di fartela consegnare da me."),
+  markItalian("Eccolo. Hai trovato tu la struttura invece di fartela dare da me."),
   markItalian("Giusto. Grado, coefficiente direttivo, radici: un polinomio porta la sua biografia in pubblico."),
   markItalian("Sì. Una sola sostituzione decide un'affermazione che sembra richiedere un ragionamento."),
   markItalian("Esatto. L'hai trattato come qualcosa costruito da fattori invece che come una lunga somma."),
   markItalian("Quella. Niente della risposta dipendeva dal fatto che i numeri fossero piccoli."),
-  markItalian("Preso, e la stessa lettura funziona fino al grado nove, dove nessuno vuole sviluppare niente."),
+  markItalian("Esatto, e la stessa lettura funziona fino al grado nove, dove nessuno vuole sviluppare niente."),
 ]
 
 // Wrong-answer lines, also reused across many questions and therefore kept
@@ -1761,7 +1761,7 @@ function PolySlide0({next, dark}) {
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.4vw,1.75rem)",
         fontWeight:800,color:pal.ink,lineHeight:1.35,marginBottom:"0.6rem"}}>{tr(<>
         So what does the degree actually buy?
-      </>, <>Quindi che cosa compra davvero il grado?</>)}</div>
+      </>, <>Quindi che cosa ti dà davvero il grado?</>)}</div>
       <svg role="img" viewBox={`0 0 ${GW} ${GH}`} width="100%"
         aria-label={tr(`The graph of ${shape.f}, a curve with ${shape.turns} turning point${shape.turns===1?"":"s"}.`, `Il grafico di ${shape.f}, una curva con ${shape.turns} ${shape.turns===1?"punto di svolta":"punti di svolta"}.`)}
         style={{display:"block",borderRadius:12,marginBottom:"0.6rem",
@@ -1844,7 +1844,7 @@ function PolySlide0({next, dark}) {
           <b style={{color:TXT(pal.sageT, dark)}}>n − 1 bends</b> and at most{" "}
           <b style={{color:TXT(pal.sageT, dark)}}>n crossings</b>. It is a budget, and you are
           about to spend all of it.
-        </>, <>Una potenza in più, una curva in più, un posto in più dove attraversare. Un grado <b style={{color:TXT(pal.sageT, dark)}}>n</b> ti compra al massimo <b style={{color:TXT(pal.sageT, dark)}}>n − 1 curve</b> e al massimo <b style={{color:TXT(pal.sageT, dark)}}>n attraversamenti</b>. È un budget, e stai per spenderlo tutto.</>)}</motion.div>
+        </>, <>Una potenza in più, una curva in più, un posto in più dove attraversare. Un grado <b style={{color:TXT(pal.sageT, dark)}}>n</b> ti dà al massimo <b style={{color:TXT(pal.sageT, dark)}}>n − 1 curve</b> e al massimo <b style={{color:TXT(pal.sageT, dark)}}>n attraversamenti</b>. È un budget, e stai per spenderlo tutto.</>)}</motion.div>
       )}
     </div>
 
@@ -1994,7 +1994,7 @@ function PolySlide0({next, dark}) {
             {[
               {a:<>{tr(<>Every <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>crossing</b> is a root.</>, <>Ogni <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>attraversamento</b> è una radice.</>)}</>},
               {a:<>{tr(<>Every root hands you a <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>factor
-                (x − r)</b>.</>, <>Ogni radice ti consegna un <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>fattore (x − r)</b>.</>)}</>},
+                (x − r)</b>.</>, <>Ogni radice ti dà un <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>fattore (x − r)</b>.</>)}</>},
               {a:<>{tr(<>Six of those multiply out to <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>degree
                 six</b>, and this one is five.</>, <>Sei di quelli moltiplicati danno <b style={{color:TXT(pal.sage, dark),fontWeight:800}}>grado sei</b>, e questo è cinque.</>)}</>},
             ].map(({a},i)=>(
@@ -2277,7 +2277,7 @@ function PolySlide1({next, dark}) {
           Taking a polynomial apart is one direction. Building one on purpose, to a
           specification, is the other, and it is the direction that put polynomials inside
           every machine you own.
-        </>, <>Smontare un polinomio è una direzione. Costruirne uno apposta, su specifica, è l'altra, ed è la direzione che ha messo i polinomi dentro ogni macchina che possiedi.</>)}</div>
+        </>, <>Smontare un polinomio è una direzione. Costruirne uno apposta, su specifica, è l'altra, ed è la strada che ha messo i polinomi dentro ogni macchina che usi.</>)}</div>
 
         {/* THE CHAPTER SAYS "SINE" AND NEVER SAYS WHAT IT IS.
             On the home page Polynomials is the fourth door, the last of the
@@ -2305,7 +2305,7 @@ function PolySlide1({next, dark}) {
           All this slide needs is that it is a real function, that your calculator can give you
           its values, and that there is no way to write it with the three operations you have:
           adding, subtracting and multiplying.
-        </>, <>La trigonometria è dove si costruisce per bene e non perdi niente a non averla ancora. A questa slide basta che sia una funzione vera, che la tua calcolatrice possa darti i suoi valori, e che non ci sia modo di scriverla con le tre operazioni che hai: sommare, sottrarre e moltiplicare.</>)}</div>
+        </>, <>La trigonometria è il capitolo in cui si costruisce per bene e non perdi niente a non averla ancora. A questa slide basta che sia una funzione vera, che la tua calcolatrice possa darti i suoi valori, e che non ci sia modo di scriverla con le tre operazioni che hai: sommare, sottrarre e moltiplicare.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
           lineHeight:1.72,marginBottom:"0.9rem"}}>{tr(<>
           Ask your phone
@@ -2643,12 +2643,12 @@ function PolySlide1({next, dark}) {
         <AnimatePresence>
           {spotted!==null&&(
             <CoachReaction dark={dark} solved={spotted===1} reaction={spottedReaction} wrongNote={spottedNote}
-              takeaway={spotted===1 ? <>{tr(<>A degree-1 approximation can only ever be a straight line. To follow a bend you have to buy a higher power.</>, <>Un'approssimazione di grado 1 può essere solo una retta. Per seguire una curva devi comprare una potenza più alta.</>)}</> : undefined}
+              takeaway={spotted===1 ? <>{tr(<>A degree-1 approximation can only ever be a straight line. To follow a bend you have to buy a higher power.</>, <>Un'approssimazione di grado 1 può essere solo una retta. Per seguire una curva ti serve una potenza più alta.</>)}</> : undefined}
               explanation={spotted===1
                 ? <>
                     <ExFacts dark={dark} accent={pal.warm} items={[
                       { term:"x", read:tr("climbs and never stops, because a straight line has no bend available to it.", "sale e non si ferma mai, perché una retta non ha nessuna curva a disposizione.") },
-                      { term:"sin(x)", read:tr("turns back again and again, boxed in between −1 and 1 forever.", "si gira ancora e ancora, chiusa tra −1 e 1 per sempre."), color:pal.sageT },
+                      { term:"sin(x)", read:tr("turns back again and again, boxed in between −1 and 1 forever.", "si gira più e più volte, chiusa tra −1 e 1 per sempre."), color:pal.sageT },
                     ]}/>
                   </>
                 : tr("Nothing is shown before you commit. Reading the reasoning for an answer you have not chosen is reading, not thinking.", "Non ti si mostra niente prima che tu ti impegni. Leggere il ragionamento di una risposta che non hai scelto è leggere, non pensare.")}/>
@@ -3017,7 +3017,7 @@ function PolySlide1({next, dark}) {
                     : tr("Nothing is shown before you commit. Reading the reasoning for an answer you have not chosen is reading, not thinking.", "Non ti si mostra niente prima che tu ti impegni. Leggere il ragionamento di una risposta che non hai scelto è leggere, non pensare.")}/>
               )}
             </AnimatePresence>
-            {mcqAns===0&&<ContinueButton dark={dark} done={phase>=4} onClick={()=>setPhase(4)} color={pal.sage} label={tr("What that buys", "Che cosa compra")}/>}
+            {mcqAns===0&&<ContinueButton dark={dark} done={phase>=4} onClick={()=>setPhase(4)} color={pal.sage} label={tr("What that buys", "Che cosa ci guadagni")}/>}
           </motion.div>
         )}
       </motion.div>
@@ -3050,7 +3050,7 @@ function PolySlide1({next, dark}) {
         {[[pal.sage, pal.sageT, "📱", tr("Your phone has no sine button", "Il tuo telefono non ha un tasto per il seno"),
            tr("It has no sine anything. Ask it for sin(1.2) and it adds up terms like these until the error is smaller than the screen can show, then stops. Same for cos, ln and √.", "Non ha niente del seno. Chiedigli sin(1,2) e somma termini come questi finché l'errore è più piccolo di quanto lo schermo possa mostrare, poi si ferma. Lo stesso per cos, ln e √.")],
           [pal.warm, pal.warmT, "🔧", tr("The coefficients are the engineering", "I coefficienti sono l'ingegneria"),
-           tr("1, −1/6, 1/120, −1/5040. Nobody tuned them by hand, every one of them is one over a factorial, and every one buys a bend the term before it could not make.", "1, −1/6, 1/120, −1/5040. Nessuno li ha regolati a mano, ognuno è uno su un fattoriale, e ognuno compra una curva che il termine prima non poteva fare.")]
+           tr("1, −1/6, 1/120, −1/5040. Nobody tuned them by hand, every one of them is one over a factorial, and every one buys a bend the term before it could not make.", "1, −1/6, 1/120, −1/5040. Nessuno li ha regolati a mano, ognuno è uno su un fattoriale, e ognuno aggiunge una curva che il termine prima non poteva fare.")]
         ].map(([c,ct,icon,head,body])=>(
           <motion.div key={head} initial={{opacity:0,y:10}} whileInView={{opacity:1,y:0}}
             viewport={{once:true,amount:0.2}} transition={{type:"spring",stiffness:260,damping:26}}
@@ -3924,7 +3924,7 @@ function PolySlide2({next, dark}) {
                 x³ − 500x² = x³(1 − 500/x)</b>. The 500 sits over a growing x, so it shrinks
                 like any other number does. A coefficient buys a head start. A power keeps
                 on earning.
-              </>, <>Raccogli allo stesso modo e la risposta è scritta: <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>x³ − 500x² = x³(1 − 500/x)</b>. Il 500 sta su una x che cresce, quindi si riduce come qualunque altro numero. Un coefficiente compra un vantaggio alla partenza. Una potenza continua a guadagnare.</>)}</div>
+              </>, <>Raccogli allo stesso modo e la risposta è scritta: <b style={{fontFamily:"'DM Mono',monospace",color:TXT(pal.sage, dark)}}>x³ − 500x² = x³(1 − 500/x)</b>. Il 500 sta su una x che cresce, quindi si riduce come qualunque altro numero. Un coefficiente dà un vantaggio alla partenza. Una potenza continua a guadagnare.</>)}</div>
             </motion.div>
           )}
         </Arena>
@@ -4441,7 +4441,7 @@ function PolySlide3({next, dark}) {
         border:`2px solid ${pal.sage}`,background:dark?`${pal.sage}16`:`${pal.sage}0b`}}>
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.14em",textTransform:"uppercase",color:TXT(pal.sage, dark),
-          marginBottom:"0.5rem"}}>{tr(<>One root buys you one factor</>, <>Una radice ti compra un fattore</>)}</div>
+          marginBottom:"0.5rem"}}>{tr(<>One root buys you one factor</>, <>Una radice ti regala un fattore</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.35rem,5.8vw,1.95rem)",
           fontWeight:800,color:TXT(pal.sage, dark),textAlign:"center",lineHeight:1.3,
           letterSpacing:"-0.02em",marginBottom:"0.7rem"}}>
@@ -4855,11 +4855,11 @@ function PolySlide4({next, dark}) {
         background:pal.card,border:`1.5px solid ${pal.bdr}`,borderLeft:`5px solid ${pal.sage}`}}>
       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
         letterSpacing:"0.14em",textTransform:"uppercase",color:TXT(pal.sage, dark),
-        marginBottom:"0.45rem"}}>{tr(<>Two numbers do all the work</>, <>Due numeri fanno tutto il lavoro</>)}</div>
+        marginBottom:"0.45rem"}}>{tr(<>Two numbers do all the work</>, <>Bastano due numeri</>)}</div>
       <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.7,marginBottom:"0.7rem"}}>{tr(<>
         Before any letters: a polynomial hands the theorem exactly two of its numbers, and
         you can point at both of them.
-      </>, <>Prima di qualunque lettera: un polinomio consegna al teorema esattamente due dei suoi numeri, e puoi indicarli entrambi.</>)}</div>
+      </>, <>Prima di qualunque lettera: un polinomio fornisce al teorema esattamente due dei suoi numeri, e puoi indicarli entrambi.</>)}</div>
       <div style={{textAlign:"center",fontFamily:"'Fraunces',serif",
         fontSize:"clamp(1.5rem,6.6vw,2.2rem)",fontWeight:800,color:pal.ink2,
         lineHeight:1.3,letterSpacing:"-0.02em",marginBottom:"0.7rem",overflowWrap:"anywhere"}}>
@@ -6049,7 +6049,7 @@ function PolySlide5({next, dark}) {
                 <b style={{color:pal.sageT}}>(x−r₁)(x−r₂) = x² − (r₁+r₂)x + r₁r₂</b>, because each
                 bracket hands over its root with a minus, so the two minuses add in the x term and
                 cancel each other in the constant. Nothing to memorise, just the expansion.
-              </>, <>Comunque giri quelle manopole. E il meno non è una convenzione: <b style={{color:pal.sageT}}>(x−r₁)(x−r₂) = x² − (r₁+r₂)x + r₁r₂</b>, perché ogni parentesi consegna la sua radice con un meno, quindi i due meno si sommano nel termine in x e si cancellano a vicenda nel termine noto. Niente da memorizzare, solo lo sviluppo.</>)}</div>
+              </>, <>Comunque giri quelle manopole. E il meno non è una convenzione: <b style={{color:pal.sageT}}>(x−r₁)(x−r₂) = x² − (r₁+r₂)x + r₁r₂</b>, perché ogni parentesi porta la sua radice con un meno, quindi i due meno si sommano nel termine in x e si cancellano a vicenda nel termine noto. Niente da memorizzare, solo lo sviluppo.</>)}</div>
             </div>
 
             {/* The leading coefficient goes in, derived rather than
@@ -6469,7 +6469,7 @@ function PolySlide5({next, dark}) {
           its root with a minus in front, so an odd number of them leaves the sign flipped. That
           is the whole of Vieta at any degree, and it is the only way anybody says anything about
           the roots of a quintic, where no formula for them exists at all.
-        </>, <>Una relazione per coefficiente, scendendo nei gradi: le radici una alla volta, poi due alla volta, poi tutte insieme. I segni si alternano perché ogni parentesi consegna la sua radice con un meno davanti, quindi un numero dispari di meno lascia il segno cambiato. Questo è tutto Viète a qualunque grado, ed è l'unico modo in cui si possa dire qualcosa sulle radici di un'equazione di quinto grado, dove una formula per trovarle non esiste proprio.</>)}</div>
+        </>, <>Una relazione per coefficiente, scendendo nei gradi: le radici una alla volta, poi due alla volta, poi tutte insieme. I segni si alternano perché ogni parentesi porta la sua radice con un meno davanti, quindi un numero dispari di meno lascia il segno cambiato. Questo è tutto Viète a qualunque grado, ed è l'unico modo in cui si possa dire qualcosa sulle radici di un'equazione di quinto grado, dove una formula per trovarle non esiste proprio.</>)}</div>
       </motion.div>
       )}
       {predict3.every((_,i)=>{
@@ -6818,7 +6818,7 @@ function Poly_S6({next, dark}) {
             The bottom is <b style={{color:pal.sageT}}>x²+1</b>, which is the top, so f(x) = 1 at
             every x and the curve lies flat along the y = 1 it is only supposed to approach. An
             asymptote is where a graph is heading, not a fence it has to stay off.
-          </>, <>Il denominatore è <b style={{color:pal.sageT}}>x²+1</b>, che è il numeratore, quindi f(x) = 1 per ogni x e la curva giace piatta lungo la y = 1 a cui dovrebbe solo avvicinarsi. Un asintoto è dove un grafico è diretto, non una recinzione da cui deve stare lontano.</>)}</div>
+          </>, <>Il denominatore è <b style={{color:pal.sageT}}>x²+1</b>, che è il numeratore, quindi f(x) = 1 per ogni x e la curva giace piatta lungo la y = 1 a cui dovrebbe solo avvicinarsi. Un asintoto indica dove sta andando un grafico, non è una recinzione da cui deve stare lontano.</>)}</div>
         </motion.div>
       )}
       {/* b = 0 is the frame worth stopping on. Naming the collision is the
@@ -7106,7 +7106,7 @@ function Poly_S7({next, dark}) {
       playSound("wrong")
       setMcqReaction(randomVariant(tr(POLY_WRONG_LINES, POLY_WRONG_LINES_IT), mcqWrongRef))
       setMcqNote(i===0
-        ? tr("True, and it is half the answer. p(a) = 0 does say the graph touches down at a. The other half is what that buys you: the division comes out exact, so (x−a) is a factor and the polynomial you are left with has one degree less. That is the half you can work with.", "Vero, ed è metà della risposta. p(a) = 0 dice davvero che il grafico tocca l'asse in a. L'altra metà è che cosa ti compra: la divisione viene esatta, quindi (x−a) è un fattore e il polinomio che ti resta ha un grado in meno. È la metà con cui puoi lavorare.")
+        ? tr("True, and it is half the answer. p(a) = 0 does say the graph touches down at a. The other half is what that buys you: the division comes out exact, so (x−a) is a factor and the polynomial you are left with has one degree less. That is the half you can work with.", "Vero, ed è metà della risposta. p(a) = 0 dice davvero che il grafico tocca l'asse in a. L'altra metà è che cosa ci guadagni: la divisione viene esatta, quindi (x−a) è un fattore e il polinomio che ti resta ha un grado in meno. È la metà con cui puoi lavorare.")
         : tr("Nothing about a zero remainder says there are no more roots. x³ − 6x² + 11x − 6 has remainder zero at x = 1 and still has 2 and 3 waiting in the quotient. What it caps the count at is the degree, and each root found spends one of them.", "Niente in un resto nullo dice che non ci sono altre radici. x³ − 6x² + 11x − 6 ha resto zero in x = 1 e ha ancora 2 e 3 che aspettano nel quoziente. Il tetto al conteggio lo fissa il grado, e ogni radice trovata ne spende uno."))
       
     }
@@ -7695,9 +7695,9 @@ function Poly_S8({next, dark, onGoToPractice}) {
       // The two slips this step invites, named apart: stopping at the
       // left-hand side, and dividing the wrong way round.
       slip:v=>Math.abs(v-1)<0.01
-        ? tr("That is the 2A, not the A. The line at x = 1 reads 2A = 1, so there is one division still to do.", "Quello è 2A, non A. La riga in x = 1 dice 2A = 1, quindi c'è ancora una divisione da fare.")
+        ? tr("That is the 2A, not the A. The line at x = 1 reads 2A = 1, so there is one division still to do.", "Questo è 2A, non A. La riga in x = 1 dice 2A = 1, quindi c'è ancora una divisione da fare.")
         : Math.abs(v-2)<0.01
-        ? tr("That is 2 divided by 1. The 2 is multiplying A, so it moves to the other side underneath, not on top.", "Quello è 2 diviso 1. Il 2 sta moltiplicando A, quindi passa dall'altra parte sotto, non sopra.")
+        ? tr("That is 2 divided by 1. The 2 is multiplying A, so it moves to the other side underneath, not on top.", "Questo è 2 diviso 1. Il 2 sta moltiplicando A, quindi passa dall'altra parte sotto, non sopra.")
         : tr("Put x = 1 into the identity first and write down the one line that survives, before solving anything. It should have a single unknown in it.", "Metti prima x = 1 nell'identità e scrivi l'unica riga che sopravvive, prima di risolvere qualunque cosa. Dovrebbe avere una sola incognita."),
       topic:tr("Killing the B term", "Uccidere il termine in B"),
       flavour:"quick",
@@ -7722,7 +7722,7 @@ function Poly_S8({next, dark, onGoToPractice}) {
       slip:v=>Math.abs(v-0.5)<0.01
         ? tr("Right size, wrong sign. The bracket left standing at x = −1 is (−1−1), which is −2, not 2.", "Grandezza giusta, segno sbagliato. La parentesi che resta in piedi in x = −1 è (−1−1), che fa −2, non 2.")
         : Math.abs(v+1)<0.01
-        ? tr("That is the −2B, not the B. The line reads −2B = 1, so there is one division left.", "Quello è −2B, non B. La riga dice −2B = 1, quindi resta una divisione.")
+        ? tr("That is the −2B, not the B. The line reads −2B = 1, so there is one division left.", "Questo è −2B, non B. La riga dice −2B = 1, quindi resta una divisione.")
         : tr("Put x = −1 into the identity and write down the single line that survives, bracket and sign included, before dividing.", "Metti x = −1 nell'identità e scrivi l'unica riga che sopravvive, parentesi e segno compresi, prima di dividere."),
       topic:tr("Killing the A term", "Uccidere il termine in A"),
       flavour:"last",
@@ -8168,7 +8168,7 @@ function Poly_S8({next, dark, onGoToPractice}) {
             background:dark?`${pal.sand}12`:`${pal.sand}08`}}>{tr(<>
             The repeated case is where that distinction shows: B sits over (x − a)² and is still
             a plain constant, because the factor underneath it is only linear.
-          </>, <>Il caso ripetuto è dove si vede quella distinzione: B sta su (x − a)² ed è ancora una semplice costante, perché il fattore sotto è solo lineare.</>)}</div>
+          </>, <>È nel caso ripetuto che si vede quella distinzione: B sta su (x − a)² ed è ancora una semplice costante, perché il fattore sotto è solo lineare.</>)}</div>
           <div style={{display:"flex",flexDirection:"column",gap:"0.5rem"}}>
             {[
               {col:pal.sage,f:"(x − a)",p:"A / (x − a)",
@@ -8744,7 +8744,7 @@ export default function PolynomialsModule({sent,mode,darkMode,onComplete,onGoToP
 
       <ChapterTitle dark={darkMode} pal={pal}
         title={<>{tr(<>Add and multiply.<br/>Nothing else.</>, <>Somma e moltiplica.<br/>Nient'altro.</>)}</>}
-        blurb={<>{tr(<>Every curve on a screen is secretly made of the same thing. <strong style={{color:pal.warmT}}>Powers of x, scaled and added, and nothing else allowed</strong>: with only that you can imitate any smooth curve closely enough that nobody can tell. The degree is a budget, buying so many bends and so many crossings, and the chapter is about how it gets spent.</>, <>Ogni curva su uno schermo è fatta in segreto della stessa cosa. <strong style={{color:pal.warmT}}>Potenze di x, moltiplicate per numeri e sommate, e nient'altro ammesso</strong>: con solo questo puoi imitare qualunque curva liscia abbastanza da vicino che nessuno se ne accorga. Il grado è un budget, che compra tante curve e tanti attraversamenti, e il capitolo parla di come lo si spende.</>)}</>}/>
+        blurb={<>{tr(<>Every curve on a screen is secretly made of the same thing. <strong style={{color:pal.warmT}}>Powers of x, scaled and added, and nothing else allowed</strong>: with only that you can imitate any smooth curve closely enough that nobody can tell. The degree is a budget, buying so many bends and so many crossings, and the chapter is about how it gets spent.</>, <>Ogni curva su uno schermo è fatta in segreto della stessa cosa. <strong style={{color:pal.warmT}}>Potenze di x, moltiplicate per numeri e sommate, e nient'altro ammesso</strong>: con solo questo puoi imitare qualunque curva liscia abbastanza da vicino che nessuno se ne accorga. Il grado è un budget, che vale tante curve e tanti attraversamenti, e il capitolo parla di come lo si spende.</>)}</>}/>
 
 
 <ChapterDoors n={4} dark={darkMode} pal={pal}

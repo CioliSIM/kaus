@@ -21,7 +21,7 @@ export const BELIEFS_IT = {
   },
   "rational-root-lists-swapped": {
     you: "Il numeratore di una candidata viene dal coefficiente direttivo e il denominatore dal termine noto.",
-    but: "È il contrario, e il motivo è dove ciascuno deve dividere. Una radice p/q soddisfa l'equazione solo quando p divide il termine noto e q divide il coefficiente direttivo, quindi 2x³−x²+3x−6 mette ±1,2,3,6 sopra e ±1,2 sotto. Scambia le liste e 3 sembra impossibile quando è una delle candidate più forti che ci siano.",
+    but: "È il contrario, e il motivo sta in che cosa deve dividere ciascuno. Una radice p/q soddisfa l'equazione solo quando p divide il termine noto e q divide il coefficiente direttivo, quindi 2x³−x²+3x−6 mette ±1,2,3,6 sopra e ±1,2 sotto. Scambia le liste e 3 sembra impossibile quando è una delle candidate più forti che ci siano.",
     what: "la slide sulle radici razionali, dove le candidate si costruiscono come divisori del termine noto su divisori del coefficiente direttivo",
     world: "Il numeratore deve dividere il termine noto e il denominatore il coefficiente direttivo, per via di dove ciascuno deve tornare. Scambiali e provi ogni candidata tranne quella che ti stava aspettando.",
   },
@@ -75,7 +75,7 @@ export const BELIEFS_IT = {
   },
   "every-divisor-is-a-factor": {
     you: "Se f(x) viene diviso per (x − 3) allora 3 è una sua radice, quindi f(3) è 0.",
-    but: "Quello è il caso in cui non avanza niente, e qui avanza 7. Il teorema del resto dice che f(3) È il resto, qualunque esso sia: f(x) = (x − 3)·Q(x) + 7, e mettere 3 cancella il primo termine e lascia in piedi il 7. Un divisore si guadagna il nome di fattore solo quando il resto viene zero.",
+    but: "Questo è il caso in cui non avanza niente, e qui avanza 7. Il teorema del resto dice che f(3) È il resto, qualunque esso sia: f(x) = (x − 3)·Q(x) + 7, e mettere 3 cancella il primo termine e lascia in piedi il 7. Un divisore si guadagna il nome di fattore solo quando il resto viene zero.",
     what: "la slide sul teorema del resto, dove si scrive p(x) = (x − a)·Q(x) + R e sostituire a lascia dietro R",
     world: "Un codice di controllo, un anno bisestile e una confezione da dodici dipendono tutti da quello che avanza, non dal fatto che la divisione venga esatta. Supporre che il resto sia zero è supporre proprio la cosa che ti hanno chiesto di trovare.",
   },

@@ -2,7 +2,7 @@
 // Keyed by the same ids as beliefs/b16.js. See beliefs-it/b1.js.
 export const BELIEFS_IT = {
   "rate-times-term": {
-    you: "Una crescita del 10% all'anno per tre anni fa il 30% in totale, perché ogni anno lavora sulla somma da cui sono partito.",
+    you: "Una crescita del 10% all'anno per tre anni fa il 30% in totale, perché ogni anno si applica alla somma di partenza.",
     but: "Ogni anno moltiplica ciò che c'è sul conto in quel momento, quindi gli anni si accumulano in una potenza invece che in un prodotto con il loro numero. Tre anni al 10% fanno 1,1³, cioè il 33,1%, e la differenza si allarga ogni anno in cui il denaro resta lì.",
     what: "la slide dell'interesse composto, dove la curva si disegna contro la retta di tasso per durata e la distanza tra le due si misura in tempo reale",
     world: "In trent'anni quella differenza tra sommare e capitalizzare è la maggior parte di una pensione.",

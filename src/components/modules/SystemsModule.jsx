@@ -888,7 +888,7 @@ const READ_WRONG_IT = [
   "No. Rileggi la domanda e di' esattamente che cosa chiede.",
   "Non è quella. Descrivi con parole tue la cosa di cui parla la domanda, poi scegli di nuovo.",
   "No. Controlla che cosa chiede davvero la domanda prima di controllare i conti.",
-  "Vicino. La premessa sopra le opzioni lavora più di quanto sembri.",
+  "Vicino. La premessa sopra le opzioni conta più di quanto sembri.",
 ]
 
 const READ_WRONG = [
@@ -2232,7 +2232,7 @@ function Slide1({next, dark}) {
 
         <div style={{display:"flex",flexDirection:"column",gap:"0.8rem",marginBottom:"0.9rem"}}>
           <MCQCard dark={dark} topic={tr("What one equation settles", "Che cosa decide un'equazione")} flavour="predict"
-            coachTip={tr("Look at the pairs you made, not at the arithmetic that made them. Every one of them keeps equation (1) true.", "Guarda le coppie che hai costruito, non i conti che le hanno prodotte. Ognuna di loro tiene vera l'equazione (1).")}
+            coachTip={tr("Look at the pairs you made, not at the arithmetic that made them. Every one of them keeps equation (1) true.", "Guarda le coppie che hai costruito, non i conti che le hanno prodotte. Ognuna di loro rende vera l'equazione (1).")}
             given={<div>
               {/* THE EQUATION THE QUESTION IS ABOUT. It was printed at the
                   top of the slide and the question named it as "equation
@@ -2464,7 +2464,7 @@ function Slide1({next, dark}) {
         </div>
         <div style={{fontSize:"1.2rem",fontWeight:600,color:pal.ink,lineHeight:1.7,textAlign:"center",
           marginBottom:"0.9rem"}}>
-          {tr("Both answers are honest. They cost very different amounts.", "Entrambe le risposte sono oneste. Costano quantità molto diverse.")}
+          {tr("Both answers are honest. They cost very different amounts.", "Entrambe le risposte sono corrette. Costano quantità molto diverse.")}
         </div>
         {methods.map(({key,label,icon})=>{
           const picked = howMethod===key
@@ -4432,7 +4432,7 @@ function Slide4({next, dark}) {
           put back in order before it can become a row: <b style={{color:pal.sageT}}>position</b>{" "}
           is doing the letters’ job now.</>, <>Ecco perché <b style={{fontFamily:"'DM Mono',monospace"}}>3y + 2x = 7</b> va
           rimessa in ordine prima di poter diventare una riga: adesso è la <b style={{color:pal.sageT}}>posizione</b>{" "}
-          a fare il lavoro delle lettere.</>)}
+          a fare la parte delle lettere.</>)}
         </div>
 
         {/* THE EDITOR, with its instruction inside its own border rather than
@@ -4635,7 +4635,7 @@ function Slide4B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:tr("Somebody threw away every letter in the system, kept the numbers, and the grid left behind turned out to do all the work.", "Qualcuno ha buttato via ogni lettera del sistema, ha tenuto i numeri, e la griglia rimasta si è rivelata capace di fare tutto il lavoro.")},
+       text:tr("Somebody threw away every letter in the system, kept the numbers, and the grid left behind turned out to do all the work.", "Qualcuno ha buttato via ogni lettera del sistema, ha tenuto i numeri, e la griglia rimasta si è rivelata sufficiente per tutto.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.warm, dark),marginBottom:"0.3rem"}}>
@@ -5204,7 +5204,7 @@ function Slide5({next, dark}) {
         {tr(<>Every system so far has crossed somewhere, and the method always landed on it. So here
         is the awkward question: what does elimination hand you when there is nothing to find?</>,
         <>Finora ogni sistema si incrociava da qualche parte, e il metodo ci arrivava sempre. Ecco quindi
-        la domanda scomoda: che cosa ti consegna l'eliminazione quando non c'è niente da trovare?</>)}
+        la domanda scomoda: che cosa ti dà l'eliminazione quando non c'è niente da trovare?</>)}
       </div>
 
     {/* ──────────── PHASE 0: what a line is, then the three cases ──────────── */}
@@ -6318,8 +6318,7 @@ function Slide8({next, dark, onGoToPractice}) {
       body:tr(<>The third ring passes through one of those two and misses the other.
         <b> Three equations, two unknowns</b>, and the only point that satisfies all three
         is where you are standing.</>, <>Il terzo anello passa per uno di quei due e manca l'altro.
-        <b> Tre equazioni, due incognite</b>, e l'unico punto che le soddisfa tutte e tre
-        è dove ti trovi.</>),
+        <b> Tre equazioni, due incognite</b>, e l'unico punto che le soddisfa tutte e tre è quello in cui ti trovi.</>),
       col:pal.sage },
   ]
   const v = VERDICT[Math.min(rings,3)-1]

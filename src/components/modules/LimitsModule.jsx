@@ -1670,7 +1670,7 @@ function Lim_S0({next, dark}) {
         stretch so short that making it shorter stops changing the answer: the instant is
         never reached, it is approached until the difference stops mattering to anyone. That
         manoeuvre has a name, and it is the only genuinely new idea in this chapter.
-      </>, <>Riprendi il tachimetro. Non è solo difficile, è impossibile così come è chiesto: la velocità è distanza divisa per tempo, ma in un singolo istante non è passata nessuna distanza e non è passato nessun tempo, quindi la risposta onesta è <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:700}}>0 ÷ 0</span>, che non dice proprio niente. Quello che mostra davvero la lancetta è la velocità su un tratto così breve che accorciarlo ancora non cambia più la risposta: l'istante non viene mai raggiunto, ci si avvicina finché la differenza smette di contare per chiunque. Quella manovra ha un nome, ed è l'unica idea davvero nuova di questo capitolo.</>)}</p>
+      </>, <>Riprendi il tachimetro. Non è solo difficile, è impossibile così come è chiesto: la velocità è distanza divisa per tempo, ma in un singolo istante non è passata nessuna distanza e non è passato nessun tempo, quindi quello che ottieni davvero è <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",color:pal.warmT,fontWeight:700}}>0 ÷ 0</span>, che non dice proprio niente. Quello che mostra davvero la lancetta è la velocità su un tratto così breve che accorciarlo ancora non cambia più la risposta: l'istante non viene mai raggiunto, ci si avvicina finché la differenza smette di contare per chiunque. Quella manovra ha un nome, ed è l'unica idea davvero nuova di questo capitolo.</>)}</p>
     </motion.div>
 
     {/* The load-bearing idea of this whole module is that the equals sign
@@ -2694,7 +2694,7 @@ function Lim_S2({next, dark}) {
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(170px,100%),1fr))",
         gap:"0.5rem"}}>
         {[
-          {sym:"a number",      col:pal.warm, say:tr("A number, and f unbroken at a. That is the limit.", "Un numero, e f senza interruzioni in a. Quello è il limite."), pick:"sub"},
+          {sym:"a number",      col:pal.warm, say:tr("A number, and f unbroken at a. That is the limit.", "Un numero, e f senza interruzioni in a. Questo è il limite."), pick:"sub"},
           {sym:"0/0",           col:pal.sage, say:tr("Rewrite. Factor, or conjugate if a root is in the way.", "Riscrivi. Scomponi, o usa il coniugato se c'è di mezzo una radice."), pick:"factor"},
           {sym:"∞/∞",           col:"#7b5ea7",say:tr("Divide by the fastest-growing term.", "Dividi per il termine che cresce più in fretta."),      pick:"inf"},
         ].map(({sym,col,say})=>(
@@ -2972,7 +2972,7 @@ function Lim_S2({next, dark}) {
       Every move here does the same job:{" "}
       <span style={{color:pal.sageT}}>rewrite f into something that agrees with it everywhere the limit is looking</span>,
       and whose pieces each have a limit you already know.
-      </>, <>Ogni mossa qui fa lo stesso lavoro: <span style={{color:pal.sageT}}>riscrivere f in qualcosa che coincide con lei ovunque il limite stia guardando</span>, e i cui pezzi hanno ciascuno un limite che conosci già.</>)}<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
+      </>, <>Ogni mossa qui ha lo stesso scopo: <span style={{color:pal.sageT}}>riscrivere f in qualcosa che coincide con lei ovunque il limite stia guardando</span>, e i cui pezzi hanno ciascuno un limite che conosci già.</>)}<div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,
         lineHeight:1.7,fontWeight:400,marginTop:"0.5rem",marginBottom:"0.9rem"}}>
         {/* THREE CARDS UNDER A PROMISE OF FOUR. The row below is the sum,
             the product and the quotient; subtraction is a sum with a minus
@@ -3384,7 +3384,7 @@ function Lim_S3({next, dark}) {
           {c:"#A32D2D", head:tr("left ≠ right", "sinistro ≠ destro"), body:<>{tr(<><b style={{fontWeight:800}}>no limit at
             all</b>. If both sides are finite that is a <b style={{fontWeight:800}}>jump</b>, and
             no single number can name a jump. If a side runs off to ±∞, or settles nowhere, it is
-            a worse break, with a name of its own among the ways continuity fails</>, <><b style={{fontWeight:800}}>nessun limite</b>. Se entrambi i lati sono finiti è un <b style={{fontWeight:800}}>salto</b>, e nessun numero singolo può dare un nome a un salto. Se un lato scappa a ±∞, o non si assesta da nessuna parte, è una rottura peggiore, con un nome tutto suo tra i modi in cui la continuità fallisce</>)}</>},
+            a worse break, with a name of its own among the ways continuity fails</>, <><b style={{fontWeight:800}}>nessun limite</b>. Se entrambi i lati sono finiti è un <b style={{fontWeight:800}}>salto</b>, e nessun numero singolo può dare un nome a un salto. Se un lato scappa a ±∞, o non si assesta da nessuna parte, è una rottura peggiore, con un nome tutto suo tra i modi in cui la continuità si rompe</>)}</>},
         ].map(({c,head,body})=>(
           <div key={head} style={{borderRadius:12,padding:"0.7rem 0.8rem",
             border:`2px solid ${c}`,background:dark?`${c}14`:`${c}09`}}>
@@ -3637,7 +3637,7 @@ function Lim_S4({next, dark}) {
         {tr(<><strong style={{color:pal.sageT}}>Where f is heading and where f actually is have to be the same place</strong>.
         That is all of it. Below are three functions that differ only at x = 2, and the pen
         lifts exactly where that sentence fails.
-      </>, <><strong style={{color:pal.sageT}}>Dove è diretta f e dove sta davvero f devono essere lo stesso posto</strong>. È tutto qui. Qui sotto ci sono tre funzioni che differiscono solo in x = 2, e la penna si stacca esattamente dove quella frase fallisce.</>)}</div>
+      </>, <><strong style={{color:pal.sageT}}>Dove è diretta f e dove sta davvero f devono essere lo stesso posto</strong>. È tutto qui. Qui sotto ci sono tre funzioni che differiscono solo in x = 2, e la penna si stacca proprio dove quella frase smette di valere.</>)}</div>
     </motion.div>
 
     {/* THE RULE BOX USED TO OPEN THIS SLIDE. "f is continuous at a if
@@ -3959,7 +3959,7 @@ function Lim_S4B({next, dark}) {
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"challenge",eyebrow:"Coach Pi",
-       text:tr("A limit can only fail in so many ways. Four, as it turns out, and you have already watched three of them happen.", "Un limite può fallire solo in un certo numero di modi. Quattro, a quanto pare, e ne hai già visti succedere tre.")},
+       text:tr("A limit can only fail in so many ways. Four, as it turns out, and you have already watched three of them happen.", "Un limite può non esistere solo in un certo numero di modi. Quattro, a quanto pare, e ne hai già visti succedere tre.")},
     ]}/>
     <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
       {/* THE EYEBROW COUNTED THREE AND THE CARD BELOW NAMES FOUR. Essential,
@@ -4003,7 +4003,7 @@ function Lim_S4B({next, dark}) {
            body:<>{tr(<>The limit came through as an <b style={{fontWeight:800}}>honest number</b>, so
              there is something to define f(a) to be. Moving{" "}
              <b style={{fontWeight:800}}>that one point</b> repairs the whole function, which is
-             why both of the lifting cases land here.</>, <>Il limite è arrivato come un <b style={{fontWeight:800}}>numero onesto</b>, quindi c'è qualcosa a cui definire f(a). Spostare <b style={{fontWeight:800}}>quel solo punto</b> ripara tutta la funzione, ed è per questo che entrambi i casi di stacco finiscono qui.</>)}</>},
+             why both of the lifting cases land here.</>, <>Il limite è arrivato come un <b style={{fontWeight:800}}>numero vero e proprio</b>, quindi c'è qualcosa a cui definire f(a). Spostare <b style={{fontWeight:800}}>quel solo punto</b> ripara tutta la funzione, ed è per questo che entrambi i casi di stacco finiscono qui.</>)}</>},
           // THE ROW CREDITED THE READER WITH A DRAWING AND DATED IT BY SLIDE.
           // The |x|/x slider sits untouched on the one-sided limits page, so
           // nobody has drawn anything, and "a slide back" is furniture rather
@@ -4107,7 +4107,7 @@ function Lim_S4B({next, dark}) {
       ]}
       explanation={<>
         <ExFacts dark={dark} accent={pal.sage} items={[
-          {term:"f(1)", read:tr("does not exist, being 0/0, so condition 1 fails on its own.", "non esiste, essendo 0/0, quindi la condizione 1 fallisce da sola."), color:TXT("#A32D2D", dark)},
+          {term:"f(1)", read:tr("does not exist, being 0/0, so condition 1 fails on its own.", "non esiste, essendo 0/0, quindi la condizione 1 non è soddisfatta già da sola."), color:TXT("#A32D2D", dark)},
           {term:"lim f(x)", read:tr("exists and equals 2, since (x+1)(x−1)/(x−1) = x+1.", "esiste e vale 2, perché (x+1)(x−1)/(x−1) = x+1."), color:pal.sageT},
         ]}/>
         <ExNote dark={dark} accent={pal.warm} label={tr("Which failure that makes it", "Che fallimento è allora")}>
@@ -4366,7 +4366,7 @@ function Lim_S5({next, dark}) {
              t:<>{tr(<>g′ must not be zero on the approach, or the new fraction is as broken as the
                old one. And the rule only{" "}
                <b style={{fontWeight:800}}>transfers an answer that exists</b>: if lim f′/g′
-               itself has no limit, you have learned nothing about lim f/g, not that it fails.</>, <>g′ non deve essere zero lungo l'avvicinamento, altrimenti la nuova frazione è rotta quanto la vecchia. E la regola <b style={{fontWeight:800}}>trasferisce solo una risposta che esiste</b>: se lim f′/g′ non ha limite, non hai imparato niente su lim f/g, non che fallisce.</>)}</>},
+               itself has no limit, you have learned nothing about lim f/g, not that it fails.</>, <>g′ non deve essere zero lungo l'avvicinamento, altrimenti la nuova frazione è rotta quanto la vecchia. E la regola <b style={{fontWeight:800}}>trasferisce solo una risposta che esiste</b>: se lim f′/g′ non ha limite, non hai imparato niente su lim f/g, nemmeno che non esiste.</>)}</>},
           ].map(({c,k,t})=>(
             <div key={k} style={{padding:"0.55rem 0.8rem",borderRadius:12,
               borderLeft:`4px solid ${c}`,background:dark?`${c}12`:`${c}08`}}>
@@ -4661,7 +4661,7 @@ function Lim_S5B({next, dark}) {
   return<>
     <SlideIntro dark={dark} beats={[
       {mood:"challenge",eyebrow:"Coach Pi",
-       text:tr("One example, every step out loud, and then the honest part: the one thing it still does not prove.", "Un esempio, ogni passo ad alta voce, e poi la parte onesta: l'unica cosa che non dimostra ancora.")},
+       text:tr("One example, every step out loud, and then the honest part: the one thing it still does not prove.", "Un esempio, ogni passo ad alta voce, e poi, per correttezza, l'unica cosa che non dimostra ancora.")},
     ]}/>
     <div style={{marginTop:"1.9rem",marginBottom:"0.5rem"}}>
       <SlideEyebrow dark={dark} color={pal.sage}>{tr(<>Work one all the way through</>, <>Svolgine uno fino in fondo</>)}</SlideEyebrow>
@@ -4714,7 +4714,7 @@ function Lim_S5B({next, dark}) {
             One honest caveat, because this chapter is about what establishes what:{" "}
             d/dx sin x = cos x is itself proved from lim(x→0) sin(x)/x = 1. So here L’Hôpital{" "}
             <strong>confirms</strong> the answer, it does not establish it.
-          </>, <>Un'avvertenza onesta, perché questo capitolo parla di che cosa stabilisce che cosa: d/dx sin x = cos x si dimostra a sua volta a partire da lim(x→0) sin(x)/x = 1. Quindi qui de l'Hôpital <strong>conferma</strong> la risposta, non la stabilisce.</>)}</div>
+          </>, <>Un'avvertenza doverosa, perché questo capitolo parla di che cosa stabilisce che cosa: d/dx sin x = cos x si dimostra a sua volta a partire da lim(x→0) sin(x)/x = 1. Quindi qui de l'Hôpital <strong>conferma</strong> la risposta, non la stabilisce.</>)}</div>
         </div>
 
         {/* Here are the two functions themselves in the window the limit
@@ -6451,7 +6451,7 @@ function Lim_S8B({next, dark, onGoToPractice}) {
                them, which the definition cannot make about itself. */
             body:<>{tr(<>Three inequalities and not a single equation, which is the only shape{" "}
               <i>approaching</i> could ever have had.</>, <>Tre disuguaglianze e nemmeno un'equazione, che è l'unica forma che <i>avvicinarsi</i> poteva mai avere.</>)}</>},
-          {c:pal.sage, head:tr("The 0 < in front is doing work", "Lo 0 < davanti lavora"),
+          {c:pal.sage, head:tr("The 0 < in front is doing work", "Lo 0 < davanti conta"),
             // Naming the slides it held on is a count of the deck. The claim
             // is about every limit in the chapter, which is what the reader
             // can actually check.
@@ -6486,9 +6486,9 @@ function Lim_S8B({next, dark, onGoToPractice}) {
       <div style={{display:"flex",flexDirection:"column",gap:"0.35rem",marginTop:"0.5rem"}}>
         {[
           {f:"f(x) = x+2", t:<>{tr(<>the output gap |f(x)−4| is literally the input gap |x−2|,
-            so δ = ε is honest.</>, <>lo scarto in uscita |f(x)−4| è letteralmente lo scarto in ingresso |x−2|, quindi δ = ε è onesto.</>)}</>},
+            so δ = ε is honest.</>, <>lo scarto in uscita |f(x)−4| è letteralmente lo scarto in ingresso |x−2|, quindi δ = ε funziona.</>)}</>},
           {f:"f(x) = 3x", t:<>{tr(<>the outputs move three times as fast, so the honest answer
-            is <b className="kaus-nowrap" style={{color:pal.sageT}}>δ = ε/3</b>.</>, <>le uscite si muovono tre volte più in fretta, quindi la risposta onesta è <b className="kaus-nowrap" style={{color:pal.sageT}}>δ = ε/3</b>.</>)}</>},
+            is <b className="kaus-nowrap" style={{color:pal.sageT}}>δ = ε/3</b>.</>, <>le uscite si muovono tre volte più in fretta, quindi la risposta giusta è <b className="kaus-nowrap" style={{color:pal.sageT}}>δ = ε/3</b>.</>)}</>},
         ].map(({f,t})=>(
           <div key={f} style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
             lineHeight:1.65,minWidth:0}}>
@@ -6512,7 +6512,7 @@ function Lim_S8B({next, dark, onGoToPractice}) {
         tip says what to do with it. */}
     <MCQ dark={dark} topic={tr("Why the order of the two cannot be swapped", "Perché l'ordine dei due non si può scambiare")} accent="#A32D2D"
       flavour="last"
-      coachTip={tr("Fix a δ, then tighten ε until it fails. Ask what that says about any claim to have found a single best δ.", "Fissa un δ, poi stringi ε finché non fallisce. Chiediti che cosa dice questo di chiunque affermi di aver trovato un unico δ migliore di tutti.")}
+      coachTip={tr("Fix a δ, then tighten ε until it fails. Ask what that says about any claim to have found a single best δ.", "Fissa un δ, poi stringi ε finché non funziona più. Chiediti che cosa dice questo di chiunque affermi di aver trovato un unico δ migliore di tutti.")}
       q={<>{tr(<>Somebody says they have found <b style={{color:pal.sageT}}>one δ</b> that answers{" "}
         <b style={{color:TXT("#A32D2D", dark)}}>every ε at once</b> for f(x) = x + 2.{" "}
         <b style={{color:TXT("#A32D2D", dark)}}>What, in the playground above, disproves it?</b></>, <>Qualcuno dice di aver trovato <b style={{color:pal.sageT}}>un δ</b> che risponde a <b style={{color:TXT("#A32D2D", dark)}}>ogni ε insieme</b> per f(x) = x + 2. <b style={{color:TXT("#A32D2D", dark)}}>Che cosa, nel laboratorio qui sopra, lo smentisce?</b></>)}</>}
@@ -6530,7 +6530,7 @@ function Lim_S8B({next, dark, onGoToPractice}) {
       wrongNotes={[
         null,
         tr("f being continuous is why a δ exists for EACH ε, and that is not the same as one δ serving them all. Shrink ε and watch the band they named stop fitting.", "Che f sia continua è il motivo per cui esiste un δ per OGNI ε, e non è la stessa cosa di un solo δ che li serve tutti. Restringi ε e guarda la fascia che ha nominato smettere di andare bene."),
-        tr("The definition does exclude x = a, and that is not the issue here: the claim is about one δ covering every ε, and it fails for a reason that has nothing to do with the point itself.", "La definizione esclude davvero x = a, e qui non è quello il problema: l'affermazione riguarda un solo δ che copre ogni ε, e fallisce per un motivo che non ha niente a che fare con il punto stesso."),
+        tr("The definition does exclude x = a, and that is not the issue here: the claim is about one δ covering every ε, and it fails for a reason that has nothing to do with the point itself.", "La definizione esclude davvero x = a, e qui non è quello il problema: l'affermazione riguarda un solo δ che copre ogni ε, e cade per un motivo che non ha niente a che fare con il punto stesso."),
         tr("The slider is a limitation of the playground, not of the mathematics. The claim would still be false with a slider of infinite precision, because ε can always be made smaller than whatever δ allows.", "Lo slider è un limite del laboratorio, non della matematica. L'affermazione sarebbe falsa anche con uno slider di precisione infinita, perché ε si può sempre rendere più piccolo di qualunque cosa δ permetta."),
       ]}
       explanation={<>

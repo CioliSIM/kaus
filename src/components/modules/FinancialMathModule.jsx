@@ -196,9 +196,9 @@ const CORRECT_LINES_IT=[
   markItalian("Giusto, e io lo trovo ancora un po' irragionevole."),
   markItalian("Quella mi ci sono volute due settimane per crederla. È vera lo stesso."),
   markItalian("Corretto. In questa materia la risposta attenta e quella comoda non coincidono quasi mai."),
-  markItalian("Sì. Gran parte della finanza è questo: un calcolo onesto, fatto prima di firmare."),
+  markItalian("Sì. Gran parte della finanza è questo: un calcolo fatto bene, prima di firmare."),
   markItalian("Bene. Metà della matematica finanziaria è rifiutarsi di arrotondare nel verso che ti farebbe comodo."),
-  markItalian("Preso. Continua a fare esattamente così ogni volta che qualcuno ti propone un tasso."),
+  markItalian("Esatto. Continua a fare così ogni volta che qualcuno ti propone un tasso."),
 ]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
@@ -1877,7 +1877,7 @@ function QF_S2({next,dark}){
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
         lineHeight:1.6,marginBottom:"0.7rem"}}>{tr(<>
         That one sentence is the whole mechanism, and over a lifetime it does <b style={{color:pal.sandT,fontWeight:800}}>more work than most of the clever trades anybody will try to sell you</b>.
-      </>, <>Quella sola frase è tutto il meccanismo, e nell'arco di una vita fa <b style={{color:pal.sandT,fontWeight:800}}>più lavoro della maggior parte delle operazioni furbe che chiunque proverà a venderti</b>.</>)}</div>
+      </>, <>Quella sola frase è tutto il meccanismo, e nell'arco di una vita <b style={{color:pal.sandT,fontWeight:800}}>rende più della maggior parte delle operazioni furbe che chiunque proverà a venderti</b>.</>)}</div>
       <div style={{fontSize:"1.2rem",color:pal.ink,lineHeight:1.75,marginBottom:"0.7rem",
         borderLeft:`3px solid ${pal.gold}`,paddingLeft:"0.8rem"}}>{tr(<>
         You have seen this one pinned on Einstein, the eighth wonder of the world.{" "}
@@ -2538,7 +2538,7 @@ function QF_S3({next,dark}){
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"1rem"}}>{tr(<>
         And why it works is where the real mathematics begins.
-      </>, <>E il perché funziona è dove comincia la vera matematica.</>)}</div>
+      </>, <>Ed è nel capire perché funziona che comincia la vera matematica.</>)}</div>
     </motion.div>
 
     {/* Guess. The rate asked here must be one no card below works out: 6% is
@@ -2593,7 +2593,7 @@ function QF_S3({next,dark}){
               <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.75}}>
                 {close
                   ?tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1).replace(".", ",")} anni. C'è una scorciatoia mentale che ti ci porta in un secondo.`)
-                  :tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second, and a single constant is doing all the work in it.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1).replace(".", ",")} anni. C'è una scorciatoia mentale che ti ci porta in un secondo, e una sola costante fa tutto il lavoro.`)}
+                  :tr(`You said ${g}. Exact: ${exact5.toFixed(1)} years. There is a mental shortcut that gets you there in one second, and a single constant is doing all the work in it.`, `Hai detto ${g}. Esatto: ${exact5.toFixed(1).replace(".", ",")} anni. C'è una scorciatoia mentale che ti ci porta in un secondo, e una sola costante fa tutto.`)}
               </div>
             </motion.div>
             {/* A CONTINUE IS NOT A QUESTION. The page says in ungated prose
@@ -2687,7 +2687,7 @@ function QF_S3({next,dark}){
       explanation={<>
         <ExFormula dark={dark} accent={pal.gold} formula="72 ÷ 16 = 4.5 years"
           caption={<>{tr(<>The exact answer is ln(2)/ln(1.16) = 4.67 years, so the shortcut lands two months early on a four-and-a-half-year wait.</>, <>La risposta esatta è ln(2)/ln(1,16) = 4,67 anni, quindi la scorciatoia arriva due mesi prima su un'attesa di quattro anni e mezzo.</>)}</>}/>
-        <ExNote dark={dark} accent={pal.teal} label={tr("Why 72 and not the honest 69.3", "Perché 72 e non l'onesto 69,3")}>{tr(<>
+        <ExNote dark={dark} accent={pal.teal} label={tr("Why 72 and not the honest 69.3", "Perché 72 e non il più preciso 69,3")}>{tr(<>
           69.3 ÷ 16 = 4.33, which is further from 4.67 than 4.5 is. Rounding the constant up compensates for the ln(1+r) ≈ r approximation: two errors pointing opposite ways, and somebody noticed. 72 also lands on a clean half here, which never hurt a shortcut.
         </>, <>69,3 ÷ 16 = 4,33, che è più lontano da 4,67 di quanto lo sia 4,5. Arrotondare la costante per eccesso compensa l'approssimazione ln(1+r) ≈ r: due errori che puntano in versi opposti, e qualcuno se n'è accorto. Qui 72 cade anche su una mezza unità pulita, il che non ha mai fatto male a una scorciatoia.</>)}</ExNote>
       </>}
@@ -3000,7 +3000,7 @@ function QF_S3B({next, dark}) {
             the two imprecisions cancel. Over the range anyone actually quotes, above about 4%,
             72 is genuinely more accurate than 69.3. Below that the correction is overpaying and
             plain 69.3 wins again.
-          </>, <>E l'arrotondamento compra più della comodità: il piccolo cambio da 69,3 a 72 in realtà <em>corregge</em> una leggera imprecisione dell'approssimazione stessa, così le due imprecisioni si annullano. Nell'intervallo che chiunque propone davvero, sopra il 4% circa, 72 è davvero più preciso di 69,3. Sotto, la correzione esagera e il semplice 69,3 torna a vincere.</>)}</div>
+          </>, <>E l'arrotondamento dà più della comodità: il piccolo cambio da 69,3 a 72 in realtà <em>corregge</em> una leggera imprecisione dell'approssimazione stessa, così le due imprecisioni si annullano. Nell'intervallo che chiunque propone davvero, sopra il 4% circa, 72 è davvero più preciso di 69,3. Sotto, la correzione esagera e il semplice 69,3 torna a vincere.</>)}</div>
         </div>
       </div>
     <Next dark={dark} onClick={next} label={tr("What a mortgage actually does →", "Che cosa fa davvero un mutuo →")}/>
@@ -3372,7 +3372,7 @@ function QF_S4({next,dark}){
     </motion.div>}
     </>}
 
-    {step>=2&&<MCQ dark={dark} topic={tr("What an early overpayment buys", "Che cosa compra un pagamento anticipato")}
+    {step>=2&&<MCQ dark={dark} topic={tr("What an early overpayment buys", "Che cosa si guadagna con un pagamento anticipato")}
       accent={pal.blue} flavour="listen"
       coachTip={tr("This is the compounding from slide two, run on one small lump instead of on a whole balance.", "È la capitalizzazione della slide due, fatta girare su una piccola somma invece che su un intero saldo.")}
       q={<>
@@ -3593,7 +3593,7 @@ function QF_S5({next,dark}){
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
         lineHeight:1.6,marginBottom:"1rem"}}>{tr(<>
         How much do <span style={{color:pal.blueT}}>10 extra years</span> actually buy?
-      </>, <>Quanto comprano davvero <span style={{color:pal.blueT}}>10 anni in più</span>?</>)}</div>
+      </>, <>Quanto rendono davvero <span style={{color:pal.blueT}}>10 anni in più</span>?</>)}</div>
     </motion.div>
 
     <div style={{borderRadius:12,overflow:"hidden",marginBottom:"0.85rem",
@@ -4653,7 +4653,7 @@ function QF_S6({next,dark}){
       // what is left was bought with volatility. Stating that beats restating
       // the procedure, which is what the formula already says.
       hint={tr("Three of those percentage points were free to both funds, so neither of them was paid for with risk. Take that off first, then ask what each fund charged you in volatility for the rest.", "Tre di quei punti percentuali erano gratis per entrambi i fondi, quindi nessuno dei due li ha pagati con il rischio. Toglili prima, poi chiediti quanto ti ha fatto pagare ciascun fondo in volatilità per il resto.")}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Picking E buys four extra points of return with fourteen extra points of volatility. Decide whether that is a trade you would make.", "Scegliere E compra quattro punti in più di rendimento con quattordici punti in più di volatilità. Decidi se è uno scambio che faresti."))}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Picking E buys four extra points of return with fourteen extra points of volatility. Decide whether that is a trade you would make.", "Scegliere E porta quattro punti in più di rendimento con quattordici punti in più di volatilità. Decidi se è uno scambio che faresti."))}}}
     />}
 
     {ans&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -4900,8 +4900,8 @@ function QF_S7({next,dark}){
             // which is the one thing the figure above says instantly. What
             // is left is the consequence, which no picture can carry.
             {rho:"+1", val:1, col:pal.red,  title:tr("Perfect positive correlation", "Correlazione positiva perfetta"),
-             what:tr("Locked proportion: a 3% day in one is a 3% day in the other, or 3% against 1.5% if one swings twice as hard. Either way the second holding tells you nothing the first did not, so holding both buys you nothing.", "Proporzione bloccata: un giorno al 3% per uno è un giorno al 3% per l'altro, o 3% contro 1,5% se uno oscilla il doppio. In entrambi i casi il secondo titolo non ti dice niente che il primo non dicesse già, quindi tenerli entrambi non ti compra niente."),
-             eg:tr("Think of two oil companies drilling in the same region: they are hit by the same price swings, the same geopolitical events, the same demand cycles. Owning both is no different from owning more of one.", "Pensa a due compagnie petrolifere che trivellano nella stessa regione: subiscono le stesse oscillazioni di prezzo, gli stessi eventi geopolitici, gli stessi cicli di domanda. Possederle entrambe non è diverso dal possedere di più una sola.")},
+             what:tr("Locked proportion: a 3% day in one is a 3% day in the other, or 3% against 1.5% if one swings twice as hard. Either way the second holding tells you nothing the first did not, so holding both buys you nothing.", "Proporzione bloccata: un giorno al 3% per uno è un giorno al 3% per l'altro, o 3% contro 1,5% se uno oscilla il doppio. In entrambi i casi il secondo titolo non ti dice niente che il primo non dicesse già, quindi tenerli entrambi non ti dà niente."),
+             eg:tr("Think of two oil companies drilling in the same region: they are hit by the same price swings, the same geopolitical events, the same demand cycles. Owning both is no different from owning more of one.", "Pensa a due compagnie petrolifere che trivellano nella stessa regione: subiscono le stesse oscillazioni di prezzo, gli stessi eventi geopolitici, gli stessi cicli di domanda. Averle entrambe non è diverso dall'avere di più una sola delle due.")},
             {rho:"0",  val:0, col:pal.gold, title:tr("No correlation, completely independent", "Nessuna correlazione, del tutto indipendenti"),
              what:tr("Different forces entirely. On a bad day for one, the other might be up, down or flat, and which it turns out to be tells you nothing.", "Forze del tutto diverse. In un giorno brutto per uno, l'altro potrebbe essere su, giù o piatto, e quale dei tre non ti dice niente."),
              eg:tr("Think of a bakery and a satellite company: what could possibly link bread prices to orbital launches? Nothing. Their fortunes are entirely separate.", "Pensa a un panificio e a un'azienda di satelliti: che cosa potrebbe mai legare il prezzo del pane ai lanci in orbita? Niente. Le loro sorti sono del tutto separate.")},
@@ -4952,7 +4952,7 @@ function QF_S7({next,dark}){
     </div>
 
       </>},
-      {cue:tr("What correlation buys you", "Che cosa ti compra la correlazione"), node:<>
+      {cue:tr("What correlation buys you", "Che cosa ci guadagni con la correlazione"), node:<>
         {/* WHAT DIVERSIFICATION BUYS, AFTER THE READER HAS SEEN WHY. The
             one-company and ten-company cards stood here and said, in
             general terms, what the three tappable correlation cases above
@@ -6067,7 +6067,7 @@ function QF_S8({next,dark}){
             {sym:"T", col:pal.teal,  name:tr("Time to expiry", "Tempo alla scadenza"),
              why:tr("more time = more chances for the stock to rise = more valuable option", "più tempo = più occasioni per l'azione di salire = opzione che vale di più")},
             {sym:"r", col:pal.blue2,  name:tr("Risk-free rate", "Tasso privo di rischio"),
-             why:tr("the strike is paid in the future, so it is the discounted strike you are really handing over", "il prezzo di esercizio si paga in futuro, quindi quello che consegni davvero è il prezzo di esercizio attualizzato")},
+             why:tr("the strike is paid in the future, so it is the discounted strike you are really handing over", "il prezzo di esercizio si paga in futuro, quindi quello che versi davvero è il prezzo di esercizio attualizzato")},
             {sym:"σ", col:pal.red,   name:tr("Volatility", "Volatilità"),
              why:tr("how wildly the stock swings between now and expiry: a wilder stock has more chance of a big move, so options on it are worth more", "quanto oscilla selvaggiamente l'azione da adesso alla scadenza: un'azione più selvaggia ha più probabilità di un grosso movimento, quindi le opzioni su di essa valgono di più")},
           ].map(({sym,col,name,why})=>(
@@ -6102,7 +6102,7 @@ function QF_S8({next,dark}){
             Four of the five inputs you can look up this morning. The fifth,{" "}
             <strong style={{color:pal.redT}}>σ, next year’s volatility,</strong> has not
             happened yet, so every honest price on earth starts with a guess at it.
-          </>, <>Quattro dei cinque dati li puoi cercare stamattina. Il quinto, <strong style={{color:pal.redT}}>σ, la volatilità dell'anno prossimo,</strong> non è ancora successo, quindi ogni prezzo onesto sulla terra comincia con una stima di esso.</>)}</div>
+          </>, <>Quattro dei cinque dati li puoi cercare stamattina. Il quinto, <strong style={{color:pal.redT}}>σ, la volatilità dell'anno prossimo,</strong> non è ancora successo, quindi ogni prezzo serio al mondo comincia da una stima di quella volatilità.</>)}</div>
           <div style={{display:"grid",gap:"0.5rem",margin:"0.7rem 0 0.65rem",
             gridTemplateColumns:"repeat(auto-fit, minmax(min(230px, 100%), 1fr))"}}>
             {[
@@ -6204,7 +6204,7 @@ function QF_S8({next,dark}){
           color:pal.ink,lineHeight:1.5}}>{tr(<>
           A wilder stock makes the option <b style={{color:pal.blueT}}>more</b> expensive, not
           riskier to own. Why?
-        </>, <>Un'azione più selvaggia rende l'opzione <b style={{color:pal.blueT}}>più</b> cara, non più rischiosa da possedere. Perché?</>)}</div>
+        </>, <>Un'azione più selvaggia rende l'opzione <b style={{color:pal.blueT}}>più</b> cara, non più rischiosa da tenere. Perché?</>)}</div>
       </>}
       /* The correct option is the same shape as the other two. Running to
          two clauses and carrying the whole argument, including the words
@@ -6225,7 +6225,7 @@ function QF_S8({next,dark}){
         <ExSteps dark={dark} accent={pal.blue} steps={[
           <>{tr(<>The payoff is <strong>bent</strong>: flat at zero below the strike, rising in a straight line above it.</>, <>Il profitto è <strong>piegato</strong>: piatto sullo zero sotto il prezzo di esercizio, in salita lineare sopra.</>)}</>,
           <>{tr(<>Widen the spread of outcomes and the upside reaches further into territory that pays more and more.</>, <>Allarga la dispersione degli esiti e il rialzo arriva più lontano, in un territorio che paga sempre di più.</>)}</>,
-          <>{tr(<>The same widening on the downside reaches into territory that pays exactly the same nothing it already paid, so extra spread buys upside and costs no extra downside. The option is worth more.</>, <>Lo stesso allargamento al ribasso arriva in un territorio che paga esattamente lo stesso niente che pagava già, quindi la dispersione in più compra rialzo e non costa ribasso in più. L'opzione vale di più.</>)}</>,
+          <>{tr(<>The same widening on the downside reaches into territory that pays exactly the same nothing it already paid, so extra spread buys upside and costs no extra downside. The option is worth more.</>, <>Lo stesso allargamento al ribasso arriva in un territorio che paga esattamente lo stesso niente che pagava già, quindi la dispersione in più aggiunge rialzo e non costa ribasso in più. L'opzione vale di più.</>)}</>,
         ]}/>
         <ExNote dark={dark} accent={pal.gold} label={tr("Why the expected-return answer fails for a subtle reason", "Perché la risposta sul rendimento atteso fallisce per una ragione sottile")}>{tr(<>
           It names a real effect on the STOCK, but Black-Scholes prices by no-arbitrage rather than by expected return, so the stock’s drift never enters the formula at all.
@@ -6317,7 +6317,7 @@ function QF_S9({next,dark}){
         borderLeft:`5px solid ${pal.sand}`,
         background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
         Every slide in this chapter put an honest price on something. Run the same arithmetic backwards and it is <b style={{color:pal.sandT,fontWeight:800}}>the quickest way to catch somebody who did not</b>.
-      </>, <>Ogni slide di questo capitolo ha messo un prezzo onesto su qualcosa. Fai girare la stessa aritmetica al contrario ed è <b style={{color:pal.sandT,fontWeight:800}}>il modo più rapido per beccare qualcuno che non l'ha fatto</b>.</>)}</div>
+      </>, <>Ogni slide di questo capitolo ha dato un prezzo equo a qualcosa. Fai la stessa aritmetica al contrario ed è <b style={{color:pal.sandT,fontWeight:800}}>il modo più rapido per beccare qualcuno che non l'ha fatto</b>.</>)}</div>
       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,
         lineHeight:1.8,marginBottom:"0.55rem"}}>{tr(<>
         Bernie Madoff’s fund reported $65 billion that was not there. The arithmetic was caught
@@ -6698,7 +6698,7 @@ function QF_S9({next,dark}){
           This is the most widespread financial scam of all, <strong style={{color:pal.redT}}>not illegal and fully disclosed</strong>,
           accepted by millions, because the fee sounds small and the cost
           only becomes visible three decades later.
-        </>, <>Questa è la truffa finanziaria più diffusa di tutte, <strong style={{color:pal.redT}}>non illegale e dichiarata per intero</strong>, accettata da milioni di persone, perché la commissione suona piccola e il costo diventa visibile solo tre decenni dopo.</>)}</div>
+        </>, <>Questa è la truffa finanziaria più diffusa di tutte, <strong style={{color:pal.redT}}>non illegale e dichiarata per intero</strong>, accettata da milioni di persone, perché la commissione sembra piccola e il costo diventa visibile solo tre decenni dopo.</>)}</div>
       </motion.div>}
     </motion.div>
 
@@ -6724,7 +6724,7 @@ function QF_S9({next,dark}){
       ]}
       wrongNotes={[
         null,
-        tr("That is the number on the poster, and the poster is the lender’s own understatement of the loan.", "Quello è il numero sul cartellone, e il cartellone è la sottostima del prestito fatta dal finanziatore stesso."),
+        tr("That is the number on the poster, and the poster is the lender’s own understatement of the loan.", "Questo è il numero sul cartellone, e il cartellone è la sottostima del prestito fatta dal finanziatore stesso."),
         tr("A year holds twelve charges, not eleven. The exponent counts the periods, and the first month is one of them.", "Un anno contiene dodici addebiti, non undici. L'esponente conta i periodi, e il primo mese è uno di loro."),
       ]}
       correct={0}

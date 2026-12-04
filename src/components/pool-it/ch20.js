@@ -66,7 +66,7 @@ export const IT = [
     explanation: "L'ultima cifra di un prodotto dipende solo dalle ultime cifre, quindi moltiplicare ripetutamente per 7 può solo girare in un ciclo, e lo fa come 7, 9, 3, 1 con periodo <strong>4</strong>. Poiché 2023=4×505+3, l'esponente cade tre passi dentro un nuovo giro di quel ciclo, il che fissa la cifra delle unità a <strong>3</strong> lasciando il numero stesso del tutto non calcolato.",
     point: "Le ultime cifre girano in un ciclo breve, quindi un esponente colossale conta solo modulo la lunghezza di quel ciclo.",
     championMove: "Non calcolare mai 7²⁰²³. <strong>Le ultime cifre girano in un ciclo breve, qui 7, 9, 3, 1, quindi riduci l'esponente modulo 4.</strong> 2023 lascia 3, che cade sulla terza voce del ciclo.",
-    how: { steps: ["L'ultima cifra di un prodotto dipende solo dalle ultime cifre, quindi moltiplicare per 7 ancora e ancora può solo girare in un ciclo.", "Quel ciclo è 7, 9, 3, 1, e si chiude ogni <strong>4</strong> potenze.", "2023 = 4×505+3 cade tre passi dentro un nuovo giro, il che fissa la cifra delle unità a <strong>3</strong> lasciando il numero stesso non calcolato."] } },
+    how: { steps: ["L'ultima cifra di un prodotto dipende solo dalle ultime cifre, quindi moltiplicare per 7 più e più volte può solo girare in un ciclo.", "Quel ciclo è 7, 9, 3, 1, e si chiude ogni <strong>4</strong> potenze.", "2023 = 4×505+3 cade tre passi dentro un nuovo giro, il che fissa la cifra delle unità a <strong>3</strong> lasciando il numero stesso non calcolato."] } },
 
   { k: "For positive reals a,b with a+b=10, the ",
     q: "Per a,b reali positivi con a+b=10, il massimo valore possibile di a·b è:",
@@ -169,7 +169,7 @@ export const IT = [
     hint: "Scrivi quali dovrebbero essere i trenta conteggi, poi guarda solo il più grande e il più piccolo.",
     explanation: "Trenta conteggi diversi, ciascuno tra 0 e 29, devono usare <strong>ogni</strong> valore di quell'intervallo esattamente una volta. Quindi qualcuno ha 29 amici, cioè tutti gli altri sono suoi amici, e qualcuno ne ha 0, cioè nessuno lo è. Quei due non possono stare entrambi nella stanza. Guardare i due estremi è tutto il ragionamento, ed è il principio estremale al lavoro.",
     point: "Quando una configurazione è costretta a contenere un caso estremo, quel caso di solito porta una richiesta che il resto della configurazione non può soddisfare.",
-    championMove: "<strong>Vai dritto al più grande o al più piccolo.</strong> L'elemento estremo ha meno libertà, quindi è dove un assurdo costa meno trovarlo, e il ragionamento non ha bisogno di niente sugli altri ventotto.",
+    championMove: "<strong>Vai dritto al più grande o al più piccolo.</strong> L'elemento estremo ha meno libertà, quindi è lì che un assurdo si trova con meno fatica, e il ragionamento non ha bisogno di niente sugli altri ventotto.",
     how: { facts: [{ term: "30 conteggi distinti", read: "nell'intervallo da 0 a 29 devono essere <strong>tutti</strong> quelli." }, { read: "si contraddicono direttamente." }],
            steps: ["Il 29 è amico di tutti, compreso lo 0.", "Lo 0 non è amico di nessuno, compreso il 29.", "Quindi una classe così non esiste, qualunque siano i numeri in mezzo."] } },
 
@@ -187,7 +187,7 @@ export const IT = [
     q: "AM ≥ GM diventa un'uguaglianza esattamente quando:",
     options: ["Tutti i numeri sono uguali tra loro", "Uno dei numeri è zero", "I numeri sono consecutivi"],
     hint: "Scrivi la differenza tra le due medie per due numeri e chiediti quando si annulla.",
-    explanation: "Per due numeri, AM − GM è (√a − √b)²/2, che è zero solo quando √a = √b, cioè quando <strong>a = b</strong>. Lo stesso vale per qualunque quantità di numeri. Non è una nota a piè di pagina: il caso di uguaglianza è dove sta davvero il massimo o il minimo, quindi è la parte della disuguaglianza che risponde alle domande di ottimizzazione.",
+    explanation: "Per due numeri, AM − GM è (√a − √b)²/2, che è zero solo quando √a = √b, cioè quando <strong>a = b</strong>. Lo stesso vale per qualunque quantità di numeri. Non è una nota a piè di pagina: è nel caso di uguaglianza che sta davvero il massimo o il minimo, quindi è la parte della disuguaglianza che risponde alle domande di ottimizzazione.",
     point: "Il caso di uguaglianza di una disuguaglianza nomina la configurazione che raggiunge il limite, ed è ciò che trasforma un limite in una risposta.",
     championMove: "<strong>Trova il limite, poi chiediti quando si raggiunge.</strong> a + b = 10 dà ab ≤ 25 per AM-GM, e il caso di uguaglianza dice a = b = 5, quindi il massimo non è solo limitato ma localizzato.",
     how: { facts: [{ read: "AM = 4, GM = <strong>4</strong>: uguali." }, { read: "AM = 5, GM = 4: una vera distanza." }],

@@ -69,7 +69,7 @@ export const BELIEFS_IT = {
   },
   "inverse-pair-cancels-to-one": {
     you: "e e ln si annullano, quindi e^(ln 5) si riduce a 1.",
-    but: "Si annullano nel senso che la coppia lascia intatto l'ingresso, non nel senso che lascia 1. ln 5 è la potenza a cui va elevato e per arrivare a 5, circa 1,609, ed elevare e a quella potenza arriva a 5 per costruzione. L'espressione che dà 1 è e⁰, che è dove arriva ln 1.",
+    but: "Si annullano nel senso che la coppia lascia intatto l'ingresso, non nel senso che lascia 1. ln 5 è la potenza a cui va elevato e per arrivare a 5, circa 1,609, ed elevare e a quella potenza arriva a 5 per costruzione. L'espressione che dà 1 è e⁰, ed è lì che porta ln 1.",
     what: "la slide dello specchio, dove ogni punto di eˣ ricompare su ln(x) con le coordinate scambiate ed e^(ln 5) si legge dall'interno",
     world: "Un tasto annulla ti riporta dov'eri, non al niente.",
   },

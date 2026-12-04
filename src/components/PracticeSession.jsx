@@ -942,8 +942,8 @@ function CompletionScreen({ score, total, dark, onDone, onRetry = null, ratingEv
               <div style={{ fontSize:"1.02rem", color:pal.ink2, lineHeight:1.55,
                             marginTop: acted.length ? "0.6rem" : 0 }}>
                 {cleared.length === 1
-                  ? L("One answer went clean past a trap you are still holding.", "Una risposta ha superato pulita una trappola in cui ancora credi.")
-                  : L(`${cleared.length} ${cleared.length === 1 ? "answer" : "answers"} went clean past traps you are still holding.`, `${cleared.length} risposte hanno superato pulite trappole in cui ancora credi.`)}
+                  ? L("One answer went clean past a trap you are still holding.", "Una risposta ha superato senza errori una trappola in cui ancora credi.")
+                  : L(`${cleared.length} ${cleared.length === 1 ? "answer" : "answers"} went clean past traps you are still holding.`, `${cleared.length} risposte hanno superato senza errori trappole in cui ancora credi.`)}
               </div>
             )}
 

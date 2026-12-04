@@ -142,7 +142,7 @@ const CORRECT_LINES_IT=[
   markItalian("Corretto. Un orologio, due coordinate, e la forma esce dalla coppia."),
   markItalian("Sì. Una curva che nessuna singola equazione in x e y poteva descrivere, descritta lo stesso."),
   markItalian("Quella. Hai chiesto quando invece di dove, che è proprio il cambio per cui esiste questo capitolo."),
-  markItalian("Preso, e la stessa curva percorsa a un'altra velocità è sempre la stessa curva. Hai tenuto le due cose separate."),
+  markItalian("Esatto, e la stessa curva percorsa a un'altra velocità è sempre la stessa curva. Hai tenuto le due cose separate."),
 ]
 // Encouraging, never-scolding wrong-answer lines, shared by every MCQ and
 // NumQ in this module so a wrong pick always gets a real if brief human
@@ -2334,7 +2334,7 @@ function Par_S2({next,dark}){
           background:dark?`${pal.sand}14`:`${pal.sand}0a`}}>{tr(<>
           A still against a reel: you have the distinction. Now meet the thing that turns the
           reel, one number driving both coordinates at once.
-        </>, <>Una foto contro una pellicola: la distinzione ce l'hai. Ora conosci la cosa che fa girare la pellicola, un numero solo che guida entrambe le coordinate insieme.</>)}</div>
+        </>, <>Una foto contro una pellicola: la distinzione ce l'hai. Ora conosci quello che fa scorrere la pellicola, un numero solo che guida entrambe le coordinate insieme.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",color:pal.ink,lineHeight:1.9}}>{tr(<>
           One point goes round a circle. Its <strong style={{color:pal.warmT}}>x</strong> swings
           as a cosine, its <strong style={{color:TXT("#7050d0", dark)}}>y</strong> swings as a sine, and
@@ -3499,7 +3499,7 @@ function Par_S4({next,dark}){
     </div>
 
       </>},
-      {cue:tr("The three formulas this buys you", "Le tre formule che ti compra"), node:<>
+      {cue:tr("The three formulas this buys you", "Le tre formule che ne ricavi"), node:<>
     {/* ── Three formulas ── */}
     {/* Three rows that look identical give the eye nothing to grab, so each
         formula sits at its own weight in the colour of the thing it measures
@@ -3548,7 +3548,7 @@ function Par_S4({next,dark}){
              <b style={{color:TXT("#c080f0", dark)}}> ∫ √((dx/dt)² + (dy/dt)²) dt</b>. The integral
              is no easier to evaluate than the y = f(x) one. What parametric form buys is that it
              <b style={{color:TXT("#c080f0", dark)}}> exists at all</b> for a curve that loops,
-             crosses itself or stands vertical, where y = f(x) has nothing to integrate.</>, <>A una velocità che non cambia mai, la distanza è velocità per tempo, e non c'è altro. Una velocità che continua a cambiare è la stessa somma fatta onestamente: taglia il viaggio in fettine di tempo abbastanza corte che la velocità stia ferma dentro ciascuna, moltiplica ogni fettina per la velocità lì, e somma tutto. <b style={{color:TXT("#c080f0", dark)}}>Quel sommare velocità per tempo è quello che chiede il segno ∫</b>, e Integrali è il capitolo che lo fa come si deve. La velocità è √((dx/dt)² + (dy/dt)²) dalla riga sopra, quindi la lunghezza d'arco è<b style={{color:TXT("#c080f0", dark)}}> ∫ √((dx/dt)² + (dy/dt)²) dt</b>. L'integrale non è più facile da calcolare di quello con y = f(x). Quello che la forma parametrica compra è che<b style={{color:TXT("#c080f0", dark)}}> esista proprio</b> per una curva che fa un anello, si incrocia o sta in verticale, dove y = f(x) non ha niente da integrare.</>)}</>},
+             crosses itself or stands vertical, where y = f(x) has nothing to integrate.</>, <>A una velocità che non cambia mai, la distanza è velocità per tempo, e non c'è altro. Una velocità che continua a cambiare è la stessa somma fatta con cura: taglia il viaggio in fettine di tempo abbastanza corte che la velocità stia ferma dentro ciascuna, moltiplica ogni fettina per la velocità lì, e somma tutto. <b style={{color:TXT("#c080f0", dark)}}>Quel sommare velocità per tempo è quello che chiede il segno ∫</b>, e Integrali è il capitolo che lo fa come si deve. La velocità è √((dx/dt)² + (dy/dt)²) dalla riga sopra, quindi la lunghezza d'arco è<b style={{color:TXT("#c080f0", dark)}}> ∫ √((dx/dt)² + (dy/dt)²) dt</b>. L'integrale non è più facile da calcolare di quello con y = f(x). Quello che ci si guadagna con la forma parametrica è che<b style={{color:TXT("#c080f0", dark)}}> esista proprio</b> per una curva che fa un anello, si incrocia o sta in verticale, dove y = f(x) non ha niente da integrare.</>)}</>},
         ].map(({col,sym,what,desc})=>(
           <div key={sym} style={{borderRadius:12,padding:"0.75rem 0.95rem",
             borderTop: `1.5px solid ${col}44`, borderRight: `1.5px solid ${col}44`, borderBottom: `1.5px solid ${col}44`,borderLeft:`5px solid ${col}`,
@@ -3589,7 +3589,7 @@ function Par_S4({next,dark}){
           Distance is speed × time, and the speed{" "}
           <b style={{color:TXT("#40b870", dark)}}>rose and fell</b> while t ticked evenly. So one
           tick near the flat ends buys a lot of curve, one tick near the top buys very little.
-        </>, <>La distanza è velocità per tempo, e la velocità <b style={{color:TXT("#40b870", dark)}}>è salita e scesa</b> mentre t scattava in modo regolare. Quindi uno scatto vicino agli estremi piatti compra tanta curva, uno vicino alla cima ne compra pochissima.</>)}</div>
+        </>, <>La distanza è velocità per tempo, e la velocità <b style={{color:TXT("#40b870", dark)}}>è salita e scesa</b> mentre t scattava in modo regolare. Quindi uno scatto vicino agli estremi piatti copre tanta curva, uno vicino alla cima ne copre pochissima.</>)}</div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.5rem"}}>
           {[
             {col:"#c04000",h:"t measures",b:tr("progress through the equations. It is whatever variable you chose to write the curve with.", "il progresso nelle equazioni. È la variabile che hai scelto per scrivere la curva, qualunque sia.")},
@@ -3975,7 +3975,7 @@ function Par_S5({next,dark}){
           no y = f(x) can hold it. That is the{" "}
           <b style={{color:pal.sageT}}>vertical line test</b>, and every curve on this slide fails
           it on purpose.
-        </>, <>La verifica richiede un secondo e ha un nome: fai scorrere una linea verticale sul disegno, e se mai incontra la curva due volte insieme, ci sono due valori di y che aspettano a una stessa x, quindi nessuna y = f(x) può contenerla. È il <b style={{color:pal.sageT}}>test della retta verticale</b>, e ogni curva di questa slide lo fallisce di proposito.</>)}</div>
+        </>, <>La verifica richiede un secondo e ha un nome: fai scorrere una linea verticale sul disegno, e se mai incontra la curva due volte insieme, ci sono due valori di y che aspettano a una stessa x, quindi nessuna y = f(x) può contenerla. È il <b style={{color:pal.sageT}}>test della retta verticale</b>, e ogni curva di questa slide lo viola di proposito.</>)}</div>
       </div>
     </motion.div>
 
@@ -5274,8 +5274,8 @@ function Par_S6({next,dark}){
       ]}
       wrongNotes={[
         null,
-        tr("That is t = 0. By half a turn the wheel has already rolled forward by half its circumference.", "Quello è t = 0. A mezzo giro la ruota è già avanzata di metà della sua circonferenza."),
-        tr("That is t = 2π, a whole turn. Half a turn is half the roll, and the marked point is at the top rather than back down on the track.", "Quello è t = 2π, un giro intero. Mezzo giro è metà del rotolamento, e il punto segnato è in cima invece che di nuovo giù sul binario."),
+        tr("That is t = 0. By half a turn the wheel has already rolled forward by half its circumference.", "Questo è t = 0. A mezzo giro la ruota è già avanzata di metà della sua circonferenza."),
+        tr("That is t = 2π, a whole turn. Half a turn is half the roll, and the marked point is at the top rather than back down on the track.", "Questo è t = 2π, un giro intero. Mezzo giro è metà del rotolamento, e il punto segnato è in cima invece che di nuovo giù sul binario."),
         tr("The forward roll is right at πR. The marked point began touching the track, so half a turn later it sits diametrically opposite, at height 2R.", "L'avanzamento è giusto, πR. Il punto segnato è partito toccando il binario, quindi mezzo giro dopo sta dalla parte diametralmente opposta, ad altezza 2R."),
       ]}
       correct={0}
@@ -5353,7 +5353,7 @@ function Par_S7({next,dark}){
 
   return <>
     <CoachTakeover {...pi.takeoverProps}/>
-    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:tr("Polar coordinates were parametric equations the whole time, just wearing a different coat.", "Le coordinate polari erano equazioni parametriche da sempre, solo con un altro cappotto addosso.")}]}/>
+    <SlideIntro dark={dark} beats={[{mood:"thinking",eyebrow:"Coach Pi",text:tr("Polar coordinates were parametric equations the whole time, just wearing a different coat.", "Le coordinate polari erano equazioni parametriche da sempre, solo sotto un'altra veste.")}]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
     <Path stack dark={dark} col={"#7050d0"} beats={[
@@ -5417,7 +5417,7 @@ function Par_S7({next,dark}){
         <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
           letterSpacing:"0.12em",textTransform:"uppercase",color:pal.sandT,marginBottom:"0.4rem"}}>{tr(<>
           What this actually buys you
-        </>, <>Che cosa ti compra davvero</>)}</div>
+        </>, <>Che cosa ci guadagni davvero</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.7rem",fontWeight:800,
           color:pal.ink,lineHeight:1.32}}>{tr(<>
           Every polar curve is already a parametric one, for free.
@@ -5771,7 +5771,7 @@ function Par_S7({next,dark}){
       /* trap: x=cos(3t), y=sin(3t) is the near miss the explanation already
          names, and it is the one people reach for. */
       flavour="trap"
-      coachTip={tr("Attached to r or attached to the angle, that number does completely different work. Which is it on here?", "Attaccato a r o attaccato all'angolo, quel numero fa un lavoro del tutto diverso. Qui dov'è?")}
+      coachTip={tr("Attached to r or attached to the angle, that number does completely different work. Which is it on here?", "Attaccato a r o attaccato all'angolo, quel numero ha un ruolo del tutto diverso. Qui dov'è?")}
       q={<>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"2rem",fontWeight:800,
           color:pal.sandT,lineHeight:1.2,marginBottom:"0.5rem"}}>r = 3</div>
@@ -5798,7 +5798,7 @@ function Par_S7({next,dark}){
         null,
         tr("That is a straight line out through the origin: both coordinates grow together for ever and nothing brings the point back round.", "Quella è una retta che esce dall'origine: entrambe le coordinate crescono insieme per sempre e niente riporta indietro il punto."),
         tr("Radius 1, travelled three times as fast. The 3 is inside the angle, so it changes the speed and not the distance out.", "Raggio 1, percorso tre volte più veloce. Il 3 sta dentro l'angolo, quindi cambia la velocità e non la distanza."),
-        tr("That is a single point standing still at (3, 3). Nothing varies with t at all.", "Quello è un solo punto fermo in (3, 3). Niente varia con t."),
+        tr("That is a single point standing still at (3, 3). Nothing varies with t at all.", "Questo è un solo punto fermo in (3, 3). Niente varia con t."),
       ]}
       correct={0}
       explanation={<>
@@ -6380,7 +6380,7 @@ export default function ParametricModule({sent,mode,darkMode,onComplete,onGoToPr
 
 
 <ChapterDoors n={17} dark={darkMode} pal={pal}
-        learnDesc={tr("Where y=f(x) runs out, and what putting a clock on the curve buys: elimination, calculus along a path, the famous curves, the cycloid, and polar.", "Dove y=f(x) non basta più, e che cosa compra mettere un orologio sulla curva: eliminazione, analisi lungo un percorso, le curve famose, la cicloide e le polari.")}
+        learnDesc={tr("Where y=f(x) runs out, and what putting a clock on the curve buys: elimination, calculus along a path, the famous curves, the cycloid, and polar.", "Dove y=f(x) non basta più, e che cosa si guadagna mettendo un orologio sulla curva: eliminazione, analisi lungo un percorso, le curve famose, la cicloide e le polari.")}
         practiceDesc={tr("Lose the third life and the run stops there.", "Perdi la terza vita e la partita si ferma lì.")}
         onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 

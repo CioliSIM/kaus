@@ -11,7 +11,9 @@
 # to happen where there is one.
 #
 #   py -m pip install edge-tts
-#   py tools\say.py
+#   py tools\say.py           (English and Italian)
+#   py tools\say.py it        (only the Italian)
+#   py tools\say.py en        (only the English)
 #
 # It is resumable. A line whose file already exists is skipped, so if it
 # stops, or you close the window, run it again and it carries on. Expect
@@ -21,12 +23,23 @@
 # family as the "Microsoft George" you picked in the browser. Change VOICE
 # below to try another: en-GB-ThomasNeural is a shade lighter, and
 # en-GB-SoniaNeural is the female one.
+#
+# PI IN ITALIAN. Simone: "la voce di Pi in italiano almeno da pc fa schifo,
+# nemmeno sembra italiana". It was the browser's own Italian voice, which on
+# Windows is a desktop voice from ten years ago. So the Italian lines are
+# recorded too, from tools/voice-lines-it.json (written by
+# tools/voicelines-it.mjs), into public/voice/it/, by it-IT-DiegoNeural: the
+# modern Italian male voice, the same family as Ryan. it-IT-GiuseppeNeural is
+# a little deeper, it-IT-IsabellaNeural is the female one. The first Italian
+# run is about as long as the English one was, around half an hour.
 import asyncio, json, os, sys
 
-VOICE = "en-GB-RyanNeural"
-RATE  = "-4%"      # a hair slower than default: Pi is explaining, not reading news
 HERE  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT   = os.path.join(HERE, "public", "voice")
+SETS = [
+  # (name, list of lines, folder, voice, rate)
+  ("en", "voice-lines.json",    os.path.join(HERE, "public", "voice"),       "en-GB-RyanNeural",  "-4%"),
+  ("it", "voice-lines-it.json", os.path.join(HERE, "public", "voice", "it"), "it-IT-DiegoNeural", "-2%"),
+]
 
 try:
     import edge_tts
@@ -34,7 +47,7 @@ except ImportError:
     print("edge-tts is not installed. Run:  py -m pip install edge-tts")
     sys.exit(1)
 
-async def one(sem, line, n, total):
+async def one(sem, line, n, total, OUT, VOICE, RATE):
     path = os.path.join(OUT, line["key"] + ".mp3")
     if os.path.exists(path) and os.path.getsize(path) > 500:
         return "skip"
@@ -62,18 +75,23 @@ async def one(sem, line, n, total):
                     return "fail"
                 await asyncio.sleep(2 + attempt * 3)
 
-async def main():
+async def run_set(name, list_file, OUT, VOICE, RATE):
+    src = os.path.join(HERE, "tools", list_file)
+    if not os.path.exists(src):
+        print(f"[{name}] tools/{list_file} is missing, skipped")
+        return
+    print(f"\n[{name}] {VOICE} into {os.path.relpath(OUT, HERE)}")
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(HERE, "tools", "voice-lines.json"), encoding="utf8") as f:
+    with open(src, encoding="utf8") as f:
         lines = json.load(f)
     # Four at a time. More is not faster and starts getting refused.
     sem = asyncio.Semaphore(4)
     total = len(lines)
-    res = await asyncio.gather(*[one(sem, l, i + 1, total) for i, l in enumerate(lines)])
+    res = await asyncio.gather(*[one(sem, l, i + 1, total, OUT, VOICE, RATE) for i, l in enumerate(lines)])
     made = res.count("made"); skipped = res.count("skip"); failed = res.count("fail")
     size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith(".mp3"))
     print(f"\nmade {made}, already there {skipped}, failed {failed}")
-    print(f"public/voice now holds {size/1048576:.1f} MB")
+    print(f"{os.path.relpath(OUT, HERE)} now holds {size/1048576:.1f} MB")
     if failed:
         print("Run it again: it only retries the ones that are missing.")
 
@@ -92,6 +110,13 @@ async def main():
     if n_files:
         with open(os.path.join(OUT, "present.txt"), "w", encoding="utf8") as f:
             f.write(f"{n_files} recordings\n")
-        print(f"wrote public/voice/present.txt ({n_files} recordings)")
+        print(f"wrote {os.path.relpath(OUT, HERE)}/present.txt ({n_files} recordings)")
+
+async def main():
+    only = sys.argv[1] if len(sys.argv) > 1 else None
+    for name, list_file, out, voice, rate in SETS:
+        if only and only != name:
+            continue
+        await run_set(name, list_file, out, voice, rate)
 
 asyncio.run(main())

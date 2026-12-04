@@ -15,7 +15,7 @@ export const BELIEFS_IT = {
   },
   "complement-swapped-for-the-event": {
     you: "Un evento e il suo contrario sono due facce dello stesso conteggio, quindi quello più facile da calcolare dà la risposta.",
-    but: "Sono legati, non uguali: tra loro si dividono tutta la certezza, e uno prende ciò che l'altro lascia. Contare il lato facile è la metà del lavoro, e la sottrazione da 1 ne è la fine, quindi consegnare il lato facile risponde all'altra domanda.",
+    but: "Sono legati, non uguali: tra loro si dividono tutta la certezza, e uno prende ciò che l'altro lascia. Contare il lato facile è la metà del lavoro, e la sottrazione da 1 ne è la fine, quindi dare come risultato il lato facile risponde all'altra domanda.",
     what: "la scheda del complementare, dove P(Aᶜ) si calcola prima apposta e poi si toglie da 1",
     world: "Contare il lato facile è il trucco classico, e dimenticare di toglierlo da uno è il modo classico in cui il trucco fallisce.",
   },
@@ -45,7 +45,7 @@ export const BELIEFS_IT = {
   },
   "average-describes-a-single-trial": {
     you: "Ciò che succede in media è ciò che succede ogni volta.",
-    but: "Una media appartiene all'intero mucchio di risultati e a nessun singolo membro. Niente dentro la moneta ha registrato gli ultimi cinque lanci. Il 3,5 di un dado è dove si equilibra una lunga serie di lanci, non qualcosa che un lancio possa mai mostrare. E tre teste su cinque è un risultato tra molti, non una probabilità di tre quinti.",
+    but: "Una media appartiene all'intero mucchio di risultati e a nessun singolo membro. Niente dentro la moneta ha registrato gli ultimi cinque lanci. Il 3,5 di un dado è il punto in cui si equilibra una lunga serie di lanci, non qualcosa che un lancio possa mai mostrare. E tre teste su cinque è un risultato tra molti, non una probabilità di tre quinti.",
     what: "la simulazione che si assesta vicino al 51,8%, seguita dalla domanda su che cosa dice quella cifra stabile del prossimo lancio",
     world: "Questa è tutta la fallacia del giocatore, e un tavolo della roulette mostra gli ultimi dodici numeri perché la gente non riesce a crederci.",
   },

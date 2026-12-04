@@ -117,7 +117,7 @@ export const BELIEFS_IT = {
     you: "Il punto di svolta sta in b/2a, quindi leggo il suo segno direttamente da b.",
     but: "È −b/2a. Il meno non è decorazione: è ciò che manda il vertice a sinistra quando b cresce, e la frazione nuda lo manda dall'altra parte. Con una a negativa, toglierlo ribalta la risposta due volte e ti porta in un punto che non è mai stato sulla curva.",
     what: "completare il quadrato, che è la mossa che trova il centro",
-    world: "Il vertice è dove un proiettile è più in alto e dove un costo è più basso. Perdi il meno ed entrambi questi momenti finiscono dalla parte sbagliata della partenza.",
+    world: "Il vertice è il punto in cui un proiettile è più in alto e un costo è più basso. Perdi il meno ed entrambi questi momenti finiscono dalla parte sbagliata della partenza.",
   },
   "4ac-sign-ignored": {
     you: "b² − 4ac dice di sottrarre, quindi sottraggo 4ac qualunque segno abbia c.",
@@ -181,13 +181,13 @@ export const BELIEFS_IT = {
   },
   "picks-the-other-unknown": {
     you: "Una volta risolto il sistema, il primo numero che esce è la risposta.",
-    but: "Un sistema ti consegna entrambe le incognite e la domanda ne chiedeva una sola. Qui x esce come i biglietti ridotti e la domanda voleva gli adulti, quindi risolvere perfettamente e rispondere con la lettera sbagliata sembra esattamente un errore di conto.",
-    what: "il problema finale, dove una frase consegna una somma e un prodotto e i due lati escono 5 e 8, quindi quale dei due era richiesto va ancora letto",
+    but: "Un sistema ti dà entrambe le incognite e la domanda ne chiedeva una sola. Qui x esce come i biglietti ridotti e la domanda voleva gli adulti, quindi risolvere perfettamente e rispondere con la lettera sbagliata sembra esattamente un errore di conto.",
+    what: "il problema finale, dove una frase dà una somma e un prodotto e i due lati escono 5 e 8, quindi quale dei due era richiesto va ancora letto",
     world: "È così che una soluzione completa e corretta mette comunque un numero sbagliato nel riassunto.",
   },
   "splits-the-total-evenly": {
     you: "Se 120 biglietti hanno incassato 810, la divisione è circa metà e metà.",
-    but: "Sui 120 biglietti del teatro, metà e metà incassa 780, trenta meno degli 810 richiesti. Il numero di biglietti più cari lo fissa il denaro e non il conteggio: tutti i 120 a prezzo ridotto fanno 600, ogni biglietto cambiato in uno intero aggiunge esattamente tre, e i 210 che mancano ne comprano 70.",
+    but: "Sui 120 biglietti del teatro, metà e metà incassa 780, trenta meno degli 810 richiesti. Il numero di biglietti più cari lo fissa il denaro e non il conteggio: tutti i 120 a prezzo ridotto fanno 600, ogni biglietto cambiato in uno intero aggiunge esattamente tre, e i 210 che mancano ne aggiungono 70.",
     what: "il problema finale, dove la somma e il prodotto fissano due numeri diversi e una divisione a metà non soddisfa nessuno dei due",
     world: "È il denaro a fissare la proporzione, e supporre le metà dà una ripartizione che sembra plausibile ed è sbagliata.",
   },

@@ -127,7 +127,7 @@ const CORRECT_LINES_IT = [
   markItalian("Giusto. Quella si legge direttamente dalla forma dell'espressione."),
   markItalian("Corretto. Niente grafico, nessun limite scritto per esteso, solo la regola applicata una volta."),
   markItalian("Sì. Non veniva chiesto nient'altro, e tu non hai risposto a nient'altro."),
-  markItalian("Preso. Una derivata è un tasso, e l'hai trattata come tale."),
+  markItalian("Esatto. Una derivata è un tasso, e l'hai trattata come tale."),
   markItalian("Sì. Hai derivato la cosa che avevi davanti, non quella a cui somiglia."),
   markItalian("Corretto, e le stesse due righe di regola faranno anche la prossima."),
   markItalian("Giusto. La parte difficile di questo capitolo è la contabilità, e i tuoi conti sono in ordine."),
@@ -1558,7 +1558,7 @@ function Deriv_S1({next,dark}){
           once and you get f′, the steepness anywhere, with no more triangles. For f(x) = x² it is{" "}
           <b style={{color:pal.sageT}}>f′(x) = 2x</b>, which is why the tangent above locked onto
           exactly 2 at x = 1.
-        </>, <><b style={{color:pal.sageT}}>Che cosa ti compra:</b> una seconda funzione. Fallo in ogni x insieme e ottieni f′, la ripidità ovunque, senza più triangoli. Per f(x) = x² è <b style={{color:pal.sageT}}>f′(x) = 2x</b>, ed è per questo che la tangente qui sopra si è agganciata esattamente a 2 in x = 1.</>)}</div>
+        </>, <><b style={{color:pal.sageT}}>Che cosa ci guadagni:</b> una seconda funzione. Fallo in ogni x insieme e ottieni f′, la ripidità ovunque, senza più triangoli. Per f(x) = x² è <b style={{color:pal.sageT}}>f′(x) = 2x</b>, ed è per questo che la tangente qui sopra si è agganciata esattamente a 2 in x = 1.</>)}</div>
       </div>
     </motion.div>}
 
@@ -2496,7 +2496,7 @@ function Deriv_S3({next,dark}){
       why:[
         tr("Two gears in series, and here is why they multiply. Write the quotient with u in the middle: Δy/Δx = (Δy/Δu)·(Δu/Δx).", "Due ingranaggi in serie, ed ecco perché si moltiplicano. Scrivi il rapporto con u nel mezzo: Δy/Δx = (Δy/Δu)·(Δu/Δx)."),
         tr("That is an identity, not calculus, because Δu is one number and genuinely cancels, as long as it is not zero.", "È un'identità, non analisi, perché Δu è un numero solo e si semplifica davvero, purché non sia zero."),
-        tr("An inner function that stands still for a moment makes it zero, and tidying that one case up is where the real proof spends most of its effort.", "Una funzione interna che sta ferma per un momento lo rende zero, e sistemare quel solo caso è dove la vera dimostrazione spende gran parte della fatica."),
+        tr("An inner function that stands still for a moment makes it zero, and tidying that one case up is where the real proof spends most of its effort.", "Una funzione interna che sta ferma per un momento lo rende zero, e sistemare quel solo caso è ciò che richiede gran parte della fatica nella vera dimostrazione."),
         tr("Now let Δx go to zero; Δu goes with it, and the two quotients become dy/du and du/dx. That is where the product of two rates comes from, and it is why the answer carries one factor per layer: two gears, two factors.", "Ora manda Δx a zero; Δu ci va con lui, e i due rapporti diventano dy/du e du/dx. È da qui che viene il prodotto di due tassi, ed è per questo che la risposta porta un fattore per ogni strato: due ingranaggi, due fattori."),
       ],
     },
@@ -2785,7 +2785,7 @@ function Deriv_S3({next,dark}){
           <ExSteps dark={dark} accent={pal.sage} steps={[
             <>{tr(<><span style={{fontFamily:"'DM Mono',monospace"}}>xⁿ = e<sup>n·ln x</sup></span>.{" "}
               Nothing but the mirror: e and ln undo each other, so this is xⁿ wearing a
-              different coat.</>, <><span style={{fontFamily:"'DM Mono',monospace"}}>xⁿ = e<sup>n·ln x</sup></span>. Nient'altro che lo specchio: e e ln si disfano a vicenda, quindi questo è xⁿ con un altro cappotto.</>)}</>,
+              different coat.</>, <><span style={{fontFamily:"'DM Mono',monospace"}}>xⁿ = e<sup>n·ln x</sup></span>. Nient'altro che lo specchio: e e ln si disfano a vicenda, quindi questo è xⁿ sotto un'altra veste.</>)}</>,
             <>{tr(<><span style={{fontFamily:"'DM Mono',monospace"}}>d/dx = e<sup>n·ln x</sup> · (n/x)</span>.{" "}
               The chain rule from the card below: outer eˣ gives itself back, inner n·ln x
               gives n/x.</>, <><span style={{fontFamily:"'DM Mono',monospace"}}>d/dx = e<sup>n·ln x</sup> · (n/x)</span>. La regola della catena della scheda qui sotto: l'esterna eˣ restituisce se stessa, l'interna n·ln x dà n/x.</>)}</>,
@@ -3042,7 +3042,7 @@ function Deriv_S3B({next, dark}) {
             Leibniz chose that notation so the du would <em>look</em> like it cancels. It is not
             really a fraction, but the arrangement is honest about what the rule says, which is
             why this form is the one worth carrying.
-          </>, <>Leibniz scelse quella notazione perché il du <em>sembrasse</em> semplificarsi. Non è davvero una frazione, ma la disposizione è onesta su quello che dice la regola, ed è per questo che vale la pena portarsi dietro questa forma.</>)}</div>
+          </>, <>Leibniz scelse quella notazione perché il du <em>sembrasse</em> semplificarsi. Non è davvero una frazione, ma la disposizione rispecchia fedelmente quello che dice la regola, ed è per questo che vale la pena portarsi dietro questa forma.</>)}</div>
         </div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(215px, 100%), 1fr))",gap:"0.6rem"}}>
           <div style={{borderRadius:12,padding:"0.8rem 0.95rem",
@@ -3405,7 +3405,7 @@ function Deriv_S4({next,dark}){
                  notes:[
                    null,
                    tr("A minimum needs f″ ABOVE zero, the curve bending upward. Here f″(−1) is −6, so it bends the other way.", "Un minimo ha bisogno di f″ SOPRA lo zero, la curva che si piega verso l'alto. Qui f″(−1) vale −6, quindi si piega dall'altra parte."),
-                   tr("An inflection is where f″ CHANGES sign, which means passing through zero. f″ is −6 here, nowhere near it.", "Un flesso è dove f″ CAMBIA segno, cioè passa per lo zero. Qui f″ vale −6, per niente vicino."),
+                   tr("An inflection is where f″ CHANGES sign, which means passing through zero. f″ is −6 here, nowhere near it.", "Un flesso è un punto in cui f″ CAMBIA segno, cioè passa per lo zero. Qui f″ vale −6, per niente vicino."),
                  ]},
               ]}
               onCommit={h=>{setSignCalled(true);signTally.mark("sign",h.every(Boolean),true);
@@ -3637,7 +3637,7 @@ function Deriv_S4({next,dark}){
         null,
         tr("4 is the constant on its own. The 2 multiplying x still has to be divided out: 2x = 4 gives x = 2.", "4 è la costante da sola. Il 2 che moltiplica x va ancora diviso: 2x = 4 dà x = 2."),
         tr("A sign crossed the equals the wrong way. 2x − 4 = 0 means 2x = +4.", "Un segno ha attraversato l'uguale nel verso sbagliato. 2x − 4 = 0 vuol dire 2x = +4."),
-        tr("x = 0 is where the curve meets the y-axis, not where its slope dies. Put 0 into 2x − 4 and it gives −4.", "x = 0 è dove la curva incontra l'asse y, non dove muore la sua pendenza. Metti 0 in 2x − 4 e dà −4."),
+        tr("x = 0 is where the curve meets the y-axis, not where its slope dies. Put 0 into 2x − 4 and it gives −4.", "x = 0 è il punto in cui la curva incontra l'asse y, non quello in cui la pendenza si annulla. Metti 0 in 2x − 4 e dà −4."),
       ]}
         correct={0}
         explanation={<>{tr(<>
@@ -3673,7 +3673,7 @@ function Deriv_S4({next,dark}){
         null,
         tr("7 is f(0), the y-intercept. The question asks for the height at the critical point, and that is x = 2.", "7 è f(0), l'intercetta con l'asse y. La domanda chiede l'altezza nel punto critico, e cioè x = 2."),
         tr("A sign slipped: 4 − 8 + 7 comes to 3. Take the three terms left to right.", "È scivolato un segno: 4 − 8 + 7 fa 3. Prendi i tre termini da sinistra a destra."),
-        tr("That is 4 + 7 with the middle term dropped. At x = 2 the −4x is worth −8.", "Quello è 4 + 7 con il termine centrale saltato. In x = 2 il −4x vale −8."),
+        tr("That is 4 + 7 with the middle term dropped. At x = 2 the −4x is worth −8.", "Questo è 4 + 7 con il termine centrale saltato. In x = 2 il −4x vale −8."),
       ]}
         correct={0}
         explanation={<>
@@ -3685,11 +3685,11 @@ function Deriv_S4({next,dark}){
           <ExNote dark={dark} accent={pal.warm} label={tr("Why 7 was never the answer", "Perché 7 non è mai stata la risposta")}>
             {tr(<><strong>7</strong> is f(0), the y-intercept, which is where people land when they substitute
             into the wrong place.
-          </>, <><strong>7</strong> è f(0), l'intercetta con l'asse y, che è dove si arriva quando si sostituisce nel posto sbagliato.</>)}</ExNote>
+          </>, <><strong>7</strong> è f(0), l'intercetta con l'asse y, ed è quello che ottieni se sostituisci nel posto sbagliato.</>)}</ExNote>
         </>}
         takeaway={<>{tr(<>A critical point has two numbers, and they answer different questions. x = 2 says where the minimum happens; f(2) = 3 says what the minimum is. An optimisation answer is almost never complete without both.</>, <>Un punto critico ha due numeri, e rispondono a domande diverse. x = 2 dice dove avviene il minimo; f(2) = 3 dice quanto vale il minimo. Una risposta di ottimizzazione non è quasi mai completa senza entrambi.</>)}</>}
         hint={tr("You have the where. The question asks the how much, so the only decision is which of the two functions on the screen actually carries a height.", "Il dove ce l'hai. La domanda chiede il quanto, quindi l'unica decisione è quale delle due funzioni sullo schermo porta davvero un'altezza.")}
-        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("7 is f(0), the number you can read off without doing anything, and 0 is not where the minimum is. You already have the x, so feed it to f rather than to f′.", "7 è f(0), il numero che puoi leggere senza fare niente, e 0 non è dove sta il minimo. La x ce l'hai già, quindi dalla a f invece che a f′."))}}}
+        onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("7 is f(0), the number you can read off without doing anything, and 0 is not where the minimum is. You already have the x, so feed it to f rather than to f′.", "7 è f(0), il numero che puoi leggere senza fare niente, e il minimo non sta in 0. La x ce l'hai già, quindi dalla a f invece che a f′."))}}}
       />}
     </div>
 
@@ -4907,7 +4907,7 @@ function Deriv_S7({next,dark}){
             ]}/>
           </ExNote>
         </>}
-        takeaway={<>{tr(<>Two rates linked by a fixed equation are almost never in a fixed ratio: dy/dt is dx/dt scaled by x/y, and everything interesting about this ladder is where that scale factor passes 1. It is why related rates needs calculus and not proportions.</>, <>Due tassi legati da un'equazione fissa non sono quasi mai in un rapporto fisso: dy/dt è dx/dt scalato di x/y, e tutto quello che c'è di interessante in questa scala è dove quel fattore di scala supera 1. È per questo che i tassi correlati hanno bisogno dell'analisi e non delle proporzioni.</>)}</>}
+        takeaway={<>{tr(<>Two rates linked by a fixed equation are almost never in a fixed ratio: dy/dt is dx/dt scaled by x/y, and everything interesting about this ladder is where that scale factor passes 1. It is why related rates needs calculus and not proportions.</>, <>Due tassi legati da un'equazione fissa non sono quasi mai in un rapporto fisso: dy/dt è dx/dt scalato di x/y, e tutto quello che c'è di interessante in questa scala sta nei punti in cui quel fattore di scala supera 1. È per questo che i tassi correlati hanno bisogno dell'analisi e non delle proporzioni.</>)}</>}
         hint={tr("Write the two speeds side by side and ask what has to be true of x and y for them to be the same size. Then remember the one thing about this ladder that never changes, and let it finish the job.", "Scrivi le due velocità una accanto all'altra e chiediti che cosa deve valere per x e y perché abbiano la stessa grandezza. Poi ricorda l'unica cosa di questa scala che non cambia mai, e lascia che finisca il lavoro.")}
         onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Do not read it off the animation: it stops before the crossing. Set x·(dx/dt)/y equal to dx/dt and see what survives the cancellation.", "Non leggerlo dall'animazione: si ferma prima dell'incrocio. Poni x·(dx/dt)/y uguale a dx/dt e guarda che cosa sopravvive alla semplificazione."))}}}
       />

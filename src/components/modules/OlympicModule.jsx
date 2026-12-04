@@ -369,7 +369,7 @@ const CORRECT_LINES_IT=[
   markItalian("Corretto, e ora tutta la soluzione sta in due righe, che è lo scopo di questo sport."),
   markItalian("Sì. Non è furbizia, è aver già visto quella forma. Ora l'hai vista."),
   markItalian("Quella. I problemi olimpici nascondono un'idea sotto tanta scenografia, e tu sei andato all'idea."),
-  markItalian("Preso. Niente lì era un caso dovuto ai numeri dati."),
+  markItalian("Esatto. Niente lì era un caso dovuto ai numeri dati."),
 ]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
@@ -1314,7 +1314,7 @@ const AREAS_IT=[
    hook:markItalian("Stringila. Non risolverla."),
    blurb:markItalian("L'algebra scolastica isola la x. L'algebra olimpica la limita, la confronta, e impone l'uguaglianza tra espressioni che non si somigliano per niente, usando un piccolo kit di attrezzi che ricompare ovunque guardi."),
    chips:["AM-GM",markItalian("Cauchy-Schwarz"),markItalian("Equazioni funzionali")],
-   teaser:markItalian("Per tre numeri qualsiasi a, b e c, positivi o no: a²+b²+c² non può mai essere più piccolo di ab+bc+ca. Comunque tu li scelga, la disuguaglianza vale, e tutta la ragione è che un quadrato non è mai negativo. La tappa dell'algebra è dove quell'unico fatto comincia a ripagare.")},
+   teaser:markItalian("Per tre numeri qualsiasi a, b e c, positivi o no: a²+b²+c² non può mai essere più piccolo di ab+bc+ca. Comunque tu li scelga, la disuguaglianza vale, e tutta la ragione è che un quadrato non è mai negativo. È nella tappa dell'algebra che quell'unico fatto comincia a dare frutti.")},
   {key:"geometry",name:markItalian("Geometria"),icon:"△",col:"navy",
    hook:markItalian("Un disegno, novanta gradi di certezza."),
    blurb:markItalian("Quasi niente coordinate, quasi niente trigonometria, solo inseguire angoli attorno a circonferenze, triangoli e quadrilateri, anello dopo anello, finché la cosa che ti chiedono di dimostrare si rivela obbligata da sempre."),
@@ -1809,7 +1809,7 @@ function Oly_S3({next,dark}){
       bFoundRef.current=true
       setBFound(true)
       playSound("discover")
-      coachSay?.("correct",tr("Two exactly, and the only place it happens is where the rectangle turns into a square.", "Esattamente due, e l'unico posto in cui succede è dove il rettangolo diventa un quadrato."))
+      coachSay?.("correct",tr("Two exactly, and the only place it happens is where the rectangle turns into a square.", "Esattamente due, e succede solo quando il rettangolo diventa un quadrato."))
     }
   }
   const bDrag=useDragFraction(applyBFrac,()=>setBGrabs(n=>n+1))
@@ -2038,7 +2038,7 @@ function Oly_S3({next,dark}){
                 : <>{tr(<>You called it for no ceiling. The curve turns over instead: every cut past the
                   middle buys you less, not more, and the lopsided end is the worst place to stand.{" "}
                   <strong style={{color:pal.goldT}}>25.00</strong> is the most a sum of 10 will ever
-                  release.</>, <>Avevi detto nessun tetto. La curva invece si gira: ogni taglio oltre il centro ti compra meno, non di più, e l'estremo sbilanciato è il posto peggiore in cui stare. <strong style={{color:pal.goldT}}>25.00</strong> è il massimo che una somma di 10 rilascerà mai.</>)}</>}
+                  release.</>, <>Avevi detto nessun tetto. La curva invece si gira: ogni taglio oltre il centro ti rende meno, non di più, e l'estremo sbilanciato è il posto peggiore in cui stare. <strong style={{color:pal.goldT}}>25.00</strong> è il massimo che una somma di 10 rilascerà mai.</>)}</>}
               {claimNear
                 ? <>{tr(<> And you had put your cut within a hair of the top.</>, <> E avevi messo il tuo taglio a un soffio dalla cima.</>)}</>
                 : <>{tr(<> Your own cut was worth </>, <> Il tuo taglio valeva </>)}{claimProduct.toFixed(2)}.</>}
@@ -2468,7 +2468,7 @@ function Oly_S3({next,dark}){
               ? <>{tr(<>You called a ceiling. It goes the other way. This track stops at 5.2, so it has
                 a largest reading on it, but push x towards 0 or out past the end and whichever of
                 x and 1/x is running away carries the sum up with nothing to stop it. The one thing
-                pinning the product buys you is a bottom, not a top.</>, <>Avevi detto un tetto. Va dall'altra parte. Questo binario si ferma a 5.2, quindi ha una lettura massima, ma spingi x verso 0 o oltre la fine e quello tra x e 1/x che scappa si porta dietro la somma senza niente che la fermi. L'unica cosa che fissare il prodotto ti compra è un fondo, non una cima.</>)}</>
+                pinning the product buys you is a bottom, not a top.</>, <>Avevi detto un tetto. Va dall'altra parte. Questo binario si ferma a 5.2, quindi ha una lettura massima, ma spingi x verso 0 o oltre la fine e quello tra x e 1/x che scappa si porta dietro la somma senza niente che la fermi. L'unica cosa che ottieni fissando il prodotto è un fondo, non una cima.</>)}</>
               : <>{tr(<>You called the sum pinned too. It moved the whole time, from 2 upwards without
                 limit. The product is the pinned quantity; all the sum gets is a bottom.</>, <>Avevi detto che anche la somma era fissata. Si è mossa per tutto il tempo, da 2 in su senza limite. La grandezza fissata è il prodotto; alla somma tocca solo un fondo.</>)}</>}
           </div>
@@ -2518,7 +2518,7 @@ function Oly_S4({next,dark}){
   const[call,setCall]=useState(null)
   const callOpts=useDealt(()=>[
     {k:"grows",t:tr("It opens wider as P moves further from A and B", "Si apre di più man mano che P si allontana da A e B")},
-    {k:"same",t:tr("It stays on the same number, wherever P lands", "Resta sullo stesso numero, ovunque atterri P")},
+    {k:"same",t:tr("It stays on the same number, wherever P lands", "Resta sullo stesso numero, ovunque finisca P")},
     {k:"wanders",t:tr("It wanders; P is free, so the angle is too", "Vaga; P è libero, quindi lo è anche l'angolo")},
   ])
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"})},[])
@@ -2646,7 +2646,7 @@ function Oly_S4({next,dark}){
           A and B stay nailed down. P is about to land somewhere on the far arc, then somewhere
           else, then somewhere else again. What does{" "}
           <span style={{color:pal.goldT}}>∠APB</span> do?
-        </>, <>A e B restano inchiodati. P sta per atterrare da qualche parte sull'arco opposto, poi da un'altra parte, poi da un'altra ancora. Che cosa fa <span style={{color:pal.goldT}}>∠APB</span>?</>)}</div>
+        </>, <>A e B restano inchiodati. P sta per finire da qualche parte sull'arco opposto, poi da un'altra parte, poi da un'altra ancora. Che cosa fa <span style={{color:pal.goldT}}>∠APB</span>?</>)}</div>
         <div style={{display:"grid",gap:"0.55rem",gridTemplateColumns:"repeat(auto-fit,minmax(min(210px, 100%), 1fr))"}}>
           {callOpts.map(({k,t},i)=>{
             const hue=OPT_HUES(dark)[i%4]
@@ -2704,7 +2704,7 @@ function Oly_S4({next,dark}){
           O, rather than a point and a pair of lines a screen reader would be
           hunting for. */}
       <svg role="img" aria-label={t===null
-          ? tr("A circle with A and B fixed on its rim, each joined to the centre O by a dashed line, and the 120 degree central angle AOB marked between them. P has not landed on the far arc yet.", "Una circonferenza con A e B fissi sul bordo, ciascuno unito al centro O da una linea tratteggiata, e l'angolo al centro AOB di 120 gradi segnato tra loro. P non è ancora atterrato sull'arco opposto.")
+          ? tr("A circle with A and B fixed on its rim, each joined to the centre O by a dashed line, and the 120 degree central angle AOB marked between them. P has not landed on the far arc yet.", "Una circonferenza con A e B fissi sul bordo, ciascuno unito al centro O da una linea tratteggiata, e l'angolo al centro AOB di 120 gradi segnato tra loro. P non è ancora arrivato sull'arco opposto.")
           : tr(`A circle with A and B fixed on its rim and the point P standing somewhere on the far arc, with two lines running from P to A and to B. ${
           history.length<=1?"This is the first place P has been dropped."
           :`The latest P is drawn solid, and the ${history.length-1} places it was dropped before are still there faintly, each with its own pair of lines to A and to B, and all of them open by the same amount.`}`, `Una circonferenza con A e B fissi sul bordo e il punto P da qualche parte sull'arco opposto, con due linee che vanno da P ad A e a B. ${history.length<=1?"Questo è il primo posto in cui P è stato lasciato cadere."
@@ -3575,7 +3575,7 @@ function Oly_S6({next,dark}){
         fontWeight:600,color:pal.ink,lineHeight:1.72,marginBottom:"1.5rem"}}>{tr(<>
         The six-person proof takes a few careful steps. Watch the same idea do its work
         somewhere simpler first.
-      </>, <>La dimostrazione con sei persone richiede qualche passaggio attento. Guarda prima la stessa idea fare il suo lavoro in un posto più semplice.</>)}</div>
+      </>, <>La dimostrazione con sei persone richiede qualche passaggio attento. Guarda prima la stessa idea all'opera in un caso più semplice.</>)}</div>
     </motion.div>
 
     <div style={{marginBottom:"1.2rem"}}>
@@ -3590,7 +3590,7 @@ function Oly_S6({next,dark}){
         same idea as the party, different costume. Two of them will always end up within{" "}
         <strong className="kaus-nowrap">√2/2 ≈ 0.7071</strong> of each other. Try to beat it. There is exactly one
         arrangement that even matches it, and finding that one is the puzzle.
-      </>, <><strong style={{color:pal.goldT}}>Affermazione:</strong> metti 5 punti qualsiasi dentro un quadrato 1×1, stessa idea della festa, costume diverso. Due di loro finiranno sempre entro <strong className="kaus-nowrap">√2/2 ≈ 0,7071</strong> l'uno dall'altro. Prova a batterla. C'è esattamente una disposizione che riesce almeno a eguagliarla, e trovarla è il rompicapo.</>)}</div>
+      </>, <><strong style={{color:pal.goldT}}>Affermazione:</strong> metti 5 punti qualsiasi dentro un quadrato 1×1, stessa idea della festa, in un'altra veste. Due di loro finiranno sempre entro <strong className="kaus-nowrap">√2/2 ≈ 0,7071</strong> l'uno dall'altro. Prova a batterla. C'è esattamente una disposizione che riesce almeno a eguagliarla, e trovarla è il rompicapo.</>)}</div>
     </div>
 
     <div style={{display:"flex",gap:"0.7rem",marginBottom:"1.1rem",alignItems:"center",flexWrap:"wrap"}}>
@@ -3750,7 +3750,7 @@ function Oly_S6({next,dark}){
           Six people, five points, same two-step shape in a different costume. Throw the party
           yourself: fifteen relationships, decided at random, and go looking for three who all
           gave the same answer about each other.
-        </>, <>Sei persone, cinque punti, la stessa forma in due passi con un costume diverso. Organizza tu la festa: quindici rapporti, decisi a caso, e vai a cercare tre che si sono dati tutti la stessa risposta.</>)}</div>
+        </>, <>Sei persone, cinque punti, la stessa forma in due passi, in un'altra veste. Organizza tu la festa: quindici rapporti, decisi a caso, e vai a cercare tre che si sono dati tutti la stessa risposta.</>)}</div>
 
         <SixParty dark={dark}/>
 
@@ -3785,7 +3785,7 @@ function Oly_S6({next,dark}){
         never changes</strong>, no matter which choices you make along the way, the same trick,
         in disguise, as the parity trap that made Loyd’s sliding puzzle impossible right at the start.
         You’ll meet one again in the capstone, in the handshake challenge.
-      </>, <>Il principio dei cassetti conta le possibilità fino a una. Suo cugino, l'invariante, lavora in modo diverso: invece di contare, va a caccia di una singola quantità che <strong style={{color:pal.bronzeT}}>non cambia mai</strong>, qualunque scelta tu faccia lungo la strada, lo stesso trucco, travestito, della trappola della parità che ha reso impossibile il rompicapo di Loyd proprio all'inizio. Ne incontrerai di nuovo uno nella prova finale, nella sfida delle strette di mano.</>)}</div>
+      </>, <>Il principio dei cassetti conta le possibilità fino a una. Suo cugino, l'invariante, lavora in modo diverso: invece di contare, va a caccia di una singola quantità che <strong style={{color:pal.bronzeT}}>non cambia mai</strong>, qualunque scelta tu faccia strada facendo, lo stesso trucco, travestito, della trappola della parità che ha reso impossibile il rompicapo di Loyd proprio all'inizio. Ne incontrerai di nuovo uno nella prova finale, nella sfida delle strette di mano.</>)}</div>
 
       {/* The module uses an invariant twice, in the sliding puzzle's parity
           and in the capstone's handshake challenge, and naming the recipe
@@ -3827,7 +3827,7 @@ function Oly_S6({next,dark}){
             Step 2 is where all the power sits. Checking one move is finite work, and it buys you a
             statement about <b style={{color:pal.bronzeT}}>every sequence of moves that will ever
             exist</b>, which is why Loyd’s puzzle fell to a single observation instead of a search.
-          </>, <>Il passo 2 è dove sta tutta la potenza. Controllare una mossa è un lavoro finito, e ti compra un'affermazione su <b style={{color:pal.bronzeT}}>ogni sequenza di mosse che esisterà mai</b>, ed è per questo che il rompicapo di Loyd è caduto con una sola osservazione invece che con una ricerca.</>)}</div>
+          </>, <>Tutta la forza sta nel passo 2. Controllare una mossa è un lavoro finito, e ti dà un'affermazione su <b style={{color:pal.bronzeT}}>ogni sequenza di mosse che esisterà mai</b>, ed è per questo che il rompicapo di Loyd è caduto con una sola osservazione invece che con una ricerca.</>)}</div>
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:600,color:pal.ink,
             lineHeight:1.72,marginTop:"0.5rem"}}>{tr(<>
             Note what this can and cannot do: a mismatched invariant proves something is
@@ -3935,7 +3935,7 @@ function VietaJumpTry({dark,pal,onSolved,flavour="predict",bridge,topic=tr("Try 
   // CORRECT_LINES here would praise somebody for pressing the surrender
   // button, which is the sort of line that makes Pi stop being worth
   // listening to.
-  function giveUp(){setRes(true);setReaction(tr("Fine, I’ll hand it over. Read the line below and the jump is yours next time it shows up.", "Va bene, te la consegno. Leggi la riga qui sotto e il salto sarà tuo la prossima volta che si presenta."));onSolved?.()}
+  function giveUp(){setRes(true);setReaction(tr("Fine, I’ll hand it over. Read the line below and the jump is yours next time it shows up.", "Va bene, te la do. Leggi la riga qui sotto e il salto sarà tuo la prossima volta che si presenta."));onSolved?.()}
 
   // A wrong value used to draw one line from a shared pool. The whole
   // point of this question is that you never find P, so the hint says
@@ -4491,7 +4491,7 @@ function Oly_S8({next,dark,onGoToPractice}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"challenge", eyebrow:"Coach Pi",
-        text:tr("Sit with each claim for a minute before you open it. That minute is the part that does the work.", "Resta un minuto su ogni affermazione prima di aprirla. Quel minuto è la parte che fa il lavoro.") },
+        text:tr("Sit with each claim for a minute before you open it. That minute is the part that does the work.", "Resta un minuto su ogni affermazione prima di aprirla. Quel minuto è la parte che conta.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <div className="kaus-eyebrow" style={{display:"flex",alignItems:"center",gap:"0.55rem",marginBottom:"1.3rem"}}>

@@ -15,15 +15,15 @@
 // in localStorage and on <html lang>, and changing it fires an event the
 // app re-renders on.
 //
-// Pi's voice. The recordings are English, so in Italian they are not used:
-// a line is spoken by the browser's Italian voice when, and only when, it
-// is an Italian line. L remembers every Italian string it hands out, and
+// Pi's voice. An Italian line plays its Italian recording (public/voice/it,
+// made by tools/say.py) or, with none, the browser's Italian voice; it is
+// recognised as Italian when, and only when, it is an Italian line. L remembers every Italian string it hands out, and
 // Coach asks isItalianLine() before deciding how to say something. A line
 // that is still English inside an Italian session (a chapter not yet
 // translated) keeps Pi's own recorded voice rather than being read with an
 // Italian accent.
 
-import { speakable } from "./speakable"
+import { speakable, speakableIt } from "./speakable"
 
 const KEY = "kaus_lang"
 export const LANG_EVT = "kaus-lang"
@@ -71,6 +71,8 @@ function remember(t) {
   if (!a) return
   said.add(a)
   try { said.add(norm(speakable(a))) } catch {}
+  // and the Italian reading, which is what the drain hands the engine
+  try { said.add(norm(speakableIt(a))) } catch {}
 }
 export function markItalian(t) { remember(t); return t }
 export function isItalianLine(t) {

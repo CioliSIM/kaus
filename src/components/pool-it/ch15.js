@@ -141,7 +141,7 @@ export const IT = [
     hint: "Trova che cosa divide sia 15 sia 6, poi chiediti che cosa impone questo a ogni combinazione costruita con loro.",
     explanation: "Tre divide 15 e 6, quindi divide ogni loro combinazione, e niente tra 1 e 3 può mai essere raggiunto. Bézout fornisce poi la coppia che arriva al minimo, perché <strong>15 − 12 = 3</strong> viene da x = 1 con y = −2, il che rende 3 raggiungibile e quindi il più piccolo.",
     point: "I valori che ax + by può raggiungere sono esattamente i multipli di MCD(a, b), quindi il MCD fissa sia il minimo sia la distanza tra tutto ciò che si raggiunge.",
-    championMove: "<strong>ax + by raggiunge esattamente i multipli di MCD(a,b), e nient'altro.</strong> Quindi il più piccolo valore positivo è il MCD stesso, qui 3, e l'algoritmo di Euclide esteso ti consegna gli x e y che lo ottengono.",
+    championMove: "<strong>ax + by raggiunge esattamente i multipli di MCD(a,b), e nient'altro.</strong> Quindi il più piccolo valore positivo è il MCD stesso, qui 3, e l'algoritmo di Euclide esteso ti dà gli x e y che lo ottengono.",
     how: { steps: ["Tre divide allo stesso modo 15 e 6, quindi ogni valore di 15x + 6y è un multiplo di <strong>3</strong>.", "Questo esclude subito 1 e 2, e lascia 3 come il minimo che l'espressione possa raggiungere.", "Prendendo x = 1 con y = −2 si ottiene <strong>15 − 12 = 3</strong>, quindi il minimo si raggiunge davvero."] } },
 
   { k: "What do the gcd and the lcm of two whole",

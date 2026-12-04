@@ -89,7 +89,7 @@ export const BELIEFS_IT = {
     you: "Una serie geometrica ha una formula, quindi a₁/(1 − r) risponde a qualunque ce ne sia davanti.",
     but: "La formula riporta un numero solo mentre i termini si rimpiccioliscono, che è ciò che dice |r| < 1. Metti r = 2 per 2 + 4 + 8 + 16 + … e restituisce 2/(1 − 2) = −2: una somma di numeri positivi che viene negativa. Non è un quasi-errore, è la formula che segnala di essere stata usata fuori dal suo campo. Controlla |r| prima di prenderla.",
     what: "la slide sulle serie infinite, dove una somma senza fine arriva esattamente a 2 e il criterio con p dice quanto in fretta devono calare i termini",
-    world: "Una formula usata fuori dal suo campo non protesta, risponde. Quella risposta poi viaggia, in un foglio di calcolo, in una relazione, in una decisione, e niente lungo la strada chiederà se i termini si stavano rimpicciolendo.",
+    world: "Una formula usata fuori dal suo campo non protesta, risponde. Quella risposta poi viaggia, in un foglio di calcolo, in una relazione, in una decisione, e niente, strada facendo, chiederà se i termini si stavano rimpicciolendo.",
   },
   "recursion-only-one-step-deep": {
     you: "Una regola ricorsiva nomina i due termini di cui ha bisogno, quindi sono quei due da trovare e nient'altro.",

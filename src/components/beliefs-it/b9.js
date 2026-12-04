@@ -27,7 +27,7 @@ export const BELIEFS_IT = {
   },
   "skips-the-halving": {
     you: "La divisione alla fine di una formula è un'ultima sistemata, quindi il numero prima è già la risposta.",
-    but: "Ogni dimezzamento fa un lavoro. Dimezzare la somma di due estremi è ciò che mette il punto tra loro, e dimezzare la somma dei lacci è ciò che riduce il parallelogramma al triangolo che contiene. Toglilo e la risposta è esattamente il doppio di qualunque cosa possa essere giusta, e dividere un totale per l'intervallo su cui è stato raccolto è ciò che trasforma una somma in una media.",
+    but: "Ogni dimezzamento ha un suo compito. Dimezzare la somma di due estremi è ciò che mette il punto tra loro, e dimezzare la somma dei lacci è ciò che riduce il parallelogramma al triangolo che contiene. Toglilo e la risposta è esattamente il doppio di qualunque cosa possa essere giusta, e dividere un totale per l'intervallo su cui è stato raccolto è ciò che trasforma una somma in una media.",
     what: "la riga del punto medio, dove la metà strada si costruisce come media dei due numeri e M è disegnato sul segmento",
     world: "Saltalo e l'area che riporti appartiene a una figura con il doppio degli angoli.",
   },
@@ -44,7 +44,7 @@ export const BELIEFS_IT = {
     world: "Leggilo direttamente e un raggio di sterzata di cinque metri viene disegnato come venticinque.",
   },
   "right-angle-ignores-the-minus": {
-    you: "Un angolo retto lo portano le grandezze dei numeri, quindi un segno meno lungo la strada è accessorio.",
+    you: "Un angolo retto lo portano le grandezze dei numeri, quindi un segno meno strada facendo è accessorio.",
     but: "Il meno è l'angolo retto. Due pendenze che salgono entrambe non possono mai incrociarsi ad angolo retto, un prodotto scalare arriva a zero solo perché uno dei suoi prodotti è venuto negativo e ha cancellato l'altro, e un quarto di giro lascia il quadrante di partenza solo perché una coordinata cambia segno.",
     what: "l'interruttore ⊥, dove la pendenza perpendicolare è −Δx/Δy e le due pendenze hanno prodotto −1",
     world: "Una squadra ha quell'antireciproco costruito dentro, nell'ottone, e un angolo segnato senza il meno non è un angolo retto.",
@@ -81,7 +81,7 @@ export const BELIEFS_IT = {
   },
   "vertex-flips-both-numbers": {
     you: "Leggere il vertice da y = 2(x − 1)² + 3 vuol dire girare i segni, quindi sta in (1, −3).",
-    but: "Cambia segno solo il numero dentro la parentesi, e per un motivo: la parentesi vale zero in x = 1, che è dove il termine al quadrato smette di contribuire. In quella x l'espressione è 0 + 3, quindi l'altezza è +3 come è scritta. I due numeri arrivano per strade diverse, ed è per questo che uno cambia segno e l'altro no.",
+    but: "Cambia segno solo il numero dentro la parentesi, e per un motivo: la parentesi vale zero in x = 1, ed è lì che il termine al quadrato smette di contribuire. In quella x l'espressione è 0 + 3, quindi l'altezza è +3 come è scritta. I due numeri arrivano per strade diverse, ed è per questo che uno cambia segno e l'altro no.",
     what: "la slide della forma del vertice, dove h fa scorrere la curva di lato e k la solleva",
     world: "Gira anche il numero fuori e il punto di svolta torna nel posto giusto all'altezza sbagliata, che su una curva dei costi è il mese giusto accanto alla cifra sbagliata nel bilancio.",
   },
@@ -99,7 +99,7 @@ export const BELIEFS_IT = {
   },
   "any-turn-pattern-will-do": {
     you: "Le regole di rotazione sono un insieme di schemi di segni che si somigliano tutti, quindi va bene quello che viene in mente.",
-    but: "Sono rotazioni diverse e il punto le distingue in un secondo. Mezzo giro porta (3, 4) dritto attraverso l'origine e fuori della stessa distanza dall'altra parte, quindi entrambe le coordinate cambiano segno e arriva in (−3, −4). (−4, 3) è dove lo mette un quarto di giro antiorario, scambiando la coppia e cambiando segno a una. Ruota prima (1, 0) e lo schema giusto si ricostruisce da solo.",
+    but: "Sono rotazioni diverse e il punto le distingue in un secondo. Mezzo giro porta (3, 4) dritto attraverso l'origine e fuori della stessa distanza dall'altra parte, quindi entrambe le coordinate cambiano segno e arriva in (−3, −4). (−4, 3) è dove lo porterebbe un quarto di giro antiorario, scambiando la coppia e cambiando segno a una. Ruota prima (1, 0) e lo schema giusto si ricostruisce da solo.",
     what: "la slide delle trasformazioni, dove si guarda una rotazione muovere entrambe le coordinate insieme",
     world: "Ogni rotazione su uno schermo usa uno di questi schemi. Prendi quello sbagliato e l'immagine gira nel verso sbagliato, o si ribalta, ed è così che un braccio robotico si allunga dal lato sbagliato di se stesso.",
   },

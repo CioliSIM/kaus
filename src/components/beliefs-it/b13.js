@@ -3,14 +3,14 @@
 export const BELIEFS_IT = {
   "i-squared-is-positive": {
     you: "i² fa +1, perché elevare al quadrato un numero non può mai lasciarlo negativo.",
-    but: "i esiste proprio per il motivo opposto: è il numero costruito per avere quadrato −1, e niente sulla retta reale sa fare quel lavoro. Leggi i² come +1 e i è solo ±1 travestito, il secondo asse non si apre mai, e (5−2i)(5+2i) dà 21 invece di 29.",
+    but: "i esiste proprio per il motivo opposto: è il numero costruito per avere quadrato −1, e niente sulla retta reale può farlo. Leggi i² come +1 e i è solo ±1 travestito, il secondo asse non si apre mai, e (5−2i)(5+2i) dà 21 invece di 29.",
     what: "l'unica riga che definisce i, dove i² è −1 per dichiarazione e ogni altra potenza si ricava da quello e da nient'altro",
     world: "Rifiutalo e metà dell'ingegneria elettrica non ha più una lingua in cui essere scritta.",
   },
   "i-squared-stays-imaginary": {
     you: "Una i non se ne va mai: moltiplicare i per se stesso, quante volte si voglia, lascia sempre una i nella risposta.",
     but: "Elevare i al quadrato è l'unica mossa che esce dall'asse immaginario, perché i² è il semplice numero reale −1. È quel passaggio che permette ai due assi di mescolarsi, ed è per questo che i¹⁰⁰ è 1 e un numero per il suo coniugato esce senza nessuna parte immaginaria.",
-    what: "le quattro potenze di i, dove moltiplicare per i ancora e ancora torna al punto di partenza dopo quattro passi",
+    what: "le quattro potenze di i, dove moltiplicare per i più e più volte torna al punto di partenza dopo quattro passi",
     world: "È con quel passaggio che una corrente alternata, che non fa altro che girare in tondo, porta vero calore in un termosifone.",
   },
   "i-squared-is-nothing": {
@@ -93,13 +93,13 @@ export const BELIEFS_IT = {
   },
   "conjugate-aimed-at-the-top": {
     you: "Moltiplicare per il coniugato serve a togliere la i dal numeratore della frazione.",
-    but: "Il numeratore tiene la sua i e di solito ne guadagna altra: (3 + i)(1 + 2i) fa 1 + 7i. È il DENOMINATORE il bersaglio del coniugato. (1 − 2i)(1 + 2i) = 1 + 4 = 5, un semplice numero reale, e dividere per un numero reale vuol dire solo dividere ogni parte. Finché questo non succede sotto c'è una i e l'espressione non è affatto nella forma a + bi.",
+    but: "Il numeratore conserva la sua i e di solito se ne aggiunge altra: (3 + i)(1 + 2i) fa 1 + 7i. È il DENOMINATORE il bersaglio del coniugato. (1 − 2i)(1 + 2i) = 1 + 4 = 5, un semplice numero reale, e dividere per un numero reale vuol dire solo dividere ogni parte. Finché questo non succede sotto c'è una i e l'espressione non è affatto nella forma a + bi.",
     what: "la scheda sul compagno che annulla il tuo angolo, dove (a+bi)(a−bi) esce reale",
     world: "Ricavare una corrente da una tensione è questa divisione, ogni volta, in ogni circuito a corrente alternata. Punta il coniugato sul numeratore e il denominatore ha ancora una i, quindi non c'è nessuna ampiezza e nessuna fase da leggere.",
   },
   "conjugate-singled-out-by-keeping-the-value": {
     you: "Il coniugato è l'unico moltiplicatore che lascia invariato il valore della frazione, ed è per questo che si usa lui.",
-    but: "Moltiplicare sopra e sotto per qualunque numero diverso da zero lascia invariato il valore, quindi non può essere questo a distinguere il coniugato. Ciò che lo distingue è dove arriva: (1 − 2i)(1 + 2i) = 5, quindi il denominatore esce reale e finalmente si leggono le due parti. È lo stesso trucco della razionalizzazione di un radicale, e funziona per lo stesso motivo.",
+    but: "Moltiplicare sopra e sotto per qualunque numero diverso da zero lascia invariato il valore, quindi non può essere questo a distinguere il coniugato. Ciò che lo distingue è il risultato: (1 − 2i)(1 + 2i) = 5, quindi il denominatore esce reale e finalmente si leggono le due parti. È lo stesso trucco della razionalizzazione di un radicale, e funziona per lo stesso motivo.",
     what: "la scheda sul compagno che annulla il tuo angolo, dove (a+bi)(a−bi) esce reale",
     world: "Ricorda il motivo sbagliato e prendi il moltiplicatore sbagliato, e la frazione resta illeggibile. I coefficienti di un filtro digitale escono da divisioni come questa, e non servono a niente finché il denominatore non è un semplice numero.",
   },
@@ -117,7 +117,7 @@ export const BELIEFS_IT = {
   },
   "reads-the-other-coordinate": {
     you: "Un punto è dato da due numeri e uno qualsiasi va bene, quindi quello che ho sotto mano è la risposta.",
-    but: "I due hanno significati diversi, uno in orizzontale e uno in verticale, e coincidono solo dove il punto sta esattamente sulla diagonale. Ovunque altrove l'altro numero è un fatto vero su un'altra domanda: a 30° l'altezza è 0,5 e la portata 0,866, e consegnare la portata risponde su tutt'altro angolo.",
+    but: "I due hanno significati diversi, uno in orizzontale e uno in verticale, e coincidono solo dove il punto sta esattamente sulla diagonale. Ovunque altrove l'altro numero è un fatto vero su un'altra domanda: a 30° l'altezza è 0,5 e la portata 0,866, e dare la portata risponde su tutt'altro angolo.",
     what: "il piano dove a è quanto si va in orizzontale e b quanto si va in su, ciascuno con il suo nome e nessuno al posto dell'altro",
     world: "Scambiali e un percorso tracciato finisce in mare, ed è esattamente così che succedono gli errori di latitudine e longitudine.",
   },

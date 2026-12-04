@@ -51,7 +51,7 @@ export const IT = [
     q: "Somma dei primi 10 termini della progressione aritmetica 5, 7, 9, 11, …:",
     hint: "Trova prima il 10° termine, poi usa Sₙ=n/2·(a₁+aₙ).",
     explanation: "Aggiungendo 2 altre nove volte si porta 5 fino ad a₁₀=<strong>23</strong>, e primo più ultimo fa 28. Spostarsi di un termine verso l'interno alza l'estremo basso esattamente di quanto abbassa quello alto, quindi tutte e cinque le coppie fanno 28 e il totale è 5×28=<strong>140</strong>.",
-    point: "I termini di una somma aritmetica si accoppiano dall'esterno verso l'interno, quindi la media tra primo e ultimo fa il lavoro di tutti i termini in mezzo.",
+    point: "I termini di una somma aritmetica si accoppiano dall'esterno verso l'interno, quindi la media tra primo e ultimo sostituisce tutti i termini in mezzo.",
     championMove: "Accoppia i termini dall'esterno verso l'interno, come fece Gauss. <strong>Ogni coppia esterna somma a primo + ultimo</strong>, quindi 5+23, 7+21, 9+19, 11+17 e 13+15 sono cinque coppie da 28, che fanno 140 senza sommare dieci numeri.",
     how: { steps: ["Aggiungendo 2 altre nove volte si porta 5 fino ad a₁₀=<strong>23</strong>, quindi primo più ultimo fa 28.", "Spostarsi di un termine verso l'interno alza l'estremo basso di quanto abbassa quello alto, quindi tutte e cinque le coppie fanno 28 e il totale è 5×28=<strong>140</strong>."] } },
 
@@ -84,7 +84,7 @@ export const IT = [
   { k: "3 + 1 + 1/3 + 1/9 + … adds up to:",
     q: "3 + 1 + 1/3 + 1/9 + … somma a:",
     hint: "Infiniti termini, ciascuno un terzo del precedente. Usa a/(1 − r) e controlla la a.",
-    explanation: "Ogni termine è un terzo del precedente, quindi tutta la coda dopo il 3 non può mai raggiungere il 3 stesso. La somma è a/(1 − r) = 3/(1 − 1/3) = 3 ÷ 2/3 = <strong>4,5</strong>, e l'<strong>1 − r</strong> sotto fa tutto il lavoro: misura quanto di ogni termine sopravvive al successivo. Toglilo e ottieni 1/r = 3, che è quanto valeva la serie prima di aggiungere un solo termine della coda.",
+    explanation: "Ogni termine è un terzo del precedente, quindi tutta la coda dopo il 3 non può mai raggiungere il 3 stesso. La somma è a/(1 − r) = 3/(1 − 1/3) = 3 ÷ 2/3 = <strong>4,5</strong>, e l'<strong>1 − r</strong> sotto è la chiave: misura quanto di ogni termine sopravvive al successivo. Toglilo e ottieni 1/r = 3, che è quanto valeva la serie prima di aggiungere un solo termine della coda.",
     point: "Una somma geometrica infinita è finita esattamente quando ogni termine conserva solo una frazione del precedente, e 1 − r è la grandezza di ciò che si perde a ogni passo.",
     championMove: "<strong>Leggi 1/(1 − r) come un moltiplicatore del primo termine.</strong> Con r = 1/3 tutta la serie vale un primo termine e mezzo; con r = 1/2 ne vale due; con r = 0,9 ne vale dieci, ed è per questo che i rapporti vicini a 1 scappano via.",
     how: { steps: ["a = <strong>3</strong> e r = <strong>1/3</strong>.", "Somma = a/(1 − r) = 3 ÷ (2/3) = <strong>4,5</strong>.", "Lascia fuori il primo termine e il resto fa 1,5, il che dice che la coda vale metà del termine da cui parte."] } },
@@ -186,7 +186,7 @@ export const IT = [
     hint: "Calcola che cosa diventa ogni termine quando x vale 1, poi comincia a sommare.",
     explanation: "In x = 1 ogni potenza di x vale 1, quindi la serie diventa 1 + 1 + 1/2 + 1/6 + 1/24 + …, e quei termini si rimpiccioliscono in fretta perché i fattoriali sotto crescono più di qualunque cosa sopra. Cinque termini danno già 2,708 e il totale si ferma su <strong>e = 2,718…</strong>. Non è un modo per controllare e, è da qui che e viene.",
     point: "Una serie di potenze è una somma vera, quindi sostituire un numero la trasforma in aritmetica che puoi fare, e il numero su cui si ferma è il valore della funzione in quel punto.",
-    championMove: "<strong>Prova una serie mettendoci un valore che conosci già.</strong> x = 0 deve dare la funzione in 0 e x = 1 è di solito il controllo successivo più economico; una serie che fallisce uno dei due è stata ricordata male.",
+    championMove: "<strong>Prova una serie mettendoci un valore che conosci già.</strong> x = 0 deve dare la funzione in 0 e x = 1 è di solito il controllo successivo più economico; una serie che non supera uno dei due è stata ricordata male.",
     how: { facts: [{ read: "fa 2 dopo due termini." }, { read: "lo porta a 2,667 dopo quattro." }],
            steps: ["I termini successivi aggiungono 1/24, 1/120, 1/720: 0,042, 0,008, 0,001.", "Il totale si ferma su <strong>2,71828…</strong>, che è e.", "Sono i fattoriali a farla fermare così in fretta, e sono il motivo per cui questa serie funziona per ogni x."] } },
 

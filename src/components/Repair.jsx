@@ -726,7 +726,7 @@ function EmptyFile({ card, bdr, ink, ink2, paper, warm, sage, warmT, sageT, dark
                       fontWeight: 700, color: ink, lineHeight: 1.3, letterSpacing: "-0.02em",
                       maxWidth: 620, margin: "0 auto 0.7rem" }}>{tr(<>
           The file is empty, and that is the honest state{" "}
-          <span style={{ color: sageT, fontStyle: "italic" }}>rather than a compliment.</span></>, <>Il fascicolo è vuoto, e questo è lo stato onesto delle cose <span style={{ color: sageT, fontStyle: "italic" }}>più che un complimento.</span></>)}
+          <span style={{ color: sageT, fontStyle: "italic" }}>rather than a compliment.</span></>, <>Il fascicolo è vuoto, e questo dice come stanno davvero le cose, <span style={{ color: sageT, fontStyle: "italic" }}>più che farti un complimento.</span></>)}
         </div>
         <div style={{ fontSize: "1.1rem", color: ink2, lineHeight: 1.6, maxWidth: 560,
                       margin: "0 auto" }}>{tr(<>
@@ -1414,7 +1414,7 @@ function ActThree({ id, traps, entry, ink, ink2, bdr, card, warm, sage, bad, dar
           <>{tr(<>
             No question in the bank offers this one as an option any more, so there is nothing
             honest to retest it with. That is a gap in the bank rather than a verdict on you.
-          </>, <>Nella banca nessuna domanda propone più questa come opzione, quindi non c'è niente di onesto con cui rimetterla alla prova. È un buco della banca, non un giudizio su di te.</>)}</>
+          </>, <>Nella banca nessuna domanda propone più questa come opzione, quindi non c'è niente di valido con cui rimetterla alla prova. È un buco della banca, non un giudizio su di te.</>)}</>
         )}
       </div>
     )

@@ -113,7 +113,7 @@ export const IT = [
     hint: "L'altezza non è uno dei tre lati. Abbassala dal vertice e guarda quale triangolo rettangolo compare.",
     explanation: "Qui non è stampata nessuna altezza, ed è proprio la domanda. Appoggia il triangolo sul lato 6: i due lati uguali si incontrano sopra il <strong>punto medio</strong>, quindi l'altezza chiude un triangolo rettangolo con cateti 3 e h e ipotenusa 5, il che dà h = <strong>4</strong>. Allora l'area è 6 × 4 ÷ 2 = <strong>12</strong>. Il 5 è un lato obliquo, e un lato obliquo è più lungo dell'altezza su cui si piega, quindi usarlo ti darebbe un triangolo più grande di quello sulla pagina.",
     point: "Base per altezza richiede un'altezza perpendicolare a quella base, che spesso un triangolo ti costringe a costruire prima di poterla usare.",
-    championMove: "<strong>Un triangolo isoscele ti consegna la sua altezza.</strong> Il vertice sta sopra il punto medio del lato diverso, quindi metà di quel lato, l'altezza e il lato uguale formano sempre un triangolo rettangolo, e Pitagora finisce il lavoro.",
+    championMove: "<strong>Un triangolo isoscele ti dà la sua altezza.</strong> Il vertice sta sopra il punto medio del lato diverso, quindi metà di quel lato, l'altezza e il lato uguale formano sempre un triangolo rettangolo, e Pitagora finisce il lavoro.",
     how: { steps: ["Appoggialo sul 6. Il vertice sta sopra il <strong>punto medio</strong>, a 3 da entrambi gli estremi.", "3, h e 5 formano un triangolo rettangolo, quindi h² = 25 − 9 e h = <strong>4</strong>.", "Area = 6 × 4 ÷ 2 = <strong>12</strong>."] } },
   { k: "A circle has radius 5. What is its area ",
     q: "Una circonferenza ha raggio 5. Qual è l'area del cerchio (all'intero più vicino)?",

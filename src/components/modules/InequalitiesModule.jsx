@@ -617,13 +617,13 @@ const MCQ_CORRECT_LINES_IT = [
   "Giusto. È la mossa che apre il resto di questo capitolo.",
   "Giusto, e non hai sostituito neanche un numero.",
   "Giusto. Sei andato dove la domanda portava davvero.",
-  "Presa al primo colpo. Quell'istinto è lo scopo di questo capitolo.",
+  "Giusta al primo colpo. Quell'istinto è lo scopo di questo capitolo.",
   "Sì. Una disequazione è una domanda su un tratto della retta, e hai risposto sul tratto.",
   "Giusto. Il verso era tutta la domanda, ed è proprio il verso che la gente perde.",
   "Giusto, e hai tenuto conto di cosa era permesso invece di cosa faceva comodo.",
   "Sì. Due espressioni, un confronto, e non hai mai perso quale era quale.",
   "Quella. Risolvere una disequazione è contabilità dei segni, e i tuoi conti tornano.",
-  "Presa. Lì dentro non c'era nessun trucco, ed è proprio per questo che la trappola funziona con tutti gli altri.",
+  "Giusto. Lì dentro non c'era nessun trucco, ed è proprio per questo che la trappola funziona con tutti gli altri.",
 ]
 const MCQ_WRONG_LINES_IT = [
   "Non quella. Leggi prima cosa ti viene chiesto davvero. Una disequazione risponde su un tratto della retta, mai su un numero solo.",
@@ -845,7 +845,7 @@ export default function InequalitiesModule({ sent,mode, darkMode, onComplete, on
           nothing you ever decide is about that point.{" "}
           <strong style={{color:pal.warmT}}>What you are nearly always after is a whole stretch of the line</strong>:
           every value that still holds. Finding that stretch and showing it is the right one is a
-          different skill, and this is it.</>, <>Un'equazione ti consegna l'unico punto in cui due cose sono esattamente uguali, e quasi
+          different skill, and this is it.</>, <>Un'equazione ti dà l'unico punto in cui due cose sono esattamente uguali, e quasi
           niente di quello che decidi riguarda quel punto.{" "}
           <strong style={{color:pal.warmT}}>Quello che cerchi quasi sempre è un tratto intero della retta</strong>:
           tutti i valori per cui vale ancora. Trovare quel tratto e mostrare che è quello giusto è
@@ -1778,7 +1778,7 @@ function IneqSlideContent0({dark, next}) {
       wrongNotes={[
         null,
         tr("Under budget is a ceiling, and a ceiling is cleared by a whole run of batch sizes rather than by one. Read the answer back as a sentence and it comes out as a range.", "Sotto il budget è un tetto, e un tetto lo rispetta un'intera serie di dimensioni del lotto, non una sola. Rileggi la risposta come frase e viene fuori un intervallo."),
-        tr("The word doing the work there is every. An answer that is a set of temperatures is an inequality whether or not anybody writes a symbol.", "La parola che fa il lavoro lì è ogni. Una risposta che è un insieme di temperature è una disequazione, che qualcuno scriva il simbolo o no."),
+        tr("The word doing the work there is every. An answer that is a set of temperatures is an inequality whether or not anybody writes a symbol.", "La parola decisiva lì è ogni. Una risposta che è un insieme di temperature è una disequazione, che qualcuno scriva il simbolo o no."),
         tr("Long enough is a floor. Any rope longer than that one also reaches, so the answer runs from one length upward instead of stopping at it.", "Abbastanza lunga è un pavimento. Ogni corda più lunga di quella arriva anche lei, quindi la risposta parte da una lunghezza e va verso l'alto invece di fermarsi lì."),
       ]}
       correct={0}
@@ -2636,8 +2636,7 @@ function IneqSlideContent2({dark, next}) {
             fontSize:"1.3rem",color:pal.ink,lineHeight:1.7}}>
           {guess==="outside"
             ? tr(<>That is the one. The picture below is where it gets checked, stretch by
-                stretch, with no number substituted anywhere.</>, <>È quella. Il disegno qui sotto è dove si controlla, tratto per
-                tratto, senza sostituire nessun numero.</>)
+                stretch, with no number substituted anywhere.</>, <>È quella. Nel disegno qui sotto lo controlli tratto per tratto, senza sostituire nessun numero.</>)
             : guess==="between"
             ? tr(<>That is the other common answer. Watch the middle stretch below: between the
                 two zeros the curve dips under the axis, and under the axis is exactly what
@@ -2812,8 +2811,8 @@ function IneqSlideContent2({dark, next}) {
         wrongNotes={[
           null,
           tr("The stretches are right and the ends are not. At x = −2 and at x = 3 the expression is exactly 0, and the symbol asked for strictly above zero.", "I tratti sono giusti, gli estremi no. In x = −2 e in x = 3 l'espressione vale esattamente 0, e il simbolo chiedeva strettamente sopra zero."),
-          tr("That is the middle stretch, the one where the curve is below the axis. It is the answer to x² − x − 6 < 0.", "Quello è il tratto centrale, quello in cui la curva sta sotto l'asse. È la risposta a x² − x − 6 < 0."),
-          tr("That is only the right-hand stretch. The curve is above the axis on the left of −2 as well, and that half of the answer is just as real.", "Quello è solo il tratto di destra. La curva sta sopra l'asse anche a sinistra di −2, e quella metà della risposta è altrettanto reale."),
+          tr("That is the middle stretch, the one where the curve is below the axis. It is the answer to x² − x − 6 < 0.", "Questo è il tratto centrale, quello in cui la curva sta sotto l'asse. È la risposta a x² − x − 6 < 0."),
+          tr("That is only the right-hand stretch. The curve is above the axis on the left of −2 as well, and that half of the answer is just as real.", "Questo è solo il tratto di destra. La curva sta sopra l'asse anche a sinistra di −2, e quella metà della risposta è altrettanto reale."),
         ]}
         correct={0}
         explanation={<>
@@ -3640,7 +3639,7 @@ function IneqSlideContent4({dark, next}) {
         options: [tr('−1, at x = 0', '−1, in x = 0'), tr('0, at x = 0', '0, in x = 0'), tr('−1, at every x', '−1, per ogni x'), tr('It has no largest value', 'Non ha un valore massimo')],
         wrongNotes:[
           null,
-          tr("That is the ceiling of −x² on its own. The 1 still has to come off, and taking it off moves the ceiling down to −1.", "Quello è il tetto di −x² da solo. L'1 va ancora tolto, e toglierlo abbassa il tetto a −1."),
+          tr("That is the ceiling of −x² on its own. The 1 still has to come off, and taking it off moves the ceiling down to −1.", "Questo è il tetto di −x² da solo. L'1 va ancora tolto, e toglierlo abbassa il tetto a −1."),
           tr("It is worth −1 only where x² is zero, which is one single x. Anywhere else x² is positive and −x² − 1 sits below −1.", "Vale −1 solo dove x² è zero, cioè per una sola x. Ovunque altrove x² è positivo e −x² − 1 sta sotto −1."),
           tr("No largest value is what happens when a is positive and the arms run upward. With a negative the arms run down, so the vertex is the highest the curve ever gets.", "Nessun valore massimo è quello che succede quando a è positivo e i bracci salgono. Con a negativo i bracci scendono, quindi il vertice è il punto più alto che la curva raggiunge."),
         ],
@@ -4493,7 +4492,7 @@ function IneqSlideContent5({dark, next}) {
               strict &lt; or &gt; means, and it is also the only honest thing to say about ∞, which is
               not a number and so can never be reached at all.</>,
               <>Al confine ci si <b style={{color:pal.warmT}}>avvicina</b>, senza mai raggiungerlo. È quello che vuol dire un
-              &lt; o &gt; stretto, ed è anche l'unica cosa onesta da dire su ∞, che non è
+              &lt; o &gt; stretto, ed è anche l'unica cosa corretta da dire su ∞, che non è
               un numero e quindi non si può mai raggiungere.</>)}
             </div>
           </div>
@@ -5235,7 +5234,7 @@ function IntervalGame({ dark, onFinalAnswer }) {
             wrongNotes={[
               null,
               tr("The two stretches are right and the brackets are the strict ones. ≤ and ≥ take their endpoints in, so both of those brackets have to close.", "I due tratti sono giusti e le parentesi sono quelle strette. ≤ e ≥ prendono dentro i loro estremi, quindi entrambe quelle parentesi devono essere chiuse."),
-              tr("That is the stretch BETWEEN the two numbers, which is exactly the part the word or leaves out.", "Quello è il tratto TRA i due numeri, che è esattamente la parte che la parola oppure lascia fuori."),
+              tr("That is the stretch BETWEEN the two numbers, which is exactly the part the word or leaves out.", "Questo è il tratto TRA i due numeri, che è esattamente la parte che la parola oppure lascia fuori."),
             ]}
             correct={0}
             hint={tr("Go to −2 and ask whether the sentence lets x actually equal it, then do the same at 3. Only once both ends are settled should you look at whether an option joins the pieces or runs them together.", "Vai a −2 e chiediti se la frase permette a x di valere proprio −2, poi fai lo stesso con 3. Solo quando entrambi gli estremi sono decisi guarda se un'opzione unisce i pezzi o li fonde.")}
@@ -6136,7 +6135,7 @@ function IneqSlideContent6({dark, next}) {
                   null,
                   tr("Both endpoints came in, so the two were treated as the same kind of endpoint. They are not, and only one of them is a value the fraction ever takes.", "Sono entrati entrambi gli estremi, quindi i due sono stati trattati come lo stesso tipo di estremo. Non lo sono, e solo uno dei due è un valore che la frazione assume davvero."),
                   tr("That is the answer to the strict version, unchanged. Something did change when > became ≥, and exactly one of the two endpoints felt it.", "Questa è la risposta alla versione stretta, invariata. Qualcosa è cambiato quando > è diventato ≥, e uno solo dei due estremi se n'è accorto."),
-                  tr("That is the stretch where the fraction is negative, and it closes on both ends: one of them is where the fraction is undefined and the other is where it is zero.", "Questo è il tratto in cui la frazione è negativa, e lo chiude da entrambi i lati: uno dei due è dove la frazione non è definita e l'altro è dove vale zero."),
+                  tr("That is the stretch where the fraction is negative, and it closes on both ends: one of them is where the fraction is undefined and the other is where it is zero.", "Questo è il tratto in cui la frazione è negativa, e lo chiude da entrambi i lati: in uno dei due la frazione non è definita e nell'altro vale zero."),
                 ]}
                 correct={0}
                 hint={tr("Go to x = 1 and work out what the fraction is actually worth there, then try to do the same at x = −2. The two attempts do not end the same way.", "Vai in x = 1 e calcola quanto vale davvero lì la frazione, poi prova a fare lo stesso in x = −2. I due tentativi non finiscono allo stesso modo.")}
@@ -7153,7 +7152,7 @@ function IneqSlideContent8({dark, next}) {
         explanation={<>
           <ExSteps dark={dark} accent={pal.sand} steps={[
             tr(<>A keeps everything except the stretch from <strong>−1</strong> to <strong>1</strong>,
-              so that short stretch is the only thing it is missing.</>, <>A tiene tutto tranne il tratto da <strong>−1</strong> a <strong>1</strong>,
+              so that short stretch is the only thing it is missing.</>, <>A comprende tutto tranne il tratto da <strong>−1</strong> a <strong>1</strong>,
               quindi quel tratto corto è l'unica cosa che gli manca.</>),
             tr(<>Every number in that stretch is below 4, so <strong>B contains the whole of what A is
               missing</strong>.</>, <>Ogni numero in quel tratto è sotto 4, quindi <strong>B contiene tutto ciò
@@ -7169,7 +7168,7 @@ function IneqSlideContent8({dark, next}) {
             solo vincolare di più. È vero per E. Non è mai vero per OPPURE.</>)}
           </ExNote>
         </>}
-        wrongNote={tr("AND keeps only what is already inside both sets, so it can never reach further than the smaller of the two. It is the other one that can grow, and growing is what it would take to cover the whole line.", "E tiene solo ciò che è già dentro entrambi gli insiemi, quindi non può mai arrivare più lontano del più piccolo dei due. È l'altra che può crescere, e crescere è quello che servirebbe per coprire tutta la retta.")}
+        wrongNote={tr("AND keeps only what is already inside both sets, so it can never reach further than the smaller of the two. It is the other one that can grow, and growing is what it would take to cover the whole line.", "E comprende solo ciò che è già dentro entrambi gli insiemi, quindi non può mai arrivare più lontano del più piccolo dei due. È l'altra che può crescere, e crescere è quello che servirebbe per coprire tutta la retta.")}
         takeaway={tr(<>OR is the one that can erase a restriction entirely. If the pieces between them already cover the line, the union is the line, however narrow each piece looked on its own.</>, <>OPPURE è quella che può cancellare del tutto un vincolo. Se i pezzi insieme coprono già la retta, l'unione è la retta, per quanto stretto sembrasse ogni pezzo da solo.</>)}
         dark={dark}
       />
@@ -7335,7 +7334,7 @@ function IneqSlideContent8({dark, next}) {
               it is below 4, or greater than 1. No number can fail both tests at once, so{" "}
               <b>no gap survives</b>.</>,
               <>E non resta fuori niente, perché ogni numero reale o è al massimo 1, e allora sta sotto 4,
-              o è maggiore di 1. Nessun numero può fallire entrambi i test insieme, quindi{" "}
+              o è maggiore di 1. Nessun numero può essere bocciato da entrambi i test insieme, quindi{" "}
               <b>non sopravvive nessun buco</b>.</>)}
             </div>
             {/* The most surprising result on this slide is the answer, so it
@@ -7458,12 +7457,12 @@ function IneqSlideContent8({dark, next}) {
               null,
               tr("That is the strip BETWEEN the two sets, and it belongs to neither of them. Test x = 3: it is not above 5, so it is not in A at all.", "Questa è la striscia TRA i due insiemi, e non appartiene a nessuno dei due. Prova x = 3: non è sopra 5, quindi non sta proprio in A."),
               tr("That is A OR B. It is bigger than either set on its own, and an AND can never hand back more than it was given.", "Questo è A OPPURE B. È più grande di ciascun insieme da solo, e una E non può mai restituire più di quanto le è stato dato."),
-              tr("That would need every number to be above 5 and below 2 at once. Try 7: it clears the first condition and fails the second.", "Servirebbe che ogni numero stesse sopra 5 e sotto 2 insieme. Prova 7: supera la prima condizione e fallisce la seconda."),
+              tr("That would need every number to be above 5 and below 2 at once. Try 7: it clears the first condition and fails the second.", "Servirebbe che ogni numero stesse sopra 5 e sotto 2 insieme. Prova 7: soddisfa la prima condizione e non la seconda."),
             ]}
             correct={0}
             explanation={<>
               <ExSteps dark={dark} accent={pal.warm} steps={[
-                tr(<>x &gt; 5 keeps everything to the right of 5. x &lt; 2 keeps everything to the left of 2. The two rays point away from each other.</>, <>x &gt; 5 tiene tutto ciò che sta a destra di 5. x &lt; 2 tiene tutto ciò che sta a sinistra di 2. Le due semirette puntano in direzioni opposte.</>),
+                tr(<>x &gt; 5 keeps everything to the right of 5. x &lt; 2 keeps everything to the left of 2. The two rays point away from each other.</>, <>x &gt; 5 comprende tutto ciò che sta a destra di 5. x &lt; 2 comprende tutto ciò che sta a sinistra di 2. Le due semirette puntano in direzioni opposte.</>),
                 tr(<>AND wants both true at the same moment, and no number is both above 5 and below 2, so the overlap is <strong>empty</strong>.</>, <>E vuole entrambe vere nello stesso momento, e nessun numero sta insieme sopra 5 e sotto 2, quindi la sovrapposizione è <strong>vuota</strong>.</>),
                 tr(<><strong>x &lt; 2 or x &gt; 5</strong> is the tempting one, and it is the OR of these two sets rather than the AND. It is also bigger than either of them, which is the one thing an AND can never be.</>, <><strong>x &lt; 2 oppure x &gt; 5</strong> è quella che tenta, ed è l'OPPURE di questi due insiemi, non la E. È anche più grande di entrambi, che è l'unica cosa che una E non può mai essere.</>),
               ]}/>
@@ -7476,7 +7475,7 @@ function IneqSlideContent8({dark, next}) {
             takeaway={tr(<>Two rays pointing at each other meet in a finite strip, and two rays pointing away from each other meet nowhere at all.</>, <>Due semirette che puntano l'una verso l'altra si incontrano in una striscia finita, e due semirette che puntano in direzioni opposte non si incontrano da nessuna parte.</>)}
             hint={tr("Put 5 and 2 on one line and shade each set above it, one shading per set. Then look for any single number that both shadings sit over.", "Metti 5 e 2 sulla stessa retta e colora ciascun insieme sopra di essa, una colorazione per insieme. Poi cerca un numero solo che stia sotto entrambe le colorazioni.")}
             dark={dark}
-            wrongNote={tr("Test a number against both conditions at once rather than against one of them. x = 7 is above 5 but it is not below 2, and x = 0 is below 2 but not above 5. Whichever number you reach for, it fails one of the two.", "Metti alla prova un numero con entrambe le condizioni insieme, non con una sola. x = 7 è sopra 5 ma non è sotto 2, e x = 0 è sotto 2 ma non sopra 5. Qualunque numero tu scelga, fallisce una delle due.")}
+            wrongNote={tr("Test a number against both conditions at once rather than against one of them. x = 7 is above 5 but it is not below 2, and x = 0 is below 2 but not above 5. Whichever number you reach for, it fails one of the two.", "Metti alla prova un numero con entrambe le condizioni insieme, non con una sola. x = 7 è sopra 5 ma non è sotto 2, e x = 0 è sotto 2 ma non sopra 5. Qualunque numero tu scelga, non ne soddisfa una delle due.")}
             onAnswer={(right) => { if (right) setMcqDone(true) }}
     />
         </div>

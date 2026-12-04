@@ -45,7 +45,7 @@ export const BELIEFS_IT = {
   },
   "log-integral-starts-from-zero": {
     you: "Un integrale che torna come logaritmo comincia a contare da zero, quindi l'estremo inferiore non contribuisce niente.",
-    but: "ln(1) è zero, non ln(0), ed è l'unico motivo per cui questo viene ordinato. L'area sotto 1/x da 1 a e è ln(e) − ln(1) = 1, e l'estremo inferiore sta lavorando: è dove il totale corrente è stato messo a zero.",
+    but: "ln(1) è zero, non ln(0), ed è l'unico motivo per cui questo viene ordinato. L'area sotto 1/x da 1 a e è ln(e) − ln(1) = 1, e l'estremo inferiore sta lavorando: è il punto in cui il totale parziale viene azzerato.",
     what: "la slide del teorema fondamentale, dove F si costruisce come l'area raccolta fin lì e solo dopo si legge ai due estremi",
     world: "Il logaritmo di 0 non esiste proprio, ed è per questo che un integrale di uno su x non può mai partire dall'origine.",
   },
@@ -81,7 +81,7 @@ export const BELIEFS_IT = {
   },
   "parts-choice-does-not-matter": {
     you: "L'integrazione per parti è una formula, quindi una volta nominati i due fattori viene comunque in entrambi i modi.",
-    but: "È uno scambio e non una soluzione: ti consegna un secondo integrale e quello devi ancora farlo. In ∫ x·cos(x) dx prendere u = x lascia ∫ sin x dx, che è finito. Prendere u = cos x lascia ∫ (x²/2)·sin x dx, che è peggio dell'integrale di partenza. Entrambi sono usi leciti della formula e solo uno dei due è un progresso.",
+    but: "È uno scambio e non una soluzione: ti dà un secondo integrale e quello devi ancora farlo. In ∫ x·cos(x) dx prendere u = x lascia ∫ sin x dx, che è finito. Prendere u = cos x lascia ∫ (x²/2)·sin x dx, che è peggio dell'integrale di partenza. Entrambi sono usi leciti della formula e solo uno dei due è un progresso.",
     what: "la slide dell'integrazione per parti, dove la regola del prodotto si fa al contrario e la scelta di u è la scelta di quale integrale ti resta in mano",
     world: "Ogni coefficiente di Fourier di un'onda a dente di sega è un integrale di x contro un seno, fatto per parti. Scegli di derivare il seno e la x cresce invece di far chiudere l'integrale, e la formula non avvisa in nessuno dei due casi.",
   },

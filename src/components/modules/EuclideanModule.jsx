@@ -127,11 +127,11 @@ const CORRECT_LINES_IT = [
   markItalian("Sì. Ed Euclide ci è arrivato senza un briciolo di algebra."),
   markItalian("È quella, e ci sei arrivato ragionando invece che misurando."),
   markItalian("Giusto. Hai nominato la regola che lo autorizza, che è proprio il gioco qui."),
-  markItalian("Preso. Quel solo passaggio regge circa nove altre dimostrazioni."),
+  markItalian("Esatto. Quel solo passaggio regge circa nove altre dimostrazioni."),
   markItalian("Sì, e vale per ogni figura di quel tipo. Ognuna."),
   markItalian("È così. Questo è il pezzo che ho dovuto ridisegnare quattro volte prima che mi entrasse in testa."),
   markItalian("Giusto. Vederlo non sarebbe mai bastato, e tu non ti sei fermato lì."),
-  markItalian("Sì. Quello è sopravvissuto a tutto quello che gli è stato lanciato contro da allora."),
+  markItalian("Sì. Questo è sopravvissuto a tutto quello che gli è stato lanciato contro da allora."),
   markItalian("Eccolo. Niente lì richiedeva un righello."),
   markItalian("È così. Due righe di ragionamento e nessuna misura da nessuna parte."),
   markItalian("Corretto. Il disegno era un suggerimento e l'argomento era la dimostrazione, e tu hai usato l'argomento."),
@@ -1840,7 +1840,7 @@ function Eucl_S2({next,dark}){
           Start with the one you have already been spending. Every distance you measured between
           two coordinates in Analytic Geometry 2D was this theorem with a grid drawn over it, taken
           entirely on trust.
-        </>, <>Comincia da quello che stai già spendendo. Ogni distanza che hai misurato tra due coordinate in Geometria analitica 2D era questo teorema con una griglia disegnata sopra, preso interamente sulla fiducia.</>)}</div>
+        </>, <>Comincia da quello che stai già usando. Ogni distanza che hai misurato tra due coordinate in Geometria analitica 2D era questo teorema con una griglia disegnata sopra, preso interamente sulla fiducia.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",
           color:pal.ink,lineHeight:1.8,marginBottom:"0.3rem"}}>{tr(<>
           Four identical right triangles, with a tilted square{" "}
@@ -2573,7 +2573,7 @@ function Eucl_S4({next,dark}){
         Two angles of a triangle hand you the third, and that costs a fact: the three come
         to <b style={{color:pal.warmT}}>180°</b>. It is postulate V doing the work, and the
         picture is the whole proof.
-      </>, <>Due angoli di un triangolo ti danno il terzo, e questo costa un fatto: i tre fanno <b style={{color:pal.warmT}}>180°</b>. È il postulato V a fare il lavoro, e il disegno è tutta la dimostrazione.</>)}</div>
+      </>, <>Due angoli di un triangolo ti danno il terzo, e questo costa un fatto: i tre fanno <b style={{color:pal.warmT}}>180°</b>. È il postulato V a fare la differenza, e il disegno è tutta la dimostrazione.</>)}</div>
       {/* THE ARGUMENT IS A PICTURE, so it is drawn rather than described: the
           paragraph that stood here spent four lines saying where the two base
           angles turn up again, which put this card's opening run over 1900px
@@ -2780,7 +2780,7 @@ function Eucl_S4({next,dark}){
                   {pinned==="aaa"
                     ?<>{tr(<>You called it. <b style={{color:pal.sageT,fontWeight:800}}>Three angles</b> settle the
                       shape and say nothing at all about the size, so they buy you a family of triangles
-                      rather than one.</>, <>L'avevi detto. <b style={{color:pal.sageT,fontWeight:800}}>Tre angoli</b> fissano la forma e non dicono niente della misura, quindi ti comprano una famiglia di triangoli invece di uno solo.</>)}</>
+                      rather than one.</>, <>L'avevi detto. <b style={{color:pal.sageT,fontWeight:800}}>Tre angoli</b> fissano la forma e non dicono niente della misura, quindi ti danno una famiglia di triangoli invece di uno solo.</>)}</>
                     :<>{tr(<>That set pins the triangle down completely. The one that does not is{" "}
                       <b style={{color:pal.sageT,fontWeight:800}}>all three angles</b>: angles settle the
                       shape and say nothing about the size.</>, <>Quel gruppo fissa il triangolo del tutto. Quello che non lo fa è <b style={{color:pal.sageT,fontWeight:800}}>tutti e tre gli angoli</b>: gli angoli fissano la forma e non dicono niente della misura.</>)}</>}
@@ -3099,7 +3099,7 @@ function Eucl_S5({next,dark}){
           <div style={{display:"flex",flexDirection:"column",gap:"0.28rem"}}>
             {[["O", TXT("#c04000", dark), tr("the centre.", "il centro.")],
               ["AB", pal.sageT, tr("the chord, straight across.", "la corda, dritta da parte a parte.")],
-              [tr("the major arc", "l'arco maggiore"), pal.sageT, tr("the rim from A round to B the long way, which is where P is free to wander.", "il bordo da A a B dalla parte lunga, che è dove P è libero di vagare.")]]
+              [tr("the major arc", "l'arco maggiore"), pal.sageT, tr("the rim from A round to B the long way, which is where P is free to wander.", "il bordo da A a B dalla parte lunga, dove P è libero di muoversi.")]]
               .map(([term,col,gloss])=>(
               <div key={term} style={{fontFamily:"'Fraunces',serif",fontSize:"1.2rem",
                 color:pal.ink,lineHeight:1.6,minWidth:0}}>
@@ -3509,7 +3509,7 @@ function Eucl_S5B({next,dark}){
         Both theorems you have just watched come from the same place: the radii are all the same
         length, so <strong style={{color:pal.sageT}}>every chord drags two isosceles triangles along with it</strong>. That single fact
         is doing all the work in Euclid’s third book.
-      </>, <>Entrambi i teoremi che hai appena visto vengono dallo stesso posto: i raggi sono tutti della stessa lunghezza, quindi <strong style={{color:pal.sageT}}>ogni corda si trascina dietro due triangoli isosceli</strong>. Quel solo fatto fa tutto il lavoro nel terzo libro di Euclide.</>)}</div>
+      </>, <>Entrambi i teoremi che hai appena visto vengono dallo stesso posto: i raggi sono tutti della stessa lunghezza, quindi <strong style={{color:pal.sageT}}>ogni corda si trascina dietro due triangoli isosceli</strong>. Su quel solo fatto si regge tutto il terzo libro di Euclide.</>)}</div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label={tr("inscribed angle = 1/2 central · semicircle angle = 90°", "angolo alla circonferenza = 1/2 angolo al centro · angolo nella semicirconferenza = 90°")}/>
       <Next dark={dark} onClick={next} label={tr("No numbers, two tools →", "Niente numeri, due strumenti →")}/>
@@ -4317,7 +4317,7 @@ function Eucl_S7({next,dark}){
           fontFamily:"'Fraunces',serif",fontSize:"1.12rem",
           lineHeight:1.55,color:pal.ink2,textAlign:"center"}}>
           {shape==="triangle"&&<>{tr(<>Dashed: the parallelogram this triangle sits inside.</>, <>Tratteggiato: il parallelogramma in cui sta questo triangolo.</>)}</>}
-          {shape==="parallelogram"&&<>{tr(<>Solid wedge: the piece that moves. Dashed notch: where it lands.</>, <>Cuneo pieno: il pezzo che si sposta. Tacca tratteggiata: dove atterra.</>)}</>}
+          {shape==="parallelogram"&&<>{tr(<>Solid wedge: the piece that moves. Dashed notch: where it lands.</>, <>Cuneo pieno: il pezzo che si sposta. Tacca tratteggiata: dove va a finire.</>)}</>}
           {shape==="circle"&&<>{tr(<>Left and right are the same disc, in the same {N} pieces.</>, <>A sinistra e a destra c'è lo stesso cerchio, negli stessi {N} pezzi.</>)}</>}
         </div>
       </div>
@@ -4774,7 +4774,7 @@ function Eucl_S8({next,dark}){
                       <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
                         letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(col, dark),marginBottom:"0.2rem"}}>{tr(<>
                         The result doing the work
-                      </>, <>Il risultato che fa il lavoro</>)}</div>
+                      </>, <>Il risultato decisivo</>)}</div>
                       <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",fontWeight:700,
                         color:pal.ink,lineHeight:1.5}}>{principle}</div>
                     </div>

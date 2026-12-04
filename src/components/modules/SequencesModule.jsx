@@ -209,7 +209,7 @@ const CORRECT_LINES_IT = [
   markItalian("Hai seguito come un termine costruisce il successivo, che è l'unica cosa che una successione è davvero."),
   markItalian("Hai fatto a occhio quello che la formula automatizza, e l'occhio l'ha capito meglio."),
   markItalian("Giusto. Hai dato un nome al tipo di crescita prima di toccare un numero, ed è tutta la decisione."),
-  markItalian("È la regola che fa il suo lavoro, e l'hai colta sul fatto."),
+  markItalian("È la regola all'opera, e l'hai colta sul fatto."),
   markItalian("Sì. Hai seguito la crescita termine per termine, che è il modo in cui è stato trovato ogni schema che qualcuno abbia mai trovato."),
   markItalian("Lo schema ha retto, e hai visto dove andava prima che ci arrivasse."),
   markItalian("Quell'istinto per come si muovono i termini è lo scopo di questo capitolo, e vale per qualunque cosa cresca."),
@@ -2029,7 +2029,7 @@ function Seq_S1({next, dark}) {
           That is also why the exponent is <b style={{color:pal.sandT}}>n−1</b> and not n, the
           mistake almost everyone makes once: a₁ is where you start, before any step has been
           taken at all.
-        </>, <>È anche per questo che l'esponente è <b style={{color:pal.sandT}}>n−1</b> e non n, l'errore che quasi tutti fanno una volta: a₁ è dove parti, prima che sia stato fatto anche un solo passo.</>)}</div>
+        </>, <>È anche per questo che l'esponente è <b style={{color:pal.sandT}}>n−1</b> e non n, l'errore che quasi tutti fanno una volta: a₁ è il punto di partenza, prima ancora di fare un solo passo.</>)}</div>
       </KeyIdea>
     )}
 
@@ -2050,7 +2050,7 @@ function Seq_S1({next, dark}) {
       wrongNotes={[
         null,
         tr("6 is right about the multiplications and wrong about the terms. 3⁶ = 729 does take six multiplications to reach, and a₁ was already there before the first of them, so the term you land on is the seventh.", "6 è giusto per le moltiplicazioni e sbagliato per i termini. Per arrivare a 3⁶ = 729 servono davvero sei moltiplicazioni, e a₁ c'era già prima della prima di loro, quindi il termine su cui arrivi è il settimo."),
-        tr("That is one past it. Check by walking the list: 2, 6, 18, 54, 162, 486, 1458. Count the entries, not the arrows between them.", "Quello è uno dopo. Controlla percorrendo la lista: 2, 6, 18, 54, 162, 486, 1458. Conta gli elementi, non le frecce tra loro."),
+        tr("That is one past it. Check by walking the list: 2, 6, 18, 54, 162, 486, 1458. Count the entries, not the arrows between them.", "Questo è uno dopo. Controlla percorrendo la lista: 2, 6, 18, 54, 162, 486, 1458. Conta gli elementi, non le frecce tra loro."),
         tr("Two past it. 3⁸ would be 6561, so 2·3⁸ is 13122. Divide 1458 by 2 first and ask which power of 3 gives 729.", "Due dopo. 3⁸ farebbe 6561, quindi 2·3⁸ è 13122. Dividi prima 1458 per 2 e chiediti quale potenza di 3 dà 729."),
       ]}
       explanation={<>
@@ -2063,7 +2063,7 @@ function Seq_S1({next, dark}) {
           6 is the honest answer to a different question: how many times you multiplied. a₁ is
           where you start, before any step has been taken, so the term number is always one more
           than the number of steps. That is why the exponent is n−1.
-        </>, <>6 è la risposta onesta a un'altra domanda: quante volte hai moltiplicato. a₁ è dove parti, prima che sia stato fatto un solo passo, quindi il numero del termine è sempre uno in più del numero dei passi. È per questo che l'esponente è n−1.</>)}</ExNote>
+        </>, <>6 è la risposta giusta a un'altra domanda: quante volte hai moltiplicato. a₁ è il punto di partenza, prima ancora di fare un solo passo, quindi il numero del termine è sempre uno in più del numero dei passi. È per questo che l'esponente è n−1.</>)}</ExNote>
       </>}
       takeaway={<>{tr(<>Read the exponent as a count of steps, never of terms. Forwards the two are easy to confuse; backwards the confusion costs you exactly one place.</>, <>Leggi l'esponente come un conteggio di passi, mai di termini. In avanti i due si confondono facilmente; all'indietro la confusione ti costa esattamente un posto.</>)}</>}
       hint={tr("Write 1458 as 2 times something, then ask what power of 3 that something is. The number you get is not the answer, it is one short of it, and the formula says why.", "Scrivi 1458 come 2 per qualcosa, poi chiediti quale potenza di 3 è quel qualcosa. Il numero che ottieni non è la risposta, è uno in meno, e la formula dice perché.")}
@@ -2610,7 +2610,7 @@ function SeqRow({dark, kind, col, n}) {
   const escaped = kind==="diverg" ? vals.filter(v=>v>6.4).length : 0
   const shown = vals.filter(v=>kind!=="diverg" || v<=6.4)
   const said = kind==="conv"
-    ? tr(`A single line with ${n} dots on it, each one closer to a dashed line at the right than the one before and none of them reaching it. The gaps between them shrink by a factor of ten each time, so after a few terms the dots are piled against the dashed line as one dark smudge. The dashed line is where the run is heading.`, `Una sola retta con ${n} punti, ognuno più vicino del precedente a una linea tratteggiata a destra e nessuno che la raggiunge. Gli spazi tra loro si riducono di un fattore dieci ogni volta, quindi dopo pochi termini i punti sono ammucchiati contro la linea tratteggiata come un'unica macchia scura. La linea tratteggiata è dove è diretta la fila.`)
+    ? tr(`A single line with ${n} dots on it, each one closer to a dashed line at the right than the one before and none of them reaching it. The gaps between them shrink by a factor of ten each time, so after a few terms the dots are piled against the dashed line as one dark smudge. The dashed line is where the run is heading.`, `Una sola retta con ${n} punti, ognuno più vicino del precedente a una linea tratteggiata a destra e nessuno che la raggiunge. Gli spazi tra loro si riducono di un fattore dieci ogni volta, quindi dopo pochi termini i punti sono ammucchiati contro la linea tratteggiata come un'unica macchia scura. La linea tratteggiata indica dove sta andando la fila.`)
     : kind==="osc"
     ? tr(`A single line with two spots on it, one left of centre and one right of centre, and ${n} dots sharing just those two places: the run lands on one, then the other, then the first again. Nothing is drawn between them and there is no dashed line anywhere, because the run is not heading for a place.`, `Una sola retta con due posti, uno a sinistra del centro e uno a destra, e ${n} punti che si dividono solo quei due posti: la fila cade su uno, poi sull'altro, poi di nuovo sul primo. Tra loro non è disegnato niente e non c'è nessuna linea tratteggiata, perché la fila non è diretta da nessuna parte.`)
     : tr(`A single line with ${Math.min(n,6)} dots marching evenly to the right${escaped?`, and ${escaped} arrow${escaped>1?"s":""} leaving the right-hand edge for the terms that have already walked off the picture`:""}. The dots are evenly spaced rather than crowding, and there is no dashed line, because there is nothing for this run to crowd against.`,
@@ -3071,8 +3071,8 @@ function Seq_S3({next, dark}) {
       correct={0}
       wrongNotes={[
         null,
-        tr("At n = 500 the gap is exactly 1/500 = 0.002, and the demand was to get UNDER 0.002. Equal is not under, so 500 is the last n that fails rather than the first that works.", "In n = 500 lo scarto è esattamente 1/500 = 0,002, e la richiesta era di stare SOTTO 0,002. Uguale non è sotto, quindi 500 è l'ultimo n che fallisce e non il primo che funziona."),
-        tr("That is 1/0.0005. Read the margin again: it is 0.002, not 0.0005, so the division you want is 1 ÷ 0.002.", "Quello è 1/0,0005. Rileggi il margine: è 0,002, non 0,0005, quindi la divisione che vuoi è 1 ÷ 0,002."),
+        tr("At n = 500 the gap is exactly 1/500 = 0.002, and the demand was to get UNDER 0.002. Equal is not under, so 500 is the last n that fails rather than the first that works.", "In n = 500 lo scarto è esattamente 1/500 = 0,002, e la richiesta era di stare SOTTO 0,002. Uguale non è sotto, quindi 500 è l'ultimo n che non va bene e non il primo che funziona."),
+        tr("That is 1/0.0005. Read the margin again: it is 0.002, not 0.0005, so the division you want is 1 ÷ 0.002.", "Questo è 1/0,0005. Rileggi il margine: è 0,002, non 0,0005, quindi la divisione che vuoi è 1 ÷ 0,002."),
         tr("200 would make the gap 1/200 = 0.005, which is larger than the margin, not smaller. A bigger n makes the gap smaller, so if 200 misses you need to go up, not down.", "200 renderebbe lo scarto 1/200 = 0,005, che è più grande del margine, non più piccolo. Un n più grande rende lo scarto più piccolo, quindi se 200 non basta devi salire, non scendere."),
       ]}
       explanation={<>
@@ -3283,7 +3283,7 @@ function Seq_S4({next, dark}) {
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"thinking", eyebrow:"Coach Pi",
-        text:tr("Terms shrinking to zero buys you nothing. The harmonic series is where I found that out the hard way.", "Termini che si riducono a zero non ti comprano niente. La serie armonica è dove l'ho imparato a mie spese.") },
+        text:tr("Terms shrinking to zero buys you nothing. The harmonic series is where I found that out the hard way.", "Termini che si riducono a zero non ti garantiscono niente. L'ho imparato a mie spese con la serie armonica.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
@@ -3442,7 +3442,7 @@ function Seq_S4({next, dark}) {
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72,marginBottom:"0.6rem"}}>{tr(<>
           It never stops. It only ever slows down, and it walks past every number there is on
           its way. <b style={{color:TXT("#A32D2D", dark)}}>Shrinking to zero bought it
-          nothing.</b></>, <>Non si ferma mai. Rallenta soltanto, e lungo la strada supera ogni numero che esista. <b style={{color:TXT("#A32D2D", dark)}}>Ridursi a zero non le ha comprato niente.</b></>)}
+          nothing.</b></>, <>Non si ferma mai. Rallenta soltanto, e strada facendo supera ogni numero che esista. <b style={{color:TXT("#A32D2D", dark)}}>Ridursi a zero non le ha comprato niente.</b></>)}
         </div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>{tr(<>
           So the terms dying is not the test. <i>How fast they die</i> is the test, and somewhere
@@ -4100,7 +4100,7 @@ function Seq_S5({next, dark}) {
         null,
         tr("That reads 2! as 1. The third term is x²/2!, and 2! is 2·1 = 2, so at x = 1 it is 1/2 rather than 1. This is the one mistake the question exists to catch.", "Quello legge 2! come 1. Il terzo termine è x²/2!, e 2! è 2·1 = 2, quindi in x = 1 vale 1/2 e non 1. È l'unico errore che questa domanda esiste per cogliere."),
         tr("Those are the terms of a different series, 1 + 1/2 + 1/4. The second term of eˣ is x itself, which at x = 1 is 1, not a half.", "Quelli sono i termini di un'altra serie, 1 + 1/2 + 1/4. Il secondo termine di eˣ è x stesso, che in x = 1 vale 1, non un mezzo."),
-        tr("That is x²/4, which would need 2! to be 4. 2! is 2, so the third term is a half.", "Quello è x²/4, che vorrebbe 2! uguale a 4. 2! è 2, quindi il terzo termine è un mezzo."),
+        tr("That is x²/4, which would need 2! to be 4. 2! is 2, so the third term is a half.", "Questo è x²/4, che vorrebbe 2! uguale a 4. 2! è 2, quindi il terzo termine è un mezzo."),
       ]}
       explanation={<>
         <ExSteps dark={dark} accent={pal.warm} steps={[
@@ -4625,7 +4625,7 @@ function Seq_S7({next, dark}) {
             // converging on part of their boundary has gone: nothing in
             // this chapter ever meets one.
             {c:pal.sand,  t:<>{tr(<>That 1 is the <strong>radius of convergence</strong>. Every power series has one, and inside it the series is not an approximation of the function, it is the function.</>, <>Quell'1 è il <strong>raggio di convergenza</strong>. Ogni serie di potenze ne ha uno, e dentro di esso la serie non è un'approssimazione della funzione, è la funzione.</>)}</>},
-            {c:pal.sand,  t:<>{tr(<>The edge itself, <strong>|x| = 1</strong>, is the one place the test refuses to answer, so you check it by hand. Here both ends fail: 1+1+1+… runs away, and 1−1+1−… never settles on anything.</>, <>Il bordo stesso, <strong>|x| = 1</strong>, è l'unico posto in cui il test si rifiuta di rispondere, quindi lo controlli a mano. Qui falliscono entrambi gli estremi: 1+1+1+… scappa via, e 1−1+1−… non si assesta mai su niente.</>)}</>},
+            {c:pal.sand,  t:<>{tr(<>The edge itself, <strong>|x| = 1</strong>, is the one place the test refuses to answer, so you check it by hand. Here both ends fail: 1+1+1+… runs away, and 1−1+1−… never settles on anything.</>, <>Il bordo stesso, <strong>|x| = 1</strong>, è l'unico posto in cui il test si rifiuta di rispondere, quindi lo controlli a mano. Qui non convergono né l'uno né l'altro estremo: 1+1+1+… scappa via, e 1−1+1−… non si assesta mai su niente.</>)}</>},
           ].map(({c,t},i)=>(
             <div key={i} style={{padding:"0.55rem 0.85rem",borderRadius:12,borderLeft:`4px solid ${c}`,
               background:dark?`${c}12`:`${c}08`,fontFamily:"'Fraunces',serif",

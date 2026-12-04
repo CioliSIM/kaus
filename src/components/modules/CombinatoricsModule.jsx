@@ -1522,7 +1522,7 @@ function COMB_S0({next,dark}){
         <strong style={{color:pal.violT}}>how many different ways could this have come
         out?</strong> With four tiles you could answer it with a pen, by writing out every
         order and crossing off the repeats. Watch what happens to that plan.
-      </>, <>Tutta la materia è una sola domanda onesta: <strong style={{color:pal.violT}}>in quanti modi diversi sarebbe potuta andare?</strong> Con quattro tessere potresti rispondere con una penna, scrivendo ogni ordine e cancellando le ripetizioni. Guarda che cosa succede a quel piano.</>)}</p>
+      </>, <>Tutta la materia è una sola domanda, molto semplice: <strong style={{color:pal.violT}}>in quanti modi diversi sarebbe potuta andare?</strong> Con quattro tessere potresti rispondere con una penna, scrivendo ogni ordine e cancellando le ripetizioni. Guarda che cosa succede a quel piano.</>)}</p>
       <div style={{display:"flex",flexDirection:"column",gap:"0.55rem",margin:"0 0 0.9rem"}}>
         {[
           {n:tr("5 tiles", "5 tessere"),  orders:"120",           col:pal.sage, time:tr("a couple of minutes with a pen", "un paio di minuti con una penna")},
@@ -1591,7 +1591,7 @@ function COMB_S0({next,dark}){
         null,
         tr("16 is 4 × 4. The row has four places to fill, not two, and the pool loses a tile at every one of them: 4 × 3 × 2 × 1.", "16 è 4 × 4. La fila ha quattro posti da riempire, non due, e il gruppo perde una tessera a ognuno: 4 × 3 × 2 × 1."),
         tr("12 is 4 × 3, which fills the first two places and stops. Two places are still empty and the two remaining tiles still have to go somewhere.", "12 è 4 × 3, che riempie i primi due posti e si ferma. Due posti sono ancora vuoti e le due tessere rimaste devono pur andare da qualche parte."),
-        tr("4 is how many ways there are to fill the FIRST place. The question is about the whole row, so that number is where the count starts rather than where it ends.", "4 è in quanti modi si può riempire il PRIMO posto. La domanda riguarda tutta la fila, quindi quel numero è dove il conteggio comincia, non dove finisce."),
+        tr("4 is how many ways there are to fill the FIRST place. The question is about the whole row, so that number is where the count starts rather than where it ends.", "4 è in quanti modi si può riempire il PRIMO posto. La domanda riguarda tutta la fila, quindi quel numero è il punto in cui il conteggio comincia, non quello in cui finisce."),
       ]}
       correct={0}
       explanation={<>
@@ -2155,7 +2155,7 @@ function COMB_S1({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:800,
           color:pal.ink,lineHeight:1.4,marginBottom:"0.35rem"}}>{tr(<>
           You now own the engine of everything that follows.
-        </>, <>Ora possiedi il motore di tutto quello che segue.</>)}</div>
+        </>, <>Ora hai in mano il motore di tutto quello che segue.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75}}>{tr(<>
           Every count ahead starts as a product over stages. What changes from one
           named formula to the next is only{" "}
@@ -2559,7 +2559,7 @@ function COMB_S1B({next, dark}) {
         The bars measure how many digits each total has, not the total. Drawn
         honestly the first three would be too short to see at all, which is the
         point being made.
-      </>, <>Le barre misurano quante cifre ha ogni totale, non il totale. Disegnate onestamente le prime tre sarebbero troppo corte per vedersi, che è proprio il punto.</>)}</div>
+      </>, <>Le barre misurano quante cifre ha ogni totale, non il totale. Disegnate in scala, le prime tre sarebbero troppo corte per vedersi, che è proprio il punto.</>)}</div>
     </div>
     <Next dark={dark} onClick={next} label={tr("The falling chain, named →", "La catena che scende, con un nome →")}/>
   </>
@@ -3053,7 +3053,7 @@ function COMB_S2({next,dark}){
         null,
         tr("Squaring stops after two factors. A factorial runs the chain all the way down to 1, so there are five factors here and not two.", "Il quadrato si ferma dopo due fattori. Un fattoriale porta la catena fino a 1, quindi qui i fattori sono cinque e non due."),
         tr("That chain stopped three steps in. A factorial does not stop while there is anything left to multiply by, so it carries on: × 2 × 1.", "Quella catena si è fermata dopo tre passi. Un fattoriale non si ferma finché c'è ancora qualcosa per cui moltiplicare, quindi continua: × 2 × 1."),
-        tr("That is one factor too many. 6! is the chain that starts at 6, and this one starts at 5.", "Quello è un fattore di troppo. 6! è la catena che comincia da 6, e questa comincia da 5."),
+        tr("That is one factor too many. 6! is the chain that starts at 6, and this one starts at 5.", "Questo è un fattore di troppo. 6! è la catena che comincia da 6, e questa comincia da 5."),
       ]}
       correct={0}
       explanation={<>
@@ -3978,7 +3978,7 @@ function COMB_S4({next,dark}){
                 ? tr("Three is how many runners are in the team, not how many orders they can run in. Write the orders out: ABC, ACB, BAC, BCA, CAB, CBA.", "Tre è quanti corridori ci sono nella squadra, non in quanti ordini possono correre. Scrivi gli ordini: ABC, ACB, BAC, BCA, CAB, CBA.")
                 : Number(guess)===9
                 ? tr("Nine is 3 × 3, which pairs each runner with each leg and lets the same runner take two legs at once. An ordering spends a runner per leg: 3 × 2 × 1.", "Nove è 3 × 3, che abbina ogni corridore a ogni frazione e lascia allo stesso corridore due frazioni insieme. Un ordinamento spende un corridore per frazione: 3 × 2 × 1.")
-                : tr("Sixty is every line-up there is, which is where the question starts rather than where it ends. It asks how many of those sixty are the SAME three runners in a different order.", "Sessanta sono tutte le formazioni che esistono, che è dove la domanda comincia, non dove finisce. Chiede quante di quelle sessanta sono gli STESSI tre corridori in un ordine diverso.")}
+                : tr("Sixty is every line-up there is, which is where the question starts rather than where it ends. It asks how many of those sixty are the SAME three runners in a different order.", "Sessanta sono tutte le formazioni possibili: da lì la domanda comincia, non lì finisce. Chiede quante di quelle sessanta sono gli STESSI tre corridori in un ordine diverso.")}
             </div>
           </div>
         )}
@@ -4215,7 +4215,7 @@ function COMB_S4({next,dark}){
           costumes, and the tall one is not a fraction. Said out loud it is{" "}
           <b style={{color:pal.violT}}>n choose k</b>, which is the best name any of this has,
           because choosing is precisely what it counts.
-        </>, <>Una cosa prima di incontrarla altrove. Fuori da questo capitolo non è quasi mai stampata <b style={{fontFamily:"'DM Mono',monospace"}}>C(n,k)</b>: <b style={{color:pal.violT}}>è impilata in una parentesi alta, n sopra k senza una linea in mezzo</b>, e la tua calcolatrice ce l'ha su un tasto segnato nCr. Stesso numero, tre costumi, e quello alto non è una frazione. Letta ad alta voce è <b style={{color:pal.violT}}>n su k</b>, ed è il nome del coefficiente binomiale, che conta esattamente i modi di scegliere.</>)}</div>
+        </>, <>Una cosa prima di incontrarla altrove. Fuori da questo capitolo non è quasi mai stampata <b style={{fontFamily:"'DM Mono',monospace"}}>C(n,k)</b>: <b style={{color:pal.violT}}>è impilata in una parentesi alta, n sopra k senza una linea in mezzo</b>, e la tua calcolatrice ce l'ha su un tasto segnato nCr. Stesso numero, tre scritture, e quello alto non è una frazione. Letta ad alta voce è <b style={{color:pal.violT}}>n su k</b>, ed è il nome del coefficiente binomiale, che conta esattamente i modi di scegliere.</>)}</div>
         {/* Two blocks, both about how this symbol is written and said, with
             a gap between them that promised a change of subject that never
             came. One paragraph. */}
@@ -4906,7 +4906,7 @@ function COMB_S5({next,dark}){
                   becomes nine, then eight, then seven, but they multiply rather than add, and
                   together they leave{" "}
                   <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b>. Half the
-                  space is gone.</>, <>La seconda è troppo gentile. Ognuno di quei tagli sembra minuscolo da solo: dieci diventa nove, poi otto, poi sette, ma si moltiplicano invece di sommarsi, e insieme lasciano <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>. Metà dello spazio è sparito.</>)}</>
+                  space is gone.</>, <>La seconda è troppo ottimista. Ognuno di quei tagli sembra minuscolo da solo: dieci diventa nove, poi otto, poi sette, ma si moltiplicano invece di sommarsi, e insieme lasciano <b style={{color:pal.goldT,fontWeight:800}}>5.040 su 10.000</b>. Metà dello spazio è sparito.</>)}</>
               : <>{tr(<>The second is too harsh. The first slot loses nothing at all and the worst-hit
                   slot still keeps seven of its ten, so the ban is expensive but not ruinous:{" "}
                   <b style={{color:pal.goldT,fontWeight:800}}>5,040 out of 10,000</b> survive,
@@ -6268,7 +6268,7 @@ function COMB_S6B({next, dark}) {
   return <>
     <SlideIntro dark={dark} beats={[
       {mood:"exploring",eyebrow:"Coach Pi",
-       text:tr("The same count turns up wearing an equation. Same fences underneath, different clothes.", "Lo stesso conteggio compare con addosso un'equazione. Sotto le stesse barre, vestiti diversi.")},
+       text:tr("The same count turns up wearing an equation. Same fences underneath, different clothes.", "Lo stesso conteggio compare con addosso un'equazione. Sotto, le stesse barre in un'altra veste.")},
     ]}/>
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.09em",textTransform:"uppercase",color:pal.violT,marginBottom:"0.3rem"}}>{tr(<>
@@ -6520,7 +6520,7 @@ function COMB_S7({next,dark}){
         left you fill the slots one at a time, on the right you choose the team first and then
         line it up. Two honest counts of one collection have no way of disagreeing, and that is
         the whole argument.
-      </>, <>Nessuno ha dimostrato quella riga. Vale perché <b style={{color:pal.sandT,fontWeight:800}}>entrambi i lati contano lo stesso mucchio</b>: a sinistra riempi i posti uno alla volta, a destra scegli prima la squadra e poi la metti in fila. Due conteggi onesti della stessa raccolta non hanno modo di non andare d'accordo, ed è tutto il ragionamento.</>)}</p>
+      </>, <>Nessuno ha dimostrato quella riga. Vale perché <b style={{color:pal.sandT,fontWeight:800}}>entrambi i lati contano lo stesso mucchio</b>: a sinistra riempi i posti uno alla volta, a destra scegli prima la squadra e poi la metti in fila. Due conteggi corretti della stessa raccolta non hanno modo di non andare d'accordo, ed è tutto il ragionamento.</>)}</p>
       <p style={{fontSize:"1.2rem",lineHeight:1.65,color:pal.ink2,margin:"0 0 0.9rem"}}>{tr(<>
         One aside on names, so a textbook cannot throw you: Italian books write{" "}
         <span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace"}}>D(n,k)</span>, for{" "}
@@ -6791,7 +6791,7 @@ function COMB_S7({next,dark}){
       ]}
       wrongNotes={[
         null,
-        tr("That is the count WITH repeats allowed, and the question forbids them. Every dial you set takes its digit out of the pool: 10 × 9 × 8 × 7.", "Quello è il conteggio CON le ripetizioni ammesse, e la domanda le vieta. Ogni rotella che imposti toglie la sua cifra dal gruppo: 10 × 9 × 8 × 7."),
+        tr("That is the count WITH repeats allowed, and the question forbids them. Every dial you set takes its digit out of the pool: 10 × 9 × 8 × 7.", "Questo è il conteggio CON le ripetizioni ammesse, e la domanda le vieta. Ogni rotella che imposti toglie la sua cifra dal gruppo: 10 × 9 × 8 × 7."),
         tr("C(10,4) counts WHICH four digits turn up and not the order they turn up in. The dials sit in a row, so 1234 and 4321 are two different codes.", "C(10,4) conta QUALI quattro cifre compaiono e non l'ordine in cui compaiono. Le rotelle stanno in fila, quindi 1234 e 4321 sono due codici diversi."),
         tr("That multiplies the digits available by the number of dials. The dials are stages, so each one contributes a factor of its own rather than being counted once.", "Quello moltiplica le cifre disponibili per il numero di rotelle. Le rotelle sono fasi, quindi ognuna contribuisce con un fattore suo invece di essere contata una volta."),
       ]}

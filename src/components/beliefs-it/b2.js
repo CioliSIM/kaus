@@ -15,7 +15,7 @@ export const BELIEFS_IT = {
   },
   "and-instead-of-or": {
     you: "Due condizioni nella stessa risposta si uniscono con ‘e’.",
-    but: "‘e’ tiene solo ciò che soddisfa entrambe, quindi x < −2 e x > 3 non tiene niente. Due pezzi separati hanno bisogno di ‘oppure’: un numero va bene se sta in uno dei due.",
+    but: "‘e’ comprende solo ciò che soddisfa entrambe, quindi x < −2 e x > 3 non comprende nessun numero. Due pezzi separati hanno bisogno di ‘oppure’: un numero va bene se sta in uno dei due.",
     what: "il campo di prova E / OPPURE, dove uno dei due lascia passare ogni numero",
     world: "Sotto i 18 anni oppure sopra i 65 è un gruppo di persone. Sotto i 18 e sopra i 65 non è nessuno, e la ricerca torna vuota mentre tu vai a cercare un problema nel database.",
   },
@@ -75,7 +75,7 @@ export const BELIEFS_IT = {
   },
   "one-exception-empties-the-set": {
     you: "x² > 0 non vale in x = 0, quindi non ha soluzioni.",
-    but: "Un numero che fallisce toglie un numero. Ogni altro numero reale al quadrato dà qualcosa di positivo, quindi la soluzione è tutta la retta con un solo buco. Non avere soluzioni richiede che l'espressione fallisca ovunque, che è quello che fa x² + 1 < 0 e che x² > 0 non fa mai.",
+    but: "Un numero che non la soddisfa toglie un numero. Ogni altro numero reale al quadrato dà qualcosa di positivo, quindi la soluzione è tutta la retta con un solo buco. Non avere soluzioni richiede che la disuguaglianza sia falsa ovunque, che è quello che fa x² + 1 < 0 e che x² > 0 non fa mai.",
     what: "il caso Δ < 0, dove la curva non raggiunge mai l'asse",
     world: "Una regola che vale ovunque tranne in un solo punto è il modo in cui funziona un pendolo, in cui funziona una lente, e in cui è scritta quasi ogni legge fisica.",
   },

@@ -3,7 +3,7 @@
 export const BELIEFS_IT = {
   "lengths-subtracted-instead-of-squares": {
     you: "Il cateto mancante è l'ipotenusa meno il cateto che hai.",
-    but: "Pitagora lavora sui quadrati e da nessun'altra parte. 17−8 = 9 sembra una sottrazione fatta bene, ma 9²+8² fa 145 mentre 17² fa 289, quindi quel triangolo non si chiude. Sottrarre i quadrati dà 289−64 = 225, e il cateto è la sua radice, 15.",
+    but: "Pitagora vale per i quadrati e per nient'altro. 17−8 = 9 sembra una sottrazione fatta bene, ma 9²+8² fa 145 mentre 17² fa 289, quindi quel triangolo non si chiude. Sottrarre i quadrati dà 289−64 = 225, e il cateto è la sua radice, 15.",
     what: "la dimostrazione con i quattro triangoli, dove il quadrato sull'ipotenusa si riempie di nuovo con i quadrati sui due cateti",
     world: "Sembra aritmetica fatta bene, e il traverso diagonale che tagli a quella lunghezza non arriverà all'angolo.",
   },
@@ -21,7 +21,7 @@ export const BELIEFS_IT = {
   },
   "area-formula-constant-is-decoration": {
     you: "Il numero davanti a una formula dell'area è decorazione: base per altezza è il triangolo, e r² è il cerchio.",
-    but: "Ognuna di quelle costanti fa un lavoro. Il mezzo è il secondo triangolo che servirebbe per completare il rettangolo, e π è quanti quadrati di lato r copre davvero un cerchio, cioè poco più di tre.",
+    but: "Ognuna di quelle costanti ha un ruolo preciso. Il mezzo è il secondo triangolo che servirebbe per completare il rettangolo, e π è quanti quadrati di lato r copre davvero un cerchio, cioè poco più di tre.",
     what: "la slide delle aree, dove il triangolo è appoggiato al parallelogramma di cui è la metà e il cerchio è tagliato in spicchi",
     world: "Il π è quanto un cerchio contiene in più del quadrato sul suo raggio. Toglilo, o togli il mezzo, e tutto ciò che ordini è sbagliato di un fattore fisso.",
   },

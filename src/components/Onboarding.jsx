@@ -190,7 +190,7 @@ TOP = {
   nudge: L("Pick one of the six. Of the other five, at least three are all known to that person, or all unknown to them. Keep going from there.",
            "Prendine una delle sei. Delle altre cinque, almeno tre la conoscono tutte, oppure nessuna delle tre la conosce. Continua da lì."),
   home: L("That is the pigeonhole principle doing more work than it looks capable of, and it is waiting for you in Olympiad Mathematics.",
-          "È il principio dei cassetti che fa più lavoro di quanto sembri capace, e ti aspetta in Matematica olimpica."),
+          "È il principio dei cassetti, che è molto più potente di quanto sembri, e ti aspetta in Matematica olimpica."),
 }
 
 QUESTIONS = [

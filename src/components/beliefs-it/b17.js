@@ -5,7 +5,7 @@ export const BELIEFS_IT = {
     you: "x e t sono due nomi per lo stesso numero, quindi il valore di x entra direttamente ovunque compaia t.",
     but: "x = 2t dice che x è il doppio di t, non che è t, e x = t + 1 dice che t è uno meno di x invece che uno più. Il parametro va ricavato prima dall'equazione di x, perché ogni passo successivo riguarda la t che x fissa e non x stessa.",
     what: "lo schema dove t entra come terza variabile che guida x e y e non risponde a nessuna delle due",
-    world: "Il parametro va ricavato prima di poterlo usare, perché i due sono legati e non uguali. In un'animazione è l'orologio e x è dove sta la cosa, e confonderli vuol dire confondere il tempo con il posto.",
+    world: "Il parametro va ricavato prima di poterlo usare, perché i due sono legati e non uguali. In un'animazione è l'orologio e x è il punto in cui si trova la cosa, e confonderli vuol dire confondere il tempo con il posto.",
   },
   "trig-pair-is-always-unit": {
     you: "cos e sin disegnano sempre la circonferenza unitaria, quindi un numero che li moltiplica non cambia niente.",

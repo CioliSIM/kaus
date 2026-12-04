@@ -521,7 +521,7 @@ const CORRECT_LINES_IT=[
   markItalian("Giusto. E il numero non ha mai avuto scelta, che è la parte bella."),
   markItalian("Quella. Nota quanto poco calcolo vero c'è stato."),
   markItalian("Sì, e la ragione è abbastanza breve da dirla ad alta voce, che è la prova di questo capitolo."),
-  markItalian("Preso. La struttura ha fatto il lavoro pesante qui e non si prende nessun merito."),
+  markItalian("Esatto. Qui il lavoro pesante l'ha fatto la struttura, e non si prende nessun merito."),
   markItalian("Corretto. E la stessa mossa funziona su numeri troppo grandi da guardare, cosa che mi turba ancora."),
   markItalian("Sì. Ha retto perché doveva, non perché è capitato."),
   markItalian("Ecco. I numeri interi si aprono così più spesso di quanto la scuola lasci intendere."),
@@ -1257,7 +1257,7 @@ function NT_S1({next,dark}){
           Not <i>at least one</i>, which would be easy. Exactly one, up to the order you
           write the factors in, and the uniqueness half is the part that does
           all the work.
-        </>, <>Non <i>almeno una</i>, che sarebbe facile. Esattamente una, a meno dell'ordine in cui scrivi i fattori, e la metà sull'unicità è quella che fa tutto il lavoro.</>)}</div>
+        </>, <>Non <i>almeno una</i>, che sarebbe facile. Esattamente una, a meno dell'ordine in cui scrivi i fattori, e la metà sull'unicità è quella che conta davvero.</>)}</div>
         {/* WHY 1 IS KEPT OUT, ARGUED RATHER THAN DECREED. The slide above
             defines a prime as having exactly two divisors and notes in a
             clause that 1 therefore is not one. That is correct and it reads
@@ -1275,7 +1275,7 @@ function NT_S1({next,dark}){
           {tr(<><b style={{color:pal.warmT}}>And this is where 1 gets thrown out of the primes.</b>{" "}
           Being told it is excluded because it has only one divisor is true, and it sounds like
           a definition bent to suit somebody.
-        </>, <><b style={{color:pal.warmT}}>Ed è qui che 1 viene buttato fuori dai primi.</b> Sentirsi dire che è escluso perché ha un solo divisore è vero, e suona come una definizione piegata per far comodo a qualcuno.</>)}</div>
+        </>, <><b style={{color:pal.warmT}}>Ed è qui che 1 viene buttato fuori dai primi.</b> Sentirsi dire che è escluso perché ha un solo divisore è vero, ma sembra una definizione piegata per far comodo a qualcuno.</>)}</div>
         <div style={{fontSize:"1.3rem",color:pal.ink,lineHeight:1.75,marginTop:"0.6rem"}}>{tr(<>
           Let it in and watch what happens to the line above: 12 would be 2²·3, and also
           1·2²·3, and also 1·1·2²·3, for ever. <b style={{color:pal.warmT}}>Exactly one</b>{" "}
@@ -1909,7 +1909,7 @@ function NT_S1({next,dark}){
           <>{tr(<>So gcd × lcm = a × b, always. Here 6 × lcm = 216, which gives lcm = <strong>36</strong>.</>, <>Quindi MCD × mcm = a × b, sempre. Qui 6 × mcm = 216, il che dà mcm = <strong>36</strong>.</>)}</>,
           <>{tr(<>The two numbers never came into it, and could not have: 12 and 18 fit, and so do 6 and 36. Both pairs have gcd 6, product 216 and lcm 36.</>, <>I due numeri non sono mai entrati in gioco, e non avrebbero potuto: 12 e 18 vanno bene, e anche 6 e 36. Entrambe le coppie hanno MCD 6, prodotto 216 e mcm 36.</>)}</>,
         ]}/>
-        <ExNote dark={dark} accent={pal.warm} label={tr("Which is what an identity buys you", "Ed è questo che ti compra un'identità")}>{tr(<>
+        <ExNote dark={dark} accent={pal.warm} label={tr("Which is what an identity buys you", "Ed è questo che ti dà un'identità")}>{tr(<>
           Four quantities tied by one equation means any three of them hand you the fourth. That is
           the difference between a rule you apply and a rule you can turn round.
         </>, <>Quattro grandezze legate da un'equazione vuol dire che tre qualsiasi ti danno la quarta. È la differenza tra una regola che applichi e una regola che sai rigirare.</>)}</ExNote>
@@ -2528,7 +2528,7 @@ function NT_S2B({next, dark}) {
     <div style={{fontFamily:"'DM Mono',monospace",fontSize:"0.93rem",fontWeight:800,
       letterSpacing:"0.1em",textTransform:"uppercase",color:TXT(pal.viol, dark),marginBottom:"0.3rem"}}>{tr(<>
       What the ≡ buys you
-    </>, <>Che cosa ti compra il ≡</>)}</div>
+    </>, <>Che cosa ci guadagni con ≡</>)}</div>
     <div style={{fontFamily:"'Fraunces',serif",fontSize:"clamp(1.4rem,5.5vw,1.7rem)",fontWeight:800,
       color:pal.ink,lineHeight:1.25,margin:"0.4rem 0 1rem"}}>{tr(<>
       The digit test works. <span style={{color:pal.violT}}>Here is the two-line reason.</span></>, <>Il criterio delle cifre funziona. <span style={{color:pal.violT}}>Ecco la ragione in due righe.</span></>)}
@@ -2584,7 +2584,7 @@ function NT_S2B({next, dark}) {
               the two rule cards directly above, said a third time, inside
               a card whose heading is already But not division. */}
           <ExBeats dark={dark} accent={pal.warm} beats={[
-            {k:tr("The third is where people get hurt", "La terza è dove ci si fa male"), read:<>
+            {k:tr("The third is where people get hurt", "È sulla terza che ci si fa male"), read:<>
               {tr(<><span className="kaus-nowrap-wide" style={{fontFamily:"'DM Mono',monospace",fontWeight:700,color:pal.warmT}}>2×3 ≡ 2×8 (mod 10)</span>,
               because 6 and 16 both leave 6, yet 3 and 8 are nothing alike mod 10. The 2 cannot
               be cancelled: dividing has real conditions, and assuming it does not is the classic
@@ -2867,7 +2867,7 @@ function NT_S3({next,dark}){
           worlds apart in difficulty, and{" "}
           <b style={{color:pal.violT,fontWeight:800}}>the entire security of the
           internet is built in the gap between them</b>.
-        </>, <>Tieni stretta quell'asimmetria. Due domande che suonano ugualmente difficili, <i>che cosa hanno in comune</i> e <i>di che cosa sono fatti</i>, si rivelano lontanissime in difficoltà, e <b style={{color:pal.violT,fontWeight:800}}>l'intera sicurezza di internet è costruita nello spazio tra le due</b>.</>)}</div>
+        </>, <>Tieni stretta quell'asimmetria. Due domande che sembrano ugualmente difficili, <i>che cosa hanno in comune</i> e <i>di che cosa sono fatti</i>, si rivelano lontanissime in difficoltà, e <b style={{color:pal.violT,fontWeight:800}}>l'intera sicurezza di internet è costruita nello spazio tra le due</b>.</>)}</div>
       </div>
     </motion.div>
 
@@ -3441,7 +3441,7 @@ function NT_S4({next,dark}){
   // they are the same three whichever button was pressed: these say what the
   // pressed one assumed. The powers of 2 come home to 1 every third step, so
   // where 100 lands in that cycle is the whole question.
-  const GUT_NOTES={1:tr("1 is where the cycle comes home, and it does that at every third power: 2³, 2⁶, 2⁹. 100 is not a multiple of 3, it is 99 with one more step on top.", "1 è dove il ciclo torna a casa, e lo fa a ogni terza potenza: 2³, 2⁶, 2⁹. 100 non è un multiplo di 3, è 99 con un passo in più sopra."),
+  const GUT_NOTES={1:tr("1 is where the cycle comes home, and it does that at every third power: 2³, 2⁶, 2⁹. 100 is not a multiple of 3, it is 99 with one more step on top.", "Il ciclo torna a 1, e lo fa a ogni terza potenza: 2³, 2⁶, 2⁹. 100 non è un multiplo di 3, è 99 con un passo in più sopra."),
                    4:tr("4 is 2², two steps into the cycle. Divide 100 by 3 and the remainder is 1, so it lands one step in rather than two.", "4 è 2², due passi dentro il ciclo. Dividi 100 per 3 e il resto è 1, quindi arriva un passo dentro, non due.")}
   const GUT_ANSWER=2
 
@@ -3863,7 +3863,7 @@ function NT_S4({next,dark}){
                 ?<>{tr(<>Not one number is where it was, and yet put them in order and you are holding
                    the set you started with again: every number appears exactly once, none twice,
                    none missing. Multiplying by {base} dealt the same deck out in a new order, and
-                   that is the only property the proof uses.</>, <>Nessun numero è dove stava, eppure mettili in ordine e hai di nuovo in mano l'insieme da cui sei partito: ogni numero compare esattamente una volta, nessuno due volte, nessuno manca. Moltiplicare per {base} ha distribuito lo stesso mazzo in un ordine nuovo, ed è l'unica proprietà che la dimostrazione usa.</>)}</>
+                   that is the only property the proof uses.</>, <>Nessun numero è rimasto al suo posto, eppure mettili in ordine e hai di nuovo in mano l'insieme da cui sei partito: ogni numero compare esattamente una volta, nessuno due volte, nessuno manca. Moltiplicare per {base} ha distribuito lo stesso mazzo in un ordine nuovo, ed è l'unica proprietà che la dimostrazione usa.</>)}</>
                 :<>{tr(<>Which is not the set you started with. Everything collapsed onto 0, because{" "}
                    {base} is a multiple of {prime}. That is precisely the shuffle failing, and it
                    is why the theorem rules this case out.</>, <>Che non è l'insieme da cui sei partito. Tutto è crollato su 0, perché {base} è un multiplo di {prime}. È proprio il mescolamento che fallisce, ed è per questo che il teorema esclude questo caso.</>)}</>}
@@ -3982,7 +3982,7 @@ function NT_S4B({next, dark}) {
   const sharedWrongMsgRef=useRef(-1)
   const[revealSteps,setRevealSteps]=useState(0)
   const GUT_OPTIONS=[1,2,4]
-  const GUT_NOTES={1:tr("1 is where the cycle comes home, and it does that at every third power: 2³, 2⁶, 2⁹. 100 is not a multiple of 3, it is 99 with one more step on top.", "1 è dove il ciclo torna a casa, e lo fa a ogni terza potenza: 2³, 2⁶, 2⁹. 100 non è un multiplo di 3, è 99 con un passo in più sopra."),
+  const GUT_NOTES={1:tr("1 is where the cycle comes home, and it does that at every third power: 2³, 2⁶, 2⁹. 100 is not a multiple of 3, it is 99 with one more step on top.", "Il ciclo torna a 1, e lo fa a ogni terza potenza: 2³, 2⁶, 2⁹. 100 non è un multiplo di 3, è 99 con un passo in più sopra."),
                    4:tr("4 is 2², two steps into the cycle. Divide 100 by 3 and the remainder is 1, so it lands one step in rather than two.", "4 è 2², due passi dentro il ciclo. Dividi 100 per 3 e il resto è 1, quindi arriva un passo dentro, non due.")}
   const GUT_ANSWER=2
   useEffect(()=>{window.scrollTo({top:0,behavior:"instant"});document.documentElement.scrollTo({top:0,behavior:"instant"});},[])
@@ -4833,7 +4833,7 @@ function NT_S6({next,dark}){
     {/* Phase tabs */}
     <PartSwitch dark={dark} innerRef={tabRef} accent={pal.warm} accentF={pal.warmF}
       at={phase} onPick={i=>{setPhase(i);setTimeout(()=>tabRef.current?.scrollIntoView({behavior:"instant",block:"start"}),50)}}
-      parts={[{title:tr("What Bézout says", "Che cosa dice Bézout"),sub:tr("the gcd built from the pair", "il MCD costruito con la coppia")},{title:tr("Modular inverses", "Inversi modulari"),sub:tr("what the identity buys", "che cosa ti compra l'identità")}]}/>
+      parts={[{title:tr("What Bézout says", "Che cosa dice Bézout"),sub:tr("the gcd built from the pair", "il MCD costruito con la coppia")},{title:tr("Modular inverses", "Inversi modulari"),sub:tr("what the identity buys", "che cosa ci guadagni con l'identità")}]}/>
 
     {/* TAB 0: What Bézout says */}
     {phase===0&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}>
@@ -6719,7 +6719,7 @@ function NT_S7({next,dark}){
           noticing that{" "}
           <b style={{color:pal.sageT,fontWeight:800}}>a hard problem is a useful
           thing to own</b>.
-        </>, <>Nessun pezzo di tutto questo è stato inventato per i computer. Euclide è del 300 a.C., Fermat del 1640, Eulero del 1763, e l'unico contributo moderno è stato accorgersi che <b style={{color:pal.sageT,fontWeight:800}}>un problema difficile è una cosa utile da possedere</b>.</>)}</div>
+        </>, <>Nessun pezzo di tutto questo è stato inventato per i computer. Euclide è del 300 a.C., Fermat del 1640, Eulero del 1763, e l'unico contributo moderno è stato accorgersi che <b style={{color:pal.sageT,fontWeight:800}}>un problema difficile può essere una risorsa</b>.</>)}</div>
       </div>
       <SlideVerdict dark={dark}/>
       <LevelBadge dark={dark} label={tr("n=pq · φ(n)=(p−1)(q−1) · Euler generalises Fermat · d=e⁻¹ mod φ(n) · security = factoring is hard", "n=pq · φ(n)=(p−1)(q−1) · Eulero generalizza Fermat · d=e⁻¹ mod φ(n) · sicurezza = scomporre è difficile")}/>
@@ -7096,7 +7096,7 @@ function NT_S8({next,dark}){
             // one genuinely new idea on the slide unnamed: you are allowed
             // to prove something by supposing the opposite and following
             // it until it breaks.
-            {col:pal.ink,bold:false,t:tr("And look at the shape of that: nothing above proved the claim directly. It supposed the opposite, followed it honestly, and arrived somewhere impossible, which leaves the opposite with nowhere to stand. That move has a name, proof by contradiction, and it gets a chapter of its own later.", "E guarda la forma di tutto questo: niente qui sopra ha dimostrato l'affermazione direttamente. Ha supposto il contrario, l'ha seguito onestamente, ed è arrivato in un posto impossibile, il che lascia il contrario senza un posto dove stare. Questa mossa ha un nome, dimostrazione per assurdo, e più avanti ha un capitolo tutto suo.")},
+            {col:pal.ink,bold:false,t:tr("And look at the shape of that: nothing above proved the claim directly. It supposed the opposite, followed it honestly, and arrived somewhere impossible, which leaves the opposite with nowhere to stand. That move has a name, proof by contradiction, and it gets a chapter of its own later.", "E guarda la forma di tutto questo: niente qui sopra ha dimostrato l'affermazione direttamente. Ha supposto il contrario, l'ha seguito con rigore, ed è arrivato in un posto impossibile, il che lascia il contrario senza un posto dove stare. Questa mossa ha un nome, dimostrazione per assurdo, e più avanti ha un capitolo tutto suo.")},
           ].map(({col,bold,t},i)=>(
             <div key={i} style={{padding:"0.6rem 0.85rem",borderRadius:12,
               background:bold?(dark?`${pal.warm}14`:`${pal.warm}09`):(dark?"rgba(255,255,255,0.03)":"rgba(0,0,0,0.02)"),
@@ -7715,7 +7715,7 @@ export default function NumberTheoryModule({sent,mode,darkMode,onComplete,onGoTo
         blurb={<>{tr(<>People spent two thousand years on these numbers because they were interesting, with no
         use in mind whatsoever. Then banking happened. Primes guard your money, Euclid’s
         2,300-year-old algorithm is still the one everybody reaches for, and Fermat’s theorem
-        is what makes RSA run. <strong style={{color:pal.warmT}}>Pure curiosity, accidentally load-bearing</strong>.</>, <>Per duemila anni la gente ha passato il tempo su questi numeri perché erano interessanti, senza nessuna utilità in mente. Poi sono arrivate le banche. I primi custodiscono i tuoi soldi, l'algoritmo di Euclide di 2300 anni fa è ancora quello a cui tutti si rivolgono, e il teorema di Fermat è quello che fa girare RSA. <strong style={{color:pal.warmT}}>Pura curiosità, che per caso regge il peso</strong>.</>)}</>}/>
+        is what makes RSA run. <strong style={{color:pal.warmT}}>Pure curiosity, accidentally load-bearing</strong>.</>, <>Per duemila anni la gente ha passato il tempo su questi numeri perché erano interessanti, senza nessuna utilità in mente. Poi sono arrivate le banche. I primi custodiscono i tuoi soldi, l'algoritmo di Euclide di 2300 anni fa è ancora quello a cui tutti si rivolgono, e il teorema di Fermat è quello su cui si regge RSA. <strong style={{color:pal.warmT}}>Pura curiosità, che per caso regge il peso</strong>.</>)}</>}/>
       <p style={{fontSize:"1.03rem",color:pal.ink2,lineHeight:1.7,marginBottom:"1.6rem",maxWidth:560,fontStyle:"italic"}}>{tr(<>
         Goldbach: every even number above 2 is two primes added together. Stated in 1742. Nobody
         has proved it. Go on, try to find one that isn’t.

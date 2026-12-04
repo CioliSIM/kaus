@@ -142,12 +142,12 @@ const CORRECT_LINES_IT = [
   markItalian("Sì. Infiniti niente sommati insieme hanno dato un qualcosa perfettamente finito."),
   markItalian("Hai letto l'integrale invece dei suoi simboli."),
   markItalian("L'accumulo sta facendo clic, e una volta che succede non smette più di essere utile."),
-  markItalian("Stessa domanda, costume diverso, e ci hai visto attraverso."),
+  markItalian("Stessa domanda, travestita in modo diverso, e l'hai riconosciuta."),
   markItalian("Giusto. Hai chiesto che cosa si sta sommando prima di chiedere quanto fa."),
   markItalian("Corretto, e ogni domanda di questo capitolo è la stessa sotto sotto: un totale costruito con un tasso."),
   markItalian("Sì. Le fettine erano una storia sulla risposta, non la risposta, e tu sei andato dritto alla risposta."),
   markItalian("Quella. Un integrale è un totale, e tu non hai perso di vista di che cosa è il totale."),
-  markItalian("Preso. È nella contabilità che questo capitolo va storto, e la tua ha retto."),
+  markItalian("Esatto. È nella contabilità che questo capitolo va storto, e la tua ha retto."),
 ]
 // A SHARED LINE MAY ASK, NEVER DIAGNOSE. This pool is drawn from at random on
 // every wrong pick in the module, so no line in it can know which question it
@@ -173,7 +173,7 @@ const WRONG_LINES = [
 const WRONG_LINES_IT = [
   markItalian("No. Un integrale fa il totale di qualcosa, quindi chiediti quanto vale una fettina prima di chiederti del tutto."),
   markItalian("Non è questa. Rileggi la riga sopra le opzioni e di' esattamente che cosa chiede."),
-  markItalian("No. Da qualche parte a un pezzo si chiede di fare il lavoro di un altro pezzo. Sotto il segno di integrale sembrano tutti uguali."),
+  markItalian("No. Da qualche parte a un pezzo si chiede di fare la parte di un altro. Sotto il segno di integrale sembrano tutti uguali."),
   markItalian("Non quella. Torna all'ultima cosa che ti ha mostrato la slide e confronta con lei la tua risposta."),
   markItalian("No. La costante di integrazione è sopravvissuta, e doveva farlo? Quella costante è la differenza tra una famiglia e una funzione."),
   markItalian("Quasi. Confronta la tua risposta con la grandezza di cui dovrebbe essere il totale."),
@@ -1273,7 +1273,7 @@ const CAR_PICKS_IT = [
   { k:"50", label:"50 × 1",
     says:<>Cinquanta chilometri, che sarebbe la distanza se la lancetta fosse rimasta su 50 per tutta l'ora. Per gran parte di quell'ora andavi più veloce.</> },
   { k:"none", label:markItalian("Nessuna delle tre"),
-    says:<>È la risposta onesta. Non c'è nessuna velocità unica per cui moltiplicare, perché non c'è mai stata una velocità unica. La lancetta stava da una parte diversa in ogni istante di quell'ora.</> },
+    says:<>È la risposta giusta. Non c'è nessuna velocità unica per cui moltiplicare, perché non c'è mai stata una velocità unica. La lancetta stava da una parte diversa in ogni istante di quell'ora.</> },
 ]
 
 function Int_S1({next,dark}){
@@ -1898,7 +1898,7 @@ function Int_S1({next,dark}){
           <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.4rem",fontWeight:700,
             color:pal.ink,lineHeight:1.45}}>{tr(<>
             The integral answers exactly one question, asked in a hundred costumes:{" "}
-            <span style={{color:pal.sageT}}>given a varying rate, what is the total?</span></>, <>L'integrale risponde a esattamente una domanda, posta in cento costumi: <span style={{color:pal.sageT}}>dato un tasso che varia, qual è il totale?</span></>)}
+            <span style={{color:pal.sageT}}>given a varying rate, what is the total?</span></>, <>L'integrale risponde a esattamente una domanda, posta in cento forme diverse: <span style={{color:pal.sageT}}>dato un tasso che varia, qual è il totale?</span></>)}
           </div>
         </div>
         <SlideVerdict dark={dark}/>
@@ -2249,7 +2249,7 @@ function Int_S2({next,dark}){
               has already settled on its own. */}
         </>}
         takeaway={<>{tr(<>Any function that spends a full period as much below the axis as above it integrates to zero, whatever its formula. Symmetry answers these before algebra gets a chance.</>, <>Qualunque funzione che passa un periodo intero tanto sotto l'asse quanto sopra ha integrale zero, qualunque sia la sua formula. La simmetria risponde a queste prima che l'algebra abbia una possibilità.</>)}</>}
-        hint={tr("Nothing here needs integrating. One word in that question is doing all of the work, and the word is signed. Decide what the curve is worth while it is under the axis, then look at the full turn again.", "Qui non c'è niente da integrare. Una parola in quella domanda fa tutto il lavoro, e la parola è con segno. Decidi quanto vale la curva mentre sta sotto l'asse, poi guarda di nuovo il giro intero.")}
+        hint={tr("Nothing here needs integrating. One word in that question is doing all of the work, and the word is signed. Decide what the curve is worth while it is under the axis, then look at the full turn again.", "Qui non c'è niente da integrare. Una parola in quella domanda decide tutto, e la parola è con segno. Decidi quanto vale la curva mentre sta sotto l'asse, poi guarda di nuovo il giro intero.")}
         onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("Sketch one full turn of cosine. Measure how much of it sits above the axis against how much sits below.", "Disegna un giro intero del coseno. Misura quanto ne sta sopra l'asse e quanto sotto."))}}}
       />
       {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
@@ -2653,7 +2653,7 @@ function Int_S3({next,dark}){
               curve is higher out there, so every new strip of the same width buys more area than
               the last one did. Which means A cannot climb at a steady speed, and it pins down the
               speed it does climb at: <b style={{color:pal.warmT}}>the height of the curve at the
-              edge you are pushing</b>, </>, <>Il doppio della larghezza, <b style={{color:pal.warmT}}>2,64 volte l'area</b>. Le strisce che hai aggiunto andando avanti sono più alte di quelle stese vicino allo zero, perché lì la curva è più in alto, quindi ogni nuova striscia della stessa larghezza compra più area dell'ultima. Il che vuol dire che A non può salire a velocità costante, e fissa la velocità a cui sale: <b style={{color:pal.warmT}}>l'altezza della curva al bordo che stai spingendo</b>, </>)}{f(X_START).toFixed(2)}{tr(<> back at 0.60 and </>, <> indietro a 0,60 e </>)}{f(X_END).toFixed(2)}{tr(<> out
+              edge you are pushing</b>, </>, <>Il doppio della larghezza, <b style={{color:pal.warmT}}>2,64 volte l'area</b>. Le strisce che hai aggiunto andando avanti sono più alte di quelle stese vicino allo zero, perché lì la curva è più in alto, quindi ogni nuova striscia della stessa larghezza aggiunge più area dell'ultima. Il che vuol dire che A non può salire a velocità costante, e fissa la velocità a cui sale: <b style={{color:pal.warmT}}>l'altezza della curva al bordo che stai spingendo</b>, </>)}{f(X_START).toFixed(2)}{tr(<> back at 0.60 and </>, <> indietro a 0,60 e </>)}{f(X_END).toFixed(2)}{tr(<> out
               at 1.20, and nothing else.
             </>, <> avanti a 1,20, e nient'altro.</>)}</div>
           </motion.div>
@@ -2697,7 +2697,7 @@ function Int_S3({next,dark}){
           hair closes up c is squeezed onto x, so the rate becomes exactly f(x) provided f has no
           jump there. Continuity is doing quiet work in this step. That is why the
           panel above stopped calling that number a height and started calling it a speed.
-        </>, <>Sposta x in avanti di un capello dx e A raccoglie quella fettina arancione,<b style={{color:pal.warmT}}> f(x)·dx</b> di area nuova. Dividi per dx e hai la velocità a cui cresce A. La fettina è in realtà f(c)·dx per qualche c dentro quel capello, e quando il capello si chiude c viene schiacciato su x, quindi la velocità diventa esattamente f(x) purché f non abbia salti lì. La continuità fa un lavoro silenzioso in questo passaggio. È per questo che il pannello qui sopra ha smesso di chiamare quel numero un'altezza e ha cominciato a chiamarlo una velocità.</>)}</div>
+        </>, <>Sposta x in avanti di un capello dx e A raccoglie quella fettina arancione,<b style={{color:pal.warmT}}> f(x)·dx</b> di area nuova. Dividi per dx e hai la velocità a cui cresce A. La fettina è in realtà f(c)·dx per qualche c dentro quel capello, e quando il capello si chiude c viene schiacciato su x, quindi la velocità diventa esattamente f(x) purché f non abbia salti lì. In questo passaggio la continuità lavora in silenzio. È per questo che il pannello qui sopra ha smesso di chiamare quel numero un'altezza e ha cominciato a chiamarlo una velocità.</>)}</div>
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.72}}>
           {tr(<><b style={{color:pal.sageT}}>So the two trades are inverse.</b> Accumulating undoes
           differentiating, so every antiderivative you will ever learn is a derivative rule read
@@ -2783,7 +2783,7 @@ function Int_S3({next,dark}){
           {tr(<><b style={{color:pal.sageT}}>What it buys you:</b> slicing is honest but hopeless by
           hand, since exactness wants infinitely many rectangles. Part 2 says you never take
           that limit again, because somebody already took it when they differentiated F.{" "}
-          <b style={{color:pal.sageT}}>Use it whenever you can name an antiderivative.</b></>, <><b style={{color:pal.sageT}}>Che cosa ti compra:</b> affettare è onesto ma senza speranza a mano, perché l'esattezza vuole infiniti rettangoli. La parte 2 dice che non passerai mai più a quel limite, perché qualcuno l'ha già fatto quando ha derivato F. <b style={{color:pal.sageT}}>Usala ogni volta che sai nominare una primitiva.</b></>)}
+          <b style={{color:pal.sageT}}>Use it whenever you can name an antiderivative.</b></>, <><b style={{color:pal.sageT}}>Che cosa ci guadagni:</b> affettare funziona, ma a mano è senza speranza, perché l'esattezza vuole infiniti rettangoli. La parte 2 dice che non passerai mai più a quel limite, perché qualcuno l'ha già fatto quando ha derivato F. <b style={{color:pal.sageT}}>Usala ogni volta che sai nominare una primitiva.</b></>)}
         </div>
       </div>
     </motion.div>
@@ -2951,7 +2951,7 @@ function Int_S3({next,dark}){
         null,
         tr("Those are f(3) and f(1), the original function. The endpoints go into F, the antiderivative, never back into f.", "Quelli sono f(3) e f(1), la funzione originale. Gli estremi vanno in F, la primitiva, mai di nuovo in f."),
         tr("The cubes are right and the division by 3 was dropped. F is x³/3, so each endpoint carries that 3 underneath it.", "I cubi sono giusti ed è sparita la divisione per 3. F è x³/3, quindi ogni estremo porta quel 3 sotto."),
-        tr("That is F(3) on its own. The lower endpoint still has to come off: the integral is F(3) − F(1).", "Quello è F(3) da solo. L'estremo inferiore va ancora tolto: l'integrale è F(3) − F(1)."),
+        tr("That is F(3) on its own. The lower endpoint still has to come off: the integral is F(3) − F(1).", "Questo è F(3) da solo. L'estremo inferiore va ancora tolto: l'integrale è F(3) − F(1)."),
       ]}
       correct={0}
       explanation={<>
@@ -3315,7 +3315,7 @@ function Int_S4({next,dark}){
         {tr(<><b style={{color:pal.sageT}}>What it buys you:</b> every polynomial, and every sum of the
         five above, becomes term-by-term work. One <b style={{color:TXT("#7050d0", dark)}}>+C</b> at the end
         covers the lot, because a sum of constants is still one constant.
-      </>, <><b style={{color:pal.sageT}}>Che cosa ti compra:</b> ogni polinomio, e ogni somma delle cinque qui sopra, diventa un lavoro termine per termine. Un solo <b style={{color:TXT("#7050d0", dark)}}>+C</b> alla fine copre tutto, perché una somma di costanti è ancora una costante.</>)}</div>
+      </>, <><b style={{color:pal.sageT}}>Che cosa ci guadagni:</b> ogni polinomio, e ogni somma delle cinque qui sopra, diventa un lavoro termine per termine. Un solo <b style={{color:TXT("#7050d0", dark)}}>+C</b> alla fine copre tutto, perché una somma di costanti è ancora una costante.</>)}</div>
       <div style={{fontSize:"1.3rem",fontWeight:600,color:pal.ink,lineHeight:1.72,marginTop:"0.5rem"}}>{tr(<>
         Where it does <em>not</em> apply, and this is the trap: products and quotients.
         ∫f·g is <b style={{color:pal.warmT}}>not</b> ∫f · ∫g, ever, and no rewriting makes it so.
@@ -4097,7 +4097,7 @@ function Int_S6({next,dark}){
         null,
         tr("The uv term is right. What is left is two minus signs meeting: v is −cos(x), so −∫v du is −∫(−cos x) dx, which comes back as a plus.", "Il termine uv è giusto. Quello che resta sono due segni meno che si incontrano: v è −cos(x), quindi −∫v du è −∫(−cos x) dx, che torna come un più."),
         tr("v is −cos(x), not cos(x). Integrating a sine carries a minus, and that minus belongs to both places v turns up.", "v è −cos(x), non cos(x). Integrare un seno porta un meno, e quel meno appartiene a entrambi i posti in cui compare v."),
-        tr("That is u·dv rather than u·v. dv has to be integrated first to get v, and the sine becomes a cosine with a minus in front.", "Quello è u·dv invece di u·v. dv va prima integrato per ottenere v, e il seno diventa un coseno con un meno davanti."),
+        tr("That is u·dv rather than u·v. dv has to be integrated first to get v, and the sine becomes a cosine with a minus in front.", "Questo è u·dv invece di u·v. dv va prima integrato per ottenere v, e il seno diventa un coseno con un meno davanti."),
       ]}
       correct={0}
       explanation={<>

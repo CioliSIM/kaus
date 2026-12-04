@@ -57,7 +57,7 @@ export const IT = [
     q: "Un teatro vende biglietti per adulti a 8 € e biglietti per bambini a 5 €. Se sono stati venduti 120 biglietti per un totale di 810 €, quanti biglietti per adulti sono stati venduti?",
     hint: "Ti danno due fatti, quindi ti spettano due equazioni: una che conta i biglietti e una che conta i soldi.",
     explanation: "Il conto di 120 biglietti fissa la retta a + c = 120 e l'incasso di 810 euro fissa la retta 8a + 5c = 810, quindi la vendita è l'unico punto che sta su entrambe. Se tutti i 120 fossero stati biglietti per bambini l'incasso sarebbe stato 600 euro, e ogni biglietto per adulti venduto al loro posto aggiunge <strong>3</strong> euro, quindi per colmare i 210 euro che mancano servono 70 biglietti per adulti.",
-    point: "Due incognite hanno bisogno di due fatti indipendenti, e un problema a parole è scomodo solo finché non ti accorgi che te ne ha consegnati, senza dirlo, esattamente due.",
+    point: "Due incognite hanno bisogno di due fatti indipendenti, e un problema a parole è scomodo solo finché non ti accorgi che te ne ha dati, senza dirlo, esattamente due.",
     championMove: "Ogni problema di miscele nasconde le stesse due frasi. <strong>Un'equazione conta le cose, l'altra conta i soldi.</strong> Biglietti, monete, leghe e soluzioni sono tutti questa domanda vestita in modo diverso.",
     how: { facts: [{ term: "120 biglietti", read: "fissa la retta del conteggio, a + c = 120." }, { term: "810 euro", read: "fissa la retta dell'incasso, 8a + 5c = 810." }],
            steps: ["Tutti i 120 venduti come biglietti per bambini incasserebbero 600 euro, lasciando un ammanco di <strong>210</strong>.", "Ogni biglietto per adulti venduto al loro posto aggiunge <strong>3</strong> euro, quindi per colmare l'ammanco servono 70 biglietti per adulti."] },
@@ -211,7 +211,7 @@ export const IT = [
     options: ["Anche x=4, y=3 lo risolve, perché scambiare le lettere lascia invariate entrambe le equazioni", "Nient'altro: una coppia di equazioni ha una soluzione", "x=4, y=3 soddisfa il prodotto ma non la somma"],
     hint: "Riscrivi entrambe le equazioni con x e y scambiate e confrontale con quelle originali.",
     explanation: "Scrivi il sistema con x e y scambiate e ottieni yx = 12 e y + x = 7, cioè il sistema da cui eri partito: a un prodotto e a una somma non importa quale numero si dice per primo. Quindi ogni soluzione letta al contrario è anch'essa una soluzione, e <strong>(4, 3)</strong> arriva gratis insieme a (3, 4). La curva e la retta nel disegno si incontrano due volte, e le due intersezioni sono simmetriche rispetto a y = x proprio per questo.",
-    point: "Quando scambiare le incognite lascia invariata ogni equazione, le soluzioni devono venire a coppie scambiate, quindi trovarne una ti consegna l'altra.",
+    point: "Quando scambiare le incognite lascia invariata ogni equazione, le soluzioni devono venire a coppie scambiate, quindi trovarne una ti dà l'altra.",
     championMove: "<strong>Controlla se un sistema è simmetrico prima di risolverlo.</strong> Se scambiare le lettere restituisce lo stesso sistema, le soluzioni sono simmetriche rispetto a y = x, il che dimezza il lavoro e ti dice quante aspettartene.",
     how: { steps: ["Scambiare le lettere trasforma xy = 12 in yx = 12 e x + y = 7 in y + x = 7.", "Sono entrambe le equazioni da cui eri partito, quindi il sistema non sa distinguere le due lettere.", "Quindi (4, 3) è una soluzione nel momento in cui lo è (3, 4), e il disegno mostra le due intersezioni simmetriche rispetto a <strong>y = x</strong>."] } },
 

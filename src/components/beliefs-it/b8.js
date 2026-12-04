@@ -47,7 +47,7 @@ export const BELIEFS_IT = {
     you: "Il primo quarto della circonferenza decide ogni valore, e il resto del giro si limita a ripeterlo.",
     but: "Il punto non si ripete, continua a girare. A sinistra del centro il numero orizzontale diventa negativo, quindi cos(180°) è −1 e non 1, e un'altezza come √3/2 si incontra due volte in un giro, una volta in salita a destra e una in discesa a sinistra.",
     what: "il metodo grandezza poi segno, dove l'angolo di riferimento fissa quanto si gira e il segno del valore fissa in quale metà della circonferenza",
-    world: "Un controllore di motore che crede il contrario fa girare l'albero in un verso solo.",
+    world: "Un controllore di motore convinto del contrario fa ruotare l'albero in un verso solo.",
   },
   "ratio-either-way-up": {
     you: "Quale quantità va sopra in un rapporto è questione di gusti, quindi tan è cos su sin tanto quanto sin su cos.",
@@ -87,14 +87,14 @@ export const BELIEFS_IT = {
   },
   "vanishing-term-leaves-its-sign": {
     you: "Quando un termine sparisce da una formula, il segno meno davanti resta.",
-    but: "Un segno appartiene al termine a cui è attaccato, quindi un termine che diventa zero se lo porta via. Ad A = 90° tutto −2bc·cos A vale zero e resta a² = b² + c², il caso pitagorico che il teorema del coseno contiene. Tenere il meno dà a² = b² − c², che fallisce sul triangolo 3-4-5.",
+    but: "Un segno appartiene al termine a cui è attaccato, quindi un termine che diventa zero se lo porta via. Ad A = 90° tutto −2bc·cos A vale zero e resta a² = b² + c², il caso pitagorico che il teorema del coseno contiene. Tenere il meno dà a² = b² − c², che il triangolo 3-4-5 smentisce subito.",
     what: "la slide sul teorema del coseno, dove si guarda il termine di correzione ridursi a niente mentre l'angolo si apre fino a 90°",
     world: "In un angolo retto la correzione se ne va del tutto, segno compreso, ed è così che il teorema del coseno torna a essere Pitagora. Tieni un meno di troppo e la diagonale che tagli per un angolo retto viene corta.",
   },
   "three-numbers-settle-a-triangle": {
     you: "Tre numeri su un triangolo lo determinano, quindi una descrizione che ne porta tre indica un triangolo e il lavoro è andarlo a trovare.",
     but: "Non quando l'angolo non è quello tra i due lati. sin B = 10·sin30°/7 vale circa 0,714, e due angoli sotto 180° hanno quel seno: circa 45,6° e il suo supplementare, circa 134,4°. Entrambi lasciano spazio ai 30°, quindi sono entrambi triangoli veri. Due lati e un angolo non compreso non fissano un triangolo, ed è per questo che un teorema dei seni che restituisce un solo angolo ha perso il suo compagno senza dirlo.",
-    what: "la slide sui due teoremi, dove quello dei seni lavora a coppie opposte e il supplementare va provato prima di scrivere una risposta",
+    what: "la slide sui due teoremi, dove quello dei seni ragiona per coppie opposte e il supplementare va provato prima di scrivere una risposta",
     world: "È il caso ambiguo ed è reale: un segnale radar, una linea di vista, un rilievo da due stazioni possono lasciare in piedi due triangoli, e niente nei conti sceglie tra loro. Riportane uno e hai tirato una moneta.",
   },
   "sine-rule-is-the-default": {
@@ -105,7 +105,7 @@ export const BELIEFS_IT = {
   },
   "both-rules-want-an-opposite-pair": {
     you: "Entrambi i teoremi sui triangoli hanno bisogno di un lato con il suo angolo opposto, quindi ogni volta che se ne applica uno si applica anche l'altro.",
-    but: "Solo il teorema dei seni lavora a coppie opposte, che è ciò che dice a/sin A = b/sin B. Il teorema del coseno lavora invece attorno a un angolo: a² = b² + c² − 2bc·cos A vuole i due lati che formano l'angolo e il lato di fronte, e nessuna coppia opposta vi compare. Due lati e l'angolo tra loro sono proprio la disposizione da cui il teorema dei seni non può partire.",
+    but: "Solo il teorema dei seni ragiona per coppie opposte, che è ciò che dice a/sin A = b/sin B. Il teorema del coseno ragiona invece attorno a un angolo: a² = b² + c² − 2bc·cos A vuole i due lati che formano l'angolo e il lato di fronte, e nessuna coppia opposta vi compare. Due lati e l'angolo tra loro sono proprio la disposizione da cui il teorema dei seni non può partire.",
     what: "la slide sui due teoremi, dove quello dei seni si legge a coppie opposte e quello del coseno attorno a un angolo",
     world: "Percorri l'angolo di un campo con un metro a nastro e torni con due lati e l'angolo tra loro. Vai a cercare la coppia opposta che non c'è e concluderai che il campo non si può misurare.",
   },

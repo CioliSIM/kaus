@@ -57,7 +57,7 @@ export const BELIEFS_IT = {
   },
   "continuity-is-about-being-defined": {
     you: "Una funzione è continua in un punto purché lì abbia un valore.",
-    but: "Avere un valore è una delle tre cose che servono, e quella che fa il lavoro è che il limite coincida con lui. Un salto ha un valore perfettamente valido da entrambi i lati ed è comunque rotto, perché l'avvicinamento e l'arrivo non sono d'accordo.",
+    but: "Avere un valore è una delle tre cose che servono, e quella decisiva è che il limite coincida con lui. Un salto ha un valore perfettamente valido da entrambi i lati ed è comunque rotto, perché l'avvicinamento e l'arrivo non sono d'accordo.",
     what: "le tre immagini della continuità, dove lo stesso limite sopravvive a f(2) che prima manca e poi è sbagliata",
     world: "Un sensore che salta tra due letture ha un valore in ogni istante ed è comunque inutilizzabile, perché ciò che lo rende utilizzabile è che i due lati siano d'accordo.",
   },

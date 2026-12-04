@@ -1590,7 +1590,7 @@ function AG_S0({next,dark}){
         margin:"0 0 0.7rem"}}>{tr(<>
         Watch what that buys you. Put a second dot on the grid and ask how far apart the two of
         them are.
-      </>, <>Guarda che cosa ti compra. Metti un secondo punto sulla griglia e chiediti quanto distano i due.</>)}</p>
+      </>, <>Guarda che cosa ci guadagni. Metti un secondo punto sulla griglia e chiediti quanto distano i due.</>)}</p>
       <ExBeats dark={dark} accent={pal.warm} beats={[
         {k:tr("On bare paper", "Su carta bianca"), read:<>{tr(<>That is a question for a ruler, and the answer is however
           carefully you measured.</>, <>È una domanda per un righello, e la risposta è precisa quanto hai misurato con cura.</>)}</>},
@@ -1692,7 +1692,7 @@ function AG_S1({next,dark}){
   return <>
     <SlideIntro dark={dark} beats={[
       { mood:"idle", eyebrow:"Coach Pi",
-        text:tr("Distance between two points is Pythagoras wearing a different hat.", "La distanza tra due punti è Pitagora con un altro cappello.") },
+        text:tr("Distance between two points is Pythagoras wearing a different hat.", "La distanza tra due punti è Pitagora sotto un'altra veste.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
@@ -2444,7 +2444,7 @@ function AG_S2({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:tr("One line, three costumes, and all three rewrite themselves as you drag.", "Una retta, tre costumi, e tutti e tre si riscrivono da soli mentre trascini.") },
+        text:tr("One line, three costumes, and all three rewrite themselves as you drag.", "Una retta, tre vesti, e tutti e tre si riscrivono da soli mentre trascini.") },
     ]}/>
     {/* A route: one beat at a time, the way on says where it goes, and
         nothing the reader has not reached yet sits below them. */}
@@ -2474,7 +2474,7 @@ function AG_S2({next,dark}){
         <div style={{fontFamily:"'Fraunces',serif",fontSize:"1.3rem",color:pal.ink,lineHeight:1.8}}>{tr(<>
           Same geometry every time: each form puts one thing in plain sight and keeps the other
           two quiet.
-        </>, <>Stessa geometria ogni volta: ogni forma mette una cosa in bella vista e tiene zitte le altre due.</>)}</div>
+        </>, <>Stessa geometria ogni volta: ogni forma mette una cosa in bella vista e nasconde le altre due.</>)}</div>
       </div>
     </motion.div>
 
@@ -3103,7 +3103,7 @@ function AG_S3({next,dark}){
       ],
       fact:[
         tr("Throw a stone sideways in a vacuum and treat gravity as the same everywhere: the path is a parabola exactly, not approximately.", "Lancia un sasso di lato nel vuoto e tratta la gravità come uguale ovunque: la traiettoria è esattamente una parabola, non approssimativamente."),
-        tr("Both conditions are doing work. Air turns a cannonball’s path into something shorter and steeper on the way down, and over distances where gravity visibly points somewhere else, the exact curve is an ellipse with the Earth’s centre as a focus.", "Entrambe le condizioni lavorano. L'aria trasforma la traiettoria di una palla di cannone in qualcosa di più corto e più ripido nella discesa, e su distanze in cui la gravità punta visibilmente da un'altra parte, la curva esatta è un'ellisse con il centro della Terra come fuoco."),
+        tr("Both conditions are doing work. Air turns a cannonball’s path into something shorter and steeper on the way down, and over distances where gravity visibly points somewhere else, the exact curve is an ellipse with the Earth’s centre as a focus.", "Contano entrambe le condizioni. L'aria trasforma la traiettoria di una palla di cannone in qualcosa di più corto e più ripido nella discesa, e su distanze in cui la gravità punta visibilmente da un'altra parte, la curva esatta è un'ellisse con il centro della Terra come fuoco."),
       ],
       real:tr("Projectile motion, satellite dishes, telescope mirrors, suspension bridge cables, car headlights.", "Moto dei proiettili, antenne paraboliche, specchi dei telescopi, cavi dei ponti sospesi, fari delle auto."),
       svg:(col)=>{
@@ -5108,7 +5108,7 @@ function AG_S6({next,dark}){
           notation: pin a vector’s tail at the origin and its head lands exactly on the point
           with those two numbers. One arrow, read twice, once with its tail nailed down and
           once without.
-        </>, <>Ma il motivo per cui i due possono condividere lo stesso costume vale più della notazione: fissa la coda di un vettore nell'origine e la sua punta cade esattamente sul punto con quei due numeri. Una freccia, letta due volte, una con la coda inchiodata e una senza.</>)}</div>
+        </>, <>Ma il motivo per cui i due possono condividere la stessa scrittura vale più della notazione: fissa la coda di un vettore nell'origine e la sua punta cade esattamente sul punto con quei due numeri. Una freccia, letta due volte, una con la coda inchiodata e una senza.</>)}</div>
       </div>
 
       {/* Three key formulas, bigger */}
@@ -5127,7 +5127,7 @@ function AG_S6({next,dark}){
               costs one clause and can be checked straight off the
               components; the |v||w|cos θ identity behind it still belongs to
               Analytic Geometry 3D, where it is derived. */
-           idea:<>{tr(<>Dot product: a single number. <b style={{color:pal.sandT,fontWeight:800}}>Zero means perpendicular</b>, as long as neither arrow has length 0, which is the one thing the figure below checks. Its sign reads the rest: above zero when the two arrows point broadly the same way, below zero when they point against each other. The applications slide lights a surface with it, and the dot-product slide of Analytic Geometry 3D is where that is earned rather than used.</>, <>Prodotto scalare: un numero solo. <b style={{color:pal.sandT,fontWeight:800}}>Zero vuol dire perpendicolari</b>, purché nessuna delle due frecce abbia lunghezza 0, che è l'unica cosa che il disegno qui sotto controlla. Il suo segno dice il resto: sopra zero quando le due frecce puntano grosso modo dalla stessa parte, sotto zero quando puntano l'una contro l'altra. La slide delle applicazioni ci illumina una superficie, e la slide sul prodotto scalare della Geometria analitica 3D è dove lo si guadagna invece di usarlo.</>)}</>},
+           idea:<>{tr(<>Dot product: a single number. <b style={{color:pal.sandT,fontWeight:800}}>Zero means perpendicular</b>, as long as neither arrow has length 0, which is the one thing the figure below checks. Its sign reads the rest: above zero when the two arrows point broadly the same way, below zero when they point against each other. The applications slide lights a surface with it, and the dot-product slide of Analytic Geometry 3D is where that is earned rather than used.</>, <>Prodotto scalare: un numero solo. <b style={{color:pal.sandT,fontWeight:800}}>Zero vuol dire perpendicolari</b>, purché nessuna delle due frecce abbia lunghezza 0, che è l'unica cosa che il disegno qui sotto controlla. Il suo segno dice il resto: sopra zero quando le due frecce puntano grosso modo dalla stessa parte, sotto zero quando puntano l'una contro l'altra. La slide delle applicazioni ci illumina una superficie, e la slide sul prodotto scalare della Geometria analitica 3D è il posto in cui lo si ricava invece di usarlo e basta.</>)}</>},
         ].map(({col,sym,idea},i)=>(
           <div key={i} style={{padding:"0.85rem 0",
             borderBottom:i<2?`1px solid ${pal.bdr}`:"none"}}>
@@ -5788,7 +5788,7 @@ function AG_S7({next,dark}){
         null,
         tr("The two coordinates swapped and neither one changed sign. A quarter turn anticlockwise sends (x, y) to (−y, x), so the swap is right and one minus sign is missing.", "Le due coordinate si sono scambiate e nessuna ha cambiato segno. Un quarto di giro antiorario manda (x, y) in (−y, x), quindi lo scambio è giusto e manca un segno meno."),
         tr("The minus landed on x and the coordinates never swapped. Turn the page a quarter turn anticlockwise and watch a point that sits far along x: it ends up far up y.", "Il meno è finito sulla x e le coordinate non si sono mai scambiate. Gira la pagina di un quarto di giro antiorario e guarda un punto che sta molto avanti lungo x: finisce molto in alto lungo y."),
-        tr("That is the quarter turn the other way round. Anticlockwise is the direction angles are measured in, from the positive x-axis up towards the positive y-axis.", "Quello è il quarto di giro nell'altro verso. Antiorario è il verso in cui si misurano gli angoli, dall'asse x positivo verso l'asse y positivo."),
+        tr("That is the quarter turn the other way round. Anticlockwise is the direction angles are measured in, from the positive x-axis up towards the positive y-axis.", "Questo è il quarto di giro nell'altro verso. Antiorario è il verso in cui si misurano gli angoli, dall'asse x positivo verso l'asse y positivo."),
       ]}
       correct={0}
       explanation={<>
@@ -6075,14 +6075,14 @@ function AG_S8({next,dark,onGoToPractice}){
       correct={0}
       explanation={<>
         <ExFormula dark={dark} accent={pal.warm} formula="0.00001 s × 3×10⁸ m/s = 3000 m"
-          caption={<>{tr(<>The time gap, turned into the only thing it can honestly become: a gap in distance.</>, <>Lo scarto di tempo, trasformato nell'unica cosa che può onestamente diventare: uno scarto di distanza.</>)}</>}/>
+          caption={<>{tr(<>The time gap, turned into the only thing it can honestly become: a gap in distance.</>, <>Lo scarto di tempo, trasformato nell'unica cosa che può legittimamente diventare: uno scarto di distanza.</>)}</>}/>
         <ExNote dark={dark} accent={pal.warm} label={tr("What that number is, and is not", "Che cos'è quel numero, e che cosa non è")}>
           <ExBeats dark={dark} accent={pal.warm} beats={[
             {k:tr("Not a range, a difference", "Non una distanza, una differenza"), read:<>{tr(<>Not either satellite’s range, but the{" "}
               <strong>difference</strong> between the two.</>, <>Non la distanza da uno dei due satelliti, ma la <strong>differenza</strong> tra le due.</>)}</>},
             {k:tr("And that names a curve", "E quella dà il nome a una curva"), read:<>{tr(<>A constant difference of distances to two fixed
               points is precisely a <strong>hyperbola</strong>, so the measurement hands you that
-              whole curve at once.</>, <>Una differenza costante di distanze da due punti fissi è proprio un'<strong>iperbole</strong>, quindi la misura ti consegna tutta quella curva in una volta.</>)}</>},
+              whole curve at once.</>, <>Una differenza costante di distanze da due punti fissi è proprio un'<strong>iperbole</strong>, quindi la misura ti dà tutta quella curva in una volta.</>)}</>},
             {k:tr("One branch, free", "Un ramo, gratis"), read:<>{tr(<>You know which of the two signals arrived first, so the
               difference is signed, and a signed difference picks out{" "}
               <strong>one branch</strong> rather than the pair.</>, <>Sai quale dei due segnali è arrivato per primo, quindi la differenza ha un segno, e una differenza con segno individua <strong>un ramo</strong> invece della coppia.</>)}</>},
@@ -6263,7 +6263,7 @@ export default function AnalyticGeom2DModule({sent,mode,darkMode,onComplete,onGo
 <ChapterDoors n={9} dark={darkMode} pal={pal}
       /* The chapter cuts the cone first and then reads two of the slices up
          close, so the door lists them that way round. */
-      learnDesc={tr("Descartes’s bargain and what it buys: coordinates, lines, the four conics and two of them up close, vectors, transformations, and where all of it turns up.", "Il patto di Cartesio e che cosa compra: coordinate, rette, le quattro coniche e due da vicino, vettori, trasformazioni, e dove compare tutto questo.")}
+      learnDesc={tr("Descartes’s bargain and what it buys: coordinates, lines, the four conics and two of them up close, vectors, transformations, and where all of it turns up.", "Il patto di Cartesio e che cosa ci si guadagna: coordinate, rette, le quattro coniche e due da vicino, vettori, trasformazioni, e dove compare tutto questo.")}
       practiceDesc={tr("A score at the end, and an explanation after every single answer.", "Un punteggio alla fine, e una spiegazione dopo ogni singola risposta.")}
       onLearn={()=>setView("learn")} onPractice={()=>onGoToPractice?.()}/>
 

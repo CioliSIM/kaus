@@ -183,12 +183,16 @@ export function recordedState() {
 // committed by hand would tell this code they were there and leave Pi mute
 // on every line. Made by the thing that makes the audio, shipped with it,
 // gone when it is.
-const PRESENT_URL = "/voice/present.txt"
-let present = null          // null = not asked yet, true/false = answered
-let presentProbe = null
-export function recordingsPresent() {
-  if (present !== null) return Promise.resolve(present)
-  if (!presentProbe) {
+// ONE MARKER PER LANGUAGE. The Italian recordings live in /voice/it/ with a
+// marker of their own, written by the same run of say.py that makes them, so
+// a build can carry the English set without the Italian one (or the other
+// way round) and each language decides for itself whether it has a voice.
+const presentByDir = new Map()   // dir -> true/false once answered
+const probeByDir = new Map()
+let present = null               // the English answer, kept for recordedState()
+export function recordingsPresent(dir = "") {
+  if (presentByDir.has(dir)) return Promise.resolve(presentByDir.get(dir))
+  if (!probeByDir.has(dir)) {
     // THE STATUS IS NOT ENOUGH, AND A DEV SERVER PROVED IT. Vite answers a
     // request for a file it does not have with index.html and a 200, which
     // is the right thing for a single page app and a lie to this question:
@@ -197,12 +201,17 @@ export function recordingsPresent() {
     // there is. A host that serves a catch-all page would do the same to a
     // reader. So the BODY has to look like the marker say.py writes, which
     // no catch-all page can imitate.
-    presentProbe = fetch(PRESENT_URL, { cache: "force-cache" })
+    probeByDir.set(dir, fetch(`/voice/${dir ? dir + "/" : ""}present.txt`, { cache: "force-cache" })
       .then(r => r.ok ? r.text() : "")
       .catch(() => "")
-      .then(t => { present = /^\s*\d+\s+recordings/.test(t); return present })
+      .then(t => {
+        const yes = /^\s*\d+\s+recordings/.test(t)
+        presentByDir.set(dir, yes)
+        if (!dir) present = yes
+        return yes
+      }))
   }
-  return presentProbe
+  return probeByDir.get(dir)
 }
 
 // A dead channel is weather, not a verdict on the build: if the network has
@@ -229,12 +238,16 @@ export function recordedChannelDead() { return channelDead }
 // than part way through. These are forty to sixty kilobyte files, so that is
 // imperceptible on anything but a dreadful connection, and on a dreadful
 // connection the give-up below has already handed the line to the engine.
-export function playRecorded(spokenText, { onStart, isStale, volume = 0.92 } = {}) {
+// `dir` picks the language's folder: "" for English, "it" for Italian. The
+// key is the same hash of the words either way, and the folder is part of
+// what is remembered as absent or held, so an Italian line and an English
+// one can never answer for each other.
+export function playRecorded(spokenText, { onStart, isStale, volume = 0.92, dir = "" } = {}) {
   return new Promise(resolve => {
     if (typeof window === "undefined" || typeof Audio === "undefined") return resolve(false)
     if (typeof fetch !== "function") return resolve(false)
     if (channelDead) return resolve(false)
-    const key = voiceKey(spokenText)
+    const key = (dir ? dir + "/" : "") + voiceKey(spokenText)
     if (absent.has(key)) return resolve(false)
 
     let settled = false

@@ -123,7 +123,7 @@ export const IT = [
   { k: "Which curve cannot be written as y=f(x)?",
     q: "Quale curva non si può scrivere come y=f(x)?",
     hint: "A una funzione non è permesso rispondere due volte. Fai scorrere una retta verticale su ciascuna e guarda.",
-    explanation: "Sulla circonferenza t=π/2 e t=3π/2 danno entrambi x=<strong>0</strong> mentre y è 1 e poi −1, quindi una sola x porta due altezze e il test della retta verticale fallisce. Nelle altre tre x sale costantemente con t e non torna mai indietro, il che lascia a ogni x esattamente una y.",
+    explanation: "Sulla circonferenza t=π/2 e t=3π/2 danno entrambi x=<strong>0</strong> mentre y è 1 e poi −1, quindi una sola x porta due altezze e il test della retta verticale non è superato. Nelle altre tre x sale costantemente con t e non torna mai indietro, il che lascia a ogni x esattamente una y.",
     point: "Una parametrizzazione è libera di tornare a un valore di x che ha già usato, e una funzione di x no.",
     championMove: "<strong>Chiediti se un qualche valore di x si raggiunge due volte</strong>, che per una coppia parametrica vuol dire chiedersi se x(t) si ripete mai. Se sì, nessuna y = f(x) può esistere, per quanto liscia sembri la curva.",
     how: { facts: [{ read: "torna a x=0 per t=π/2 e di nuovo per t=3π/2, portando y=1 e poi <strong>−1</strong>." }, { term: "x che sale con t", read: "non torna mai indietro, quindi una retta verticale incontra quelle tre curve esattamente una volta." }] } },
@@ -206,7 +206,7 @@ export const IT = [
     marks: { "flat here": "piatta qui" } },
 
   { k: "A ball flies with x=10t and y=20t−5t². W",
-    q: "Una palla vola con x=10t e y=20t−5t². Quando atterra, e quanto lontano?",
+    q: "Una palla vola con x=10t e y=20t−5t². Quando tocca terra, e quanto lontano?",
     options: ["Dopo 4 secondi, a 40 m", "Dopo 2 secondi, a 20 m", "Dopo 4 secondi, a 4 m"],
     hint: "Atterrare è un'affermazione sull'altezza. Ricava prima t dall'equazione dell'altezza.",
     explanation: "Atterrare vuol dire y = 0, quindi 20t − 5t² = 5t(4 − t) = 0, il che dà t = 0 al lancio e t = <strong>4</strong> all'atterraggio. La posizione orizzontale è x = 10 × 4 = 40 m. I 2 secondi sono quando la palla è al punto più alto, a metà volo, che è il numero più spesso preso per errore.",
@@ -220,7 +220,7 @@ export const IT = [
     options: ["La stessa circonferenza, percorsa due volte più veloce", "Una circonferenza di raggio doppio", "Un'ellisse, allungata di 2 in entrambe le direzioni"],
     hint: "Calcola x²+y² prima di pensare a che cosa fa il 2.",
     explanation: "cos² + sin² = 1 qualunque cosa ci sia dentro, quindi anche qui x² + y² = <strong>1</strong>: è di nuovo la circonferenza unitaria. Ciò che il 2 cambia è l'orario, non la forma, perché basta che t arrivi a π perché l'argomento arrivi a 2π. Un numero FUORI, come in x = 2cos t, è ciò che cambierebbe il raggio.",
-    point: "Un coefficiente dentro la funzione trigonometrica cambia quanto velocemente corre il parametro, e uno fuori cambia la grandezza della curva, e i due non fanno mai il lavoro dell'altro.",
+    point: "Un coefficiente dentro la funzione trigonometrica cambia quanto velocemente corre il parametro, e uno fuori cambia la grandezza della curva, e nessuno dei due fa mai la parte dell'altro.",
     championMove: "<strong>Dentro cambia i tempi, fuori cambia la grandezza.</strong> È la stessa divisione tra ampiezza e periodo per un'onda, e legge a colpo d'occhio qualunque circonferenza o ellisse parametrica.",
     how: { facts: [{ read: "= cos²(2t) + sin²(2t) = <strong>1</strong>." }, { term: "un giro completo", read: "porta t da 0 a <strong>π</strong> invece che a 2π." }],
            steps: ["Stessa circonferenza, stesso raggio, metà del tempo.", "x = 2cos t, y = 2sin t darebbe x² + y² = 4: è quella con raggio doppio."] },
@@ -251,5 +251,5 @@ export const IT = [
     point: "t è una lettura dell'orologio e x è una posizione, e su questa curva non sono mai lo stesso numero se non dove il seno si annulla.",
     championMove: "<strong>Calcola il termine trigonometrico prima di toccare la sottrazione</strong>. Ogni risposta sbagliata su questa curva viene dal termine dimenticato o dall'ordine invertito, ed entrambi si vedono appena lo scrivi da solo.",
     how: { steps: ["sin(π/2) = <strong>1</strong>, il suo valore più grande.", "x = t − sin t, quindi x = 1,5708 − 1 = <strong>0,5708</strong>.", "Con due decimali fa <strong>0,57</strong>."],
-           note: { label: "Perché 1,57 è l'errore comune", text: "1,5708 è π/2, il parametro stesso. È x solo per i valori di t in cui sin t è zero, e π/2 è dove sin t è più lontano da zero." } } },
+           note: { label: "Perché 1,57 è l'errore comune", text: "1,5708 è π/2, il parametro stesso. È x solo per i valori di t in cui sin t è zero, e in π/2 sin t è il più lontano possibile da zero." } } },
 ]

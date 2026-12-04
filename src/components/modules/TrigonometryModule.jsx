@@ -3090,7 +3090,7 @@ function Trig_S3({next,dark}){
         null,
         tr("The size is right and the sign is not. In the second quadrant the point sits to the LEFT of the vertical axis, so its across reading is negative.", "La grandezza è giusta e il segno no. Nel secondo quadrante il punto sta a SINISTRA dell'asse verticale, quindi la sua lettura di lato è negativa."),
         tr("The identity cannot tell, and you were handed something that can. Second quadrant means left of centre, and that settles the sign on its own.", "L'identità non lo sa dire, e ti è stato dato qualcosa che lo sa. Secondo quadrante vuol dire a sinistra del centro, e questo decide il segno da solo."),
-        tr("That is cos²θ, one step short. The identity hands back the square, and the square root still has to be taken.", "Quello è cos²θ, un passo prima. L'identità restituisce il quadrato, e la radice quadrata va ancora estratta."),
+        tr("That is cos²θ, one step short. The identity hands back the square, and the square root still has to be taken.", "Questo è cos²θ, un passo prima. L'identità restituisce il quadrato, e la radice quadrata va ancora estratta."),
       ]}
       correct={0}
       explanation={<>
@@ -3287,7 +3287,7 @@ function Trig_S4({next,dark}){
     <CoachTakeover {...pi.takeoverProps}/>
     <SlideIntro dark={dark} beats={[
       { mood:"exploring", eyebrow:"Coach Pi",
-        text:tr("The grey wave underneath never moves. Change one number and you can see exactly what that number owns.", "L'onda grigia sotto non si muove mai. Cambia un numero e vedi esattamente che cosa possiede quel numero.") },
+        text:tr("The grey wave underneath never moves. Change one number and you can see exactly what that number owns.", "L'onda grigia sotto non si muove mai. Cambia un numero e vedi esattamente che cosa controlla quel numero.") },
     ]}/>
     <motion.div initial={{opacity:0,y:-16}} animate={{opacity:1,y:0}} transition={{duration:0.5}}>
       <SlideEyebrow dark={dark} color={pal.sand}>{tr(<>Sinusoidal Graphs</>, <>Grafici sinusoidali</>)}</SlideEyebrow>
@@ -4901,7 +4901,7 @@ function Trig_S6({next,dark}){
       ]}
       wrongNotes={[
         null,
-        tr("That is where c stands at C = 90°, with the correction term switched off. The term keeps adding all the way past that.", "Quello è dove sta c con C = 90°, con il termine di correzione spento. Il termine continua ad aggiungere anche oltre."),
+        tr("That is where c stands at C = 90°, with the correction term switched off. The term keeps adding all the way past that.", "È lì che sta c con C = 90°, con il termine di correzione spento. Il termine continua ad aggiungere anche oltre."),
         tr("cos C stops at −1 and goes no further, so the correction term has a largest value of its own. That ceiling is a + b.", "cos C si ferma a −1 e non va oltre, quindi il termine di correzione ha un valore massimo tutto suo. Quel tetto è a + b."),
         tr("The ceiling is built out of both sides, not out of one of them twice. a + b is 15, the straight line you would get if the triangle flattened completely.", "Il tetto è costruito con entrambi i lati, non con uno dei due preso due volte. a + b fa 15, la linea retta che otterresti se il triangolo si appiattisse del tutto."),
       ]}
@@ -5622,9 +5622,9 @@ function Trig_S7({next,dark}){
       options={["i","−1","1/2 + i·(√3/2)","−i"]}
       wrongNotes={[
         null,
-        tr("That is e to the iπ, a half turn. π/2 is a quarter turn, which lands on the top of the circle.", "Quello è e alla iπ, mezzo giro. π/2 è un quarto di giro, che arriva in cima alla circonferenza."),
-        tr("That is 60°, or π/3. At π/2 the point has swung a full right angle and has no across reading left at all.", "Quello è 60°, cioè π/3. A π/2 il punto ha girato di un angolo retto intero e non ha più nessuna lettura di lato."),
-        tr("That is a quarter turn the other way round. A positive exponent turns anticlockwise.", "Quello è un quarto di giro nell'altro verso. Un esponente positivo gira in senso antiorario."),
+        tr("That is e to the iπ, a half turn. π/2 is a quarter turn, which lands on the top of the circle.", "Questo è e alla iπ, mezzo giro. π/2 è un quarto di giro, che arriva in cima alla circonferenza."),
+        tr("That is 60°, or π/3. At π/2 the point has swung a full right angle and has no across reading left at all.", "Questo è 60°, cioè π/3. A π/2 il punto ha girato di un angolo retto intero e non ha più nessuna lettura di lato."),
+        tr("That is a quarter turn the other way round. A positive exponent turns anticlockwise.", "Questo è un quarto di giro nell'altro verso. Un esponente positivo gira in senso antiorario."),
       ]}
       correct={0}
       explanation={<>
@@ -5646,7 +5646,7 @@ function Trig_S7({next,dark}){
       </>}
       takeaway={<>{tr(<>The exponent of e<sup>iθ</sup> is not a size, it is an angle. Reading it as <i>how far round</i> makes every value of the formula predictable from the picture alone.</>, <>L'esponente di e<sup>iθ</sup> non è una grandezza, è un angolo. Leggerlo come <i>quanto si è girato</i> rende ogni valore della formula prevedibile dal solo disegno.</>)}</>}
       hint={tr("Read iπ/2 as a quarter turn starting from 1. Where on the circle does a quarter turn put you? Then check that cos and sin of π/2 give you that same point.", "Leggi iπ/2 come un quarto di giro partendo da 1. Dove ti porta un quarto di giro sulla circonferenza? Poi controlla che cos e sin di π/2 ti diano lo stesso punto.")}
-      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("−1 is where a half turn lands, so that answer spent π when the exponent only offered half of it. Put your finger on 1 and move a quarter of the way round.", "−1 è dove arriva mezzo giro, quindi quella risposta ha speso π quando l'esponente ne offriva solo metà. Metti il dito su 1 e spostati di un quarto di giro."))}}}
+      onAnswer={v=>{if(v){pi.clearWrong();setAns(true)}else{pi.bumpWrong(tr("−1 is where a half turn lands, so that answer spent π when the exponent only offered half of it. Put your finger on 1 and move a quarter of the way round.", "Mezzo giro arriva a −1, quindi quella risposta ha speso π quando l'esponente ne offriva solo metà. Metti il dito su 1 e spostati di un quarto di giro."))}}}
     />
     {ok&&<motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
       <div style={{padding:"0.9rem 1rem",borderRadius:12,marginBottom:"0.8rem",

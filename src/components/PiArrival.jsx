@@ -271,8 +271,8 @@ const QUIPS_IT = [
   "Niente di quello che fai qui esce dal tuo browser. Né le risposte, né gli errori, niente.",
   "I capitoli sono più giù. Non ho impegni, aspetto.",
   "Apri qualsiasi cosa. Al massimo perdi quattro minuti.",
-  "È gratis e non c'è niente a cui iscriversi. Ho controllato due volte, insospettiva anche me.",
-  "Scorri come qualcuno che sta decidendo. Decidi.",
+  "È gratis e non c'è niente a cui iscriversi. Ho controllato due volte, sembrava sospetto anche a me.",
+  "Scorri come chi sta per decidere. Decidi.",
   "Ventidue porte là sotto e non ho idea di quale sia la tua.",
   "Sono più bravo di quanto sembri. Certo, sembro un pi greco in tuta.",
 ]
@@ -280,15 +280,15 @@ const AFTERTHOUGHTS_IT = [
   "Un'ultima cosa e poi ti lascio in pace. I capitoli sono più giù.",
   "Stai ancora leggendo, vedo. Smetto di ronzarti intorno.",
   "Prenditi il tuo tempo. Io ne ho in abbondanza.",
-  "Se cerchi quello che tutti trovano difficile, è Limiti. Capitolo sette.",
+  "Se cerchi quello che tutti trovano difficile, sono i Limiti. Capitolo sette.",
   "Qualunque cosa scegli per prima, avrò qualcosa da dire su come hai risposto. È una promessa e un avvertimento.",
-  "Hai letto più di questa pagina di quanto la gente legga di qualsiasi cosa. Dai, allora.",
+  "Di solito la gente non legge così tanto di niente. Dai, allora.",
   "Nessuna fretta. La matematica è qui da duemila anni, regge.",
 ]
 const POKED_IT = [
   "Adesso mi stai solo premendo.",
   "Continua pure. Non ho nessun posto dove andare.",
-  "È la maggiore attenzione che ricevo da una settimana.",
+  "Non ricevevo tanta attenzione da una settimana.",
   "Potrei andare avanti tutto il giorno. Dovrò farlo, se continui così.",
   "Bene. Uno di noi due dovrebbe mettersi a lavorare.",
 ]

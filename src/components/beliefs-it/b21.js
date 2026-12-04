@@ -9,7 +9,7 @@ export const BELIEFS_IT = {
   },
   "exponent-does-one-job": {
     you: "Derivare xⁿ è una mossa sola, quindi l'esponente o scende davanti o cala di uno, non entrambe le cose.",
-    but: "Succedono entrambe, e nessuna è facoltativa. L'n davanti conta quante copie di x disturba una piccola spinta, e il calo di sopra è la copia che quella spinta spende, quindi una risposta a cui manca una delle due metà è la derivata di un'altra curva.",
+    but: "Succedono entrambe, e nessuna è facoltativa. L'n davanti conta quante copie di x disturba una piccola spinta, e il calo di sopra è la copia che quella spinta consuma, quindi una risposta a cui manca una delle due metà è la derivata di un'altra curva.",
     what: "la slide della regola della potenza, dove la stessa regola si trascina per n da 1 a 5 e ogni risposta fatta a metà viene nominata",
     world: "Perdi una delle due metà della mossa e la velocità che riporti è sbagliata di un fattore che cresce con la potenza, quindi più grande è ciò che stai modellando, più sei lontano.",
   },
@@ -27,14 +27,14 @@ export const BELIEFS_IT = {
   },
   "ignores-the-free-side": {
     you: "Duecento metri di recinzione chiudono lo stesso campo che ci sia o no un fiume lungo un lato.",
-    but: "Il fiume paga per un lato, quindi la recinzione deve coprirne solo tre, e questo cambia quale forma la spende meglio. Con quattro lati la risposta è un quadrato; con tre è largo il doppio della profondità, e l'area che compra è doppia.",
+    but: "Il fiume paga per un lato, quindi la recinzione deve coprirne solo tre, e questo cambia quale forma la spende meglio. Con quattro lati la risposta è un quadrato; con tre è largo il doppio della profondità, e l'area che ottiene è doppia.",
     what: "la slide dell'ottimizzazione, dove f′ = 0 trova i sospetti e f″ decide quale di loro è il massimo",
     world: "Ogni vera ottimizzazione ha un vincolo così, e il vincolo è di solito dove sta la risposta interessante.",
   },
   "optimum-is-always-a-square": {
     you: "Qualunque sia l'impostazione, la massima area per una data lunghezza di recinzione è un quadrato.",
     but: "Il quadrato vince solo quando tutti e quattro i lati costano lo stesso. Cambia ciò che si spende e il vincitore cambia con lui: un lato libero lo rende un rettangolo 2:1, e una diagonale fissa lo rende ancora un'altra cosa. La forma è una risposta, non una regola.",
-    what: "il metodo dell'ottimizzazione, il cui primo passo è scrivere ciò che vuoi come una funzione di una sola variabile, che è dove una forma smette di essere un'ipotesi",
+    what: "il metodo dell'ottimizzazione, il cui primo passo è scrivere ciò che vuoi come una funzione di una sola variabile, ed è lì che una forma smette di essere un'ipotesi",
     world: "Una scatoletta di fagioli non ha la forma che usa meno metallo, perché coperchio e fondo costano più del lato curvo, e la risposta si sposta con il prezzo.",
   },
   "quotient-differentiated-top-and-bottom": {
@@ -63,7 +63,7 @@ export const BELIEFS_IT = {
   },
   "second-derivative-sign-read-backwards": {
     you: "f″ > 0 vuol dire che la curva si piega verso il basso.",
-    but: "f″ è la velocità di cambiamento della pendenza, quindi positiva vuol dire che la pendenza sta crescendo e la curva gira verso l'alto, e tiene l'acqua. x² ha f″ = 2 ovunque e si apre verso l'alto. Il segno è anche ciò che distingue un minimo da un massimo, quindi leggerlo al contrario trasforma ciascuno nell'altro.",
+    but: "f″ è la velocità di cambiamento della pendenza, quindi positiva vuol dire che la pendenza sta crescendo e la curva gira verso l'alto, come una coppa che trattiene l'acqua. x² ha f″ = 2 ovunque e si apre verso l'alto. Il segno è anche ciò che distingue un minimo da un massimo, quindi leggerlo al contrario trasforma ciascuno nell'altro.",
     what: "la slide dell'ottimizzazione, dove f′ = 0 trova i sospetti e f″ decide quale di loro è il massimo",
     world: "Leggi il segno al contrario e la parabola che costruisci disperde il segnale invece di raccoglierlo nel fuoco.",
   },

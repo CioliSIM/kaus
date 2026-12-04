@@ -867,7 +867,7 @@ function IntroScreen({ darkMode, moduleName, onStartLearn, onStartPractice }) {
             {L("Learn", "Impara")}
           </div>
           <div style={{ fontSize:"0.96rem", color:ink2, lineHeight:1.7, marginBottom:"1.2rem" }}>
-            {L("The drill. Step-by-step explanations, worked examples, and quick checks along the way. This is where intuition gets built: slowly, deliberately.", "L'esercizio. Spiegazioni passo per passo, esempi svolti e piccole verifiche lungo la strada. È qui che si costruisce l'intuizione: piano, con metodo.")}
+            {L("The drill. Step-by-step explanations, worked examples, and quick checks along the way. This is where intuition gets built: slowly, deliberately.", "L'esercizio. Spiegazioni passo per passo, esempi svolti e piccole verifiche strada facendo. È qui che si costruisce l'intuizione: piano, con metodo.")}
           </div>
           <div style={{ fontFamily:"'DM Mono',monospace", fontSize:"max(12.4px, 0.78rem)", color:warm,
                         letterSpacing:"0.08em", textTransform:"uppercase", fontWeight:700 }}>

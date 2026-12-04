@@ -72,7 +72,7 @@ export const IT = [
     hint: "Metà del coefficiente di x è il numero dentro la parentesi, e il suo quadrato è il termine noto che la parentesi si porta dietro.",
     explanation: "Metà di −6 è −3, e (x−3)² porta un termine noto di 9 che l'originale non aveva, quindi restituendo l'eccesso resta x²−6x+5=(x−3)²−4. Ponendolo uguale a zero si legge (x−3)²=<strong>4</strong>, dove 4 è la profondità del vertice (3; −4) sotto l'asse, e le radici sono i due punti 3±2 in cui la curva è risalita di altrettanto.",
     point: "Completare il quadrato riscrive un'equazione di secondo grado come distanza dal suo vertice, ed è per questo che il numero rimasto a destra dice quanto è profondo il vertice.",
-    championMove: "Completare il quadrato non dà una risposta, ne dà quattro. <strong>(x−h)²+k</strong> ti consegna insieme il vertice, il verso, l'insieme dei valori e le radici, ed è per questo che vale la pena farlo anche quando te ne chiedono una sola.",
+    championMove: "Completare il quadrato non dà una risposta, ne dà quattro. <strong>(x−h)²+k</strong> ti dà insieme il vertice, il verso, l'insieme dei valori e le radici, ed è per questo che vale la pena farlo anche quando te ne chiedono una sola.",
     how: { steps: ["Metà di −6 è <strong>−3</strong>, quindi il quadrato da costruire è (x−3)².", "(x−3)² porta un termine noto di <strong>9</strong> che l'originale non aveva, e l'eccesso viene restituito come (x−3)²−4.", "Ponendolo uguale a zero si legge (x−3)²=<strong>4</strong>, la profondità del vertice (3; −4) sotto l'asse.", "Le radici sono i due punti <strong>3±2</strong> in cui la curva è risalita di altrettanto."] } },
 
   { k: "x²+x−6=0. Larger root",
@@ -91,7 +91,7 @@ export const IT = [
     explanation: "Se le due radici coincidono lo decide solo Δ=k²−36, quindi il caso della radice doppia è esattamente dove quella curva vale zero, e lo fa in <strong>k=6 e k=−6</strong> perché il quadrato cancella il segno di k. Entrambe sono equazioni vere, x²+6x+9 che è (x+3)² e x²−6x+9 che è (x−3)², ciascuna con la sua unica radice doppia.",
     point: "Porre un discriminante uguale a zero lascia un'equazione a tutti gli effetti, e un'equazione che eleva al quadrato l'incognita risponde due volte.",
     championMove: "Quando un coefficiente contiene un'incognita, il numero di radici resta una domanda solo su Δ. <strong>Poni Δ = 0 per una radice doppia</strong>, poi tratta quello che resta come un'equazione a sé, e ricorda che un'incognita al quadrato risponde due volte.",
-    how: { steps: ["Se le radici coincidono lo decide solo Δ=k²−36, quindi il caso doppio è dove vale <strong>zero</strong>.", "Risolvere k²=36 restituisce sia <strong>k=6</strong> sia k=−6, perché il quadrato perde il segno di k."],
+    how: { steps: ["Se le radici coincidono lo decide solo Δ=k²−36, quindi il caso doppio è quello in cui vale <strong>zero</strong>.", "Risolvere k²=36 restituisce sia <strong>k=6</strong> sia k=−6, perché il quadrato perde il segno di k."],
            facts: [{ term: "k = 6", read: "dà x²+6x+9, che è (x+3)², con la radice −3 ripetuta." }, { term: "k = −6", read: "dà x²−6x+9, che è (x−3)², con la radice 3 ripetuta." }] } },
 
   { k: "The roots of x²−7x+k=0 differ by 3",
@@ -130,7 +130,7 @@ export const IT = [
     hint: "Porta tutti i termini da una parte prima di ogni altra cosa, poi scomponi invece di semplificare.",
     explanation: "Portando tutto da una parte si ottiene 3x(x−4)=0, e un prodotto è zero esattamente quando lo è uno dei fattori, quindi i due fattori restituiscono <strong>x=0</strong> e x=4. Semplificare la x in 3x²=12x avrebbe buttato via la prima, perché quella semplificazione vale solo dove x non è zero.",
     point: "Dividere per l'incognita non è un passaggio di pulizia, perché dà per scontato proprio che non sia zero.",
-    championMove: "<strong>Porta tutto da una parte e scomponi; non dividere mai per l'incognita</strong>. Un prodotto uguale a zero ti consegna tutte le radici insieme, e dividere per x è esattamente il modo in cui sparisce la radice x = 0.",
+    championMove: "<strong>Porta tutto da una parte e scomponi; non dividere mai per l'incognita</strong>. Un prodotto uguale a zero ti dà tutte le radici insieme, e dividere per x è esattamente il modo in cui sparisce la radice x = 0.",
     how: { steps: ["Portando tutti i termini da una parte si ottiene <strong>3x(x−4)=0</strong>.", "Un prodotto è zero esattamente quando lo è un fattore, quindi i due fattori restituiscono <strong>x=0</strong> e x=4."],
            note: { label: "Cosa perde la semplificazione", text: "Dividere 3x²=12x per x restituisce x=4 da sola, e la radice in 0 sparisce." } } },
 
@@ -149,7 +149,7 @@ export const IT = [
     explanation: "Con c=−1 il termine −4ac somma invece di sottrarre, quindi Δ=16+4=<strong>20</strong> e le radici si leggono (4±√20)/2. Siccome √20 è 2√5 si dimezza pulito in 2±√5, con una radice un po' a sinistra dello zero e l'altra oltre il 4, che è proprio dove la curva è disegnata mentre attraversa.",
     point: "Tutto il numeratore della formula è diviso per 2a, quindi la radice quadrata si dimezza insieme al termine che le sta davanti.",
     championMove: "<strong>Dividi tutto il numeratore per 2a, radice compresa</strong>. Scrivere la risposta come una sola frazione prima di semplificare è ciò che impedisce al termine con il ± di restare indietro non diviso.",
-    how: { steps: ["Con c=−1 il termine −4ac somma invece di sottrarre, quindi Δ=16+4=<strong>20</strong>.", "La formula dà (4±√20)/2, e √20 è <strong>2√5</strong>, quindi il dimezzamento è pulito.", "Resta <strong>2±√5</strong>, che è dove la curva è disegnata mentre attraversa, poco a sinistra dello zero e oltre il 4."] },
+    how: { steps: ["Con c=−1 il termine −4ac somma invece di sottrarre, quindi Δ=16+4=<strong>20</strong>.", "La formula dà (4±√20)/2, e √20 è <strong>2√5</strong>, quindi il dimezzamento è pulito.", "Resta <strong>2±√5</strong>, ed è lì che la curva attraversa l'asse, poco a sinistra dello zero e oltre il 4."] },
     marks: { "vertex": "vertice" } },
 
   { k: "A rectangle has perimeter 20 cm",
@@ -185,7 +185,7 @@ export const IT = [
     hint: "Sviluppa ogni candidato e guarda solo il termine centrale.",
     explanation: "Con un 2 davanti, trovare la coppia che moltiplicata dà 3 non basta più: <strong>dove la metti</strong> cambia il termine centrale. Le due posizioni danno 5x e 7x, e solo una delle due è l'equazione sulla pagina. Moltiplicare qui non è una verifica, è il metodo.",
     point: "Un coefficiente direttore vuol dire che la coppia va sistemata, oltre che trovata.",
-    championMove: "<strong>Spezza il termine centrale invece di tirare a indovinare.</strong> 7x è 6x + x, e 2x² + 6x + x + 3 si raccoglie in 2x(x + 3) + 1(x + 3), che ti consegna le parentesi senza un solo tentativo.",
+    championMove: "<strong>Spezza il termine centrale invece di tirare a indovinare.</strong> 7x è 6x + x, e 2x² + 6x + x + 3 si raccoglie in 2x(x + 3) + 1(x + 3), che ti dà le parentesi senza un solo tentativo.",
     how: { steps: ["(2x + 3)(x + 1) si sviluppa in 2x² + 5x + 3, e 5 non è il 7 sulla pagina.", "(2x + 1)(x + 3) si sviluppa in 2x² + <strong>7x</strong> + 3, che lo è.", "Quindi le radici sono <strong>−1/2</strong> e −3, una delle due non intera, ed è quello che quel 2 stava facendo fin dall'inizio."] } },
 
   { k: "x² − 6x + 7 = 0. The roots are",
