@@ -105,12 +105,13 @@
     <meta name="twitter:description" content="Mathematics you work rather than read. Get a question wrong and the idea behind the mistake is named, then trained until it holds. Free, no account." />
     <meta name="twitter:image" content="/og.png" />
 
-    <!-- ── counting visitors, if it is ever done ──────────────────────────
-         Nothing on this site measures anybody today. No analytics script,
-         no cookies, no fingerprint, no third party, and the one network
-         call the app makes is the feedback form, which only runs when
-         somebody presses send. That is worth keeping, so if a count is
-         ever wanted here is the order to try it in.
+    <!-- ── counting visitors ────────────────────────────────────────────
+         DECIDED, 6 December 2026: the count is Cloudflare Web Analytics,
+         option 1 below, switched on either from the Cloudflare dashboard
+         or with CF_BEACON_TOKEN in vite.config.js (never both). No cookie,
+         no fingerprint, no profile, and the record card on the training
+         ground says so in one line whenever the counter is on the page
+         (visitCounter.js). The reasoning that chose it is kept below.
 
          1. Whatever the host already counts, if it counts without a
             script. This is worth checking first and it is not the same

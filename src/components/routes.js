@@ -222,7 +222,10 @@ export function titleFor(screen, { module: n, skillsView } = {}) {
 // exist is a guess about the future, and the four tests Euclid put his own
 // postulates through are in chapter 14 of this project: one of them is that
 // nothing spare survives.
+// It is the ORIGIN plus "/", not the current path: a reader who arrived on a
+// chapter's own page (/chapter/<slug>/) stays on that path for the whole
+// visit, because moving it read as a redirect to search engines.
 export function siteRoot() {
-  try { return window.location.origin + window.location.pathname }
+  try { return window.location.origin + "/" }
   catch { return "" }
 }

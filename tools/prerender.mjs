@@ -16,11 +16,13 @@
 // file of its own at /chapter/<slug>/, carrying that chapter's title,
 // description and preview card. A scraper reads the head and stops, which is
 // all it ever wanted. A person's browser runs one line in that head, which
-// rewrites the address to the hash form the app reads, and the app then
-// boots exactly as it does from the front door: same bundle, same single
-// copy of the application, and window.location.pathname back at "/" so that
-// siteRoot() in routes.js still names the front door and not whichever
-// chapter the reader happened to arrive at.
+// adds the hash the app reads, and the app then boots exactly as it does
+// from the front door: same bundle, same single copy of the application.
+// The PATH IS NOT TOUCHED (6 December 2026). It used to be set back to "/",
+// and Search Console showed what that costs: a script that moves a page to
+// another path is a redirect to Google, so the chapter pages were filed as
+// "page with redirect" and never indexed. siteRoot() in routes.js now names
+// the front door by itself instead of reading it off the path.
 //
 // replaceState rather than a redirect: a redirect costs a second round trip
 // on a phone, and it would also put the chapter page in the back history, so
@@ -139,14 +141,20 @@ function pageFor(index, c, site) {
   const jump = `
     <script>
       /* This file exists so that a link to this chapter has a name and a
-         preview card of its own. The application itself lives at one
-         address and reads the fragment, so the fragment is set here and
-         the path is handed back to the front door before anything runs. */
+         preview card of its own. The application reads the fragment, so
+         the fragment is set here, and ONLY the fragment: the path stays
+         where it is. A page whose script moves it to another path is a
+         redirect to a search engine, and Google filed every chapter page
+         as "page with redirect" pointing at the front door. A fragment is
+         not part of a page's address, so adding one moves nothing. A hash
+         the reader already has (a reload after walking elsewhere in the
+         app) is left alone. */
       (function () {
-        var to = ${JSON.stringify(`/#/chapter/${c.slug}`)}
-        try {
-          if (location.hash.indexOf("#/chapter/") !== 0) history.replaceState(null, "", to)
-        } catch (e) { location.replace(to) }
+        var to = ${JSON.stringify(`#/chapter/${c.slug}`)}
+        var h = location.hash
+        if (h && h !== "#") return
+        try { history.replaceState(null, "", location.pathname + location.search + to) }
+        catch (e) { location.hash = to }
       })()
     </script>
   `

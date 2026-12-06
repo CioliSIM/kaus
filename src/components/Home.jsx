@@ -50,6 +50,7 @@ import { ShareCardAction } from "./BeliefShare"
 import VoicesPanel from "./VoicesPanel"
 import { Btn, Dial, rankBandOf, RunTerms } from "./ui"
 import { track, MEASURING, EVENTS, EVENTS_IT, EVENT_COUNT_WORD, EVENT_COUNT_WORD_IT, measurementOff, setMeasurementOff } from "./measure"
+import { visitCounterOn } from "./visitCounter"
 import { ModuleMotif } from "./moduleMotif"
 
 // The Formspree endpoint the feedback box at the bottom of the page posts
@@ -4921,6 +4922,20 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         <span style={{ color:ink, fontWeight:600 }}>file che tieni tu</span>: lo salvi, lo porti
         con te, e l'allenamento riprende da dove era.</>)}
       </div>
+
+      {/* THE COUNTER, SAID WHERE THE PROMISE IS MADE. The paragraph above
+          says what never leaves this browser, and it stays true: a visit
+          counter sees which page was opened, not what anybody did on it.
+          But a page that counts visits and says nothing about it is a page
+          keeping a fact from its reader, so when the counter is present
+          the card says so, in one line, with what it does and does not see. */}
+      {!MEASURING && visitCounterOn() && (
+        <div style={{ fontSize:"1.02rem", color:ink2, lineHeight:1.65, maxWidth:"62ch",
+                      marginTop:"-0.4rem", marginBottom:"1.1rem" }}>
+          {L("The site does count visits, with Cloudflare’s counter: which pages are opened, where the visit came from and in which country. No cookie, nothing that says who you are, and none of your answers.",
+             "Il sito conta le visite, con il contatore di Cloudflare: quali pagine vengono aperte, da dove arriva la visita e da quale paese. Nessun cookie, niente che dica chi sei, e nessuna delle tue risposte.")}
+        </div>
+      )}
 
       {/* ── THE ONE BROWSER WHERE THE CARD ABOVE IS NOT ENOUGH ───────────
           Everything else on this card is true everywhere. This is not:

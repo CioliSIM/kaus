@@ -25,6 +25,22 @@ import { spawnSync } from 'node:child_process'
 const SITE_FALLBACK = 'https://kaus.academy'   // registered 30 November 2026
 const SITE = String(process.env.SITE_URL || SITE_FALLBACK).trim().replace(/\/+$/, '')
 
+// ── THE VISIT COUNTER ────────────────────────────────────────────────────
+// Simone asked for a count of visits before the first posts on Reddit, so
+// that he can see whether they bring anybody. The counter is Cloudflare Web
+// Analytics, because the site is already served by Cloudflare: no cookie,
+// nothing stored in the browser, no profile across sites, and it counts page
+// views, where they came from and in which country. It never sees an answer,
+// a rating or a belief, which all stay in the reader's browser.
+// There are two ways to switch it on and they must not both be used, or
+// every visit is counted twice:
+//   1. the Cloudflare dashboard (Pages project, Metrics, Web Analytics,
+//      Enable), which injects the script at the edge with no code at all;
+//   2. a token here, from Web Analytics in the dashboard, either as the
+//      CF_BEACON_TOKEN environment variable or pasted between the quotes.
+// The token is not a secret: it sits in the page for anybody to read.
+const CF_BEACON_TOKEN = String(process.env.CF_BEACON_TOKEN || '').trim()
+
 // ── the addresses a search engine and a scraper can see ──────────────────────
 // This is a hash router on a static host, which is a deliberate trade written
 // up in routes.js: no server rewrite rule, so the site can be dropped
@@ -135,9 +151,16 @@ function kausSite() {
         + `<script type="application/ld+json">${JSON.stringify(site)}</script>\n    `
         + `<script type="application/ld+json">${JSON.stringify(ld)}</script>\n    `
         + '<meta property="og:type"'
+      // The counter goes last in the body, deferred, so it never stands in
+      // front of the page. A token that is not a plain token is refused
+      // rather than written into an attribute.
+      const beacon = /^[A-Za-z0-9_-]{8,64}$/.test(CF_BEACON_TOKEN)
+        ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${CF_BEACON_TOKEN}"}'></script>\n  `
+        : ''
       return html
         .replace(/content="\/og\.png"/g, () => `content="${SITE}/og.png"`)
         .replace('<meta property="og:type"', () => head)
+        .replace('</body>', () => beacon + '</body>')
     },
 
   }
