@@ -4923,19 +4923,6 @@ function RecordKeeping({ ink, ink2, bdr, card, warm, sage, darkMode }) {
         con te, e l'allenamento riprende da dove era.</>)}
       </div>
 
-      {/* THE COUNTER, SAID WHERE THE PROMISE IS MADE. The paragraph above
-          says what never leaves this browser, and it stays true: a visit
-          counter sees which page was opened, not what anybody did on it.
-          But a page that counts visits and says nothing about it is a page
-          keeping a fact from its reader, so when the counter is present
-          the card says so, in one line, with what it does and does not see. */}
-      {!MEASURING && visitCounterOn() && (
-        <div style={{ fontSize:"1.02rem", color:ink2, lineHeight:1.65, maxWidth:"62ch",
-                      marginTop:"-0.4rem", marginBottom:"1.1rem" }}>
-          {L("The site does count visits, with Cloudflare’s counter: which pages are opened, where the visit came from and in which country. No cookie, nothing that says who you are, and none of your answers.",
-             "Il sito conta le visite, con il contatore di Cloudflare: quali pagine vengono aperte, da dove arriva la visita e da quale paese. Nessun cookie, niente che dica chi sei, e nessuna delle tue risposte.")}
-        </div>
-      )}
 
       {/* ── THE ONE BROWSER WHERE THE CARD ABOVE IS NOT ENOUGH ───────────
           Everything else on this card is true everywhere. This is not:
@@ -5905,6 +5892,17 @@ function PageFooter({ ink2, bdr, warm, darkMode }) {
         <span style={{ fontWeight:500, color:warmT, letterSpacing:"0.1em" }}>KAUS</span>
         <span>&copy; 2026 Simone Urciuoli. {L("All rights reserved.", "Tutti i diritti riservati.")}</span>
       </div>
+      {/* THE VISIT COUNTER, SAID ONCE AND QUIETLY. A page that counts its
+          visits should say so, and Simone chose the foot of the page for it
+          rather than the record card: a small line under the copyright. It
+          only appears when the counter is actually on the page (see
+          visitCounter.js), so it can never claim a count that is not made. */}
+      {visitCounterOn() && (
+        <div style={{ fontSize: "max(12.4px, 0.8rem)", color: ink2, opacity: 0.75,
+                      textAlign: "center", lineHeight: 1.5 }}>
+          {L("Visits counted with Cloudflare, no cookies.", "Visite contate con Cloudflare, senza cookie.")}
+        </div>
+      )}
     </footer>
   )
 }
