@@ -1,11 +1,15 @@
 import { motion } from "framer-motion"
-import { L } from "./lang"
+import { L, isIt } from "./lang"
 import Glyph from "./glyphs"
 import { textSafe } from "./PlayCard"
 import { getModuleStats } from "./useProgress"
 import { getAllSkills } from "./useSkillRating"
 import { chapterOf, CHAPTERS } from "./skillChapters"
 import { RunTerms } from "./ui"
+import { CHAPTER_TRAPS, CHAPTER_SAMPLES } from "./chapterTraps"
+import { ctaStyle } from "./cta"
+import { getMisconception, beliefExists } from "./misconceptions"
+import { useBeliefText } from "./useBeliefText"
 
 // ── The two pieces every chapter landing opens with ─────────────────
 //
@@ -265,6 +269,8 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
         )
       })}
     </div>
+    {n != null && <ChapterTraps n={n} dark={dark} pal={pal} col={learnCol || pal.warm || HOUSE_WARM(dark)}
+      sageCol={practiceCol || pal.sage || HOUSE_SAGE(dark)} onPractice={onPractice}/>}
     {/* THE LINE UNDER THE PAIR IS GONE. It said that Practice is open as
         well, under two buttons that are both plainly there and both plainly
         pressable, so it spent three lines explaining that a door nobody had
@@ -272,5 +278,78 @@ export function ChapterDoors({ n, dark, pal, learnIcon, learnDesc, practiceDesc,
         already one word on the Learn door, which is the whole of what the
         reader needs. */}
     </div>
+  )
+}
+
+// ── WHAT THE CHAPTER IS ACTUALLY ABOUT, UNDER THE TWO DOORS ──────────────
+// A chapter's landing was a name, one sentence and two buttons: about seven
+// hundred characters, which is also all a search engine saw when it opened
+// the chapter's own page, and Google filed two of them as crawled and not
+// indexed. What makes a Kaus chapter different from any other page on the
+// same subject is the list of wrong thoughts it takes apart, so the four the
+// question bank sets a trap for most often (chapterTraps.js) are printed here
+// in the reader's own voice.
+// Only the thought, never the reason it is wrong: the chapter is where that
+// is found out, and printing the answer on the door would spend the very
+// surprise the practice is built on. Nothing is drawn until the sentences
+// have arrived, and a belief that no longer exists is skipped.
+function ChapterTraps({ n, dark, pal, col, sageCol, onPractice }) {
+  const ids = (CHAPTER_TRAPS[n] || []).filter(beliefExists)
+  useBeliefText(ids)
+  const lines = ids.map(id => getMisconception(id)).filter(m => m && m.you)
+  const samples = (CHAPTER_SAMPLES[n] || []).map(q => (isIt() ? q.it : q.en)).filter(Boolean)
+  if (!lines.length && !samples.length) return null
+  const colT = textSafe(col, dark)
+  const sageT = textSafe(sageCol, dark)
+  return (
+    <>
+    {lines.length > 0 && (
+    <section aria-labelledby={`traps-${n}`} style={{ marginTop: "2.4rem" }}>
+      <h2 id={`traps-${n}`} style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.82rem)",
+        fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: colT,
+        margin: "0 0 0.5rem" }}>
+        {L("Thoughts this chapter takes apart", "Idee che questo capitolo smonta")}
+      </h2>
+      <p style={{ fontSize: "1.08rem", color: pal.ink2, lineHeight: 1.6, margin: "0 0 1rem",
+        maxWidth: "40rem" }}>
+        {L("Each one is the reason behind a common wrong answer. If one of them sounds right to you, this chapter is for you.",
+           "Ognuna è il motivo dietro una risposta sbagliata molto comune. Se una ti sembra giusta, questo capitolo fa per te.")}
+      </p>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: "0.8rem",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))" }}>
+        {lines.map((m, i) => (
+          <li key={i} style={{ borderLeft: `3px solid ${col}`, background: pal.card,
+            borderRadius: "0 12px 12px 0", padding: "0.85rem 1rem 0.9rem",
+            fontFamily: "'Fraunces',serif", fontStyle: "italic", fontSize: "1.12rem",
+            lineHeight: 1.5, color: pal.ink }}>
+            “{m.you}”
+          </li>
+        ))}
+      </ul>
+    </section>
+    )}
+    {/* THREE OF ITS QUESTIONS, AS A TASTE AND NEVER WITH THE ANSWER. The
+        options stay in the practice, so a question here is only the
+        question, and the button under the list is the place to answer it. */}
+    {samples.length > 0 && (
+    <section aria-labelledby={`taste-${n}`} style={{ marginTop: "2.2rem" }}>
+      <h2 id={`taste-${n}`} style={{ fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.82rem)",
+        fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: sageT,
+        margin: "0 0 0.7rem" }}>
+        {L("Questions you will meet in Practice", "Domande che troverai nella Pratica")}
+      </h2>
+      <ol style={{ margin: "0 0 1rem", paddingLeft: "1.4rem", display: "grid", gap: "0.45rem",
+        fontSize: "1.1rem", lineHeight: 1.55, color: pal.ink }}>
+        {samples.map((q, i) => <li key={i} style={{ paddingLeft: "0.2rem" }}>{q}</li>)}
+      </ol>
+      {onPractice && (
+        <button type="button" onClick={() => onPractice()}
+          style={{ ...ctaStyle(sageCol, { kind: "ghost", dark }), minHeight: 44 }}>
+          {L("Answer them in Practice", "Rispondi nella Pratica")} <span aria-hidden="true">→</span>
+        </button>
+      )}
+    </section>
+    )}
+    </>
   )
 }

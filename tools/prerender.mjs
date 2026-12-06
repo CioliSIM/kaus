@@ -115,6 +115,7 @@ async function chapters() {
     const routes = await server.ssrLoadModule('/src/components/routes.js')
     const sc = await server.ssrLoadModule('/src/components/skillChapters.js')
     const idx = await server.ssrLoadModule('/src/components/poolIndex.js')
+    const traps = (await server.ssrLoadModule('/src/components/chapterTraps.js')).CHAPTER_TRAPS || {}
     const rows = idx.POOL_INDEX || []
     const out = []
     for (const [n, slug] of Object.entries(routes.CHAPTER_SLUGS)) {
@@ -122,8 +123,21 @@ async function chapters() {
       const mine = rows.filter(r => r[0] === ch)
       const beliefs = new Set()
       for (const r of mine) for (const pair of (r[5] || [])) beliefs.add(pair[1])
+      // The thoughts the chapter takes apart, and three of its questions,
+      // written into the page itself (see the noscript block in pageFor).
+      let thoughts = [], sample = []
+      try {
+        const B = (await server.ssrLoadModule(`/src/components/beliefs/b${ch}.js`)).BELIEFS || {}
+        thoughts = (traps[ch] || []).map(id => B[id] && B[id].you).filter(Boolean)
+      } catch { /* a chapter without beliefs keeps the short page */ }
+      try {
+        const Q = (await server.ssrLoadModule(`/src/components/pool/ch${ch}.js`)).Q || []
+        sample = Q.filter(q => q && q.q && Array.isArray(q.options) && q.options.length)
+          .slice(0, 3).map(q => ({ q: q.q, options: q.options.map(String) }))
+      } catch { /* likewise */ }
       out.push({ n: ch, slug, name: (sc.CHAPTERS[ch] || {}).name || `Chapter ${ch}`,
-                 questions: mine.length, beliefs: beliefs.size, blurb: BLURBS[ch] || '' })
+                 questions: mine.length, beliefs: beliefs.size, blurb: BLURBS[ch] || '',
+                 thoughts, sample })
     }
     return out.sort((a, b) => a.n - b.n)
   } finally { await server.close() }
@@ -183,10 +197,15 @@ function pageFor(index, c, site) {
                   font-family:Georgia,'Times New Roman',serif;color:#1a1814;line-height:1.6">
         <h1 style="font-size:2rem;margin:0 0 0.6rem;letter-spacing:-0.02em">${esc(c.name)}</h1>
         <p style="font-size:1.1rem;color:#4a4540;margin:0 0 1rem">${esc(desc)}</p>
+        ${c.thoughts.length ? `<h2 style="font-size:1.2rem;margin:1.6rem 0 0.5rem">Thoughts this chapter takes apart</h2>
+        <p style="font-size:1rem;color:#4a4540;margin:0 0 0.6rem">Each one is the reason behind a common wrong answer.</p>
+        <ul style="margin:0 0 1rem;padding-left:1.2rem">${c.thoughts.map(t => `<li style="margin:0.3rem 0"><em>&ldquo;${esc(t)}&rdquo;</em></li>`).join('')}</ul>` : ''}
+        ${c.sample.length ? `<h2 style="font-size:1.2rem;margin:1.6rem 0 0.5rem">Three of its ${c.questions} practice questions</h2>
+        <ol style="margin:0 0 1rem;padding-left:1.4rem">${c.sample.map(q => `<li style="margin:0.5rem 0">${esc(q.q)}<br><span style="color:#4a4540">${q.options.map(esc).join(' &middot; ')}</span></li>`).join('')}</ol>` : ''}
         <p style="font-size:1rem;color:#4a4540;margin:0">
           The chapter is worked rather than read: you drag the curve, you choose the
-          option, and the page answers what you did. None of that can happen without
-          JavaScript, so there is nothing useful to show here until it is turned on.
+          option, and the page answers what you did, naming the thought behind a wrong
+          answer. None of that can happen without JavaScript, so turn it on to train here.
         </p>
       </div>
     ${close}`)
