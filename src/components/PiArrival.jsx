@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { L as tr, isIt, markItalian } from "./lang"
 import { createPortal } from "react-dom"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion"
-import Coach, { estimateSpeechMs, useVoiceOn, setVoiceOn, useAudioBlocked, useAudioNeedsGesture, stopSpeaking, QuietOffer } from "./Coach"
+import Coach, { estimateSpeechMs, useVoiceOn, setVoiceOn, useAudioBlocked, useAudioNeedsGesture, VoiceSwitch } from "./Coach"
 
 // ── Pi arrives ───────────────────────────────────────────────────────────────
 // The home page used to introduce the coach the way a brochure introduces a
@@ -303,15 +303,9 @@ const POKED = [
 ]
 
 export default function PiArrival({ lines = [], dark = false }) {
-  // THE FIRST THING PI EVER SAYS, AND A ONE-TAP SWITCH BESIDE IT.
-  // This is the likeliest place in the whole application for a reader to
-  // silence him before he has said anything worth keeping, and it used to
-  // take a single press of a small glyph. It is the same two steps as
-  // everywhere else now: the press stops the line that is playing, and the
-  // quiet switch appears beside it in words. See QuietOffer in Coach.jsx.
-  const [quietOffer, setQuietOffer] = useState(false)
-  const quietTimer = useRef(null)
-  useEffect(() => () => clearTimeout(quietTimer.current), [])
+  // THE FIRST THING PI EVER SAYS, AND THE VOICE SWITCH BESIDE IT.
+  // This is the likeliest place for a reader to want him quiet, so the
+  // labelled switch sits in the bubble's header. See VoiceSwitch in Coach.jsx.
   // A line is either a bare string or { t, m }: the text, and the face he
   // says it with. Four sentences delivered with one unchanging expression
   // is somebody reading an autocue, so the script names the face and the
@@ -935,26 +929,10 @@ export default function PiArrival({ lines = [], dark = false }) {
                     two pixels apart on screen. The mark stays the size it
                     was; the box around it grows to forty, and a negative
                     margin keeps the header the height it already had. */}
-                <button onClick={() => {
-                    if (!voice) { setVoiceOn(true); setQuietOffer(false); return }
-                    stopSpeaking()
-                    setQuietOffer(true)
-                    clearTimeout(quietTimer.current)
-                    quietTimer.current = setTimeout(() => setQuietOffer(false), 6000)
-                  }}
-                  aria-label={voice ? tr("Stop this line", "Ferma questa frase") : tr("Let Pi speak", "Fai parlare Pi")}
-                  title={voice ? tr("Stop this line.", "Ferma questa frase.") : tr("Let Pi speak", "Fai parlare Pi")}
-                  style={{ marginLeft: "auto", background: "none", border: "none",
-                           // Forty measured 39 at 360 and the floor is 44.
-                           width: 44, height: 44, margin: "-11px 0 -11px auto", padding: 0,
-                           display: "inline-flex", alignItems: "center", justifyContent: "center",
-                           cursor: "pointer", color: warm,
-                           fontSize: "0.9rem", lineHeight: 1, opacity: voice ? 0.75 : 0.35 }}>
-                  {voice ? "\u266a" : "\u266a\u0338"}
-                </button>
-                {voice && quietOffer && (
-                  <QuietOffer dark={dark} onQuiet={() => { setQuietOffer(false); setVoiceOn(false) }}/>
-                )}
+                {/* Pi's voice switch, the same labelled one the chapters
+                    carry, beside the first thing he ever says. See
+                    VoiceSwitch in Coach.jsx. */}
+                <VoiceSwitch dark={dark} col={warm} compact style={{ marginLeft: "auto", marginTop: -8, marginBottom: -8 }}/>
                 {/* THE WAY OUT BELONGS TO THE THING IT CLOSES. It used
                     to be pinned to the corner of the whole arrangement,
                     twenty-four pixels above it and twenty-three to the

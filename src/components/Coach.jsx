@@ -3463,6 +3463,55 @@ export function VoiceMark({ dark = false, col, size = 18, style }) {
   )
 }
 
+// ── THE VOICE SWITCH, ALWAYS THERE AND SAYING WHAT IT IS ─────────────────
+//
+// Decided 7 Dec 2026, after a reader on Reddit said Pi's voice annoyed him
+// and he could not find how to turn it off. The two-step mark above (press
+// the speaker while he talks, then "Quiet for now" within six seconds) kept
+// anyone from silencing Pi by accident, and it also kept most people from
+// silencing him on purpose. Simone chose a switch that is always visible
+// and labelled in words, so it is never pressed by a hesitating finger and
+// never has to be hunted for.
+//
+// The silence still lasts the sitting (SILENCE_LASTS in voicePref.js):
+// close the tab, come back tomorrow, and Pi speaks again. Turning the
+// voice off stops whatever line is playing.
+export function VoiceSwitch({ dark = false, col, compact = false, style }) {
+  const on = useVoiceOn()
+  const speaking = useSpeaking()
+  // Under 360px the chapter header has room beside Learn and Practice for
+  // a thumb-sized glyph and not for the words, and the words on a line of
+  // their own pushed the whole chapter down. So there the switch is the
+  // glyph alone, crossed through when off; the label stays in aria-label.
+  const tiny = usePiNarrow(359)
+  const c = col || (dark ? "#e8e0d4" : "#1a1814")
+  const line = dark ? "#4a4038" : "#d8cfc0"
+  return (
+    <button type="button"
+      onClick={e => {
+        e.stopPropagation()
+        if (on) { setVoiceOn(false); return }
+        setVoiceOn(true)
+        try { sfxTap() } catch {}
+      }}
+      aria-pressed={on}
+      aria-label={on ? tr("Pi's voice is on. Turn it off", "La voce di Pi è attiva. Disattivala")
+                     : tr("Pi's voice is off. Turn it on", "La voce di Pi è disattivata. Attivala")}
+      title={on ? tr("Turn Pi's voice off", "Disattiva la voce di Pi") : tr("Turn Pi's voice on", "Attiva la voce di Pi")}
+      style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", flexShrink: 0,
+        background: dark ? "#221d17" : "#fffdf8", border: `1px solid ${line}`, borderRadius: 999,
+        cursor: "pointer", color: c, opacity: on ? 0.9 : 0.7,
+        fontFamily: "'DM Mono',monospace", fontSize: "max(12.4px, 0.7rem)", fontWeight: 700,
+        letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap",
+        // A thumb tall, like every other control in a chapter.
+        padding: tiny ? 0 : compact ? "0 0.55rem" : "0 0.75rem", minHeight: 44, minWidth: 44,
+        justifyContent: "center", ...(style || {}) }}>
+      <SpeakerGlyph size={16} state={!on ? "muted" : speaking ? "speaking" : "idle"} col={c}/>
+      {!tiny && (on ? tr("Voice on", "Voce sì") : tr("Voice off", "Voce no"))}
+    </button>
+  )
+}
+
 // ── ONE LINE, OUT LOUD, IF THE READER WANTS IT ──────────────────────────
 // The slide bar is written and not spoken (see GUIDE_SPEAKS in
 // CoachCompanion). This is the way back in for anyone who would rather

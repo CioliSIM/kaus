@@ -11,7 +11,7 @@ import lazyRetry from "./lazyRetry"
 // said nothing.
 import ChapterClose, { hasChapterClose } from "./ChapterClose"
 import Glyph from "./glyphs"
-import { setCoachChapter, VoiceMark } from "./Coach"
+import { setCoachChapter, VoiceSwitch } from "./Coach"
 // Lazy, because a reader opening a chapter is opening Learn. Held
 // statically this pulled the practice screens, and through them the
 // question bank, into the chapter's own load.
@@ -592,16 +592,15 @@ export default function Module({ n, darkMode, setDarkMode, goHome, homeLabel = "
                 here calls setDarkMode(true), so every `darkMode ? X : Y`
                 conditional across the 22 module files can stay as it
                 is. */}
-            {/* And no mute switch either, because a switch that is always
-                there is an invitation to use it. What IS here is Pi's own
-                mark, which appears only while he is actually speaking, so
-                the reader can stop the line he is on, and stays, crossed
-                through, if the voice has been turned off, so it can be
-                turned back on in one tap. See VoiceMark in Coach.jsx. */}
-            <VoiceMark dark={darkMode} col={ink} style={{ margin:"-11px -10px" }}/>
+            {/* Pi's voice switch, always visible and labelled. It used to
+                be a mark that appeared only while he spoke, with the quiet
+                switch two presses away, and a reader who did not want the
+                voice could not find how to stop it. See VoiceSwitch in
+                Coach.jsx. */}
+            <VoiceSwitch dark={darkMode} col={ink}/>
           </div>
         )}
-        {mode === "intro" && <VoiceMark dark={darkMode} col={ink} style={{ margin:"-11px -10px" }}/>}
+        {mode === "intro" && <VoiceSwitch dark={darkMode} col={ink}/>}
       </div>
 
       <div style={{ height:1, background:`linear-gradient(90deg, transparent, ${bdr}, transparent)`, marginBottom:"1.5rem" }}/>
